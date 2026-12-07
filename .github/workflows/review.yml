@@ -2,16 +2,21 @@ name: Review
 
 # Changes requested: the pull request goes back to draft, labelled "changes
 # requested". Marked "Ready for review" again, it loses that label and gets
-# "ready for review".
+# "ready for review". Adding the "changes requested" label by hand does the same
+# as requesting changes.
 #
-# The review event only has a read token on a pull request from a fork: for
-# those, adding the "changes requested" label by hand does the same. Using
-# pull_request_target is safe here: no code from the pull request is checked
-# out or run, gh only edits its labels.
+# pull_request, not pull_request_target: GitHub blocks pull_request_target on
+# public repositories by default, and these runs ended in startup_failure. The
+# token is read-only on a pull request from a fork: those are skipped, their
+# labels and draft state are changed by hand. No code from the pull request is
+# checked out or run.
+#
+# gh api rather than `gh pr edit`: that one fails on this repository (a GraphQL
+# error about Projects classic), which `|| true` used to hide.
 on:
   pull_request_review:
     types: [submitted]
-  pull_request_target: # zizmor: ignore[dangerous-triggers]
+  pull_request:
     types: [labeled, ready_for_review]
 
 permissions: {}
@@ -20,8 +25,10 @@ jobs:
   changes-requested:
     name: Back to draft
     if: >-
-      (github.event_name == 'pull_request_review' && github.event.review.state == 'changes_requested') ||
-      (github.event_name == 'pull_request_target' && github.event.action == 'labeled' && github.event.label.name == 'changes requested')
+      github.event.pull_request.head.repo.full_name == github.repository && (
+        (github.event_name == 'pull_request_review' && github.event.review.state == 'changes_requested') ||
+        (github.event_name == 'pull_request' && github.event.action == 'labeled' && github.event.label.name == 'changes requested')
+      )
     runs-on: ubuntu-latest
     permissions:
       pull-requests: write
@@ -30,16 +37,23 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_NODE_ID: ${{ github.event.pull_request.node_id }}
+          IS_DRAFT: ${{ github.event.pull_request.draft }}
           REPO: ${{ github.repository }}
         run: |
-          gh pr edit "$PR_NUMBER" --repo "$REPO" --add-label "changes requested" || true
-          gh pr edit "$PR_NUMBER" --repo "$REPO" --remove-label "ready for review" || true
-          # Already a draft: nothing to do.
-          gh pr ready "$PR_NUMBER" --repo "$REPO" --undo || true
+          gh api --silent -X POST "repos/$REPO/issues/$PR_NUMBER/labels" -f "labels[]=changes requested"
+          # 404 when the label is not there: nothing to remove.
+          gh api --silent -X DELETE "repos/$REPO/issues/$PR_NUMBER/labels/ready%20for%20review" || true
+          if [ "$IS_DRAFT" != "true" ]; then
+            # shellcheck disable=SC2016 # $id is a GraphQL variable, not a shell one.
+            gh api graphql --silent -f query='mutation($id: ID!) { convertPullRequestToDraft(input: { pullRequestId: $id }) { clientMutationId } }' -f id="$PR_NODE_ID"
+          fi
 
   ready-for-review:
     name: Back to review
-    if: github.event_name == 'pull_request_target' && github.event.action == 'ready_for_review'
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event_name == 'pull_request' && github.event.action == 'ready_for_review'
     runs-on: ubuntu-latest
     permissions:
       pull-requests: write
@@ -50,5 +64,6 @@ jobs:
           PR_NUMBER: ${{ github.event.pull_request.number }}
           REPO: ${{ github.repository }}
         run: |
-          gh pr edit "$PR_NUMBER" --repo "$REPO" --remove-label "changes requested" || true
-          gh pr edit "$PR_NUMBER" --repo "$REPO" --add-label "ready for review" || true
+          # 404 when the label is not there: nothing to remove.
+          gh api --silent -X DELETE "repos/$REPO/issues/$PR_NUMBER/labels/changes%20requested" || true
+          gh api --silent -X POST "repos/$REPO/issues/$PR_NUMBER/labels" -f "labels[]=ready for review"

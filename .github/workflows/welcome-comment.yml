@@ -1,0 +1,93 @@
+name: Welcome comment
+
+# Posts the note for "Welcome" (welcome.yml), with a token that can comment,
+# fork or not: a welcome when a contributor's first pull request opens, a thank
+# you when it is merged.
+#
+# Using workflow_run is safe here: nothing from the pull request is checked out,
+# downloaded or run. The pull request is looked up through the API from the
+# branch the run was for; its state says which note is due. Each note carries a
+# marker, so a re-run never posts it twice.
+on:
+  workflow_run: # zizmor: ignore[dangerous-triggers]
+    workflows: [Welcome]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  comment:
+    name: Welcome new contributors
+    if: github.event.workflow_run.event == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+      issues: write
+    steps:
+      - name: Post the note
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          HEAD_OWNER: ${{ github.event.workflow_run.head_repository.owner.login }}
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          head=$(jq -rn --arg owner "$HEAD_OWNER" --arg branch "$HEAD_BRANCH" '"\($owner):\($branch)" | @uri')
+          # The pull request of that exact commit, else the latest one from that branch.
+          pr=$(gh api "repos/$REPO/pulls?head=$head&state=all&sort=updated&direction=desc&per_page=20" |
+            jq -c --arg sha "$HEAD_SHA" '([.[] | select(.head.sha == $sha)] + .)[0] // empty')
+          if [ -z "$pr" ]; then
+            echo "No pull request for $HEAD_OWNER:$HEAD_BRANCH."
+            exit 0
+          fi
+          number=$(jq -r .number <<< "$pr")
+          author=$(jq -r .user.login <<< "$pr")
+          if [ "$(jq -r .user.type <<< "$pr")" = "Bot" ] || [ "$(jq -r .base.ref <<< "$pr")" != "develop" ]; then
+            echo "#$number: no note for a bot, nor outside develop."
+            exit 0
+          fi
+
+          if [ "$(jq -r .state <<< "$pr")" = "open" ]; then
+            marker="<!-- welcome:opened -->"
+            query="repo:$REPO is:pr author:$author"
+          elif [ "$(jq -r '.merged_at != null' <<< "$pr")" = "true" ]; then
+            marker="<!-- welcome:merged -->"
+            query="repo:$REPO is:pr is:merged author:$author"
+          else
+            echo "#$number closed without merging: no note."
+            exit 0
+          fi
+          # 0 too: the search index can lag behind a pull request that just opened.
+          count=$(gh api -X GET search/issues -f q="$query" -f per_page=1 --jq .total_count)
+          if [ "$count" -gt 1 ]; then
+            echo "#$number: not $author's first ($count found)."
+            exit 0
+          fi
+          if gh api --paginate "repos/$REPO/issues/$number/comments" --jq '.[].body' | grep -qF "$marker"; then
+            echo "#$number: note already posted."
+            exit 0
+          fi
+
+          body="$RUNNER_TEMP/note.md"
+          if [ "$marker" = "<!-- welcome:opened -->" ]; then
+            cat > "$body" <<'EOF'
+          Welcome, and thank you for this first contribution to Guestroll!
+
+          A few pointers, detailed in the [contributing guide](https://github.com/achedon12/guestroll/blob/develop/CONTRIBUTING.md):
+
+          - keep the pull request as a draft while you work on it, then mark it "Ready for review";
+          - lint, types, unit and browser tests must pass, and the repository owner reviews it before merging;
+          - anything near access control goes through `src/lib/policy.ts` and its tests: guests must never see each other's photos.
+
+          Any question? Ask it right here.
+          EOF
+            gh api --silent -X POST "repos/$REPO/issues/$number/reactions" -f content=rocket
+          else
+            cat > "$body" <<'EOF'
+          @AUTHOR congratulations, your first contribution is merged! It will ship with the next Guestroll release.
+          EOF
+            sed -i "s/@AUTHOR/@$author/" "$body"
+          fi
+          echo "$marker" >> "$body"
+          gh api --silent -X POST "repos/$REPO/issues/$number/comments" -F body=@"$body"
+          echo "#$number: note posted for $author."

@@ -1,15 +1,19 @@
 name: Merge conflicts
 
 # "merge conflict" label on pull requests that no longer apply cleanly to their
-# target branch: to rebase before review. Checked again on every push to develop
-# or main, which can make others conflict.
+# target branch: to rebase before review. Every run checks all open pull
+# requests: a push to develop or main, which can make others conflict, and a
+# push to a pull request's branch, which can make it conflict or resolve it.
 #
-# Using pull_request_target is safe here: no code from the pull request is
-# checked out or run, a pinned action adds or removes the label.
+# pull_request, not pull_request_target: GitHub blocks pull_request_target on
+# public repositories by default, and these runs ended in startup_failure. A
+# pull request from a fork only gets a read-only token: it is skipped, and
+# checked on the next push to develop or main. So does a push by Dependabot:
+# the label is then left as it is, with a warning, rather than failing the run.
 on:
   push:
     branches: [develop, main]
-  pull_request_target: # zizmor: ignore[dangerous-triggers]
+  pull_request:
     types: [opened, reopened, synchronize]
 
 permissions: {}
@@ -17,6 +21,7 @@ permissions: {}
 jobs:
   label:
     name: Label conflicts
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -26,6 +31,7 @@ jobs:
         with:
           repoToken: ${{ secrets.GITHUB_TOKEN }}
           dirtyLabel: merge conflict
+          continueOnMissingPermissions: true
           commentOnDirty: >
             This pull request conflicts with its target branch. Rebase it
             (`git fetch origin && git rebase origin/develop`) so it can be
