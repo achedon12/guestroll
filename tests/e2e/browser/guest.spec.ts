@@ -356,15 +356,21 @@ test.describe("a photo left unsent", () => {
     await page.goto(`/e/${event.slug}`);
     await page.getByRole("button", { name: "Stay anonymous" }).click();
 
-    // The upload never gets an answer, like a phone locked mid-send: the page goes away with it.
-    await page.route(`**/api/e/${event.slug}/photos*`, (route) => (route.request().method() === "POST" ? undefined : route.continue()));
+    // The upload never gets through, like a phone locked mid-send: the page goes away with it.
+    // Refused rather than left hanging: a hanging request is let through to the server when
+    // the page goes away, and the next visit then sends the photo a second time.
+    let offline = true;
+    await page.route(`**/api/e/${event.slug}/photos*`, (route) =>
+      offline && route.request().method() === "POST" ? route.abort("internetdisconnected") : route.continue(),
+    );
     const chooser = page.waitForEvent("filechooser");
     await page.getByRole("button", { name: "Take a photo" }).click();
     await (await chooser).setFiles({ name: "p.jpg", mimeType: "image/jpeg", buffer: await photo() });
     await expect(page.getByText(/Uploading 1/)).toBeVisible();
-    await page.unrouteAll({ behavior: "ignoreErrors" });
 
     await page.reload();
+    // Back online for the next visit (an attempt refused before this is tried again).
+    offline = false;
     await expect(page.getByText("01", { exact: true })).toBeVisible();
     await expect(page.getByText("Your photos will appear here.")).toHaveCount(0);
     // Sent once, not once per visit.

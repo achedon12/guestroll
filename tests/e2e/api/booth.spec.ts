@@ -14,7 +14,9 @@ test.describe("photo booth", () => {
 
     const { boothKey } = await (await host.post(`/api/admin/events/${event.id}/booth`)).json();
     expect(boothKey).toMatch(/^[a-z0-9]{24}$/);
-    expect((await booth.post(`/api/e/${event.slug}/booth`, { data: { key: boothKey.slice(0, -1) + "x" } })).status()).toBe(403);
+    // One character off: changed to a different one, whatever the key ends with.
+    const wrongKey = boothKey.slice(0, -1) + (boothKey.endsWith("x") ? "y" : "x");
+    expect((await booth.post(`/api/e/${event.slug}/booth`, { data: { key: wrongKey } })).status()).toBe(403);
     // The booth link opens a locked event without its access code.
     expect((await booth.post(`/api/e/${event.slug}/booth`, { data: { key: boothKey } })).status()).toBe(200);
     for (let i = 0; i < 3; i++) expect(await upload(booth, event.slug)).toBe(201);
