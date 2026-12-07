@@ -33,6 +33,8 @@ export interface PublicEvent {
   guestbookEnabled: boolean;
   guestbookVoice: boolean;
   captureFilters: boolean;
+  /** The live camera opens in the page on arrival (camera modes only; see CaptureHost). */
+  liveCamera: boolean;
   frame: EventRow["frame"];
   sharedAlbum: EventRow["sharedAlbum"];
   /** The setting applied now: with `after`, false until the event has ended. */
@@ -61,6 +63,7 @@ export function toPublicEvent(event: EventRow): PublicEvent {
     guestbookEnabled: event.guestbookEnabled,
     guestbookVoice: event.guestbookVoice,
     captureFilters: event.captureFilters,
+    liveCamera: event.liveCamera,
     frame: event.frame,
     sharedAlbum: event.sharedAlbum,
     albumShared: albumShared(event),

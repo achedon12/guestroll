@@ -1,0 +1,1 @@
+ALTER TABLE `events` ADD `live_camera` integer DEFAULT false NOT NULL;

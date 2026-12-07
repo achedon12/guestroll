@@ -11,9 +11,11 @@ describe("parseEventInput", () => {
     expect(parseEventInput({ uploadsOpen: false }, true)).toEqual({ ok: true, value: { uploadsOpen: false } });
   });
 
-  it("takes the videos switch as a boolean only", () => {
+  it("takes the videos and live camera switches as booleans only", () => {
     expect(parseEventInput({ allowVideos: true }, true)).toEqual({ ok: true, value: { allowVideos: true } });
     expect(parseEventInput({ allowVideos: "yes" }, true).ok).toBe(false);
+    expect(parseEventInput({ liveCamera: true }, true)).toEqual({ ok: true, value: { liveCamera: true } });
+    expect(parseEventInput({ liveCamera: 1 }, true).ok).toBe(false);
   });
 
   it("rejects a short access code and accepts null to remove it", () => {

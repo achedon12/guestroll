@@ -21,6 +21,13 @@ export const events = sqliteTable("events", {
   askGuestName: integer("ask_guest_name", { mode: "boolean" }).notNull().default(true),
   /** Guests may send short videos too (see MAX_VIDEO_SECONDS / MAX_VIDEO_MB). Off by default: they weigh 50 photos each. */
   allowVideos: integer("allow_videos", { mode: "boolean" }).notNull().default(false),
+  /**
+   * Opens a live camera inside the guest page as soon as it loads (one permission
+   * prompt), instead of a shutter that hands over to the phone's camera app. Off
+   * by default: the camera app takes better photos (see docs/admin-guide.md).
+   * Falls back to the camera app wherever the browser can't open the camera.
+   */
+  liveCamera: integer("live_camera", { mode: "boolean" }).notNull().default(false),
   /** Guests may pick a filter before shooting; applied in the browser, before the upload. */
   captureFilters: integer("capture_filters", { mode: "boolean" }).notNull().default(false),
   /** Drawn around every guest photo in the browser: `none`, `print` (instant-print border), `border` (event color), `stamp` (the logo in a corner). */

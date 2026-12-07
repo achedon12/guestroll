@@ -41,6 +41,9 @@ export function UploadsSection({ form, set, errors, videoMaxSeconds }: SectionPr
         checked={form.allowVideos}
         onChange={(v) => set("allowVideos", v)}
       />
+      {form.captureMode !== "picker" && (
+        <Switch label={t("admin.form.liveCamera")} hint={t("admin.form.liveCameraHint")} checked={form.liveCamera} onChange={(v) => set("liveCamera", v)} />
+      )}
       <Field label={t("admin.form.moderation")}>
         {(field) => (
           <Select {...field} value={form.moderation} onChange={(e) => set("moderation", e.target.value as SectionProps["form"]["moderation"])}>

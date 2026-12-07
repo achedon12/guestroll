@@ -32,6 +32,7 @@ export interface EventInput {
   guestbookInGallery: boolean;
   sharedAlbum: "off" | "during" | "after";
   captureFilters: boolean;
+  liveCamera: boolean;
   allowVideos: boolean;
   frame: Frame;
   /** JSON, already normalised by `parseChallenges`. */
@@ -106,6 +107,7 @@ export function parseEventInput(body: unknown, partial: boolean): ValidationResu
     "guestbookVoice",
     "guestbookInGallery",
     "captureFilters",
+    "liveCamera",
     "allowVideos",
   ] as const) {
     if (!has(key)) continue;
