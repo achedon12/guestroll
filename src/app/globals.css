@@ -129,6 +129,16 @@ h3 {
   }
 }
 
+/* The live camera's shot: a short white flash over the preview (gone with reduced motion, see below). */
+@keyframes camera-flash {
+  from {
+    opacity: 0.85;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
 @keyframes wall-in {
   from {
     opacity: 0;

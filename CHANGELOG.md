@@ -13,6 +13,18 @@ always run on their own at startup; take a backup first all the same
 
 ### Added
 
+- **Open the camera on arrival**, a new event setting (Settings → Uploads),
+  off by default: guests who scan the QR code land on a live camera inside
+  the page, with a big shutter and a front/back switch, instead of tapping to
+  open the phone's camera app (browsers don't let a page open the camera app on
+  its own). The browser asks once for camera access. Photos are what the 3:4
+  preview showed (a selfie unmirrored, as in the phones' camera apps) and go
+  through the same filters, frames, compression, limits and challenges. The phone's camera
+  app still takes sharper photos (full resolution, night mode, flash): a
+  **Use the camera app** button is always there, and the page falls back to it
+  by itself when camera access is refused, on http, or in browsers that can't
+  show a camera in a page. See the admin guide's *Camera on arrival*. The API
+  takes it as `liveCamera`.
 - `IMAGE_QUEUE_CONCURRENCY` (1 to 8) and `IMAGE_QUEUE_WAITING` (0 to 100) set
   how many images are processed at once and how many may wait, 3 and 12 as
   before. A larger waiting room spares a party's guests the 429 that made their

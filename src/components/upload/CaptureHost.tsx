@@ -1,5 +1,6 @@
 "use client";
 
+import { LiveCameraCapture } from "@/components/capture/LiveCameraCapture";
 import { captureComponents } from "@/components/capture/registry";
 import { useT } from "@/components/I18nProvider";
 import type { PublicEvent } from "@/lib/events";
@@ -36,7 +37,8 @@ export function CaptureHost({ event, spotId, doneChallenges, closedReason, remai
   const [filter, setFilter] = useState<Filter>("none");
   const effects = useMemo(() => ({ frame: event.frame, event }), [event]);
   const queue = useUploadQueue(`/api/e/${event.slug}/photos${spotId ? `?at=${encodeURIComponent(spotId)}` : ""}`, onUploaded, effects);
-  const Capture = captureComponents[event.captureMode];
+  // The live camera stands in for the shutter of the camera modes; a library-only event has no camera to open.
+  const Capture = event.liveCamera && event.captureMode !== "picker" ? LiveCameraCapture : captureComponents[event.captureMode];
 
   // Don't let a guest queue more files than their quota allows: the extra ones would only fail.
   const pending = queue.items.filter((i) => i.status !== "done" && i.status !== "error").length;

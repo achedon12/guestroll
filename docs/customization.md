@@ -87,6 +87,14 @@ console when a camera input takes both). For `"videos"`, Chrome does this from
 version 132: older Chromium-based browsers may still show the library there,
 unless they already have the camera permission.
 
+For a camera that is already open when the page loads, see `LiveCameraCapture`
+(used when an event turns on *Open the camera on arrival*): a `getUserMedia`
+preview, a shutter that draws the frame to a canvas and hands the JPEG to
+`onFiles()`, and the mode's registry component as the fallback. Its decisions
+(when to start, what each error means) are plain functions in
+`capture/liveCamera.ts`. With that setting on, the live camera replaces the
+registry component of the *camera* and *both* modes until it falls back.
+
 ### Wire it in
 
 The registry maps each capture mode to a component. Point a mode at yours:

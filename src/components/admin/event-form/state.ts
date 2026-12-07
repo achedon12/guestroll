@@ -31,6 +31,7 @@ export interface EventFormState {
   sharedAlbum: "off" | "during" | "after";
   captureFilters: boolean;
   allowVideos: boolean;
+  liveCamera: boolean;
   frame: Frame;
   /** New rows have an empty id: the server assigns one. */
   challenges: Challenge[];
@@ -81,6 +82,7 @@ export function initialState(event?: AdminEvent): EventFormState {
     sharedAlbum: event?.sharedAlbum ?? "off",
     captureFilters: event?.captureFilters ?? false,
     allowVideos: event?.allowVideos ?? false,
+    liveCamera: event?.liveCamera ?? false,
     frame: event?.frame ?? "none",
   };
 }
