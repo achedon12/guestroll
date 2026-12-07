@@ -8,7 +8,7 @@ import { useFileInput } from "./useFileInput";
 /** Library only: for events where guests share photos after the fact. */
 export function PickerCapture({ onFiles, disabled, event }: CaptureProps) {
   const t = useT();
-  const picker = useFileInput(onFiles, { camera: false, multiple: true, video: Boolean(event.videos) });
+  const picker = useFileInput(onFiles, { camera: false, multiple: true, accept: event.videos ? "media" : "photos" });
   return (
     <div className="flex flex-col items-center">
       {picker.input}

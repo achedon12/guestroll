@@ -1,30 +1,35 @@
 "use client";
 
-import { ImagePlus } from "lucide-react";
+import { ImagePlus, Video } from "lucide-react";
 import { useT } from "@/components/I18nProvider";
+import { CaptureLink } from "./CaptureLink";
 import { ShutterButton } from "./ShutterButton";
 import type { CaptureProps } from "./types";
 import { useFileInput } from "./useFileInput";
 
 export function CameraAndPickerCapture({ onFiles, disabled, event }: CaptureProps) {
   const t = useT();
-  const camera = useFileInput(onFiles, { camera: true, multiple: false, video: Boolean(event.videos) });
-  const picker = useFileInput(onFiles, { camera: false, multiple: true, video: Boolean(event.videos) });
+  const photo = useFileInput(onFiles, { camera: true, multiple: false, accept: "photos" });
+  const video = useFileInput(onFiles, { camera: true, multiple: false, accept: "videos" });
+  // The library has no camera to open, so it can take photos and videos at once.
+  const picker = useFileInput(onFiles, { camera: false, multiple: true, accept: event.videos ? "media" : "photos" });
   return (
     <div className="flex flex-col items-center gap-3">
-      {camera.input}
+      {photo.input}
+      {event.videos && video.input}
       {picker.input}
-      <ShutterButton onClick={camera.open} disabled={disabled} label={t(event.videos ? "guest.takeMedia" : "guest.takePhoto")} />
-      <span className="text-base font-semibold text-accent-ink">{t(event.videos ? "guest.takeMedia" : "guest.takePhoto")}</span>
-      <button
-        type="button"
-        onClick={picker.open}
-        disabled={disabled}
-        className="mt-2 inline-flex h-11 items-center gap-2 rounded-lg px-4 text-sm font-medium text-accent-ink underline decoration-accent-ink/40 underline-offset-4 hover:decoration-accent-ink disabled:opacity-35"
-      >
-        <ImagePlus className="size-4" aria-hidden />
-        {t(event.videos ? "guest.pickMedia" : "guest.pickPhotos")}
-      </button>
+      <ShutterButton onClick={photo.open} disabled={disabled} label={t("guest.takePhoto")} />
+      <span className="text-base font-semibold text-accent-ink">{t("guest.takePhoto")}</span>
+      <div className="mt-2 flex flex-wrap justify-center">
+        {event.videos && (
+          <CaptureLink icon={Video} onClick={video.open} disabled={disabled}>
+            {t("guest.takeVideo")}
+          </CaptureLink>
+        )}
+        <CaptureLink icon={ImagePlus} onClick={picker.open} disabled={disabled}>
+          {t(event.videos ? "guest.pickMedia" : "guest.pickPhotos")}
+        </CaptureLink>
+      </div>
     </div>
   );
 }

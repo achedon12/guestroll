@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import sharp from "sharp";
 import { admin, client, createEvent, joinAndUpload, photo } from "../helpers";
 
@@ -263,14 +263,69 @@ test.describe("videos", () => {
     await page.getByRole("button", { name: "Stay anonymous" }).click();
 
     const chooser = page.waitForEvent("filechooser");
-    await page.getByRole("button", { name: "Take a photo or video" }).click();
+    await page.getByRole("button", { name: "Record a video" }).click();
     const fileChooser = await chooser;
-    expect(await fileChooser.element().getAttribute("accept")).toBe("image/*,video/*");
+    expect(await fileChooser.element().getAttribute("accept")).toBe("video/*");
     await fileChooser.setFiles({ name: "clip.webm", mimeType: "video/webm", buffer: fs.readFileSync(path.join(__dirname, "../../fixtures/clip.webm")) });
 
     await expect(page.getByText("01", { exact: true })).toBeVisible();
     await expect(page.getByLabel("Video").first()).toBeVisible();
     await page.getByRole("list").last().getByRole("button").first().click();
     await expect(page.locator("video")).toHaveAttribute("src", /v=play/);
+  });
+
+  // Chrome for Android ignores `capture` and shows its photo picker, with no camera, as soon as one
+  // input accepts both images and videos (issue #19). Each camera button must take one kind only.
+  const inputOf = async (page: Page, button: string) => {
+    const chooser = page.waitForEvent("filechooser");
+    await page.getByRole("button", { name: button, exact: true }).click();
+    const input = (await chooser).element();
+    return { accept: await input.getAttribute("accept"), capture: await input.getAttribute("capture"), multiple: await input.evaluate((el) => (el as HTMLInputElement).multiple) };
+  };
+  const camera = (accept: string) => ({ accept, capture: "environment", multiple: false });
+  const library = (accept: string) => ({ accept, capture: null, multiple: true });
+
+  for (const { mode, videos, buttons, absent } of [
+    { mode: "camera", videos: false, buttons: { "Take a photo": camera("image/*") }, absent: ["Record a video"] },
+    { mode: "camera", videos: true, buttons: { "Take a photo": camera("image/*"), "Record a video": camera("video/*") }, absent: [] },
+    { mode: "both", videos: false, buttons: { "Take a photo": camera("image/*"), "Choose from library": library("image/*") }, absent: ["Record a video"] },
+    {
+      mode: "both",
+      videos: true,
+      buttons: { "Take a photo": camera("image/*"), "Record a video": camera("video/*"), "Choose photos or videos": library("image/*,video/*") },
+      absent: [],
+    },
+    { mode: "picker", videos: true, buttons: { "Choose photos or videos": library("image/*,video/*") }, absent: ["Take a photo", "Record a video"] },
+  ]) {
+    test(`${mode} mode, videos ${videos ? "on" : "off"}: each button opens the right input`, async ({ page, baseURL }) => {
+      const event = await createEvent(await admin(baseURL!), { captureMode: mode, allowVideos: videos, askGuestName: false });
+      await page.goto(`/e/${event.slug}`);
+      for (const [button, expected] of Object.entries(buttons)) expect(await inputOf(page, button)).toEqual(expected);
+      for (const button of absent) await expect(page.getByRole("button", { name: button, exact: true })).toHaveCount(0);
+      // No input that asks for the camera mixes photos and videos.
+      const camerasAccept = await page.locator("input[type=file][capture]").evaluateAll((els) => els.map((el) => el.getAttribute("accept")));
+      expect(camerasAccept.every((accept) => accept === "image/*" || accept === "video/*")).toBe(true);
+    });
+  }
+
+  test("a clip over the length limit is refused on the phone, from the video button", async ({ page, baseURL }) => {
+    const event = await createEvent(await admin(baseURL!), { captureMode: "camera", allowVideos: true, askGuestName: false });
+    await page.goto(`/e/${event.slug}`);
+    const chooser = page.waitForEvent("filechooser");
+    await page.getByRole("button", { name: "Record a video" }).click();
+    // 2 s, over the 1 s MAX_VIDEO_SECONDS of the test server.
+    await (await chooser).setFiles({ name: "clip.mp4", mimeType: "video/mp4", buffer: fs.readFileSync(path.join(__dirname, "../../fixtures/clip.mp4")) });
+    await expect(page.getByText("This video is too long.")).toBeVisible();
+    await expect(page.getByText("00", { exact: true })).toBeVisible();
+  });
+
+  test("a video picked through the photo button still goes through the video checks", async ({ page, baseURL }) => {
+    const event = await createEvent(await admin(baseURL!), { captureMode: "camera", allowVideos: false, askGuestName: false });
+    await page.goto(`/e/${event.slug}`);
+    const chooser = page.waitForEvent("filechooser");
+    await page.getByRole("button", { name: "Take a photo" }).click();
+    await (await chooser).setFiles({ name: "clip.webm", mimeType: "video/webm", buffer: fs.readFileSync(path.join(__dirname, "../../fixtures/clip.webm")) });
+    await expect(page.getByText("This event takes photos only.")).toBeVisible();
+    await expect(page.getByText("00", { exact: true })).toBeVisible();
   });
 });

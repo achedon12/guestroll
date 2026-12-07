@@ -2,13 +2,31 @@
 
 import { useCallback, useRef, type ChangeEvent } from "react";
 
+/** What an input takes: photos, videos, or both (for a library pick). */
+export type FileKind = "photos" | "videos" | "media";
+
+const ACCEPT: Record<FileKind, string> = { photos: "image/*", videos: "video/*", media: "image/*,video/*" };
+
+interface FileInputOptions {
+  camera: boolean;
+  multiple: boolean;
+  /** Defaults to photos. */
+  accept?: FileKind;
+  /** Legacy: the same as `accept: "media"`. */
+  video?: boolean;
+}
+
 /**
  * A hidden `<input type="file">` driven by any button. `capture="environment"`
  * makes mobile browsers open the rear camera directly instead of a file chooser.
+ *
+ * A camera input takes ONE kind, photos or videos. Chrome on Android only honours
+ * `capture` when every accepted type is an image (or every one a video); with
+ * `image/*,video/*` it ignores it and shows the photo picker, which has no camera.
  */
-/** `video`: the event takes videos too; the camera then offers both modes. */
-export function useFileInput(onFiles: (files: File[]) => void, options: { camera: boolean; multiple: boolean; video?: boolean }) {
+export function useFileInput(onFiles: (files: File[]) => void, options: FileInputOptions) {
   const ref = useRef<HTMLInputElement>(null);
+  const kind = options.accept ?? (options.video ? "media" : "photos");
 
   const onChange = useCallback(
     (e: ChangeEvent<HTMLInputElement>) => {
@@ -24,7 +42,7 @@ export function useFileInput(onFiles: (files: File[]) => void, options: { camera
     <input
       ref={ref}
       type="file"
-      accept={options.video ? "image/*,video/*" : "image/*"}
+      accept={ACCEPT[kind]}
       className="sr-only"
       tabIndex={-1}
       aria-hidden

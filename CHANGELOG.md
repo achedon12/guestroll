@@ -11,6 +11,13 @@ always run on their own at startup; take a backup first all the same
 
 ## [Unreleased]
 
+### Fixed
+
+- Chrome for Android opens the camera again on events that take videos: it
+  showed the photo library instead, with no camera, and never asked for camera
+  access. The shutter now takes a photo and a **Record a video** button films
+  one; the library button still offers both.
+
 ## [0.6.2] - 2026-10-22
 
 ### Added

@@ -79,6 +79,11 @@ open the camera from a user gesture, so a countdown that calls `camera.open()`
 from a timer works on Android but is blocked by iOS Safari: in production,
 open the camera first and count down on screen instead.
 
+Give a camera input one kind, `accept: "photos"` (the default) or `"videos"`.
+Chrome for Android only opens the camera when every accepted type is an image,
+or every one a video: with `"media"` it shows the photo library instead, so keep
+`"media"` for library pickers.
+
 ### Wire it in
 
 The registry maps each capture mode to a component. Point a mode at yours:
