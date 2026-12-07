@@ -18,9 +18,9 @@ interface Info {
 }
 
 /** Like Matomo's: what's new, then one click (backup, new image, health check, rollback if needed). */
-export function UpdatesCard({ locale }: { locale: string }) {
+export function UpdatesCard({ locale, initial }: { locale: string; initial: Info }) {
   const t = useT();
-  const [info, setInfo] = useState<Info | null>(null);
+  const [info, setInfo] = useState<Info>(initial);
   const [message, setMessage] = useState<{ ok: boolean; text: string }>();
   const [busy, setBusy] = useState<"check" | "apply" | null>(null);
   const [phase, setPhase] = useState<"idle" | "backup" | "updating" | "restarting">("idle");
@@ -38,10 +38,6 @@ export function UpdatesCard({ locale }: { locale: string }) {
         .catch(() => null),
     [],
   );
-  useEffect(() => {
-    void load();
-  }, [load]);
-
   // While the container is replaced, this page polls until the new version answers.
   useEffect(() => {
     if (phase !== "updating" && phase !== "restarting") return;
@@ -60,8 +56,7 @@ export function UpdatesCard({ locale }: { locale: string }) {
     return () => clearInterval(timer);
   }, [phase, load, t]);
 
-  const notes = useMemo(() => (info?.available ? renderMarkdown(info.available.notes) : ""), [info]);
-  if (!info) return null;
+  const notes = useMemo(() => (info.available ? renderMarkdown(info.available.notes) : ""), [info]);
   const when = (ms: number) => new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(new Date(ms));
 
   async function check() {

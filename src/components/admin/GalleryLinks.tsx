@@ -1,7 +1,7 @@
 "use client";
 
 import { Link2, Plus } from "lucide-react";
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useState, type FormEvent } from "react";
 import { useT } from "@/components/I18nProvider";
 import { Badge, Button, Card, CardTitle, EmptyState, Field, Input, SegmentedControl, Switch, useConfirm } from "@/components/ui";
 import { ApiError, api } from "@/lib/client/api";
@@ -11,9 +11,9 @@ import { CopyButton, CopyField } from "./CopyField";
 import { useAction } from "./useAction";
 
 /** Create, copy and revoke the password-protected links to an event's album. */
-export function GalleryLinks({ eventId, baseUrl, locale }: { eventId: string; baseUrl: string; locale: string }) {
+export function GalleryLinks({ eventId, baseUrl, locale, initial }: { eventId: string; baseUrl: string; locale: string; initial: ShareDto[] }) {
   const t = useT();
-  const [shares, setShares] = useState<ShareDto[] | null>(null);
+  const [shares, setShares] = useState<ShareDto[]>(initial);
   const [creating, setCreating] = useState(false);
   const [label, setLabel] = useState("");
   const [password, setPassword] = useState("");
@@ -37,10 +37,6 @@ export function GalleryLinks({ eventId, baseUrl, locale }: { eventId: string; ba
         .catch((err: unknown) => setLoadError(errorText(t, err instanceof ApiError ? err.code : undefined))),
     [eventId, t],
   );
-
-  useEffect(() => {
-    void load();
-  }, [load]);
 
   const linkUrl = (token: string) => `${baseUrl}/g/${token}`;
   const date = (ms: number) => new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(new Date(ms));
@@ -139,8 +135,8 @@ export function GalleryLinks({ eventId, baseUrl, locale }: { eventId: string; ba
           {loadError}
         </p>
       )}
-      {shares && shares.length === 0 && !created && <EmptyState className="py-6">{t("admin.gallery.empty")}</EmptyState>}
-      {shares && shares.length > 0 && (
+      {shares.length === 0 && !created && <EmptyState className="py-6">{t("admin.gallery.empty")}</EmptyState>}
+      {shares.length > 0 && (
         <ul role="list" className="divide-y divide-line rounded-lg ring-1 ring-line">
           {shares.map((share) => {
             // `active` is computed by the server: no clock read during render.

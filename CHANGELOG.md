@@ -61,6 +61,16 @@ always run on their own at startup; take a backup first all the same
   activity rows (185 ms and 173 ms before): one pass for the totals, a
   series grouped on a new time index, and activity figures across events kept
   30 seconds. The migration adds an index on `activity (created_at, type)`.
+- Admin: settings pages arrive with their data (backups, cloud, mail,
+  webhooks, two-step verification, updates, team) instead of loading it after
+  the page, so nothing pops in or shifts. The data page no longer lists the
+  whole storage on each visit: it shows an estimate from the database. The
+  share tab's gallery links and cloud exports come with the tab.
+- Admin: the last automatic backup says "Succeeded" or "Failed" instead of
+  borrowing the mail queue's words.
+- The standalone build no longer copies the whole project (83 MB down to 71
+  MB): a runtime file access in the backup scheduler made the bundler trace
+  every file.
 
 ### Fixed
 

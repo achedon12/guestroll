@@ -1,7 +1,7 @@
 "use client";
 
 import { ShieldCheck } from "lucide-react";
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useState, type FormEvent } from "react";
 import { useT } from "@/components/I18nProvider";
 import { Badge, Button, Field, Input, PasswordInput } from "@/components/ui";
 import { SettingsSection } from "./settings/SettingsSection";
@@ -9,13 +9,14 @@ import { ApiError, api } from "@/lib/client/api";
 import { CopyField } from "./CopyField";
 import { useReportError } from "./useAction";
 
-type Status = { enabled: boolean; recoveryCodesLeft: number };
+export type TwoFactorStatus = { enabled: boolean; recoveryCodesLeft: number };
+type Status = TwoFactorStatus;
 
 /** Sets up, shows and turns off two-step verification for the signed-in account. */
-export function TwoFactorCard() {
+export function TwoFactorCard({ initial }: { initial: Status }) {
   const t = useT();
   const report = useReportError();
-  const [status, setStatus] = useState<Status | null>(null);
+  const [status, setStatus] = useState<Status>(initial);
   const [setup, setSetup] = useState<{ secret: string; qr: string } | null>(null);
   const [codes, setCodes] = useState<string[] | null>(null);
   const [code, setCode] = useState("");
@@ -25,9 +26,6 @@ export function TwoFactorCard() {
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(() => api<Status>("/api/admin/me/two-factor").then(setStatus).catch(report), [report]);
-  useEffect(() => {
-    void load();
-  }, [load]);
 
   async function run(action: () => Promise<void>) {
     setBusy(true);
@@ -81,7 +79,6 @@ export function TwoFactorCard() {
     });
   };
 
-  if (!status) return null;
   return (
     <SettingsSection
       id="two-factor"

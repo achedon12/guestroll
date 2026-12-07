@@ -8,6 +8,9 @@ import { SettingsSection } from "@/components/admin/settings/SettingsSection";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { countMessages } from "@/lib/messages";
 import { purgeDate } from "@/lib/retention";
+import { listExports, toCloudExportDto } from "@/lib/cloud/export";
+import { getCloudSettings } from "@/lib/cloud/settings";
+import { listShareLinks, toShareDto } from "@/lib/shares";
 import { countFavorites, countPending } from "@/lib/photos";
 import { listSpots } from "@/lib/spots";
 import { EventTheme } from "@/components/EventTheme";
@@ -60,7 +63,13 @@ export default async function EventPage({ params, searchParams }: Props) {
       {tab === "photos" && <ModerationPanel eventId={event.id} pendingCount={pending} challenges={event.challenges} spots={spots} />}
       {tab === "guestbook" && <GuestbookPanel eventId={event.id} locale={locale} />}
       {tab === "stats" && <StatsPanel stats={getStats(event.id)} locale={locale} challenges={event.challenges} spots={spots} />}
-      {tab === "share" && <SharePanel event={event} url={url} locale={locale} purgeAt={purgeDate(event)} favoriteCount={countFavorites(event.id)} spots={spots} owner={admin.role === "owner"} />}
+      {tab === "share" && (
+        <SharePanel event={event} url={url} locale={locale} purgeAt={purgeDate(event)} favoriteCount={countFavorites(event.id)} spots={spots} owner={admin.role === "owner"}
+          // Read with the tab, not fetched by its cards once loaded.
+          shares={listShareLinks(event.id).map(toShareDto)}
+          cloud={{ configured: getCloudSettings() !== null, exports: listExports(event.id).map(toCloudExportDto) }}
+        />
+      )}
       {tab === "settings" && (
         <div className="grid gap-x-10 md:grid-cols-[11rem_minmax(0,1fr)]">
           <SettingsOutline

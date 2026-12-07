@@ -2,11 +2,9 @@ import { NextResponse } from "next/server";
 import { config } from "@/lib/config";
 import { backupResponse } from "@/lib/backup";
 import { apiError, requireAdmin } from "@/lib/http";
-import { getRetentionDays } from "@/lib/retention";
-import { getSchedule, lastRun, listStoredBackups, nextBackupAt, scheduleFromEnv, targetDescription } from "@/lib/backupSchedule";
-import { storage } from "@/lib/storage";
+import { backupInfo } from "@/lib/backupInfo";
 
-/** `?download=1` streams the backup; otherwise what it would hold, for the settings page. */
+/** `?download=1` streams the backup; otherwise what it would hold, and the schedule (see `backupInfo`). */
 export async function GET(request: Request) {
   const { denied } = await requireAdmin(request, { owner: true });
   if (denied) return denied;
@@ -15,23 +13,7 @@ export async function GET(request: Request) {
     if (config.demo.enabled) return apiError("forbidden", { demo: "disabled" });
     return backupResponse();
   }
-  let files = 0;
-  let bytes = 0;
-  for await (const item of storage().list()) {
-    if (item.key.startsWith(".")) continue;
-    files++;
-    bytes += item.size;
-  }
-  return NextResponse.json({
-    files,
-    bytes,
-    storage: storage().name,
-    retentionDays: getRetentionDays(),
-    schedule: getSchedule(),
-    scheduleFromEnv: scheduleFromEnv(),
-    target: targetDescription(),
-    lastRun: lastRun(),
-    nextRun: nextBackupAt(),
-    stored: await listStoredBackups(),
-  });
+  // `?light=1`: everything but the storage walk (`files` and `bytes` are then
+  // estimated from the database, `estimated: true`). The page refreshes with it.
+  return NextResponse.json(await backupInfo({ walk: new URL(request.url).searchParams.get("light") !== "1" }));
 }

@@ -9,6 +9,7 @@ import { LanguagePicker } from "@/components/LanguagePicker";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { getAccount } from "@/lib/accounts";
 import { passwordManagedByEnv } from "@/lib/auth/admin";
+import { recoveryCodesLeft } from "@/lib/auth/twoFactor";
 import { requireAdminPage } from "@/lib/auth/guard";
 import { getLocale, getT } from "@/lib/i18n/server";
 import { getTheme } from "@/lib/theme/server";
@@ -26,7 +27,8 @@ export default async function AccountSettingsPage({ searchParams }: { searchPara
       <SettingsSection id="password" title={t("admin.settingsPage.passwordTitle")} description={t("admin.settingsPage.passwordLead")}>
         {passwordManagedByEnv(account) ? <p className="rounded-lg bg-sunken p-3 text-sm text-ink-soft">{t("admin.settingsPage.managedByEnv")}</p> : <PasswordForm />}
       </SettingsSection>
-      <TwoFactorCard />
+      {/* Its API refuses a public demo: so does the page. */}
+      {!config.demo.enabled && <TwoFactorCard initial={{ enabled: Boolean(account.totpSecret), recoveryCodesLeft: recoveryCodesLeft(account) }} />}
       {oidcEnabled() && (
         <SettingsSection id="sso" title={t("admin.sso.title")} description={t("admin.sso.lead", { name: config.oidc.name })}>
           {(sso === "linked" || sso === "taken") && (

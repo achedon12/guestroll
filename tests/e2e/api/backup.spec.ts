@@ -37,6 +37,17 @@ test.describe("backup", () => {
     const { password, account } = await (await host.post("/api/admin/accounts", { data: { username: `org${Date.now()}`, role: "organizer" } })).json();
     const organizer = await signIn(baseURL!, account.username, password);
     expect((await organizer.get("/api/admin/backup?download=1")).status()).toBe(403);
+    expect((await organizer.get("/api/admin/backup")).status()).toBe(403);
+    expect((await organizer.get("/api/admin/backup?light=1")).status()).toBe(403);
+    // The owner: every documented field, exact (walked) or estimated (light).
+    const fields = ["files", "bytes", "storage", "retentionDays", "schedule", "scheduleFromEnv", "target", "lastRun", "nextRun", "stored"];
+    const exact = await (await host.get("/api/admin/backup")).json();
+    const light = await (await host.get("/api/admin/backup?light=1")).json();
+    for (const key of fields) {
+      expect(exact).toHaveProperty(key);
+      expect(light).toHaveProperty(key);
+    }
+    expect([exact.estimated, light.estimated]).toEqual([false, true]);
   });
 
   test("scheduled backups: a schedule, a backup now, the list, download and delete", async ({ baseURL }) => {

@@ -1,7 +1,7 @@
 "use client";
 
 import { Mail, Send, Trash2 } from "lucide-react";
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useState, type FormEvent } from "react";
 import { useT } from "@/components/I18nProvider";
 import { Button, EventPicker, Field, Input, SegmentedControl, useConfirm } from "@/components/ui";
 import { ApiError, api } from "@/lib/client/api";
@@ -14,9 +14,9 @@ import { useAction } from "./useAction";
 const ROLES = ["organizer", "owner"] as const;
 
 /** Invite someone by email: they pick their own username and password from the link. */
-export function InvitationsSection({ events, locale }: { events: { id: string; name: string }[]; locale: string }) {
+export function InvitationsSection({ events, locale, initial }: { events: { id: string; name: string }[]; locale: string; initial: InvitationDto[] }) {
   const t = useT();
-  const [pending, setPending] = useState<InvitationDto[]>([]);
+  const [pending, setPending] = useState<InvitationDto[]>(initial);
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<(typeof ROLES)[number]>("organizer");
   const [eventIds, setEventIds] = useState<string[]>([]);
@@ -33,9 +33,6 @@ export function InvitationsSection({ events, locale }: { events: { id: string; n
         .catch((err: unknown) => setError(errorText(t, err instanceof ApiError ? err.code : undefined))),
     [t],
   );
-  useEffect(() => {
-    void load();
-  }, [load]);
 
   async function invite(e: FormEvent) {
     e.preventDefault();

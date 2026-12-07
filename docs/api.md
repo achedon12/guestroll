@@ -129,7 +129,7 @@ deletion, accounts and email settings are for owners (`403` otherwise).
 | `POST /api/admin/webhooks` | `{ name, type: "ntfy"\|"discord"\|"slack"\|"json", url, kinds, secret?, enabled? }` | `201 { webhook }` |
 | `PATCH /api/admin/webhooks/:id` / `DELETE` | same fields; empty `url` keeps it | `{ webhook }` / `{ ok }` |
 | `POST /api/admin/webhooks/:id/test` | | `{ ok }`, or `502 { error: "webhook_failed", message }` |
-| `GET /api/admin/backup[?download=1]` | | Owners: `{ files, bytes, storage, retentionDays }`, or the backup ZIP |
+| `GET /api/admin/backup[?download=1\|?light=1]` | | Owners: `{ files, bytes, estimated, storage, retentionDays, schedule, scheduleFromEnv, target, lastRun, nextRun, stored }`, or the backup ZIP. `files` and `bytes` list the whole storage; with `?light=1` they're estimated from the database instead (`estimated: true`: originals and voice notes), which skips that listing |
 | `POST /api/admin/backup/restore` | the ZIP as the body | `{ ok, manifest }`; `400 { details: { file } }` if refused |
 | `PUT /api/admin/backup/retention` | `{ days }`: 0, or 14 to 3650 | `{ retentionDays }` |
 | `GET /api/admin/updates` | | Owners: `{ current, latest, available, checkEnabled, history, updater }` |

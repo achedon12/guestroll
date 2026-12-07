@@ -143,6 +143,8 @@ test.describe("admin in a browser", () => {
     const event = await createEvent(await admin(baseURL!), { name: "Delete me" });
     await signIn(page);
     await page.goto(`/admin/events/${event.id}?tab=settings`);
+    // The form's code loads with the tab: typing before it hydrates would be reset.
+    await page.waitForLoadState("networkidle");
     await page.getByLabel("Welcome message").fill("Hello there");
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await expect(page.getByText("Saved")).toBeVisible();

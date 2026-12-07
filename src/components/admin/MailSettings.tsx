@@ -1,7 +1,7 @@
 "use client";
 
 import { RotateCcw, Send } from "lucide-react";
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useState, type FormEvent } from "react";
 import { useT } from "@/components/I18nProvider";
 import { Badge, Button, Field, Input, StatusMessage, Switch, PasswordInput } from "@/components/ui";
 import { SettingsSection } from "./settings/SettingsSection";
@@ -28,25 +28,21 @@ const ALERTS: { key: keyof AlertSettings; label: MessageKey }[] = [
 ];
 
 /** SMTP connection, alert recipient and choices, and the outgoing queue. */
-export function MailSettings({ locale }: { locale: string }) {
+export function MailSettings({ locale, initial }: { locale: string; initial: MailState }) {
   const t = useT();
   const report = useReportError();
-  const [state, setState] = useState<MailState | null>(null);
+  const [state, setState] = useState<MailState>(initial);
   const [password, setPassword] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [message, setMessage] = useState<{ ok: boolean; text: string }>();
   const [busy, setBusy] = useState<"save" | "test" | "retry" | null>(null);
 
+  // After a change (the outbox moves, a saved field normalizes): the page's data again.
   const load = useCallback(() => api<MailState>("/api/admin/mail").then(setState).catch(report), [report]);
-  useEffect(() => {
-    void load();
-  }, [load]);
-
-  if (!state) return null;
   const fieldError = (key: string) => (errors[key] ? t(key === "password" ? "admin.mail.passwordAgain" : "errors.invalidField") : undefined);
   const fromEnv = state.smtp.source === "env";
   const setSmtp = <K extends keyof MailState["smtp"]>(key: K, value: MailState["smtp"][K]) =>
-    setState((s) => (s ? { ...s, smtp: { ...s.smtp, [key]: value } } : s));
+    setState((s) => ({ ...s, smtp: { ...s.smtp, [key]: value } }));
 
   async function save(e?: FormEvent, alerts = state!.alerts) {
     e?.preventDefault();

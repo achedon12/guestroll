@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { parseEmail } from "@/lib/contacts";
 import { apiError, readJson, requireAdmin } from "@/lib/http";
-import { outboxSummary } from "@/lib/mail/outbox";
+import { mailState } from "@/lib/mail/state";
 import {
   adminEmailFromEnv,
   DEFAULT_ALERTS,
@@ -19,13 +19,7 @@ import {
 export async function GET(request: Request) {
   const { denied } = await requireAdmin(request, { owner: true, notInDemo: true });
   if (denied) return denied;
-  return NextResponse.json({
-    smtp: smtpSettingsForForm(),
-    adminEmail: getAdminEmail(),
-    adminEmailFromEnv: adminEmailFromEnv(),
-    alerts: getAlertSettings(),
-    outbox: outboxSummary(),
-  });
+  return NextResponse.json(mailState());
 }
 
 /** Saves SMTP (unless the environment provides it), the admin address and alert choices. */

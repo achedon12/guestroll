@@ -599,6 +599,9 @@ const en = {
       recentHint: "The last notices sent, retried on their own after a failure.",
     },
     backup: {
+      contentsEstimate: "About {size} in {files} photos, videos and voice notes, stored on {storage}.",
+      lastRunOk: "Succeeded",
+      lastRunFailed: "Failed",
       delete: "Delete this backup",
       deleteTitle: "Delete the backup {name}?",
       restoreTitle: "Restore {name}?",
@@ -1552,6 +1555,9 @@ const fr: DeepPartialStrings<Messages> = {
       recentHint: "Les dernières notifications envoyées, renvoyées automatiquement après un échec.",
     },
     backup: {
+      contentsEstimate: "Environ {size} pour {files} photos, vidéos et messages vocaux, stockés en {storage}.",
+      lastRunOk: "Réussie",
+      lastRunFailed: "Échouée",
       delete: "Supprimer cette sauvegarde",
       deleteTitle: "Supprimer la sauvegarde {name} ?",
       restoreTitle: "Restaurer {name} ?",
@@ -2501,6 +2507,9 @@ const it: DeepPartialStrings<Messages> = {
       recentHint: "Le ultime notifiche inviate, reinviate da sole dopo un errore.",
     },
     backup: {
+      contentsEstimate: "Circa {size} in {files} foto, video e messaggi vocali, salvati su {storage}.",
+      lastRunOk: "Riuscito",
+      lastRunFailed: "Non riuscito",
       delete: "Elimina questo backup",
       deleteTitle: "Eliminare il backup {name}?",
       restoreTitle: "Ripristinare {name}?",
@@ -3450,6 +3459,9 @@ const es: DeepPartialStrings<Messages> = {
       recentHint: "Los últimos avisos enviados, reenviados solos tras un fallo.",
     },
     backup: {
+      contentsEstimate: "Unos {size} en {files} fotos, vídeos y notas de voz, guardados en {storage}.",
+      lastRunOk: "Correcta",
+      lastRunFailed: "Fallida",
       delete: "Eliminar esta copia",
       deleteTitle: "¿Eliminar la copia {name}?",
       restoreTitle: "¿Restaurar {name}?",
@@ -4399,6 +4411,9 @@ const de: DeepPartialStrings<Messages> = {
       recentHint: "Die zuletzt gesendeten Meldungen, die nach einem Fehler von selbst erneut versucht werden.",
     },
     backup: {
+      contentsEstimate: "Etwa {size} in {files} Fotos, Videos und Sprachnachrichten, gespeichert auf {storage}.",
+      lastRunOk: "Erfolgreich",
+      lastRunFailed: "Fehlgeschlagen",
       delete: "Dieses Backup löschen",
       deleteTitle: "Backup {name} löschen?",
       restoreTitle: "{name} wiederherstellen?",

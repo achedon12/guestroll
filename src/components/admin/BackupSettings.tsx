@@ -2,43 +2,28 @@
 
 import { Download, Upload } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useT } from "@/components/I18nProvider";
 import { Button, buttonClass, Field, Input, StatusMessage } from "@/components/ui";
 import { SettingsSection } from "./settings/SettingsSection";
 import { api } from "@/lib/client/api";
 import { formatBytes } from "@/lib/format";
 import { ScheduledBackups } from "./ScheduledBackups";
-import { useReportError } from "./useAction";
+import type { BackupState } from "@/lib/backupTypes";
 
-interface Info {
-  files: number;
-  bytes: number;
-  storage: string;
-  retentionDays: number;
-}
-
-/** Owners: one-click backup, restore from a backup, and how long ended events are kept. */
-export function BackupSettings({ locale }: { locale: string }) {
+/**
+ * Owners: one-click backup, restore from a backup, and how long ended events
+ * are kept. Rendered with the server's numbers: nothing to wait for.
+ */
+export function BackupSettings({ locale, initial }: { locale: string; initial: BackupState }) {
   const t = useT();
-  const report = useReportError();
-  const [info, setInfo] = useState<Info | null>(null);
-  const [days, setDays] = useState(0);
+  const [days, setDays] = useState(initial.retentionDays);
   const [message, setMessage] = useState<{ ok: boolean; text: string }>();
   const [file, setFile] = useState<File | null>(null);
   const [progress, setProgress] = useState<number | null>(null);
   const [restoreError, setRestoreError] = useState<string>();
   const input = useRef<HTMLInputElement>(null);
   const router = useRouter();
-
-  useEffect(() => {
-    api<Info>("/api/admin/backup")
-      .then((data) => {
-        setInfo(data);
-        setDays(data.retentionDays);
-      })
-      .catch(report);
-  }, [report]);
 
   async function saveRetention() {
     setMessage(undefined);
@@ -84,7 +69,7 @@ export function BackupSettings({ locale }: { locale: string }) {
       <SettingsSection id="backup" title={t("admin.backup.title")} description={t("admin.backup.hint")}>
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-sunken p-4">
           <p className="text-sm tabular-nums text-ink-soft">
-            {info ? t("admin.backup.contents", { files: info.files, size: formatBytes(info.bytes, locale), storage: info.storage }) : "…"}
+            {t(initial.estimated ? "admin.backup.contentsEstimate" : "admin.backup.contents", { files: initial.files, size: formatBytes(initial.bytes, locale), storage: initial.storage })}
           </p>
           <a href="/api/admin/backup?download=1" className={buttonClass("secondary")}>
             <Download className="size-4" aria-hidden />
@@ -93,7 +78,7 @@ export function BackupSettings({ locale }: { locale: string }) {
         </div>
       </SettingsSection>
 
-      <ScheduledBackups locale={locale} />
+      <ScheduledBackups locale={locale} initial={initial} />
 
       <SettingsSection id="restore" title={t("admin.backup.restore")} description={t("admin.backup.restoreHint")}>
         <input ref={input} type="file" accept=".zip,application/zip" hidden onChange={(e) => setFile(e.target.files?.[0] ?? null)} />

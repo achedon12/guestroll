@@ -1,13 +1,12 @@
 "use client";
 
 import { Plug, Unplug } from "lucide-react";
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { useT } from "@/components/I18nProvider";
 import { Button, Field, Input, StatusMessage, Switch, PasswordInput } from "@/components/ui";
 import { ApiError, api } from "@/lib/client/api";
 import { errorText } from "@/lib/i18n/errors";
 import { SettingsSection } from "./settings/SettingsSection";
-import { useReportError } from "./useAction";
 
 interface Form {
   url: string;
@@ -19,29 +18,24 @@ interface Form {
 
 const EMPTY: Form = { url: "", user: "", password: "", folder: "Guestroll", autoExport: false };
 
-/** The WebDAV server albums are sent to (Nextcloud and the like). */
-export function CloudSettings() {
+/** The saved settings, as the server sends them (never the password itself). */
+export type SavedCloud = (Omit<Form, "password"> & { hasPassword: boolean }) | null;
+
+const toForm = (cloud: SavedCloud): Form => (cloud ? { url: cloud.url, user: cloud.user, password: "", folder: cloud.folder, autoExport: cloud.autoExport } : EMPTY);
+
+/** The WebDAV server albums are sent to (Nextcloud and the like). `initial` comes from the page. */
+export function CloudSettings({ initial }: { initial: SavedCloud }) {
   const t = useT();
-  const report = useReportError();
-  const [form, setForm] = useState<Form>(EMPTY);
-  const [saved, setSaved] = useState<{ hasPassword: boolean } | null>(null);
+  const [form, setForm] = useState<Form>(() => toForm(initial));
+  const [saved, setSaved] = useState<{ hasPassword: boolean } | null>(initial ? { hasPassword: initial.hasPassword } : null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [message, setMessage] = useState<{ ok: boolean; text: string }>();
   const [busy, setBusy] = useState<"save" | "test" | "clear" | null>(null);
 
-  const load = useCallback(
-    () =>
-      api<{ cloud: (Omit<Form, "password"> & { hasPassword: boolean }) | null }>("/api/admin/cloud")
-        .then(({ cloud }) => {
-          setSaved(cloud ? { hasPassword: cloud.hasPassword } : null);
-          setForm(cloud ? { url: cloud.url, user: cloud.user, password: "", folder: cloud.folder, autoExport: cloud.autoExport } : EMPTY);
-        })
-        .catch(report),
-    [report],
-  );
-  useEffect(() => {
-    void load();
-  }, [load]);
+  const apply = (cloud: SavedCloud) => {
+    setSaved(cloud ? { hasPassword: cloud.hasPassword } : null);
+    setForm(toForm(cloud));
+  };
 
   const set = <K extends keyof Form>(key: K, value: Form[K]) => setForm((f) => ({ ...f, [key]: value }));
   const fieldError = (key: string) =>
@@ -54,9 +48,9 @@ export function CloudSettings() {
     setMessage(undefined);
     try {
       if (kind === "save") {
-        await api("/api/admin/cloud", { method: "PUT", body: form });
+        // The response is the saved state: no second request.
+        apply((await api<{ cloud: SavedCloud }>("/api/admin/cloud", { method: "PUT", body: form })).cloud);
         setMessage({ ok: true, text: t("common.saved") });
-        await load();
       } else {
         const res = await api<{ ok: boolean; message?: string }>("/api/admin/cloud/test", { body: form });
         setMessage(res.ok ? { ok: true, text: t("admin.cloud.testOk") } : { ok: false, text: t("admin.cloud.testFailed", { message: res.message ?? "" }) });
@@ -72,8 +66,12 @@ export function CloudSettings() {
   async function clear() {
     setBusy("clear");
     setMessage(undefined);
-    await api("/api/admin/cloud", { method: "DELETE" }).catch((err: unknown) => setMessage({ ok: false, text: errorText(t, err instanceof ApiError ? err.code : undefined) }));
-    await load();
+    try {
+      await api("/api/admin/cloud", { method: "DELETE" });
+      apply(null);
+    } catch (err) {
+      setMessage({ ok: false, text: errorText(t, err instanceof ApiError ? err.code : undefined) });
+    }
     setBusy(null);
   }
 

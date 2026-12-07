@@ -2,7 +2,7 @@
 
 import { Download, RotateCcw, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { useT } from "@/components/I18nProvider";
 import { Badge, Button, buttonClass, Field, Input, Select, StatusMessage, Switch, useConfirm } from "@/components/ui";
 import { ApiError, api } from "@/lib/client/api";
@@ -11,32 +11,26 @@ import { formatBytes } from "@/lib/format";
 import { SettingsSection } from "./settings/SettingsSection";
 import { useAction } from "./useAction";
 
-interface State {
-  schedule: { enabled: boolean; cron: string; keep: number };
-  scheduleFromEnv: boolean;
-  target: string;
-  lastRun: { at: number; ok: boolean; name?: string; bytes?: number; error?: string } | null;
-  nextRun: number | null;
-  stored: { name: string; bytes: number }[];
-}
+import type { BackupState as State } from "@/lib/backupTypes";
 
 // Common schedules, so most owners never write a cron expression.
 const PRESETS = ["0 3 * * *", "0 */6 * * *", "0 3 * * 1", "custom"] as const;
 
 /** Backups on a schedule to a folder or a bucket, the newest kept, each one restorable. */
-export function ScheduledBackups({ locale }: { locale: string }) {
+export function ScheduledBackups({ locale, initial }: { locale: string; initial: State }) {
   const t = useT();
   const router = useRouter();
-  const [state, setState] = useState<State | null>(null);
-  const [draft, setDraft] = useState<State["schedule"] | null>(null);
+  const [state, setState] = useState<State>(initial);
+  const [draft, setDraft] = useState<State["schedule"]>(initial.schedule);
   const [message, setMessage] = useState<{ ok: boolean; text: string }>();
   const [busy, setBusy] = useState<string | null>(null);
   const confirm = useConfirm();
   const action = useAction();
 
+  // After a change: the same state without walking the storage again.
   const load = useCallback(
     () =>
-      api<State>("/api/admin/backup")
+      api<State>("/api/admin/backup?light=1")
         .then((data) => {
           setState(data);
           setDraft(data.schedule);
@@ -44,11 +38,6 @@ export function ScheduledBackups({ locale }: { locale: string }) {
         .catch((err: unknown) => setMessage({ ok: false, text: errorText(t, err instanceof ApiError ? err.code : undefined) })),
     [t],
   );
-  useEffect(() => {
-    void load();
-  }, [load]);
-
-  if (!state || !draft) return null;
   const when = (ms: number) => new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(new Date(ms));
   const preset = (PRESETS as readonly string[]).includes(draft.cron) ? draft.cron : "custom";
 
@@ -150,7 +139,7 @@ export function ScheduledBackups({ locale }: { locale: string }) {
         {state.lastRun && (
           <span className="flex items-center gap-2">
             {t("admin.backup.lastRun", { date: when(state.lastRun.at) })}
-            <Badge tone={state.lastRun.ok ? "ok" : "danger"}>{state.lastRun.ok ? t("admin.mail.status.sent") : t("admin.mail.status.failed")}</Badge>
+            <Badge tone={state.lastRun.ok ? "ok" : "danger"}>{t(state.lastRun.ok ? "admin.backup.lastRunOk" : "admin.backup.lastRunFailed")}</Badge>
           </span>
         )}
         {state.nextRun && <span>{t("admin.backup.nextRun", { date: when(state.nextRun) })}</span>}

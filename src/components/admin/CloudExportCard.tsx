@@ -10,19 +10,15 @@ import type { CloudExportDto } from "@/lib/cloud/export";
 import { useReportError } from "./useAction";
 
 /** Sends the event's album to the cloud folder set up in the settings, with its progress. */
-export function CloudExportCard({ eventId, hasFavorites, owner }: { eventId: string; hasFavorites: boolean; owner: boolean }) {
+export function CloudExportCard({ eventId, hasFavorites, owner, initial }: { eventId: string; hasFavorites: boolean; owner: boolean; initial: { configured: boolean; exports: CloudExportDto[] } }) {
   const t = useT();
   const report = useReportError();
-  const [state, setState] = useState<{ configured: boolean; exports: CloudExportDto[] } | null>(null);
+  const [state, setState] = useState<{ configured: boolean; exports: CloudExportDto[] }>(initial);
   const [scope, setScope] = useState<"visible" | "favorites">("visible");
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(() => api<{ configured: boolean; exports: CloudExportDto[] }>(`/api/admin/events/${eventId}/cloud`).then(setState).catch(report), [eventId, report]);
-  useEffect(() => {
-    void load();
-  }, [load]);
-
-  const latest = state?.exports[0];
+  const latest = state.exports[0];
   const active = latest && (latest.status === "pending" || latest.status === "running");
   // Follow the progress while an album is on its way; nothing to poll otherwise.
   useEffect(() => {
@@ -38,7 +34,6 @@ export function CloudExportCard({ eventId, hasFavorites, owner }: { eventId: str
     setBusy(false);
   }
 
-  if (!state) return null;
   return (
     <Card className="space-y-4">
       <div className="space-y-1">

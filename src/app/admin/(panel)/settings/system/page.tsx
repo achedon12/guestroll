@@ -3,6 +3,7 @@ import { UpdatesCard } from "@/components/admin/UpdatesCard";
 import { requireAdminPage } from "@/lib/auth/guard";
 import { config } from "@/lib/config";
 import { getLocale, getT } from "@/lib/i18n/server";
+import { updatesInfo } from "@/lib/updatesInfo";
 import pkg from "../../../../../../package.json";
 
 export default async function SystemSettingsPage() {
@@ -18,7 +19,7 @@ export default async function SystemSettingsPage() {
   ];
   return (
     <>
-      <UpdatesCard locale={await getLocale()} />
+      <UpdatesCard locale={await getLocale()} initial={await updatesInfo()} />
       <SettingsSection id="about" title={t("admin.settingsPage.about")} description={t("admin.about.lead")}>
         <dl className="grid grid-cols-[minmax(8rem,auto)_1fr] gap-x-6 gap-y-2.5 text-sm">
           {rows.map(([k, v]) => (

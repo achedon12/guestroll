@@ -1,7 +1,7 @@
 "use client";
 
 import { Plus, Send, Webhook as WebhookIcon } from "lucide-react";
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useState, type FormEvent } from "react";
 import { useT } from "@/components/I18nProvider";
 import { Badge, Button, EmptyState, Field, Input, SegmentedControl, Switch, useConfirm } from "@/components/ui";
 import { SettingsSection } from "./settings/SettingsSection";
@@ -37,11 +37,11 @@ const PLACEHOLDERS: Record<WebhookType, string> = {
 };
 
 /** Alerts to ntfy, Discord, Slack or any JSON endpoint, in addition to email. */
-export function WebhookSettings({ locale }: { locale: string }) {
+export function WebhookSettings({ locale, initial }: { locale: string; initial: { webhooks: WebhookDto[]; deliveries: Delivery[] } }) {
   const t = useT();
   const report = useReportError();
-  const [hooks, setHooks] = useState<WebhookDto[] | null>(null);
-  const [deliveries, setDeliveries] = useState<Delivery[]>([]);
+  const [hooks, setHooks] = useState<WebhookDto[]>(initial.webhooks);
+  const [deliveries, setDeliveries] = useState<Delivery[]>(initial.deliveries);
   const [editing, setEditing] = useState<string | "new" | null>(null);
   const [draft, setDraft] = useState<Draft>(EMPTY);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -59,9 +59,6 @@ export function WebhookSettings({ locale }: { locale: string }) {
         .catch(report),
     [report],
   );
-  useEffect(() => {
-    void load();
-  }, [load]);
 
   function open(hook?: WebhookDto) {
     setErrors({});
@@ -105,7 +102,7 @@ export function WebhookSettings({ locale }: { locale: string }) {
   }
 
   const time = (ms: number) => new Intl.DateTimeFormat(locale, { dateStyle: "short", timeStyle: "short" }).format(new Date(ms));
-  const nameOf = (id: string) => hooks?.find((h) => h.id === id)?.name ?? "—";
+  const nameOf = (id: string) => hooks.find((h) => h.id === id)?.name ?? "—";
 
   const form = (
     <form onSubmit={save} className="space-y-4 rounded-lg p-3 ring-1 ring-line">
@@ -182,8 +179,8 @@ export function WebhookSettings({ locale }: { locale: string }) {
       )}
 
       {editing === "new" && form}
-      {hooks && hooks.length === 0 && editing !== "new" && <EmptyState className="py-6">{t("admin.webhooks.empty")}</EmptyState>}
-      {hooks && hooks.length > 0 && (
+      {hooks.length === 0 && editing !== "new" && <EmptyState className="py-6">{t("admin.webhooks.empty")}</EmptyState>}
+      {hooks.length > 0 && (
         <ul role="list" className="divide-y divide-line rounded-lg ring-1 ring-line">
           {hooks.map((hook) =>
             editing === hook.id ? (

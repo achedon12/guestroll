@@ -1,7 +1,7 @@
 "use client";
 
 import { Plus, UserRound } from "lucide-react";
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useState, type FormEvent } from "react";
 import { useT } from "@/components/I18nProvider";
 import { Badge, Button, EmptyState, EventPicker, Field, Input, SegmentedControl, useConfirm } from "@/components/ui";
 import { SettingsSection } from "./settings/SettingsSection";
@@ -30,9 +30,9 @@ function fieldErrors(t: ReturnType<typeof useT>, err: unknown): Record<string, s
 }
 
 /** Owners add people, give organizers their events, reset passwords and remove access. */
-export function AccountsPanel({ selfId, events, locale }: { selfId: string; events: { id: string; name: string }[]; locale: string }) {
+export function AccountsPanel({ selfId, events, locale, initial }: { selfId: string; events: { id: string; name: string }[]; locale: string; initial: AccountDto[] }) {
   const t = useT();
-  const [accounts, setAccounts] = useState<AccountDto[] | null>(null);
+  const [accounts, setAccounts] = useState<AccountDto[]>(initial);
   const [editing, setEditing] = useState<string | "new" | null>(null);
   const [draft, setDraft] = useState<Draft>(EMPTY);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -47,9 +47,6 @@ export function AccountsPanel({ selfId, events, locale }: { selfId: string; even
         .catch((err: unknown) => setErrors(fieldErrors(t, err))),
     [t],
   );
-  useEffect(() => {
-    void load();
-  }, [load]);
 
   function open(account?: AccountDto) {
     setErrors({});
@@ -114,7 +111,7 @@ export function AccountsPanel({ selfId, events, locale }: { selfId: string; even
   }
 
   const date = (ms: number) => new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(new Date(ms));
-  const current = accounts?.find((a) => a.id === editing);
+  const current = accounts.find((a) => a.id === editing);
 
   const form = (
     <form onSubmit={save} className="space-y-4 rounded-lg p-3 ring-1 ring-line">
@@ -201,8 +198,8 @@ export function AccountsPanel({ selfId, events, locale }: { selfId: string; even
 
       {editing === "new" && form}
 
-      {accounts && accounts.length === 0 && <EmptyState className="py-6">{t("admin.accounts.empty")}</EmptyState>}
-      {accounts && accounts.length > 0 && (
+      {accounts.length === 0 && <EmptyState className="py-6">{t("admin.accounts.empty")}</EmptyState>}
+      {accounts.length > 0 && (
         <ul role="list" className="divide-y divide-line rounded-lg ring-1 ring-line">
           {accounts.map((account) =>
             editing === account.id ? (

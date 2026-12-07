@@ -18,12 +18,34 @@ import { CloudExportCard } from "./CloudExportCard";
 import { BoothCard } from "./BoothCard";
 import { useAction } from "./useAction";
 import type { SpotDto } from "@/lib/spots";
+import type { ShareDto } from "@/lib/shares";
+import type { CloudExportDto } from "@/lib/cloud/export";
 
 // The designer brings the QR encoder (about 25 KB gzip): it loads with this tab
 // only, not with every tab of the event page. Rendered on the server as before.
 const QrDesigner = dynamic(() => import("./qr/QrDesigner").then((m) => m.QrDesigner), { loading: () => <Skeleton className="h-[34rem]" /> });
 
-export function SharePanel({ event, url, locale, purgeAt, favoriteCount, spots, owner }: { event: AdminEvent; url: string; locale: string; purgeAt: number | null; favoriteCount: number; spots: SpotDto[]; owner: boolean }) {
+export function SharePanel({
+  event,
+  url,
+  locale,
+  purgeAt,
+  favoriteCount,
+  spots,
+  owner,
+  shares,
+  cloud,
+}: {
+  event: AdminEvent;
+  url: string;
+  locale: string;
+  purgeAt: number | null;
+  favoriteCount: number;
+  spots: SpotDto[];
+  owner: boolean;
+  shares: ShareDto[];
+  cloud: { configured: boolean; exports: CloudExportDto[] };
+}) {
   const t = useT();
   const router = useRouter();
   const confirm = useConfirm();
@@ -46,7 +68,7 @@ export function SharePanel({ event, url, locale, purgeAt, favoriteCount, spots, 
 
       <EndEventCard eventId={event.id} endedAt={event.endedAt} purgeAt={purgeAt} locale={locale} />
 
-      <GalleryLinks eventId={event.id} baseUrl={url.slice(0, url.indexOf("/e/"))} locale={locale} />
+      <GalleryLinks eventId={event.id} baseUrl={url.slice(0, url.indexOf("/e/"))} locale={locale} initial={shares} />
 
       {/* Keyed on the slug: a new link means a new code, so the designer restarts from it. */}
       <QrDesigner key={event.slug} event={event} url={url} />
@@ -57,7 +79,7 @@ export function SharePanel({ event, url, locale, purgeAt, favoriteCount, spots, 
 
       <AlbumPdfCard eventId={event.id} hasFavorites={favoriteCount > 0} />
 
-      <CloudExportCard eventId={event.id} hasFavorites={favoriteCount > 0} owner={owner} />
+      <CloudExportCard eventId={event.id} hasFavorites={favoriteCount > 0} owner={owner} initial={cloud} />
 
       <SlideshowExport eventId={event.id} eventName={event.name} eventDate={event.eventDate} accent={event.accentColor} hasFavorites={favoriteCount > 0} />
 
