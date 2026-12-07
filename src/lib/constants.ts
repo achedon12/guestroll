@@ -4,3 +4,8 @@ export type Locale = (typeof LOCALES)[number];
 
 export const CAPTURE_MODES = ["camera", "picker", "both"] as const;
 export type CaptureMode = (typeof CAPTURE_MODES)[number];
+
+/** The most ids one bulk request (photos or guestbook) may carry; the admin sends more in chunks. */
+export const BULK_CHUNK = 500;
+/** "Select all" across pages takes at most this many photo ids. */
+export const SELECT_MAX = 5000;

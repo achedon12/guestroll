@@ -126,9 +126,12 @@ export function ModerationGrid({ photos, selected, onToggle, onOpen, onPlay, onK
                 tabIndex={-1}
                 onClick={() => onOpen(index)}
                 aria-label={`${t("admin.moderation.openReview")}: ${describe(photo)}`}
-                className="absolute bottom-1 left-1 grid size-8 place-items-center rounded-full bg-ink/70 text-canvas hover:bg-ink focus-visible:outline-2 focus-visible:outline-canvas"
+                className="group absolute bottom-0 left-0 grid size-10 place-items-center pointer-coarse:size-11 focus-visible:outline-none"
               >
-                <Maximize2 className="size-4" aria-hidden />
+                {/* The circle stays 32 px; the button around it is the touch target (44 px on touch screens). */}
+                <span className="grid size-8 place-items-center rounded-full bg-ink/70 text-canvas group-hover:bg-ink group-focus-visible:outline-2 group-focus-visible:outline-canvas">
+                  <Maximize2 className="size-4" aria-hidden />
+                </span>
               </button>
             )}
             {isSelected && <span className="pointer-events-none absolute inset-0 ring-4 ring-accent ring-inset" />}

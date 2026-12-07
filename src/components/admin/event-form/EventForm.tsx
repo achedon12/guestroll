@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore, type FormEvent } from "react";
 import { useT } from "@/components/I18nProvider";
-import { Button, StatusMessage } from "@/components/ui";
+import { Button, StatusMessage, cn } from "@/components/ui";
 import { ApiError, api } from "@/lib/client/api";
 import type { AdminEvent } from "@/lib/events";
 import { errorText } from "@/lib/i18n/errors";
@@ -82,11 +82,10 @@ export function EventForm({ event }: { event?: AdminEvent }) {
 
   return (
     <form onSubmit={submit} aria-busy={!ready || undefined}>
-      {!ready && (
-        <p role="status" className="mb-3 text-sm text-ink-muted">
-          {t("common.loading")}
-        </p>
-      )}
+      {/* Keeps its height once ready (invisible), so the form doesn't move. */}
+      <p role="status" className={cn("mb-3 text-sm text-ink-muted", ready && "invisible")}>
+        {t("common.loading")}
+      </p>
       <fieldset disabled={!ready} className="contents">
         <DetailsSection {...sectionProps} />
         <AccessSection {...sectionProps} hasCode={Boolean(event?.hasAccessCode) && !form.removeCode} />

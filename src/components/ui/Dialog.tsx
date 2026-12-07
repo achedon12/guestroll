@@ -62,7 +62,8 @@ export function Dialog({ open, onClose, title, children, footer, className, size
       <h2 id={titleId} className="text-[17px] font-semibold text-ink">
         {title}
       </h2>
-      <div ref={slot} className="mt-3 empty:hidden has-[>div:empty]:hidden" />
+      {/* Always rendered: a live region hidden while empty may miss its first announcement. */}
+      <div ref={slot} className="[&>div:not(:empty)]:mt-3" />
       {children && <div className="mt-2 space-y-3 text-[15px] text-ink-soft">{children}</div>}
       {footer && <div className="mt-5 flex flex-col-reverse gap-2 min-[400px]:flex-row min-[400px]:justify-end">{footer}</div>}
     </dialog>

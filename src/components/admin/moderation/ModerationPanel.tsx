@@ -6,7 +6,7 @@ import { useT } from "@/components/I18nProvider";
 import { Button, EmptyState, useNotice } from "@/components/ui";
 import type { Challenge } from "@/lib/challenges";
 import { ApiError } from "@/lib/client/api";
-import { SELECT_MAX } from "@/lib/client/bulk";
+import { SELECT_MAX } from "@/lib/constants";
 import { errorText } from "@/lib/i18n/errors";
 import type { PhotoDto } from "@/lib/photos";
 import { ImportPhotos } from "./ImportPhotos";

@@ -26,6 +26,9 @@ test.describe("admin on a phone", () => {
     await expect(page.getByRole("button", { name: "Favorite", exact: true })).toBeHidden();
     await expect(page.getByRole("button", { name: "Approve" })).toBeInViewport({ ratio: 1 });
     await expect(page.getByRole("button", { name: "Delete" })).toBeInViewport({ ratio: 1 });
+    // The review button is a full touch target on a phone.
+    const review = (await page.getByRole("button", { name: /^Review full size: / }).first().boundingBox())!;
+    expect(Math.min(review.width, review.height)).toBeGreaterThanOrEqual(44);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(overflow).toBeLessThanOrEqual(0);
   });

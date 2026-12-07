@@ -1,10 +1,8 @@
 import { api, ApiError } from "./api";
 
-/** The server takes at most this many ids per bulk request (see the admin photos and messages routes). */
-export const BULK_CHUNK = 500;
+import { BULK_CHUNK } from "@/lib/constants";
 
-/** "Select all" across pages takes at most this many ids (see the admin photos route). */
-export const SELECT_MAX = 5000;
+export { BULK_CHUNK };
 
 /**
  * A bulk run that stopped part way. `done` is what the server reported as changed

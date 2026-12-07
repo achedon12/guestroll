@@ -1353,7 +1353,7 @@ const fr: DeepPartialStrings<Messages> = {
       deleteConfirm: "Supprimer définitivement {n} photos ?",
       favorites: "Favorites",
       favorite: "Favori",
-      unfavorite: "Retirer des favorites",
+      unfavorite: "Retirer des favoris",
       noFavorites: "Pas encore de favorites. Sélectionnez des photos et marquez-les avec l'étoile.",
       downloadFavorites: "Télécharger les favorites",
       select: "Sélectionner",
