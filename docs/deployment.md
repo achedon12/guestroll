@@ -57,6 +57,13 @@ without a proxy in front.
 Raise the proxy's body size limit above `MAX_UPLOAD_MB` (25 MB by default), and
 above `MAX_VIDEO_MB` (200 MB) if your events accept videos.
 
+Guestroll keeps idle connections from the proxy open for 130 seconds
+(`KEEP_ALIVE_TIMEOUT`, in milliseconds), longer than nginx (60 s), Traefik
+(90 s) and Caddy (2 min) keep them on their side. Node.js alone closes them
+after 5 seconds: a proxy that reuses one just as it closes answers `502`, and
+under a burst of uploads a guest can lose a photo. If your proxy keeps idle
+connections longer than 130 seconds, raise `KEEP_ALIVE_TIMEOUT` above it.
+
 ### Caddy
 
 ```caddy
@@ -109,8 +116,11 @@ npm ci
 npm run build
 cp -r .next/static .next/standalone/.next/ && cp -r drizzle .next/standalone/
 cd .next/standalone
-DATA_DIR=/var/lib/guestroll ADMIN_PASSWORD=… PUBLIC_URL=… node server.js
+DATA_DIR=/var/lib/guestroll ADMIN_PASSWORD=… PUBLIC_URL=… KEEP_ALIVE_TIMEOUT=130000 node server.js
 ```
+
+`npm start` does the copies above and sets `KEEP_ALIVE_TIMEOUT` itself; started
+with `node server.js`, set it yourself as above.
 
 Run it under systemd or another supervisor, as an unprivileged user that owns `DATA_DIR`.
 

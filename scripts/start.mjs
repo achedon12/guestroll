@@ -19,7 +19,15 @@ fs.cpSync(path.join(root, "drizzle"), path.join(standalone, "drizzle"), { recurs
 if (fs.existsSync(path.join(root, "public"))) fs.cpSync(path.join(root, "public"), path.join(standalone, "public"), { recursive: true });
 if (fs.existsSync(path.join(root, "assets"))) fs.cpSync(path.join(root, "assets"), path.join(standalone, "assets"), { recursive: true });
 
-const env = { ...process.env, DATA_DIR: path.resolve(process.env.DATA_DIR ?? path.join(root, "data")) };
+const env = {
+  ...process.env,
+  DATA_DIR: path.resolve(process.env.DATA_DIR ?? path.join(root, "data")),
+  // Read by server.js. Node closes idle connections after 5 s; a reverse proxy
+  // that reuses one after that gets a reset and answers 502. Keep them open
+  // longer than the proxies do (nginx 60 s, Traefik 90 s, Caddy 2 min), as the
+  // Docker image does.
+  KEEP_ALIVE_TIMEOUT: process.env.KEEP_ALIVE_TIMEOUT ?? "130000",
+};
 const server = spawn(process.execPath, ["server.js"], { cwd: standalone, env, stdio: "inherit" });
 for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => server.kill(signal));
 server.on("exit", (code) => process.exit(code ?? 0));

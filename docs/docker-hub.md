@@ -105,6 +105,7 @@ Everything is an environment variable; all are optional.
 | `DEFAULT_LOCALE` | `en` | `en`, `fr`, `it` or `es`, when the browser's language isn't supported |
 | `DETECT_BROWSER_LOCALE` | `true` | `false` to always start in `DEFAULT_LOCALE` |
 | `TRUST_PROXY` | `false` | `true` behind a reverse proxy you control |
+| `KEEP_ALIVE_TIMEOUT` | `130000` | Milliseconds idle connections stay open; keep it above your reverse proxy's idle timeout |
 | `MAX_UPLOAD_MB` | `25` | Largest accepted photo |
 | `MAX_VIDEO_MB` / `MAX_VIDEO_SECONDS` | `200` / `60` | Largest and longest accepted video, for events that take them |
 | `SESSION_SECRET` | generated | 32+ characters; stored in `/data` when generated |

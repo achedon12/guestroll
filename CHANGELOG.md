@@ -11,6 +11,16 @@ always run on their own at startup; take a backup first all the same
 
 ## [Unreleased]
 
+### Fixed
+
+- No more `502` from the reverse proxy under bursts of uploads: idle
+  connections now stay open 130 seconds (`KEEP_ALIVE_TIMEOUT`), longer than
+  nginx, Traefik and Caddy keep them, instead of Node.js's 5 seconds.
+- No more `500` on uploads to an S3 bucket while the server is busy resizing
+  photos: each of the bucket's addresses now gets 5 seconds to connect instead
+  of 250 ms. `NODE_OPTIONS=--network-family-autoselection-attempt-timeout=…`
+  still sets another value.
+
 ## [0.6.2] - 2026-10-22
 
 ### Added
