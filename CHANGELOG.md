@@ -13,9 +13,10 @@ always run on their own at startup; take a backup first all the same
 
 ### Added
 
-- `IMAGE_QUEUE_CONCURRENCY` and `IMAGE_QUEUE_WAITING` set how many images are
-  processed at once and how many may wait, 3 and 12 as before. A larger waiting
-  room spares a party's guests the 429 that made their phones send photos again.
+- `IMAGE_QUEUE_CONCURRENCY` (1 to 8) and `IMAGE_QUEUE_WAITING` (0 to 100) set
+  how many images are processed at once and how many may wait, 3 and 12 as
+  before. A larger waiting room spares a party's guests the 429 that made their
+  phones send photos again; keep its wait under the reverse proxy's read timeout.
 
 ### Changed
 

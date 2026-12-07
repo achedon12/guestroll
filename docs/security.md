@@ -187,8 +187,9 @@ links unchanged.
   it is a new guest every time. What holds then is the per-event and per-address
   limits below; a memory budget for uploads being received, counted in bytes
   as they arrive (a connection trickling its upload in costs next to nothing,
-  a burst of fast ones is asked to retry); at most 3 images decoded at once
-  with 12 waiting; and a refusal once the disk has less than 512 MB free.
+  a burst of fast ones is asked to retry); by default at most 3 images decoded
+  at once with 12 waiting (`IMAGE_QUEUE_CONCURRENCY`, at most 8, and
+  `IMAGE_QUEUE_WAITING`, at most 100); and a refusal once the disk has less than 512 MB free.
   Guests' phones retry a busy server on their own.
 - **Videos** (only for events that accept them) are not re-encoded: the server
   has no decoder, and a video keeps its metadata, the phone's location
