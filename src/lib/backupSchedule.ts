@@ -97,7 +97,7 @@ export async function runBackup(reason: "scheduled" | "manual" | "before-update"
   try {
     const written = await writeBackupFile();
     file = written.file;
-    const { size } = await fsp.stat(file);
+    const { size } = await fsp.stat(/*turbopackIgnore: true*/ file);
     await backupTarget().putFile(written.name, file, "application/zip");
     const keep = getSchedule().keep;
     for (const old of (await listStoredBackups()).slice(keep)) await backupTarget().delete(old.name);
