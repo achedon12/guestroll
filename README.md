@@ -17,6 +17,8 @@ Self-hosted. No app to install, no account to create.
 [![Image size](https://img.shields.io/docker/image-size/achedon12/guestroll/latest?label=image)](https://hub.docker.com/r/achedon12/guestroll)
 [![Stars](https://img.shields.io/github/stars/achedon12/guestroll?style=flat)](https://github.com/achedon12/guestroll/stargazers)
 [![License: MIT](https://img.shields.io/badge/license-MIT-yellow.svg)](LICENSE)
+[![Ko-fi](https://img.shields.io/badge/Ko--fi-support-ff5e5b?logo=kofi&logoColor=white)](https://ko-fi.com/achedon12)
+[![PayPal](https://img.shields.io/badge/PayPal-donate-00457C?logo=paypal&logoColor=white)](https://www.paypal.me/achedon12)
 
 [Website](https://achedon12.github.io/guestroll/) | [Quick start](#quick-start) | [Features](#features) | [Documentation](https://github.com/achedon12/guestroll/wiki)
 
@@ -159,6 +161,16 @@ Issues and pull requests are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md)
 first. It takes two minutes and explains the few rules that keep the project secure.
 
 If Guestroll saved your wedding photos, a ⭐ helps other people find it.
+
+## Support the project
+
+Guestroll is free, with no paid plan and no ads. If it kept your party's photos
+together, you can buy the next evening of work on it through
+[Ko-fi](https://ko-fi.com/achedon12), [PayPal](https://www.paypal.me/achedon12)
+or [GitHub Sponsors](https://github.com/sponsors/achedon12). Thank you!
+
+The home page of an instance links to these pages too, never the pages guests
+see. `SUPPORT_LINKS=off` removes them (see [Configuration](docs/configuration.md#home-page)).
 
 ## License
 
