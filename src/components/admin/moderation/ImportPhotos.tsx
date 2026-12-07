@@ -53,7 +53,7 @@ export function ImportPhotos({ eventId, onImported }: { eventId: string; onImpor
       <div className="flex flex-wrap items-end gap-3">
         <div className="min-w-48 flex-1">
           <Field label={t("admin.import.credit")}>
-            {(id) => <Input id={id} value={credit} onChange={(e) => setCredit(e.target.value)} placeholder={t("admin.import.creditPlaceholder")} maxLength={40} />}
+            {(field) => <Input {...field} value={credit} onChange={(e) => setCredit(e.target.value)} placeholder={t("admin.import.creditPlaceholder")} maxLength={40} />}
           </Field>
         </div>
         <input

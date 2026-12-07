@@ -10,11 +10,10 @@ export function AccessSection({ form, set, errors, hasCode }: SectionProps & { h
   return (
     <FormSection id="access" title={t("admin.form.sections.access")} description={t("admin.form.sectionHints.access")}>
       <Field label={t("admin.form.accessCode")} hint={hasCode ? t("admin.form.accessCodeSet") : t("admin.form.accessCodeHint")} error={errors.accessCode}>
-        {(id, describedBy) => (
+        {(field) => (
           <div className="flex flex-wrap gap-2">
             <Input
-              id={id}
-              aria-describedby={describedBy}
+              {...field}
               value={form.accessCode}
               onChange={(e) => set("accessCode", e.target.value)}
               autoComplete="off"

@@ -7,15 +7,17 @@ import { useT } from "@/components/I18nProvider";
 import { Badge, Button, Card, CardTitle, SegmentedControl } from "@/components/ui";
 import { api } from "@/lib/client/api";
 import type { CloudExportDto } from "@/lib/cloud/export";
+import { useReportError } from "./useAction";
 
 /** Sends the event's album to the cloud folder set up in the settings, with its progress. */
 export function CloudExportCard({ eventId, hasFavorites, owner }: { eventId: string; hasFavorites: boolean; owner: boolean }) {
   const t = useT();
+  const report = useReportError();
   const [state, setState] = useState<{ configured: boolean; exports: CloudExportDto[] } | null>(null);
   const [scope, setScope] = useState<"visible" | "favorites">("visible");
   const [busy, setBusy] = useState(false);
 
-  const load = useCallback(() => api<{ configured: boolean; exports: CloudExportDto[] }>(`/api/admin/events/${eventId}/cloud`).then(setState).catch(() => {}), [eventId]);
+  const load = useCallback(() => api<{ configured: boolean; exports: CloudExportDto[] }>(`/api/admin/events/${eventId}/cloud`).then(setState).catch(report), [eventId, report]);
   useEffect(() => {
     void load();
   }, [load]);
@@ -31,7 +33,7 @@ export function CloudExportCard({ eventId, hasFavorites, owner }: { eventId: str
 
   async function send() {
     setBusy(true);
-    await api(`/api/admin/events/${eventId}/cloud`, { body: { scope } }).catch(() => {});
+    await api(`/api/admin/events/${eventId}/cloud`, { body: { scope } }).catch(report);
     await load();
     setBusy(false);
   }
@@ -53,7 +55,7 @@ export function CloudExportCard({ eventId, hasFavorites, owner }: { eventId: str
         <>
           <div className="flex flex-wrap items-center gap-3">
             {hasFavorites && (
-              <SegmentedControl name={t("admin.album.photos")} value={scope} options={["visible", "favorites"] as const} onChange={setScope} label={(s) => t(`admin.album.scopes.${s}`)} />
+              <SegmentedControl composite name={t("admin.album.photos")} value={scope} options={["visible", "favorites"] as const} onChange={setScope} label={(s) => t(`admin.album.scopes.${s}`)} />
             )}
             <Button variant="secondary" onClick={send} loading={busy} disabled={Boolean(active)}>
               <CloudUpload className="size-4" aria-hidden />

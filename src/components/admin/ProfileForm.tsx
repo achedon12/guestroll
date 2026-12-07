@@ -32,9 +32,9 @@ export function ProfileForm({ username, initialName, initialEmail }: { username:
     <form onSubmit={submit} className="space-y-4">
       <p className="text-sm text-ink-muted">{t("admin.profile.signedInAs", { username })}</p>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label={t("admin.accounts.name")}>{(id) => <Input id={id} value={name} onChange={(e) => setName(e.target.value)} maxLength={80} />}</Field>
+        <Field label={t("admin.accounts.name")}>{(field) => <Input {...field} value={name} onChange={(e) => setName(e.target.value)} maxLength={80} />}</Field>
         <Field label={t("admin.accounts.email")} hint={t("admin.profile.emailHint")}>
-          {(id, describedBy) => <Input id={id} aria-describedby={describedBy} type="email" value={email} onChange={(e) => setEmail(e.target.value)} />}
+          {(field) => <Input {...field} type="email" value={email} onChange={(e) => setEmail(e.target.value)} />}
         </Field>
       </div>
       <div className="flex items-center justify-end gap-3">

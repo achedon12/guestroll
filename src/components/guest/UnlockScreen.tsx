@@ -39,7 +39,7 @@ export function UnlockScreen({ slug }: { slug: string }) {
       </div>
       <div>
         <Field label={t("guest.unlockCode")} error={error}>
-          {(id, describedBy) => (
+          {({ id, "aria-describedby": describedBy }) => (
             <Input
               id={id}
               aria-describedby={describedBy}

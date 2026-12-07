@@ -34,7 +34,7 @@ export function DuplicateEvent({ eventId, name }: { eventId: string; name: strin
     <form onSubmit={submit} className="flex flex-wrap items-end gap-3">
         <div className="min-w-56 flex-1">
           <Field label={t("admin.duplicate.name")} error={error}>
-            {(id, describedBy) => <Input id={id} aria-describedby={describedBy} value={copyName} onChange={(e) => setCopyName(e.target.value)} minLength={2} maxLength={80} required />}
+            {(field) => <Input {...field} value={copyName} onChange={(e) => setCopyName(e.target.value)} minLength={2} maxLength={80} required />}
           </Field>
         </div>
         <Button type="submit" variant="secondary" loading={busy}>

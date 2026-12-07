@@ -38,7 +38,7 @@ export function ShareUnlock({ token }: { token: string }) {
         <p className="text-[15px] text-ink-soft">{t("shared.hint")}</p>
       </div>
       <Field label={t("shared.password")} error={error}>
-        {(id, describedBy) => (
+        {({ id, "aria-describedby": describedBy }) => (
           <PasswordInput
             id={id}
             aria-describedby={describedBy}

@@ -146,9 +146,11 @@ test.describe("admin in a browser", () => {
     await page.getByLabel("Welcome message").fill("Hello there");
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await expect(page.getByText("Saved")).toBeVisible();
-    const remove = page.getByRole("button", { name: "Delete this event and all its photos" });
+    await page.getByRole("button", { name: "Delete this event and all its photos" }).click();
+    const dialog = page.getByRole("dialog", { name: "Delete “Delete me”?" });
+    const remove = dialog.getByRole("button", { name: "Delete this event and all its photos" });
     await expect(remove).toBeDisabled();
-    await page.getByLabel("Type the event name to confirm").fill("Delete me");
+    await dialog.getByLabel("Type the event name to confirm").fill("Delete me");
     await remove.click();
     await expect(page).toHaveURL(/\/admin\/events$/);
     await expect(page.getByText("Delete me")).toHaveCount(0);

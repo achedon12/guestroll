@@ -64,10 +64,9 @@ export function LoginForm({ demo, initialStep = "password" }: { demo?: { usernam
       <form onSubmit={submitCode} className="space-y-5">
         <p className="text-[15px] text-ink-soft">{t(recovery ? "admin.twoFactor.recoveryHint" : "admin.twoFactor.codeHint")}</p>
         <Field label={t(recovery ? "admin.twoFactor.recoveryCode" : "admin.twoFactor.code")} error={error}>
-          {(id, describedBy) => (
+          {(field) => (
             <Input
-              id={id}
-              aria-describedby={describedBy}
+              {...field}
               value={code}
               onChange={(e) => setCode(e.target.value)}
               inputMode={recovery ? "text" : "numeric"}
@@ -101,13 +100,13 @@ export function LoginForm({ demo, initialStep = "password" }: { demo?: { usernam
   return (
     <form onSubmit={submitPassword} className="space-y-5">
       <Field label={t("admin.username")}>
-        {(id) => (
-          <Input id={id} autoComplete="username" autoCapitalize="none" spellCheck={false} value={username} onChange={(e) => setUsername(e.target.value)} placeholder="admin" autoFocus />
+        {(field) => (
+          <Input {...field} autoComplete="username" autoCapitalize="none" spellCheck={false} value={username} onChange={(e) => setUsername(e.target.value)} placeholder="admin" autoFocus />
         )}
       </Field>
       <Field label={t("admin.password")} error={error}>
-        {(id, describedBy) => (
-          <PasswordInput id={id} aria-describedby={describedBy} autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+        {(field) => (
+          <PasswordInput {...field} autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
         )}
       </Field>
       <Button type="submit" loading={busy} className="w-full">

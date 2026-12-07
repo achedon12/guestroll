@@ -15,12 +15,12 @@ export function UploadsSection({ form, set, errors, videoMaxSeconds }: SectionPr
     <FormSection id="uploads" title={t("admin.form.sections.uploads")} description={t("admin.form.sectionHints.uploads")}>
       <Switch label={t("admin.form.uploadsOpen")} checked={form.uploadsOpen} onChange={(v) => set("uploadsOpen", v)} />
       <Field label={t("admin.form.uploadsCloseAt")} error={errors.uploadsCloseAt}>
-        {(id) => <Input id={id} type="datetime-local" value={form.uploadsCloseAt} onChange={(e) => set("uploadsCloseAt", e.target.value)} />}
+        {(field) => <Input {...field} type="datetime-local" value={form.uploadsCloseAt} onChange={(e) => set("uploadsCloseAt", e.target.value)} />}
       </Field>
       <div className="grid gap-5 sm:grid-cols-2">
         <Field label={t("admin.form.captureMode")}>
-          {(id) => (
-            <Select id={id} value={form.captureMode} onChange={(e) => set("captureMode", e.target.value as CaptureMode)}>
+          {(field) => (
+            <Select {...field} value={form.captureMode} onChange={(e) => set("captureMode", e.target.value as CaptureMode)}>
               {MODE_ORDER.map((mode) => (
                 <option key={mode} value={mode}>
                   {t(`admin.form.captureModes.${mode}`)}
@@ -30,8 +30,8 @@ export function UploadsSection({ form, set, errors, videoMaxSeconds }: SectionPr
           )}
         </Field>
         <Field label={t("admin.form.maxPhotos")} hint={t("admin.form.maxPhotosHint")} error={errors.maxPhotosPerGuest}>
-          {(id) => (
-            <Input id={id} type="number" min={0} max={10000} value={form.maxPhotosPerGuest} onChange={(e) => set("maxPhotosPerGuest", Number(e.target.value) || 0)} />
+          {(field) => (
+            <Input {...field} type="number" min={0} max={10000} value={form.maxPhotosPerGuest} onChange={(e) => set("maxPhotosPerGuest", Number(e.target.value) || 0)} />
           )}
         </Field>
       </div>
@@ -42,8 +42,8 @@ export function UploadsSection({ form, set, errors, videoMaxSeconds }: SectionPr
         onChange={(v) => set("allowVideos", v)}
       />
       <Field label={t("admin.form.moderation")}>
-        {(id) => (
-          <Select id={id} value={form.moderation} onChange={(e) => set("moderation", e.target.value as SectionProps["form"]["moderation"])}>
+        {(field) => (
+          <Select {...field} value={form.moderation} onChange={(e) => set("moderation", e.target.value as SectionProps["form"]["moderation"])}>
             <option value="post">{t("admin.form.moderationModes.post")}</option>
             <option value="pre">{t("admin.form.moderationModes.pre")}</option>
           </Select>

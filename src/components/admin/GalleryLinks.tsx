@@ -3,11 +3,12 @@
 import { Link2, Plus } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useT } from "@/components/I18nProvider";
-import { Badge, Button, Card, CardTitle, EmptyState, Field, Input, SegmentedControl, Switch } from "@/components/ui";
+import { Badge, Button, Card, CardTitle, EmptyState, Field, Input, SegmentedControl, Switch, useConfirm } from "@/components/ui";
 import { ApiError, api } from "@/lib/client/api";
 import { errorText } from "@/lib/i18n/errors";
 import type { ShareDto } from "@/lib/shares";
-import { CopyField } from "./CopyField";
+import { CopyButton, CopyField } from "./CopyField";
+import { useAction } from "./useAction";
 
 /** Create, copy and revoke the password-protected links to an event's album. */
 export function GalleryLinks({ eventId, baseUrl, locale }: { eventId: string; baseUrl: string; locale: string }) {
@@ -22,14 +23,19 @@ export function GalleryLinks({ eventId, baseUrl, locale }: { eventId: string; ba
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   const [created, setCreated] = useState<{ url: string; password: string | null } | null>(null);
-  const [confirmRevoke, setConfirmRevoke] = useState<string | null>(null);
+  const confirm = useConfirm();
+  const action = useAction();
+  const [loadError, setLoadError] = useState<string>();
 
   const load = useCallback(
     () =>
       api<{ shares: ShareDto[] }>(`/api/admin/events/${eventId}/shares`)
-        .catch(() => ({ shares: [] as ShareDto[] }))
-        .then((data) => setShares(data.shares)),
-    [eventId],
+        .then((data) => {
+          setShares(data.shares);
+          setLoadError(undefined);
+        })
+        .catch((err: unknown) => setLoadError(errorText(t, err instanceof ApiError ? err.code : undefined))),
+    [eventId, t],
   );
 
   useEffect(() => {
@@ -60,10 +66,9 @@ export function GalleryLinks({ eventId, baseUrl, locale }: { eventId: string; ba
   }
 
   async function revoke(id: string) {
-    if (confirmRevoke !== id) return setConfirmRevoke(id);
-    await api(`/api/admin/events/${eventId}/shares/${id}`, { method: "DELETE" }).catch(() => {});
-    setConfirmRevoke(null);
-    await load();
+    if (!(await confirm({ title: t("admin.gallery.revokeTitle"), body: t("admin.gallery.revokeBody"), confirmLabel: t("admin.gallery.revokeButton"), tone: "danger" }))) return;
+    const res = await action.run(() => api(`/api/admin/events/${eventId}/shares/${id}`, { method: "DELETE" }));
+    if (res.ok) await load();
   }
 
   return (
@@ -92,16 +97,16 @@ export function GalleryLinks({ eventId, baseUrl, locale }: { eventId: string; ba
       {creating && (
         <form onSubmit={create} className="grid gap-4 rounded-lg p-3 ring-1 ring-line sm:grid-cols-2">
           <Field label={t("admin.gallery.label")}>
-            {(id) => <Input id={id} value={label} onChange={(e) => setLabel(e.target.value)} placeholder={t("admin.gallery.labelPlaceholder")} maxLength={80} />}
+            {(field) => <Input {...field} value={label} onChange={(e) => setLabel(e.target.value)} placeholder={t("admin.gallery.labelPlaceholder")} maxLength={80} />}
           </Field>
           <Field label={t("admin.gallery.password")} hint={t("admin.gallery.passwordHint")} error={error}>
-            {(id, describedBy) => (
-              <Input id={id} aria-describedby={describedBy} value={password} onChange={(e) => setPassword(e.target.value)} minLength={8} maxLength={128} autoComplete="new-password" />
+            {(field) => (
+              <Input {...field} value={password} onChange={(e) => setPassword(e.target.value)} minLength={8} maxLength={128} autoComplete="new-password" />
             )}
           </Field>
           <Field label={t("admin.gallery.expiresInDays")} hint={t("admin.form.galleryLinkDaysHint")}>
-            {(id, describedBy) => (
-              <Input id={id} aria-describedby={describedBy} type="number" min={0} max={3650} value={days} onChange={(e) => setDays(Number(e.target.value) || 0)} />
+            {(field) => (
+              <Input {...field} type="number" min={0} max={3650} value={days} onChange={(e) => setDays(Number(e.target.value) || 0)} />
             )}
           </Field>
           <div className="self-end">
@@ -110,6 +115,7 @@ export function GalleryLinks({ eventId, baseUrl, locale }: { eventId: string; ba
           <div className="space-y-2 sm:col-span-2">
             <p className="text-sm font-medium">{t("admin.gallery.scope")}</p>
             <SegmentedControl
+              composite
               name={t("admin.gallery.scope")}
               value={favoritesOnly ? "favorites" : "all"}
               options={["all", "favorites"] as const}
@@ -128,6 +134,11 @@ export function GalleryLinks({ eventId, baseUrl, locale }: { eventId: string; ba
         </form>
       )}
 
+      {loadError && (
+        <p role="alert" className="text-sm text-danger">
+          {loadError}
+        </p>
+      )}
       {shares && shares.length === 0 && !created && <EmptyState className="py-6">{t("admin.gallery.empty")}</EmptyState>}
       {shares && shares.length > 0 && (
         <ul role="list" className="divide-y divide-line rounded-lg ring-1 ring-line">
@@ -153,10 +164,8 @@ export function GalleryLinks({ eventId, baseUrl, locale }: { eventId: string; ba
                   <Badge>{t("admin.gallery.expired")}</Badge>
                 ) : (
                   <span className="flex gap-2">
-                    <Button size="sm" variant="secondary" onClick={() => navigator.clipboard.writeText(linkUrl(share.token)).catch(() => {})}>
-                      {t("common.copy")}
-                    </Button>
-                    <Button size="sm" variant={confirmRevoke === share.id ? "danger" : "ghost"} onClick={() => revoke(share.id)} onBlur={() => setConfirmRevoke(null)}>
+                    <CopyButton value={linkUrl(share.token)} />
+                    <Button size="sm" variant="ghost" onClick={() => revoke(share.id)} disabled={action.pending}>
                       {t("admin.gallery.revoke")}
                     </Button>
                   </span>

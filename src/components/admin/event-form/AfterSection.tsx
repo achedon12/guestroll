@@ -24,10 +24,9 @@ export function AfterSection({ form, set, errors }: SectionProps) {
       {form.emailGuestsGallery && (
         <div className="space-y-5 border-l-2 border-line pl-4">
           <Field label={t("admin.form.galleryLinkDays")} hint={t("admin.form.galleryLinkDaysHint")} error={errors.galleryLinkDays}>
-            {(id, describedBy) => (
+            {(field) => (
               <Input
-                id={id}
-                aria-describedby={describedBy}
+                {...field}
                 type="number"
                 min={0}
                 max={3650}

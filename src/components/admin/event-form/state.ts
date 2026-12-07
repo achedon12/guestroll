@@ -56,6 +56,7 @@ export function initialState(event?: AdminEvent): EventFormState {
     name: event?.name ?? "",
     description: event?.description ?? "",
     eventDate: event?.eventDate ?? "",
+    // A stored value (the default accent), not a UI color.
     accentColor: event?.accentColor ?? "#ffc72c",
     accessCode: "",
     removeCode: false,

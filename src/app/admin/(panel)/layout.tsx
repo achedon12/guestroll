@@ -1,4 +1,5 @@
 import { AdminNav } from "@/components/admin/AdminNav";
+import { AdminProviders } from "@/components/admin/AdminProviders";
 import { UpdateBanner } from "@/components/admin/UpdateBanner";
 import { availableUpdate } from "@/lib/updates";
 import { requireAdminPage } from "@/lib/auth/guard";
@@ -14,10 +15,10 @@ export default async function PanelLayout({ children }: { children: React.ReactN
   const admin = await requireAdminPage();
   const update = availableUpdate();
   return (
-    <>
+    <AdminProviders>
       <AdminNav appName={config.appName} locale={await getLocale()} theme={await getTheme()} account={{ name: admin.name || admin.username, role: admin.role }} />
       {admin.role === "owner" && update && <UpdateBanner version={update.version} />}
       <main className="mx-auto max-w-6xl px-4 py-8">{children}</main>
-    </>
+    </AdminProviders>
   );
 }

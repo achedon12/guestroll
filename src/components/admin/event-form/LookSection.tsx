@@ -12,6 +12,7 @@ function FramePreview({ frame }: { frame: Frame }) {
   return (
     <span className="grid aspect-[4/3] w-full place-items-stretch overflow-hidden rounded-md bg-sunken p-2" aria-hidden>
       {frame === "none" && photo}
+      {/* The print frame guests get is white paper in both themes, as in the camera. */}
       {frame === "print" && (
         <span className="flex flex-col gap-1 rounded-[2px] bg-white p-1 pb-0 shadow-sm">
           {photo}

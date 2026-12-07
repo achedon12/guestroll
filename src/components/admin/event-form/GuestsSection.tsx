@@ -13,8 +13,8 @@ export function GuestsSection({ form, set }: SectionProps) {
   return (
     <FormSection id="guests" title={t("admin.form.sections.guests")} description={t("admin.form.sectionHints.guests")}>
       <Field label={t("admin.form.defaultLocale")} hint={t("admin.form.defaultLocaleHint")}>
-        {(id, describedBy) => (
-          <Select id={id} aria-describedby={describedBy} value={form.defaultLocale} onChange={(e) => set("defaultLocale", e.target.value as EventFormState["defaultLocale"])}>
+        {(field) => (
+          <Select {...field} value={form.defaultLocale} onChange={(e) => set("defaultLocale", e.target.value as EventFormState["defaultLocale"])}>
             <option value="">{t("admin.form.autoLocale")}</option>
             {LOCALES.map((locale) => (
               <option key={locale} value={locale} lang={locale}>
@@ -25,8 +25,8 @@ export function GuestsSection({ form, set }: SectionProps) {
         )}
       </Field>
       <Field label={t("admin.form.sharedAlbum")} hint={t("admin.form.sharedAlbumHint")}>
-        {(id, describedBy) => (
-          <Select id={id} aria-describedby={describedBy} value={form.sharedAlbum} onChange={(e) => set("sharedAlbum", e.target.value as EventFormState["sharedAlbum"])}>
+        {(field) => (
+          <Select {...field} value={form.sharedAlbum} onChange={(e) => set("sharedAlbum", e.target.value as EventFormState["sharedAlbum"])}>
             {(["off", "during", "after"] as const).map((mode) => (
               <option key={mode} value={mode}>
                 {t(`admin.form.sharedAlbumModes.${mode}`)}

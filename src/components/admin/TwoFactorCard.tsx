@@ -7,12 +7,14 @@ import { Badge, Button, Field, Input, PasswordInput } from "@/components/ui";
 import { SettingsSection } from "./settings/SettingsSection";
 import { ApiError, api } from "@/lib/client/api";
 import { CopyField } from "./CopyField";
+import { useReportError } from "./useAction";
 
 type Status = { enabled: boolean; recoveryCodesLeft: number };
 
 /** Sets up, shows and turns off two-step verification for the signed-in account. */
 export function TwoFactorCard() {
   const t = useT();
+  const report = useReportError();
   const [status, setStatus] = useState<Status | null>(null);
   const [setup, setSetup] = useState<{ secret: string; qr: string } | null>(null);
   const [codes, setCodes] = useState<string[] | null>(null);
@@ -22,7 +24,7 @@ export function TwoFactorCard() {
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
 
-  const load = useCallback(() => api<Status>("/api/admin/me/two-factor").then(setStatus).catch(() => {}), []);
+  const load = useCallback(() => api<Status>("/api/admin/me/two-factor").then(setStatus).catch(report), [report]);
   useEffect(() => {
     void load();
   }, [load]);
@@ -116,8 +118,8 @@ export function TwoFactorCard() {
       {starting && (
         <form onSubmit={start} className="flex flex-wrap items-end gap-3">
           <Field label={t("admin.twoFactor.confirmPassword")} error={error}>
-            {(id, describedBy) => (
-              <PasswordInput id={id} aria-describedby={describedBy} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required autoFocus />
+            {(field) => (
+              <PasswordInput {...field} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required autoFocus />
             )}
           </Field>
           <Button type="submit" loading={busy}>
@@ -131,7 +133,8 @@ export function TwoFactorCard() {
 
       {setup && (
         <form onSubmit={confirm} className="grid gap-5 rounded-lg p-4 ring-1 ring-line sm:grid-cols-[12rem_1fr]">
-          {/* The QR code comes from our own server: no third party ever sees the secret. */}
+          {/* The QR code comes from our own server: no third party ever sees the secret.
+              White in both themes: phone cameras read dark modules on a light quiet zone. */}
           <div role="img" aria-label={t("admin.twoFactor.qrAlt")} className="w-48 rounded-lg bg-white p-2 [&>svg]:h-auto [&>svg]:w-full" dangerouslySetInnerHTML={{ __html: setup.qr }} />
           <div className="space-y-4">
             <p className="text-sm text-ink-soft">{t("admin.twoFactor.scan")}</p>
@@ -140,8 +143,8 @@ export function TwoFactorCard() {
               <CopyField value={setup.secret.match(/.{1,4}/g)!.join(" ")} />
             </div>
             <Field label={t("admin.twoFactor.code")} error={error}>
-              {(id, describedBy) => (
-                <Input id={id} aria-describedby={describedBy} value={code} onChange={(e) => setCode(e.target.value)} inputMode="numeric" autoComplete="one-time-code" maxLength={7} className="max-w-40 tracking-[0.3em] tabular-nums" required />
+              {(field) => (
+                <Input {...field} value={code} onChange={(e) => setCode(e.target.value)} inputMode="numeric" autoComplete="one-time-code" maxLength={7} className="max-w-40 tracking-[0.3em] tabular-nums" required />
               )}
             </Field>
             <div className="flex gap-2">
@@ -161,10 +164,10 @@ export function TwoFactorCard() {
           <p className="flex-1 text-sm text-ink-muted">{t("admin.twoFactor.codesLeft", { n: status.recoveryCodesLeft })}</p>
           <form onSubmit={newCodes} className="flex flex-wrap items-end gap-2">
             <Field label={t("admin.password")}>
-              {(id) => <PasswordInput id={id} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" wrapperClassName="w-44" required />}
+              {(field) => <PasswordInput {...field} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" className="w-44" required />}
             </Field>
             <Field label={t("admin.twoFactor.code")}>
-              {(id) => <Input id={id} value={code} onChange={(e) => setCode(e.target.value)} inputMode="numeric" maxLength={7} className="w-32 tabular-nums" required />}
+              {(field) => <Input {...field} value={code} onChange={(e) => setCode(e.target.value)} inputMode="numeric" maxLength={7} className="w-32 tabular-nums" required />}
             </Field>
             <Button type="submit" variant="secondary" loading={busy}>
               {t("admin.twoFactor.newCodes")}
@@ -180,10 +183,10 @@ export function TwoFactorCard() {
       {disabling && (
         <form onSubmit={disable} className="grid gap-4 rounded-lg p-4 ring-1 ring-line sm:grid-cols-2">
           <Field label={t("admin.password")}>
-            {(id) => <PasswordInput id={id} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required />}
+            {(field) => <PasswordInput {...field} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required />}
           </Field>
           <Field label={t("admin.twoFactor.codeOrRecovery")} error={error}>
-            {(id, describedBy) => <Input id={id} aria-describedby={describedBy} value={code} onChange={(e) => setCode(e.target.value)} autoComplete="one-time-code" required />}
+            {(field) => <Input {...field} value={code} onChange={(e) => setCode(e.target.value)} autoComplete="one-time-code" required />}
           </Field>
           <div className="flex gap-2 sm:col-span-2">
             <Button type="submit" variant="danger" loading={busy}>

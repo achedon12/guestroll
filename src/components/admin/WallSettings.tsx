@@ -40,12 +40,12 @@ export function WallSettings({ eventId, initial, hasChallenges, guestbook }: { e
       <div className="grid gap-5 md:grid-cols-[1fr_10rem]">
         <div className="space-y-2">
           <p className="text-sm font-medium">{t("admin.wallSettings.layout")}</p>
-          <SegmentedControl name={t("admin.wallSettings.layout")} value={style.layout} options={WALL_LAYOUTS} onChange={(v) => set("layout", v)} label={(v) => t(`admin.wallSettings.layouts.${v}`)} />
+          <SegmentedControl composite name={t("admin.wallSettings.layout")} value={style.layout} options={WALL_LAYOUTS} onChange={(v) => set("layout", v)} label={(v) => t(`admin.wallSettings.layouts.${v}`)} />
           <p className="text-xs text-ink-muted">{t(`admin.wallSettings.layoutHints.${style.layout}`)}</p>
         </div>
         <Field label={t("admin.wallSettings.seconds")}>
-          {(id) => (
-            <Input id={id} type="number" min={3} max={30} value={style.slideSeconds} onChange={(e) => setStyle({ ...style, slideSeconds: Number(e.target.value) || 6 })} onBlur={() => save(style)} />
+          {(field) => (
+            <Input {...field} type="number" min={3} max={30} value={style.slideSeconds} onChange={(e) => setStyle({ ...style, slideSeconds: Number(e.target.value) || 6 })} onBlur={() => save(style)} />
           )}
         </Field>
       </div>

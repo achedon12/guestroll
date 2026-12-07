@@ -3,7 +3,7 @@
 import { Plus, UserRound } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useT } from "@/components/I18nProvider";
-import { Badge, Button, EmptyState, Field, Input, SegmentedControl } from "@/components/ui";
+import { Badge, Button, EmptyState, EventPicker, Field, Input, SegmentedControl, useConfirm } from "@/components/ui";
 import { SettingsSection } from "./settings/SettingsSection";
 import type { AccountDto } from "@/lib/accounts";
 import { ApiError, api } from "@/lib/client/api";
@@ -38,9 +38,15 @@ export function AccountsPanel({ selfId, events, locale }: { selfId: string; even
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [secret, setSecret] = useState<{ username: string; password: string } | null>(null);
-  const [confirm, setConfirm] = useState<string | null>(null);
+  const confirm = useConfirm();
 
-  const load = useCallback(() => api<{ accounts: AccountDto[] }>("/api/admin/accounts").then((d) => setAccounts(d.accounts)).catch(() => {}), []);
+  const load = useCallback(
+    () =>
+      api<{ accounts: AccountDto[] }>("/api/admin/accounts")
+        .then((d) => setAccounts(d.accounts))
+        .catch((err: unknown) => setErrors(fieldErrors(t, err))),
+    [t],
+  );
   useEffect(() => {
     void load();
   }, [load]);
@@ -73,8 +79,8 @@ export function AccountsPanel({ selfId, events, locale }: { selfId: string; even
   }
 
   async function resetPassword(account: AccountDto) {
-    if (confirm !== `reset:${account.id}`) return setConfirm(`reset:${account.id}`);
-    setConfirm(null);
+    const name = account.name || account.username;
+    if (!(await confirm({ title: t("admin.accounts.resetTitle", { name }), body: t("admin.accounts.resetBody"), confirmLabel: t("admin.accounts.resetPassword"), tone: "danger" }))) return;
     try {
       const res = await api<{ password: string | null }>(`/api/admin/accounts/${account.id}`, { method: "PATCH", body: { resetPassword: true } });
       if (res.password) setSecret({ username: account.username, password: res.password });
@@ -84,8 +90,8 @@ export function AccountsPanel({ selfId, events, locale }: { selfId: string; even
   }
 
   async function resetTwoFactor(account: AccountDto) {
-    if (confirm !== `2fa:${account.id}`) return setConfirm(`2fa:${account.id}`);
-    setConfirm(null);
+    const name = account.name || account.username;
+    if (!(await confirm({ title: t("admin.twoFactor.resetTitle", { name }), body: t("admin.twoFactor.resetBody"), confirmLabel: t("admin.twoFactor.reset"), tone: "danger" }))) return;
     try {
       await api(`/api/admin/accounts/${account.id}`, { method: "PATCH", body: { resetTwoFactor: true } });
       setEditing(null);
@@ -96,8 +102,8 @@ export function AccountsPanel({ selfId, events, locale }: { selfId: string; even
   }
 
   async function remove(account: AccountDto) {
-    if (confirm !== `delete:${account.id}`) return setConfirm(`delete:${account.id}`);
-    setConfirm(null);
+    const name = account.name || account.username;
+    if (!(await confirm({ title: t("admin.accounts.deleteTitle", { name }), body: t("admin.accounts.deleteBody"), confirmLabel: t("admin.accounts.delete"), tone: "danger" }))) return;
     try {
       await api(`/api/admin/accounts/${account.id}`, { method: "DELETE" });
       setEditing(null);
@@ -107,8 +113,6 @@ export function AccountsPanel({ selfId, events, locale }: { selfId: string; even
     }
   }
 
-  const toggleEvent = (id: string) =>
-    setDraft((d) => ({ ...d, eventIds: d.eventIds.includes(id) ? d.eventIds.filter((e) => e !== id) : [...d.eventIds, id] }));
   const date = (ms: number) => new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(new Date(ms));
   const current = accounts?.find((a) => a.id === editing);
 
@@ -116,44 +120,33 @@ export function AccountsPanel({ selfId, events, locale }: { selfId: string; even
     <form onSubmit={save} className="space-y-4 rounded-lg p-3 ring-1 ring-line">
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label={t("admin.accounts.username")} hint={t("admin.accounts.usernameHint")} error={errors.username}>
-          {(id, describedBy) => (
-            <Input id={id} aria-describedby={describedBy} value={draft.username} onChange={(e) => setDraft({ ...draft, username: e.target.value })} autoComplete="off" required />
+          {(field) => (
+            <Input {...field} value={draft.username} onChange={(e) => setDraft({ ...draft, username: e.target.value })} autoComplete="off" required />
           )}
         </Field>
         <Field label={t("admin.accounts.name")} error={errors.name}>
-          {(id) => <Input id={id} value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} maxLength={80} />}
+          {(field) => <Input {...field} value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} maxLength={80} />}
         </Field>
         <div className="sm:col-span-2">
           <Field label={t("admin.accounts.email")} hint={t("admin.accounts.emailHint")} error={errors.email}>
-            {(id, describedBy) => (
-              <Input id={id} aria-describedby={describedBy} type="email" value={draft.email} onChange={(e) => setDraft({ ...draft, email: e.target.value })} />
+            {(field) => (
+              <Input {...field} type="email" value={draft.email} onChange={(e) => setDraft({ ...draft, email: e.target.value })} />
             )}
           </Field>
         </div>
       </div>
       <div className="space-y-2">
         <p className="text-sm font-medium">{t("admin.accounts.role")}</p>
-        <SegmentedControl name={t("admin.accounts.role")} value={draft.role} options={ROLES} onChange={(role) => setDraft({ ...draft, role })} label={(r) => t(`admin.accounts.roles.${r}`)} />
+        <SegmentedControl composite name={t("admin.accounts.role")} value={draft.role} options={ROLES} onChange={(role) => setDraft({ ...draft, role })} label={(r) => t(`admin.accounts.roles.${r}`)} />
         <p className="text-xs text-ink-muted">{t(`admin.accounts.roleHints.${draft.role}`)}</p>
         {errors.role && <p className="text-xs text-danger">{errors.role}</p>}
       </div>
-      {draft.role === "organizer" && (
-        <fieldset className="space-y-2">
-          <legend className="text-sm font-medium">{t("admin.accounts.events")}</legend>
-          {events.length === 0 ? (
-            <p className="text-sm text-ink-muted">{t("admin.accounts.noEvents")}</p>
-          ) : (
-            <div className="grid max-h-56 gap-1 overflow-y-auto sm:grid-cols-2">
-              {events.map((event) => (
-                <label key={event.id} className="flex items-center gap-2 rounded-md px-2 py-1.5 text-[15px] hover:bg-sunken">
-                  <input type="checkbox" className="size-4 accent-[var(--color-ink)]" checked={draft.eventIds.includes(event.id)} onChange={() => toggleEvent(event.id)} />
-                  <span className="truncate">{event.name}</span>
-                </label>
-              ))}
-            </div>
-          )}
-        </fieldset>
-      )}
+      {draft.role === "organizer" &&
+        (events.length === 0 ? (
+          <p className="text-sm text-ink-muted">{t("admin.accounts.noEvents")}</p>
+        ) : (
+          <EventPicker legend={t("admin.accounts.events")} events={events} value={draft.eventIds} onChange={(eventIds) => setDraft((d) => ({ ...d, eventIds }))} />
+        ))}
       {editing === "new" && <p className="text-xs text-ink-muted">{t("admin.accounts.passwordGenerated")}</p>}
       {errors.form && <p className="text-sm text-danger">{errors.form}</p>}
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -161,18 +154,18 @@ export function AccountsPanel({ selfId, events, locale }: { selfId: string; even
           {current && (
             <>
               {current.id !== selfId && (
-                <Button size="sm" variant={confirm === `reset:${current.id}` ? "danger" : "ghost"} onClick={() => resetPassword(current)} onBlur={() => setConfirm(null)}>
-                  {confirm === `reset:${current.id}` ? t("admin.accounts.confirmReset") : t("admin.accounts.resetPassword")}
+                <Button size="sm" variant="ghost" onClick={() => resetPassword(current)}>
+                  {t("admin.accounts.resetPassword")}
                 </Button>
               )}
               {current.twoFactor && current.id !== selfId && (
-                <Button size="sm" variant={confirm === `2fa:${current.id}` ? "danger" : "ghost"} onClick={() => resetTwoFactor(current)} onBlur={() => setConfirm(null)}>
-                  {confirm === `2fa:${current.id}` ? t("admin.twoFactor.confirmReset") : t("admin.twoFactor.reset")}
+                <Button size="sm" variant="ghost" onClick={() => resetTwoFactor(current)}>
+                  {t("admin.twoFactor.reset")}
                 </Button>
               )}
               {current.id !== selfId && (
-                <Button size="sm" variant={confirm === `delete:${current.id}` ? "danger" : "ghost"} onClick={() => remove(current)} onBlur={() => setConfirm(null)}>
-                  {confirm === `delete:${current.id}` ? t("admin.accounts.confirmDelete") : t("admin.accounts.delete")}
+                <Button size="sm" variant="ghost" onClick={() => remove(current)}>
+                  {t("admin.accounts.delete")}
                 </Button>
               )}
             </>

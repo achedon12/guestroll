@@ -8,7 +8,7 @@ const VARIANTS: Record<Variant, string> = {
   primary: "bg-accent text-accent-ink font-semibold hover:brightness-95 active:brightness-90",
   secondary: "bg-surface text-ink ring-1 ring-line-2 hover:bg-sunken",
   ghost: "text-ink-soft hover:text-ink hover:bg-sunken",
-  danger: "bg-surface text-danger ring-1 ring-danger/40 hover:bg-danger hover:text-white",
+  danger: "bg-surface text-danger ring-1 ring-danger/40 hover:bg-danger hover:text-on-danger",
 };
 
 const SIZES: Record<Size, string> = {
@@ -38,8 +38,9 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
   ref,
 ) {
   return (
-    <button ref={ref} type={type} className={buttonClass(variant, size, className)} disabled={disabled || loading} {...props}>
-      {loading && <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" aria-hidden />}
+    // While loading, the spinner takes the icon's place so the label (and the width) stays.
+    <button ref={ref} type={type} className={buttonClass(variant, size, cn(loading && "[&>svg]:hidden", className))} disabled={disabled || loading} aria-busy={loading || undefined} {...props}>
+      {loading && <span className="size-4 shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent" aria-hidden />}
       {children}
     </button>
   );

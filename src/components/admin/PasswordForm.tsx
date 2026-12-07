@@ -32,10 +32,10 @@ export function PasswordForm() {
   return (
     <form onSubmit={submit} className="space-y-4">
       <Field label={t("admin.settingsPage.current")}>
-        {(id) => <PasswordInput id={id} autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} required />}
+        {(field) => <PasswordInput {...field} autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} required />}
       </Field>
       <Field label={t("admin.settingsPage.next")}>
-        {(id) => <PasswordInput id={id} autoComplete="new-password" minLength={10} value={next} onChange={(e) => setNext(e.target.value)} required />}
+        {(field) => <PasswordInput {...field} autoComplete="new-password" minLength={10} value={next} onChange={(e) => setNext(e.target.value)} required />}
       </Field>
       <div className="flex items-center justify-end gap-3">
         <StatusMessage message={message} />

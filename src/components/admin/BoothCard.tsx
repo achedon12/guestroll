@@ -3,31 +3,27 @@
 import { Camera, ExternalLink, RefreshCw } from "lucide-react";
 import { useState } from "react";
 import { useT } from "@/components/I18nProvider";
-import { Button, buttonClass, Card, CardTitle } from "@/components/ui";
+import { Button, buttonClass, Card, CardTitle, useConfirm } from "@/components/ui";
 import { api } from "@/lib/client/api";
 import { CopyField } from "./CopyField";
+import { useAction } from "./useAction";
 
 /** Turns the photo booth on, shows its link, replaces or revokes it. */
 export function BoothCard({ eventId, url, initialKey }: { eventId: string; url: string; initialKey: string | null }) {
   const t = useT();
   const [key, setKey] = useState(initialKey);
-  const [busy, setBusy] = useState(false);
-  const [confirming, setConfirming] = useState(false);
+  const confirm = useConfirm();
+  const { run, pending } = useAction();
 
   async function renew() {
-    if (key && !confirming) return setConfirming(true);
-    setConfirming(false);
-    setBusy(true);
-    const res = await api<{ boothKey: string }>(`/api/admin/events/${eventId}/booth`, { method: "POST" }).catch(() => null);
-    if (res) setKey(res.boothKey);
-    setBusy(false);
+    if (key && !(await confirm({ title: t("admin.booth.newLinkTitle"), body: t("admin.booth.newLinkBody"), confirmLabel: t("admin.booth.newLink"), tone: "danger" }))) return;
+    const res = await run(() => api<{ boothKey: string }>(`/api/admin/events/${eventId}/booth`, { method: "POST" }));
+    if (res.ok) setKey(res.value.boothKey);
   }
 
   async function disable() {
-    setBusy(true);
-    await api(`/api/admin/events/${eventId}/booth`, { method: "DELETE" }).catch(() => {});
-    setKey(null);
-    setBusy(false);
+    const res = await run(() => api(`/api/admin/events/${eventId}/booth`, { method: "DELETE" }));
+    if (res.ok) setKey(null);
   }
 
   const boothUrl = key ? `${url}/booth?key=${key}` : null;
@@ -46,18 +42,18 @@ export function BoothCard({ eventId, url, initialKey }: { eventId: string; url: 
               <ExternalLink className="size-4" aria-hidden />
               {t("admin.booth.open")}
             </a>
-            <Button size="sm" variant={confirming ? "danger" : "ghost"} onClick={renew} onBlur={() => setConfirming(false)} loading={busy}>
+            <Button size="sm" variant="ghost" onClick={renew} loading={pending}>
               <RefreshCw className="size-4" aria-hidden />
-              {confirming ? t("admin.booth.confirmNewLink") : t("admin.booth.newLink")}
+              {t("admin.booth.newLink")}
             </Button>
-            <Button size="sm" variant="ghost" onClick={disable} disabled={busy}>
+            <Button size="sm" variant="ghost" onClick={disable} disabled={pending}>
               {t("admin.booth.disable")}
             </Button>
           </div>
         </>
       ) : (
         <div>
-          <Button variant="secondary" onClick={renew} loading={busy}>
+          <Button variant="secondary" onClick={renew} loading={pending}>
             <Camera className="size-4" aria-hidden />
             {t("admin.booth.enable")}
           </Button>

@@ -9,6 +9,7 @@ import { SettingsSection } from "./settings/SettingsSection";
 import { api } from "@/lib/client/api";
 import { formatBytes } from "@/lib/format";
 import { ScheduledBackups } from "./ScheduledBackups";
+import { useReportError } from "./useAction";
 
 interface Info {
   files: number;
@@ -20,6 +21,7 @@ interface Info {
 /** Owners: one-click backup, restore from a backup, and how long ended events are kept. */
 export function BackupSettings({ locale }: { locale: string }) {
   const t = useT();
+  const report = useReportError();
   const [info, setInfo] = useState<Info | null>(null);
   const [days, setDays] = useState(0);
   const [message, setMessage] = useState<{ ok: boolean; text: string }>();
@@ -35,8 +37,8 @@ export function BackupSettings({ locale }: { locale: string }) {
         setInfo(data);
         setDays(data.retentionDays);
       })
-      .catch(() => {});
-  }, []);
+      .catch(report);
+  }, [report]);
 
   async function saveRetention() {
     setMessage(undefined);
@@ -116,8 +118,8 @@ export function BackupSettings({ locale }: { locale: string }) {
 
       <SettingsSection id="retention" title={t("admin.backup.retention")} description={t("admin.backup.retentionLead")}>
         <Field label={t("admin.backup.retentionDays")} hint={t("admin.backup.retentionHint")}>
-          {(id, describedBy) => (
-            <Input id={id} aria-describedby={describedBy} type="number" min={0} max={3650} value={days} onChange={(e) => setDays(Number(e.target.value) || 0)} className="max-w-32" />
+          {(field) => (
+            <Input {...field} type="number" min={0} max={3650} value={days} onChange={(e) => setDays(Number(e.target.value) || 0)} className="max-w-32" />
           )}
         </Field>
         <div className="flex flex-wrap items-center justify-end gap-2">

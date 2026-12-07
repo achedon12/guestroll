@@ -24,7 +24,9 @@ export function AdminNav({ appName, locale, theme, account }: { appName: string;
   ];
 
   async function signOut() {
-    await api("/api/admin/logout", { method: "POST" }).catch(() => {});
+    // Consciously ignored: the login page comes next either way, and a session the
+    // server failed to end is refused there all the same once its cookie is gone.
+    await api("/api/admin/logout", { method: "POST" }).catch(() => undefined);
     router.replace("/admin/login");
     router.refresh();
   }

@@ -1,33 +1,40 @@
 "use client";
 
+import { Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
 import { useT } from "@/components/I18nProvider";
-import { Button, Field, Input } from "@/components/ui";
+import { Button, useConfirm } from "@/components/ui";
 import { api } from "@/lib/client/api";
+import { useAction } from "./useAction";
 
 /** Typing the name is the confirmation: deleting removes every photo from disk. */
 export function DeleteEvent({ eventId, name }: { eventId: string; name: string }) {
   const t = useT();
   const router = useRouter();
-  const [typed, setTyped] = useState("");
-  const [busy, setBusy] = useState(false);
+  const confirm = useConfirm();
+  const { run, pending } = useAction();
 
   async function remove() {
-    setBusy(true);
-    await api(`/api/admin/events/${eventId}`, { method: "DELETE" }).catch(() => {});
+    const ok = await confirm({
+      title: t("admin.form.deleteTitle", { name }),
+      body: t("admin.form.deleteBody"),
+      confirmLabel: t("admin.form.deleteEvent"),
+      tone: "danger",
+      requireText: name,
+      requireLabel: t("admin.form.deleteConfirm"),
+    });
+    if (!ok) return;
+    // Leave the page only once the server confirms: a failed delete stays here, with its error.
+    const result = await run(() => api(`/api/admin/events/${eventId}`, { method: "DELETE" }));
+    if (!result.ok) return;
     router.replace("/admin/events");
     router.refresh();
   }
 
   return (
-    <div className="space-y-4">
-      <Field label={t("admin.form.deleteConfirm")}>
-        {(id) => <Input id={id} value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={name} autoComplete="off" />}
-      </Field>
-      <Button variant="danger" disabled={typed !== name} loading={busy} onClick={remove} className="h-auto max-w-full py-2 whitespace-normal">
-        {t("admin.form.deleteEvent")}
-      </Button>
-    </div>
+    <Button variant="danger" loading={pending} onClick={remove} className="h-auto max-w-full py-2 whitespace-normal">
+      <Trash2 className="size-4" aria-hidden />
+      {t("admin.form.deleteEvent")}
+    </Button>
   );
 }

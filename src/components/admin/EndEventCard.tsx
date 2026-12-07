@@ -4,8 +4,10 @@ import { Flag } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useT } from "@/components/I18nProvider";
-import { Button, Card, CardTitle } from "@/components/ui";
+import { Button, Card, CardTitle, useConfirm } from "@/components/ui";
 import { api } from "@/lib/client/api";
+import { CopyField } from "./CopyField";
+import { useAction } from "./useAction";
 
 interface EndResult {
   summaryQueued: boolean;
@@ -17,17 +19,16 @@ interface EndResult {
 export function EndEventCard({ eventId, endedAt, purgeAt, locale }: { eventId: string; endedAt: number | null; purgeAt: number | null; locale: string }) {
   const t = useT();
   const router = useRouter();
-  const [confirming, setConfirming] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const confirm = useConfirm();
+  const { run, pending } = useAction();
   const [result, setResult] = useState<EndResult | null>(null);
 
   async function end() {
-    if (!confirming) return setConfirming(true);
-    setBusy(true);
-    const res = await api<{ result: EndResult | null }>(`/api/admin/events/${eventId}/end`, { method: "POST" }).catch(() => null);
-    setResult(res?.result ?? null);
-    setBusy(false);
-    setConfirming(false);
+    const ok = await confirm({ title: t("admin.end.confirmTitle"), body: t("admin.end.confirmBody"), confirmLabel: t("admin.end.button"), tone: "danger" });
+    if (!ok) return;
+    const res = await run(() => api<{ result: EndResult | null }>(`/api/admin/events/${eventId}/end`, { method: "POST" }));
+    if (!res.ok) return;
+    setResult(res.value.result);
     router.refresh();
   }
 
@@ -44,7 +45,7 @@ export function EndEventCard({ eventId, endedAt, purgeAt, locale }: { eventId: s
             {purgeAt && <span className="block font-medium text-danger">{t("admin.end.purgeAt", { date: new Intl.DateTimeFormat(locale, { dateStyle: "long" }).format(new Date(purgeAt)) })}</span>}
           </p>
         ) : (
-          <p className="max-w-prose text-sm text-ink-muted">{confirming ? t("admin.end.confirm") : t("admin.end.hint")}</p>
+          <p className="max-w-prose text-sm text-ink-muted">{t("admin.end.hint")}</p>
         )}
         {result && (
           <p role="status" className="text-sm font-medium text-ok">
@@ -52,13 +53,14 @@ export function EndEventCard({ eventId, endedAt, purgeAt, locale }: { eventId: s
           </p>
         )}
         {result?.galleryPassword && (
-          <p className="text-sm">
-            {t("admin.end.password")} <code className="rounded bg-sunken px-1.5 py-0.5 font-mono text-base select-all">{result.galleryPassword}</code>
-          </p>
+          <div className="space-y-1.5 pt-1">
+            <p className="text-sm">{t("admin.end.password")}</p>
+            <CopyField value={result.galleryPassword} />
+          </div>
         )}
       </div>
       {!endedAt && (
-        <Button variant={confirming ? "danger" : "secondary"} onClick={end} loading={busy} onBlur={() => setConfirming(false)}>
+        <Button variant="secondary" onClick={end} loading={pending}>
           {t("admin.end.button")}
         </Button>
       )}

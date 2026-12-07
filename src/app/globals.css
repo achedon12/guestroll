@@ -21,6 +21,10 @@
   /* Date stamp orange of a film print, used only for dates and the exposure counter. */
   --color-stamp: #ff6a13;
   --color-danger: #c8321e;
+  /* Danger on an ink background (the selection bar, notices): ink flips with the theme, so does this. */
+  --color-danger-on-ink: #ff8a7a;
+  /* Text on a filled danger button: white in both themes, as both dangers are saturated. */
+  --color-on-danger: #ffffff;
   --color-ok: #1e7f48;
 
   --font-sans: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
@@ -51,6 +55,7 @@
     --color-ink-faint: #6b6f74;
     --color-stamp: #ff7d33;
     --color-danger: #ff7362;
+    --color-danger-on-ink: #b3261e;
     --color-ok: #4cc38a;
   }
   @media (prefers-color-scheme: dark) {
@@ -68,6 +73,7 @@
       --color-ink-faint: #6b6f74;
       --color-stamp: #ff7d33;
       --color-danger: #ff7362;
+      --color-danger-on-ink: #b3261e;
       --color-ok: #4cc38a;
     }
   }
@@ -126,6 +132,20 @@ h3 {
   to {
     opacity: 1;
     transform: scale(1);
+  }
+}
+
+/* Admin dialogs and notices: a short answer to the action that opened them. */
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes notice-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
   }
 }
 

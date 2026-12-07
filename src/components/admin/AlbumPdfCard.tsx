@@ -21,12 +21,12 @@ export function AlbumPdfCard({ eventId, hasFavorites }: { eventId: string; hasFa
       <div className="flex flex-wrap gap-x-6 gap-y-3">
         <div className="space-y-1.5">
           <p className="text-sm font-medium">{t("admin.album.layout")}</p>
-          <SegmentedControl name={t("admin.album.layout")} value={layout} options={LAYOUTS} onChange={setLayout} label={(l) => t(`admin.album.layouts.${l}`)} />
+          <SegmentedControl composite name={t("admin.album.layout")} value={layout} options={LAYOUTS} onChange={setLayout} label={(l) => t(`admin.album.layouts.${l}`)} />
         </div>
         {hasFavorites && (
           <div className="space-y-1.5">
             <p className="text-sm font-medium">{t("admin.album.photos")}</p>
-            <SegmentedControl name={t("admin.album.photos")} value={scope} options={["visible", "favorites"] as const} onChange={setScope} label={(s) => t(`admin.album.scopes.${s}`)} />
+            <SegmentedControl composite name={t("admin.album.photos")} value={scope} options={["visible", "favorites"] as const} onChange={setScope} label={(s) => t(`admin.album.scopes.${s}`)} />
           </div>
         )}
       </div>

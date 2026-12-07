@@ -4,7 +4,7 @@ import { Download } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 import { MessageCard } from "@/components/guestbook/MessageCard";
 import { useLocale, useT } from "@/components/I18nProvider";
-import { Button, buttonClass, cn, EmptyState, SegmentedControl, StatusMessage } from "@/components/ui";
+import { Button, buttonClass, cn, EmptyState, SegmentedControl, useConfirm, useNotice } from "@/components/ui";
 import { api } from "@/lib/client/api";
 import { BulkError, runBulk } from "@/lib/client/bulk";
 import { errorText } from "@/lib/i18n/errors";
@@ -25,7 +25,8 @@ export function GuestbookPanel({ eventId, locale }: { eventId: string; locale: s
   const uiLocale = useLocale();
   const [filter, setFilter] = useState<Filter>("all");
   const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState<{ ok: boolean; text: string }>();
+  const notice = useNotice();
+  const confirm = useConfirm();
 
   const load = useCallback(
     async (cursor: Cursor | null, signal: AbortSignal) => {
@@ -48,17 +49,25 @@ export function GuestbookPanel({ eventId, locale }: { eventId: string; locale: s
   async function act(action: BulkAction) {
     if (action !== "approve" && action !== "hide" && action !== "delete") return;
     const ids = [...selection.selected];
-    if (action === "delete" && !window.confirm(t("guestbook.deleteConfirm", { n: ids.length }))) return;
+    if (
+      action === "delete" &&
+      !(await confirm({
+        title: t("guestbook.deleteConfirm", { n: ids.length }),
+        body: t("admin.confirm.irreversible"),
+        confirmLabel: t(`admin.moderation.deleteMessages${pluralSuffix(uiLocale, ids.length)}`, { n: ids.length }),
+        tone: "danger",
+      }))
+    )
+      return;
     setBusy(true);
-    setResult(undefined);
     let done = ids;
     try {
       const n = await runBulk(`/api/admin/events/${eventId}/messages`, action, ids);
-      setResult({ ok: true, text: t(`admin.moderation.messagesDone.${action}${pluralSuffix(uiLocale, n)}`, { n }) });
+      notice.success(t(`admin.moderation.messagesDone.${action}${pluralSuffix(uiLocale, n)}`, { n }));
     } catch (error) {
       const stopped = error instanceof BulkError ? error.done : 0;
       done = ids.slice(0, stopped);
-      setResult({ ok: false, text: t("admin.moderation.partial", { done: stopped, total: ids.length, error: errorText(t, error instanceof BulkError ? error.code : undefined) }) });
+      notice.error(t("admin.moderation.partial", { done: stopped, total: ids.length, error: errorText(t, error instanceof BulkError ? error.code : undefined) }));
     }
     const changed = new Set(done);
     const status: MessageDto["status"] = action === "approve" ? "visible" : "hidden";
@@ -75,6 +84,7 @@ export function GuestbookPanel({ eventId, locale }: { eventId: string; locale: s
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <SegmentedControl
+          composite
           role="tabs"
           name={t("guestbook.title")}
           value={filter}
@@ -82,7 +92,6 @@ export function GuestbookPanel({ eventId, locale }: { eventId: string; locale: s
           label={(f) => t(`admin.moderation.${f}`)}
           onChange={(f) => {
             selection.clear();
-            setResult(undefined);
             setFilter(f);
           }}
         />
@@ -91,8 +100,6 @@ export function GuestbookPanel({ eventId, locale }: { eventId: string; locale: s
           {t("guestbook.download")}
         </a>
       </div>
-
-      <StatusMessage message={result} />
 
       {list.status === "error" && <ListError message={t("admin.moderation.messagesLoadFailed")} code={list.error} onRetry={list.reload} />}
       {list.status === "ready" && messages.length === 0 && <EmptyState className="py-16">{t("guestbook.empty")}</EmptyState>}

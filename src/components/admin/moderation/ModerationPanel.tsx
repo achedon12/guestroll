@@ -2,11 +2,11 @@
 
 import { Download } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Lightbox } from "@/components/guest/Lightbox";
 import { PhotoGrid } from "@/components/guest/PhotoGrid";
 import { useLocale, useT } from "@/components/I18nProvider";
-import { Button, buttonClass, EmptyState, SegmentedControl, Select, StatusMessage } from "@/components/ui";
+import { Button, buttonClass, EmptyState, SegmentedControl, Select, useConfirm, useNotice } from "@/components/ui";
 import type { Challenge } from "@/lib/challenges";
 import { BulkError, runBulk } from "@/lib/client/bulk";
 import { errorText } from "@/lib/i18n/errors";
@@ -41,7 +41,9 @@ export function ModerationPanel({ eventId, pendingCount, challenges = [], spots 
   const order = useMemo(() => photos.map((p) => p.id), [photos]);
   const selection = useSelection(order);
   const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState<{ ok: boolean; text: string }>();
+  const notice = useNotice();
+  const confirm = useConfirm();
+  const lastUndo = useRef<(() => void) | null>(null);
   const [playing, setPlaying] = useState<number | null>(null);
   // A video's poster is drawn by the guest's phone and can show anything: a
   // video is approved once watched, never on its poster alone.
@@ -56,7 +58,6 @@ export function ModerationPanel({ eventId, pendingCount, challenges = [], spots 
 
   const changeFilter = (apply: () => void) => {
     selection.clear();
-    setResult(undefined);
     apply();
   };
 
@@ -68,21 +69,43 @@ export function ModerationPanel({ eventId, pendingCount, challenges = [], spots 
       ids = ids.filter((id) => !blind.has(id));
       if (ids.length === 0) return;
     } else setUnwatched(0);
-    if (action === "delete" && !window.confirm(t("admin.moderation.deleteConfirm", { n: ids.length }))) return;
+    if (
+      action === "delete" &&
+      !(await confirm({
+        title: t("admin.moderation.deleteConfirm", { n: ids.length }),
+        body: t("admin.confirm.irreversible"),
+        confirmLabel: t(`admin.moderation.deleteButton${pluralSuffix(locale, ids.length)}`, { n: ids.length }),
+        tone: "danger",
+      }))
+    )
+      return;
+    const before = new Map(photos.map((p) => [p.id, p]));
+    await apply(action, ids);
+    // Undo only where an inverse exists: hiding visible photos, and favorites. Approving
+    // has no way back to "pending", and a delete is final.
+    const inverse =
+      action === "favorite" ? "unfavorite" : action === "unfavorite" ? "favorite" : action === "hide" && ids.every((id) => before.get(id)?.status === "visible") ? "approve" : null;
+    lastUndo.current = inverse ? () => void apply(inverse, ids, true) : null;
+  }
+
+  async function apply(action: BulkAction, ids: string[], undoing = false) {
     setBusy(true);
-    setResult(undefined);
     let done = ids;
     try {
       const n = await runBulk(`/api/admin/events/${eventId}/photos`, action, ids);
-      setResult({ ok: true, text: t(`admin.moderation.done.${action}${pluralSuffix(locale, n)}`, { n }) });
+      const undo = !undoing && action !== "approve" && action !== "delete" ? { label: t("admin.moderation.undo"), onClick: () => lastUndo.current?.() } : undefined;
+      notice.success(t(`admin.moderation.done.${action}${pluralSuffix(locale, n)}`, { n }), undo);
     } catch (error) {
       const stopped = error instanceof BulkError ? error.done : 0;
       // Chunks run in order: the first `stopped` ids went through.
       done = ids.slice(0, stopped);
-      setResult({ ok: false, text: t("admin.moderation.partial", { done: stopped, total: ids.length, error: errorText(t, error instanceof BulkError ? error.code : undefined) }) });
+      notice.error(t("admin.moderation.partial", { done: stopped, total: ids.length, error: errorText(t, error instanceof BulkError ? error.code : undefined) }));
     }
     const changed = new Set(done);
-    list.mutate((items) =>
+    // An undo can bring back photos the filter had dropped: fetch the list again.
+    if (undoing) list.reload();
+    else
+      list.mutate((items) =>
       action === "delete"
         ? items.filter((p) => !changed.has(p.id))
         : items.map((p) => (changed.has(p.id) ? { ...p, ...EFFECT[action] } : p)).filter((p) => !changed.has(p.id) || matchesFilter(p, filter)),
@@ -96,7 +119,7 @@ export function ModerationPanel({ eventId, pendingCount, challenges = [], spots 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <SegmentedControl role="tabs" name={t("admin.tabs.photos")} value={filter} options={FILTERS} label={(f) => t(`admin.moderation.${f}`)} onChange={(f) => changeFilter(() => setFilter(f))} />
+        <SegmentedControl composite role="tabs" name={t("admin.tabs.photos")} value={filter} options={FILTERS} label={(f) => t(`admin.moderation.${f}`)} onChange={(f) => changeFilter(() => setFilter(f))} />
         <div className="flex flex-wrap items-center gap-2">
           {challenges.length > 0 && (
             <Select aria-label={t("admin.challenges.filter")} value={challengeId} onChange={(e) => changeFilter(() => setChallengeId(e.target.value))} className="h-8 w-auto max-w-56 py-1 text-sm">
@@ -136,7 +159,6 @@ export function ModerationPanel({ eventId, pendingCount, challenges = [], spots 
           {t("admin.moderation.watchFirst", { n: unwatched })}
         </p>
       )}
-      <StatusMessage message={result} />
 
       {(filter === "blurry" || filter === "duplicates") && <p className="text-sm text-ink-muted">{t("admin.moderation.flagHint")}</p>}
 

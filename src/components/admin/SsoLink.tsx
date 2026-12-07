@@ -23,9 +23,13 @@ export function SsoLink({ linked, provider, twoFactor }: { linked: boolean; prov
 
   async function unlink() {
     setBusy(true);
-    await api("/api/admin/me/oidc", { method: "DELETE" }).catch(() => {});
-    router.replace("/admin/settings/account#sso");
-    router.refresh();
+    try {
+      await api("/api/admin/me/oidc", { method: "DELETE" });
+      router.replace("/admin/settings/account#sso");
+      router.refresh();
+    } catch (err) {
+      setError(errorText(t, err instanceof ApiError ? err.code : undefined));
+    }
     setBusy(false);
   }
 
@@ -67,11 +71,11 @@ export function SsoLink({ linked, provider, twoFactor }: { linked: boolean; prov
       <p className="text-sm text-ink-muted">{t("admin.sso.confirmIdentity")}</p>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label={t("admin.password")}>
-          {(id) => <PasswordInput id={id} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required autoFocus />}
+          {(field) => <PasswordInput {...field} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required autoFocus />}
         </Field>
         {twoFactor && (
           <Field label={t("admin.twoFactor.code")}>
-            {(id) => <Input id={id} value={code} onChange={(e) => setCode(e.target.value)} inputMode="numeric" autoComplete="one-time-code" required />}
+            {(field) => <Input {...field} value={code} onChange={(e) => setCode(e.target.value)} inputMode="numeric" autoComplete="one-time-code" required />}
           </Field>
         )}
       </div>

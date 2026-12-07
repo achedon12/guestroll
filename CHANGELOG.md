@@ -31,6 +31,13 @@ always run on their own at startup; take a backup first all the same
   | "media"` (`video: true` still means `"media"`), and `CaptureLink`,
   `FileKind` and `FileInputOptions` are exported. The `guest.takeMedia` string
   is gone, replaced by `guest.takeVideo`: a component that used it must switch.
+- Admin: deleting photos, messages, an event, a backup or an account, rotating
+  the guest link, ending the event and revoking links now ask in one dialog
+  that names the consequence, instead of a second click or a browser prompt.
+  Results of actions appear as a notice, with Undo after hiding visible photos
+  or changing favorites.
+- Admin: selects show a chevron, filters work with the arrow keys, and the
+  team page's event list can be searched.
 
 ### Fixed
 
@@ -52,6 +59,9 @@ always run on their own at startup; take a backup first all the same
 - Admin: bulk actions on more than 500 photos or messages go through in full,
   and the result says how many changed, or where it stopped. A list that fails
   to load says so, with a retry, instead of showing "No photos here.".
+- Admin: failures are no longer silent. Deleting an event that the server
+  refused no longer leaves the page as if it worked, and "Copied" only shows
+  when the clipboard accepted the text.
 
 ## [0.6.2] - 2026-10-22
 

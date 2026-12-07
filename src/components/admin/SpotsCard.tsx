@@ -4,9 +4,10 @@ import { Check, Download, MapPin, Pencil, Plus, Trash2, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { useT } from "@/components/I18nProvider";
-import { Button, buttonClass, Card, CardTitle, Input } from "@/components/ui";
+import { Button, buttonClass, Card, CardTitle, Input, useConfirm } from "@/components/ui";
 import { api } from "@/lib/client/api";
 import type { SpotDto } from "@/lib/spots";
+import { useAction } from "./useAction";
 
 /** Places of the event, each with its own QR code: photos say where they were taken. */
 export function SpotsCard({ eventId, initial }: { eventId: string; initial: SpotDto[] }) {
@@ -15,36 +16,35 @@ export function SpotsCard({ eventId, initial }: { eventId: string; initial: Spot
   const [spots, setSpots] = useState(initial);
   const [label, setLabel] = useState("");
   const [editing, setEditing] = useState<{ id: string; label: string } | null>(null);
-  const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const confirm = useConfirm();
+  const { run, pending: busy } = useAction();
 
   async function add(e: FormEvent) {
     e.preventDefault();
     if (!label.trim()) return;
-    setBusy(true);
-    const res = await api<{ spot: SpotDto }>(`/api/admin/events/${eventId}/spots`, { body: { label } }).catch(() => null);
-    if (res) {
-      setSpots((list) => [...list, res.spot]);
+    const res = await run(() => api<{ spot: SpotDto }>(`/api/admin/events/${eventId}/spots`, { body: { label } }));
+    if (res.ok) {
+      setSpots((list) => [...list, res.value.spot]);
       setLabel("");
       // The photo filter of the Photos tab reads the list from the server.
       router.refresh();
     }
-    setBusy(false);
   }
 
   async function rename(e: FormEvent) {
     e.preventDefault();
     if (!editing?.label.trim()) return;
-    const res = await api<{ spot: { id: string; label: string } }>(`/api/admin/events/${eventId}/spots/${editing.id}`, { method: "PATCH", body: { label: editing.label } }).catch(() => null);
-    if (res) setSpots((list) => list.map((s) => (s.id === res.spot.id ? { ...s, label: res.spot.label } : s)));
+    const res = await run(() => api<{ spot: { id: string; label: string } }>(`/api/admin/events/${eventId}/spots/${editing.id}`, { method: "PATCH", body: { label: editing.label } }));
+    if (!res.ok) return;
+    setSpots((list) => list.map((s) => (s.id === res.value.spot.id ? { ...s, label: res.value.spot.label } : s)));
     setEditing(null);
   }
 
-  async function remove(id: string) {
-    if (confirmDelete !== id) return setConfirmDelete(id);
-    setConfirmDelete(null);
-    await api(`/api/admin/events/${eventId}/spots/${id}`, { method: "DELETE" }).catch(() => {});
-    setSpots((list) => list.filter((s) => s.id !== id));
+  async function remove(spot: SpotDto) {
+    if (!(await confirm({ title: t("admin.spots.deleteTitle", { spot: spot.label }), body: t("admin.spots.deleteBody"), confirmLabel: t("admin.spots.deleteButton"), tone: "danger" }))) return;
+    const res = await run(() => api(`/api/admin/events/${eventId}/spots/${spot.id}`, { method: "DELETE" }));
+    if (!res.ok) return;
+    setSpots((list) => list.filter((s) => s.id !== spot.id));
     router.refresh();
   }
 
@@ -86,15 +86,8 @@ export function SpotsCard({ eventId, initial }: { eventId: string; initial: Spot
                   <Button size="sm" variant="ghost" onClick={() => setEditing({ id: spot.id, label: spot.label })} aria-label={t("admin.spots.rename", { spot: spot.label })}>
                     <Pencil className="size-4" aria-hidden />
                   </Button>
-                  <Button
-                    size="sm"
-                    variant={confirmDelete === spot.id ? "danger" : "ghost"}
-                    onClick={() => remove(spot.id)}
-                    onBlur={() => setConfirmDelete(null)}
-                    aria-label={t("admin.spots.delete", { spot: spot.label })}
-                  >
+                  <Button size="sm" variant="ghost" onClick={() => remove(spot)} disabled={busy} aria-label={t("admin.spots.delete", { spot: spot.label })}>
                     <Trash2 className="size-4" aria-hidden />
-                    {confirmDelete === spot.id && t("admin.spots.confirmDelete")}
                   </Button>
                 </>
               )}

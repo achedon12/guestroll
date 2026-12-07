@@ -1,5 +1,6 @@
 const en = {
   common: {
+    copyFailed: "Couldn't copy",
     save: "Save",
     saved: "Saved",
     cancel: "Cancel",
@@ -99,6 +100,16 @@ const en = {
     spot: "Photos sent from here are tagged {spot}.",
   },
   admin: {
+    confirm: {
+      irreversible: "This can't be undone.",
+    },
+    picker: {
+      search: "Search events",
+      selectMatching: "Select the {n} shown",
+      clear: "Clear",
+      selected: "{n} of {total} selected",
+      none: "No event matches.",
+    },
     title: "Admin",
     loginTitle: "Sign in",
     loginHint: "Sign in with your admin account.",
@@ -127,6 +138,8 @@ const en = {
     closed: "Closed",
     tabs: { photos: "Photos", guestbook: "Guestbook", stats: "Stats", share: "QR & sharing", settings: "Settings" },
     form: {
+      deleteTitle: "Delete “{name}”?",
+      deleteBody: "Every photo, video and message of this event is deleted from the server. This can't be undone.",
       sections: { details: "Event", access: "Access", uploads: "Uploads", guests: "Guests" },
       name: "Event name",
       description: "Welcome message",
@@ -196,6 +209,9 @@ const en = {
       dangerHint: "Deletes the event and every photo, message and link, for good.",
     },
     gallery: {
+      revokeTitle: "Revoke this link?",
+      revokeBody: "Anyone using it loses access to the gallery at once.",
+      revokeButton: "Revoke the link",
       title: "Gallery links",
       hint: "A private link to the visible photos, protected by a password. Share it with family, or with guests after the event.",
       create: "Create a link",
@@ -220,6 +236,9 @@ const en = {
       scopeFavorites: "Favorites only",
     },
     end: {
+      confirmTitle: "End the event now?",
+      confirmBody: "Uploads close for every guest, and the end-of-event emails go out as set in the event's settings. A gallery password, if one is created, is shown once.",
+      failed: "The event wasn't ended. {error}",
       title: "End the event",
       hint: "Closes uploads now and runs what you chose in Settings → After the event.",
       button: "End the event now",
@@ -265,6 +284,9 @@ const en = {
       passwordAgain: "Enter the password again: the server or account changed.",
     },
     share: {
+      rotateTitle: "Generate a new link?",
+      rotateBody: "Every printed QR code and every shared link stops working immediately. Guests will need the new code.",
+      rotated: "New link ready",
       title: "Guest link",
       hint: "Print the QR code on the tables. Scanning it opens the camera straight away.",
       downloadPng: "PNG",
@@ -276,6 +298,11 @@ const en = {
       wallHint: "Full-screen slideshow of new photos, for a projector or TV.",
     },
     moderation: {
+      undo: "Undo",
+      deleteButtonOne: "Delete 1 photo",
+      deleteButtonOther: "Delete {n} photos",
+      deleteMessagesOne: "Delete 1 message",
+      deleteMessagesOther: "Delete {n} messages",
       loadMoreFailed: "The next photos couldn't be loaded.",
       messagesLoadFailed: "The messages couldn't be loaded.",
       loadFailed: "The photos couldn't be loaded.",
@@ -383,6 +410,10 @@ const en = {
       lead: "How others see you in the admin, and where your events' summaries and alerts go.",
     },
     accounts: {
+      resetTitle: "Reset the password of {name}?",
+      resetBody: "They are signed out everywhere and need the new password shown next.",
+      deleteTitle: "Delete the account of {name}?",
+      deleteBody: "They lose access at once. Their events and photos stay.",
       title: "Accounts",
       hint: "Owners run the whole instance. Organizers only see the events you give them, and can't delete them.",
       add: "Add an account",
@@ -476,6 +507,7 @@ const en = {
       failed: "({n} failed)",
     },
     webhooks: {
+      deleteButton: "Delete the webhook",
       title: "Webhooks",
       hint: "Get alerts on your phone or in a chat: ntfy, Discord, Slack, or JSON for Home Assistant, n8n and the like. They go out whatever the email settings.",
       add: "Add a webhook",
@@ -520,6 +552,11 @@ const en = {
       recentHint: "The last notices sent, retried on their own after a failure.",
     },
     backup: {
+      delete: "Delete this backup",
+      deleteTitle: "Delete the backup {name}?",
+      restoreTitle: "Restore {name}?",
+      restoreWord: "restore",
+      restoreType: "Type “{word}” to confirm",
       title: "Backup and retention",
       hint: "One ZIP with the database, every photo, logo and voice note, and the settings. Keep it somewhere else than this server.",
       contents: "{files} files, {size}, stored on {storage}.",
@@ -592,6 +629,8 @@ const en = {
       failed: "The video couldn't be made. Try a shorter one, or another browser.",
     },
     twoFactor: {
+      resetTitle: "Turn off two-step sign-in for {name}?",
+      resetBody: "They are signed out and can sign in again with their password alone.",
       title: "Two-step verification",
       hint: "After your password, a code from an authenticator app (Google Authenticator, 1Password, Aegis…). A stolen password alone no longer opens the albums.",
       on: "On",
@@ -685,6 +724,9 @@ const en = {
       seeAll: "See all {n}",
     },
     spots: {
+      deleteTitle: "Delete “{spot}”?",
+      deleteBody: "Its QR code stops working. The photos taken there stay in the album.",
+      deleteButton: "Delete the place",
       title: "QR codes per table",
       hint: "One code per table or place: the photos sent after scanning it say where they were taken. Same design as the main code, with the place's name as its caption.",
       label: "Name of the place",
@@ -699,6 +741,8 @@ const en = {
       statsTitle: "Photos per place",
     },
     booth: {
+      newLinkTitle: "Replace the booth link?",
+      newLinkBody: "A booth open on the current link stops working until it opens the new one.",
       title: "Photo booth",
       hint: "Open this link on a tablet on a stand: a big button, a countdown, and the photo goes into the album with the event's frame. No per-guest limit for the booth. Whoever has the link can send photos: keep it on the device.",
       enable: "Turn on the booth",
@@ -708,6 +752,7 @@ const en = {
       disable: "Turn off",
     },
     invitations: {
+      revokeButton: "Revoke the invitation",
       title: "Invite by email",
       hint: "They get a link, valid once for 7 days, and choose their own username and password. No password to pass on.",
       send: "Send the invitation",
@@ -860,6 +905,7 @@ type DeepPartialStrings<T> = { [K in keyof T]: T[K] extends string ? string : De
 
 const fr: DeepPartialStrings<Messages> = {
   common: {
+    copyFailed: "Copie impossible",
     save: "Enregistrer",
     saved: "Enregistré",
     cancel: "Annuler",
@@ -959,6 +1005,16 @@ const fr: DeepPartialStrings<Messages> = {
     spot: "Tes photos envoyées d'ici sont classées « {spot} ».",
   },
   admin: {
+    confirm: {
+      irreversible: "Cette action est définitive.",
+    },
+    picker: {
+      search: "Rechercher un événement",
+      selectMatching: "Cocher les {n} affichés",
+      clear: "Tout décocher",
+      selected: "{n} sur {total} sélectionnés",
+      none: "Aucun événement ne correspond.",
+    },
     title: "Admin",
     loginTitle: "Connexion",
     loginHint: "Connectez-vous avec votre compte administrateur.",
@@ -987,6 +1043,8 @@ const fr: DeepPartialStrings<Messages> = {
     closed: "Fermé",
     tabs: { photos: "Photos", guestbook: "Livre d'or", stats: "Statistiques", share: "QR & partage", settings: "Réglages" },
     form: {
+      deleteTitle: "Supprimer « {name} » ?",
+      deleteBody: "Toutes les photos, vidéos et messages de cet événement sont supprimés du serveur. Cette action est définitive.",
       sections: { details: "Évènement", access: "Accès", uploads: "Envois", guests: "Invités" },
       name: "Nom de l'évènement",
       description: "Message d'accueil",
@@ -1056,6 +1114,9 @@ const fr: DeepPartialStrings<Messages> = {
       dangerHint: "Supprime l'évènement et toutes ses photos, ses messages et ses liens, définitivement.",
     },
     gallery: {
+      revokeTitle: "Révoquer ce lien ?",
+      revokeBody: "Toute personne qui l'utilise perd aussitôt l'accès à la galerie.",
+      revokeButton: "Révoquer le lien",
       title: "Liens de galerie",
       hint: "Un lien privé vers les photos visibles, protégé par un mot de passe. À partager avec la famille, ou avec les invités après l'évènement.",
       create: "Créer un lien",
@@ -1080,6 +1141,9 @@ const fr: DeepPartialStrings<Messages> = {
       scopeFavorites: "Les favorites seulement",
     },
     end: {
+      confirmTitle: "Terminer l'événement maintenant ?",
+      confirmBody: "Les envois se ferment pour tous les invités et les e-mails de fin d'événement partent selon les réglages de l'événement. Un mot de passe de galerie, s'il est créé, n'est affiché qu'une fois.",
+      failed: "L'événement n'a pas été terminé. {error}",
       title: "Terminer l'évènement",
       hint: "Ferme les envois maintenant et lance ce que vous avez choisi dans Réglages → Après l'évènement.",
       button: "Terminer l'évènement maintenant",
@@ -1125,6 +1189,9 @@ const fr: DeepPartialStrings<Messages> = {
       passwordAgain: "Saisissez à nouveau le mot de passe : le serveur ou l'identifiant a changé.",
     },
     share: {
+      rotateTitle: "Générer un nouveau lien ?",
+      rotateBody: "Tous les QR codes imprimés et tous les liens partagés cessent de fonctionner immédiatement. Les invités auront besoin du nouveau code.",
+      rotated: "Nouveau lien prêt",
       title: "Lien invité",
       hint: "Imprime le QR code sur les tables. Le scanner ouvre directement l'appareil photo.",
       downloadPng: "PNG",
@@ -1136,6 +1203,11 @@ const fr: DeepPartialStrings<Messages> = {
       wallHint: "Diaporama plein écran des nouvelles photos, pour un projecteur ou une TV.",
     },
     moderation: {
+      undo: "Annuler",
+      deleteButtonOne: "Supprimer 1 photo",
+      deleteButtonOther: "Supprimer {n} photos",
+      deleteMessagesOne: "Supprimer 1 message",
+      deleteMessagesOther: "Supprimer {n} messages",
       loadMoreFailed: "Les photos suivantes n'ont pas pu être chargées.",
       messagesLoadFailed: "Les messages n'ont pas pu être chargés.",
       loadFailed: "Les photos n'ont pas pu être chargées.",
@@ -1243,6 +1315,10 @@ const fr: DeepPartialStrings<Messages> = {
       lead: "Ce que les autres voient de vous dans l'admin, et où arrivent les bilans et alertes de vos évènements.",
     },
     accounts: {
+      resetTitle: "Réinitialiser le mot de passe de {name} ?",
+      resetBody: "Cette personne est déconnectée partout et aura besoin du nouveau mot de passe affiché ensuite.",
+      deleteTitle: "Supprimer le compte de {name} ?",
+      deleteBody: "Cette personne perd l'accès aussitôt. Ses événements et ses photos restent.",
       title: "Comptes",
       hint: "Les propriétaires gèrent toute l'instance. Les organisateurs ne voient que les évènements que vous leur confiez, et ne peuvent pas les supprimer.",
       add: "Ajouter un compte",
@@ -1336,6 +1412,7 @@ const fr: DeepPartialStrings<Messages> = {
       failed: "({n} en échec)",
     },
     webhooks: {
+      deleteButton: "Supprimer le webhook",
       title: "Webhooks",
       hint: "Recevez les alertes sur votre téléphone ou dans une messagerie : ntfy, Discord, Slack, ou du JSON pour Home Assistant, n8n et consorts. Elles partent quels que soient les réglages e-mail.",
       add: "Ajouter un webhook",
@@ -1380,6 +1457,11 @@ const fr: DeepPartialStrings<Messages> = {
       recentHint: "Les dernières notifications envoyées, renvoyées automatiquement après un échec.",
     },
     backup: {
+      delete: "Supprimer cette sauvegarde",
+      deleteTitle: "Supprimer la sauvegarde {name} ?",
+      restoreTitle: "Restaurer {name} ?",
+      restoreWord: "restaurer",
+      restoreType: "Tapez « {word} » pour confirmer",
       title: "Sauvegarde et conservation",
       hint: "Un ZIP avec la base de données, toutes les photos, logos et messages vocaux, et les réglages. Gardez-le ailleurs que sur ce serveur.",
       contents: "{files} fichiers, {size}, stockés en {storage}.",
@@ -1452,6 +1534,8 @@ const fr: DeepPartialStrings<Messages> = {
       failed: "La vidéo n'a pas pu être créée. Essayez plus court, ou un autre navigateur.",
     },
     twoFactor: {
+      resetTitle: "Désactiver la connexion en deux étapes de {name} ?",
+      resetBody: "Cette personne est déconnectée et pourra se reconnecter avec son seul mot de passe.",
       title: "Validation en deux étapes",
       hint: "Après le mot de passe, un code d'une appli d'authentification (Google Authenticator, 1Password, Aegis…). Un mot de passe volé ne suffit plus pour ouvrir les albums.",
       on: "Activée",
@@ -1545,6 +1629,9 @@ const fr: DeepPartialStrings<Messages> = {
       seeAll: "Voir les {n}",
     },
     spots: {
+      deleteTitle: "Supprimer « {spot} » ?",
+      deleteBody: "Son QR code cesse de fonctionner. Les photos prises là restent dans l'album.",
+      deleteButton: "Supprimer le lieu",
       title: "QR codes par table",
       hint: "Un code par table ou par lieu : les photos envoyées après l'avoir scanné indiquent d'où elles viennent. Même apparence que le code principal, avec le nom du lieu en légende.",
       label: "Nom du lieu",
@@ -1559,6 +1646,8 @@ const fr: DeepPartialStrings<Messages> = {
       statsTitle: "Photos par lieu",
     },
     booth: {
+      newLinkTitle: "Remplacer le lien du photomaton ?",
+      newLinkBody: "Un photomaton ouvert sur le lien actuel cesse de fonctionner jusqu'à ce qu'il ouvre le nouveau.",
       title: "Borne photo",
       hint: "Ouvrez ce lien sur une tablette posée sur un pied : un gros bouton, un compte à rebours, et la photo part dans l'album avec le cadre de l'évènement. La borne n'a pas de limite de photos par invité. Quiconque a le lien peut envoyer des photos : gardez-le sur l'appareil.",
       enable: "Activer la borne",
@@ -1568,6 +1657,7 @@ const fr: DeepPartialStrings<Messages> = {
       disable: "Désactiver",
     },
     invitations: {
+      revokeButton: "Révoquer l'invitation",
       title: "Inviter par e-mail",
       hint: "La personne reçoit un lien, valable une fois pendant 7 jours, et choisit elle-même son identifiant et son mot de passe. Aucun mot de passe à transmettre.",
       send: "Envoyer l'invitation",
@@ -1716,6 +1806,7 @@ const fr: DeepPartialStrings<Messages> = {
 
 const it: DeepPartialStrings<Messages> = {
   common: {
+    copyFailed: "Copia non riuscita",
     save: "Salva",
     saved: "Salvato",
     cancel: "Annulla",
@@ -1815,6 +1906,16 @@ const it: DeepPartialStrings<Messages> = {
     spot: "Le foto inviate da qui sono etichettate «{spot}».",
   },
   admin: {
+    confirm: {
+      irreversible: "Non si può annullare.",
+    },
+    picker: {
+      search: "Cerca eventi",
+      selectMatching: "Seleziona i {n} mostrati",
+      clear: "Deseleziona tutto",
+      selected: "{n} di {total} selezionati",
+      none: "Nessun evento corrisponde.",
+    },
     title: "Admin",
     loginTitle: "Accesso",
     loginHint: "Accedi con il tuo account amministratore.",
@@ -1843,6 +1944,8 @@ const it: DeepPartialStrings<Messages> = {
     closed: "Chiuso",
     tabs: { photos: "Foto", guestbook: "Libro degli ospiti", stats: "Statistiche", share: "QR e condivisione", settings: "Impostazioni" },
     form: {
+      deleteTitle: "Eliminare «{name}»?",
+      deleteBody: "Tutte le foto, i video e i messaggi di questo evento vengono eliminati dal server. Non si può annullare.",
       sections: { details: "Evento", access: "Accesso", uploads: "Caricamenti", guests: "Ospiti" },
       name: "Nome dell'evento",
       description: "Messaggio di benvenuto",
@@ -1912,6 +2015,9 @@ const it: DeepPartialStrings<Messages> = {
       dangerHint: "Elimina l'evento e tutte le sue foto, messaggi e link, per sempre.",
     },
     gallery: {
+      revokeTitle: "Revocare questo link?",
+      revokeBody: "Chi lo usa perde subito l'accesso alla galleria.",
+      revokeButton: "Revoca il link",
       title: "Link alla galleria",
       hint: "Un link privato alle foto visibili, protetto da password. Da condividere con la famiglia o con gli ospiti dopo l'evento.",
       create: "Crea un link",
@@ -1936,6 +2042,9 @@ const it: DeepPartialStrings<Messages> = {
       scopeFavorites: "Solo le preferite",
     },
     end: {
+      confirmTitle: "Concludere l'evento ora?",
+      confirmBody: "Gli invii si chiudono per tutti gli invitati e le email di fine evento partono come impostato nell'evento. Una password della galleria, se creata, viene mostrata una sola volta.",
+      failed: "L'evento non è stato concluso. {error}",
       title: "Termina l'evento",
       hint: "Chiude ora i caricamenti ed esegue ciò che hai scelto in Impostazioni → Dopo l'evento.",
       button: "Termina l'evento ora",
@@ -1981,6 +2090,9 @@ const it: DeepPartialStrings<Messages> = {
       passwordAgain: "Inserisci di nuovo la password: il server o l'utente è cambiato.",
     },
     share: {
+      rotateTitle: "Generare un nuovo link?",
+      rotateBody: "Tutti i QR code stampati e i link condivisi smettono subito di funzionare. Gli invitati avranno bisogno del nuovo codice.",
+      rotated: "Nuovo link pronto",
       title: "Link per gli ospiti",
       hint: "Stampa il codice QR sui tavoli. Scansionandolo si apre subito la fotocamera.",
       downloadPng: "PNG",
@@ -1992,6 +2104,11 @@ const it: DeepPartialStrings<Messages> = {
       wallHint: "Presentazione a schermo intero delle nuove foto, per proiettore o TV.",
     },
     moderation: {
+      undo: "Annulla",
+      deleteButtonOne: "Elimina 1 foto",
+      deleteButtonOther: "Elimina {n} foto",
+      deleteMessagesOne: "Elimina 1 messaggio",
+      deleteMessagesOther: "Elimina {n} messaggi",
       loadMoreFailed: "Non è stato possibile caricare le foto successive.",
       messagesLoadFailed: "Non è stato possibile caricare i messaggi.",
       loadFailed: "Non è stato possibile caricare le foto.",
@@ -2099,6 +2216,10 @@ const it: DeepPartialStrings<Messages> = {
       lead: "Come ti vedono gli altri nell'admin, e dove arrivano riepiloghi e avvisi dei tuoi eventi.",
     },
     accounts: {
+      resetTitle: "Reimpostare la password di {name}?",
+      resetBody: "Viene disconnessa ovunque e le servirà la nuova password mostrata subito dopo.",
+      deleteTitle: "Eliminare l'account di {name}?",
+      deleteBody: "Perde subito l'accesso. I suoi eventi e le foto restano.",
       title: "Account",
       hint: "I proprietari gestiscono l'intera istanza. Gli organizzatori vedono solo gli eventi che assegni loro, e non possono eliminarli.",
       add: "Aggiungi un account",
@@ -2192,6 +2313,7 @@ const it: DeepPartialStrings<Messages> = {
       failed: "({n} non riuscite)",
     },
     webhooks: {
+      deleteButton: "Elimina il webhook",
       title: "Webhook",
       hint: "Ricevi gli avvisi sul telefono o in una chat: ntfy, Discord, Slack, o JSON per Home Assistant, n8n e simili. Partono indipendentemente dalle impostazioni e-mail.",
       add: "Aggiungi un webhook",
@@ -2236,6 +2358,11 @@ const it: DeepPartialStrings<Messages> = {
       recentHint: "Le ultime notifiche inviate, reinviate da sole dopo un errore.",
     },
     backup: {
+      delete: "Elimina questo backup",
+      deleteTitle: "Eliminare il backup {name}?",
+      restoreTitle: "Ripristinare {name}?",
+      restoreWord: "ripristina",
+      restoreType: "Scrivi «{word}» per confermare",
       title: "Backup e conservazione",
       hint: "Un ZIP con il database, tutte le foto, i loghi, i messaggi vocali e le impostazioni. Conservalo altrove rispetto a questo server.",
       contents: "{files} file, {size}, archiviati su {storage}.",
@@ -2308,6 +2435,8 @@ const it: DeepPartialStrings<Messages> = {
       failed: "Impossibile creare il video. Prova più breve, o un altro browser.",
     },
     twoFactor: {
+      resetTitle: "Disattivare l'accesso in due passaggi di {name}?",
+      resetBody: "Viene disconnessa e potrà accedere di nuovo con la sola password.",
       title: "Verifica in due passaggi",
       hint: "Dopo la password, un codice da un'app di autenticazione (Google Authenticator, 1Password, Aegis…). Una password rubata da sola non apre più gli album.",
       on: "Attiva",
@@ -2401,6 +2530,9 @@ const it: DeepPartialStrings<Messages> = {
       seeAll: "Vedi tutti e {n}",
     },
     spots: {
+      deleteTitle: "Eliminare «{spot}»?",
+      deleteBody: "Il suo QR code smette di funzionare. Le foto scattate lì restano nell'album.",
+      deleteButton: "Elimina il luogo",
       title: "Codici QR per tavolo",
       hint: "Un codice per tavolo o luogo: le foto inviate dopo averlo scansionato indicano da dove arrivano. Stesso aspetto del codice principale, con il nome del luogo come didascalia.",
       label: "Nome del luogo",
@@ -2415,6 +2547,8 @@ const it: DeepPartialStrings<Messages> = {
       statsTitle: "Foto per luogo",
     },
     booth: {
+      newLinkTitle: "Sostituire il link della cabina?",
+      newLinkBody: "Una cabina aperta sul link attuale smette di funzionare finché non apre quello nuovo.",
       title: "Cabina fotografica",
       hint: "Apri questo link su un tablet su un supporto: un grande pulsante, un conto alla rovescia, e la foto finisce nell'album con la cornice dell'evento. Nessun limite di foto per invitato per la cabina. Chi ha il link può inviare foto: tienilo sul dispositivo.",
       enable: "Attiva la cabina",
@@ -2424,6 +2558,7 @@ const it: DeepPartialStrings<Messages> = {
       disable: "Disattiva",
     },
     invitations: {
+      revokeButton: "Revoca l'invito",
       title: "Invita via e-mail",
       hint: "La persona riceve un link, valido una volta per 7 giorni, e sceglie da sé nome utente e password. Nessuna password da comunicare.",
       send: "Invia l'invito",
@@ -2572,6 +2707,7 @@ const it: DeepPartialStrings<Messages> = {
 
 const es: DeepPartialStrings<Messages> = {
   common: {
+    copyFailed: "No se ha podido copiar",
     save: "Guardar",
     saved: "Guardado",
     cancel: "Cancelar",
@@ -2671,6 +2807,16 @@ const es: DeepPartialStrings<Messages> = {
     spot: "Las fotos enviadas desde aquí se etiquetan «{spot}».",
   },
   admin: {
+    confirm: {
+      irreversible: "No se puede deshacer.",
+    },
+    picker: {
+      search: "Buscar eventos",
+      selectMatching: "Marcar los {n} mostrados",
+      clear: "Desmarcar todo",
+      selected: "{n} de {total} seleccionados",
+      none: "Ningún evento coincide.",
+    },
     title: "Admin",
     loginTitle: "Iniciar sesión",
     loginHint: "Inicia sesión con tu cuenta de administrador.",
@@ -2699,6 +2845,8 @@ const es: DeepPartialStrings<Messages> = {
     closed: "Cerrado",
     tabs: { photos: "Fotos", guestbook: "Libro de visitas", stats: "Estadísticas", share: "QR y compartir", settings: "Ajustes" },
     form: {
+      deleteTitle: "¿Eliminar «{name}»?",
+      deleteBody: "Todas las fotos, vídeos y mensajes de este evento se eliminan del servidor. No se puede deshacer.",
       sections: { details: "Evento", access: "Acceso", uploads: "Envíos", guests: "Invitados" },
       name: "Nombre del evento",
       description: "Mensaje de bienvenida",
@@ -2768,6 +2916,9 @@ const es: DeepPartialStrings<Messages> = {
       dangerHint: "Elimina el evento y todas sus fotos, mensajes y enlaces, para siempre.",
     },
     gallery: {
+      revokeTitle: "¿Revocar este enlace?",
+      revokeBody: "Quien lo use pierde al instante el acceso a la galería.",
+      revokeButton: "Revocar el enlace",
       title: "Enlaces a la galería",
       hint: "Un enlace privado a las fotos visibles, protegido con contraseña. Para compartir con la familia, o con los invitados después del evento.",
       create: "Crear un enlace",
@@ -2792,6 +2943,9 @@ const es: DeepPartialStrings<Messages> = {
       scopeFavorites: "Solo las favoritas",
     },
     end: {
+      confirmTitle: "¿Terminar el evento ahora?",
+      confirmBody: "Los envíos se cierran para todos los invitados y los correos de fin de evento salen según los ajustes del evento. Si se crea una contraseña de galería, se muestra una sola vez.",
+      failed: "El evento no se ha terminado. {error}",
       title: "Terminar el evento",
       hint: "Cierra ahora los envíos y ejecuta lo que elegiste en Ajustes → Después del evento.",
       button: "Terminar el evento ahora",
@@ -2837,6 +2991,9 @@ const es: DeepPartialStrings<Messages> = {
       passwordAgain: "Vuelve a escribir la contraseña: el servidor o el usuario ha cambiado.",
     },
     share: {
+      rotateTitle: "¿Generar un nuevo enlace?",
+      rotateBody: "Todos los códigos QR impresos y los enlaces compartidos dejan de funcionar al instante. Los invitados necesitarán el nuevo código.",
+      rotated: "Nuevo enlace listo",
       title: "Enlace para invitados",
       hint: "Imprime el código QR en las mesas. Al escanearlo se abre directamente la cámara.",
       downloadPng: "PNG",
@@ -2848,6 +3005,11 @@ const es: DeepPartialStrings<Messages> = {
       wallHint: "Presentación a pantalla completa de las fotos nuevas, para proyector o TV.",
     },
     moderation: {
+      undo: "Deshacer",
+      deleteButtonOne: "Eliminar 1 foto",
+      deleteButtonOther: "Eliminar {n} fotos",
+      deleteMessagesOne: "Eliminar 1 mensaje",
+      deleteMessagesOther: "Eliminar {n} mensajes",
       loadMoreFailed: "No se han podido cargar las siguientes fotos.",
       messagesLoadFailed: "No se han podido cargar los mensajes.",
       loadFailed: "No se han podido cargar las fotos.",
@@ -2955,6 +3117,10 @@ const es: DeepPartialStrings<Messages> = {
       lead: "Cómo te ven los demás en el admin, y adónde llegan los resúmenes y avisos de tus eventos.",
     },
     accounts: {
+      resetTitle: "¿Restablecer la contraseña de {name}?",
+      resetBody: "Se cierra su sesión en todas partes y necesitará la nueva contraseña que se muestra a continuación.",
+      deleteTitle: "¿Eliminar la cuenta de {name}?",
+      deleteBody: "Pierde el acceso al instante. Sus eventos y fotos se conservan.",
       title: "Cuentas",
       hint: "Los propietarios gestionan toda la instancia. Los organizadores solo ven los eventos que les asignas, y no pueden eliminarlos.",
       add: "Añadir una cuenta",
@@ -3048,6 +3214,7 @@ const es: DeepPartialStrings<Messages> = {
       failed: "({n} fallidas)",
     },
     webhooks: {
+      deleteButton: "Eliminar el webhook",
       title: "Webhooks",
       hint: "Recibe los avisos en el móvil o en un chat: ntfy, Discord, Slack, o JSON para Home Assistant, n8n y similares. Se envían sean cuales sean los ajustes de correo.",
       add: "Añadir un webhook",
@@ -3092,6 +3259,11 @@ const es: DeepPartialStrings<Messages> = {
       recentHint: "Los últimos avisos enviados, reenviados solos tras un fallo.",
     },
     backup: {
+      delete: "Eliminar esta copia",
+      deleteTitle: "¿Eliminar la copia {name}?",
+      restoreTitle: "¿Restaurar {name}?",
+      restoreWord: "restaurar",
+      restoreType: "Escribe «{word}» para confirmar",
       title: "Copia de seguridad y conservación",
       hint: "Un ZIP con la base de datos, todas las fotos, logos, notas de voz y los ajustes. Guárdalo en otro sitio que no sea este servidor.",
       contents: "{files} archivos, {size}, almacenados en {storage}.",
@@ -3164,6 +3336,8 @@ const es: DeepPartialStrings<Messages> = {
       failed: "No se pudo crear el vídeo. Prueba uno más corto o con otro navegador.",
     },
     twoFactor: {
+      resetTitle: "¿Desactivar el inicio de sesión en dos pasos de {name}?",
+      resetBody: "Se cierra su sesión y podrá volver a entrar solo con su contraseña.",
       title: "Verificación en dos pasos",
       hint: "Tras la contraseña, un código de una app de autenticación (Google Authenticator, 1Password, Aegis…). Una contraseña robada ya no basta para abrir los álbumes.",
       on: "Activada",
@@ -3257,6 +3431,9 @@ const es: DeepPartialStrings<Messages> = {
       seeAll: "Ver los {n}",
     },
     spots: {
+      deleteTitle: "¿Eliminar «{spot}»?",
+      deleteBody: "Su código QR deja de funcionar. Las fotos hechas allí se quedan en el álbum.",
+      deleteButton: "Eliminar el lugar",
       title: "Códigos QR por mesa",
       hint: "Un código por mesa o lugar: las fotos enviadas tras escanearlo indican de dónde vienen. El mismo diseño que el código principal, con el nombre del lugar como leyenda.",
       label: "Nombre del lugar",
@@ -3271,6 +3448,8 @@ const es: DeepPartialStrings<Messages> = {
       statsTitle: "Fotos por lugar",
     },
     booth: {
+      newLinkTitle: "¿Sustituir el enlace del fotomatón?",
+      newLinkBody: "Un fotomatón abierto con el enlace actual deja de funcionar hasta que abra el nuevo.",
       title: "Fotomatón",
       hint: "Abre este enlace en una tableta sobre un soporte: un gran botón, una cuenta atrás, y la foto va al álbum con el marco del evento. El fotomatón no tiene límite de fotos por invitado. Quien tenga el enlace puede enviar fotos: guárdalo en el dispositivo.",
       enable: "Activar el fotomatón",
@@ -3280,6 +3459,7 @@ const es: DeepPartialStrings<Messages> = {
       disable: "Desactivar",
     },
     invitations: {
+      revokeButton: "Revocar la invitación",
       title: "Invitar por correo",
       hint: "La persona recibe un enlace, válido una vez durante 7 días, y elige su propio usuario y contraseña. Ninguna contraseña que pasar.",
       send: "Enviar la invitación",
@@ -3428,6 +3608,7 @@ const es: DeepPartialStrings<Messages> = {
 
 const de: DeepPartialStrings<Messages> = {
   common: {
+    copyFailed: "Kopieren fehlgeschlagen",
     save: "Speichern",
     saved: "Gespeichert",
     cancel: "Abbrechen",
@@ -3527,6 +3708,16 @@ const de: DeepPartialStrings<Messages> = {
     spot: "Fotos, die von hier gesendet werden, bekommen die Markierung {spot}.",
   },
   admin: {
+    confirm: {
+      irreversible: "Das lässt sich nicht rückgängig machen.",
+    },
+    picker: {
+      search: "Events suchen",
+      selectMatching: "Die {n} angezeigten wählen",
+      clear: "Auswahl aufheben",
+      selected: "{n} von {total} ausgewählt",
+      none: "Kein Event passt.",
+    },
     title: "Verwaltung",
     loginTitle: "Anmelden",
     loginHint: "Melde dich mit deinem Verwaltungskonto an.",
@@ -3555,6 +3746,8 @@ const de: DeepPartialStrings<Messages> = {
     closed: "Geschlossen",
     tabs: { photos: "Fotos", guestbook: "Gästebuch", stats: "Statistik", share: "QR & Teilen", settings: "Einstellungen" },
     form: {
+      deleteTitle: "„{name}“ löschen?",
+      deleteBody: "Alle Fotos, Videos und Nachrichten dieses Events werden vom Server gelöscht. Das lässt sich nicht rückgängig machen.",
       sections: { details: "Veranstaltung", access: "Zugang", uploads: "Uploads", guests: "Gäste" },
       name: "Name der Veranstaltung",
       description: "Willkommensnachricht",
@@ -3624,6 +3817,9 @@ const de: DeepPartialStrings<Messages> = {
       dangerHint: "Löscht die Veranstaltung und jedes Foto, jede Nachricht und jeden Link endgültig.",
     },
     gallery: {
+      revokeTitle: "Diesen Link widerrufen?",
+      revokeBody: "Wer ihn nutzt, verliert sofort den Zugang zur Galerie.",
+      revokeButton: "Link widerrufen",
       title: "Galerie-Links",
       hint: "Ein privater, passwortgeschützter Link zu den sichtbaren Fotos. Teile ihn mit der Familie oder nach der Veranstaltung mit den Gästen.",
       create: "Link erstellen",
@@ -3648,6 +3844,9 @@ const de: DeepPartialStrings<Messages> = {
       scopeFavorites: "Nur Favoriten",
     },
     end: {
+      confirmTitle: "Event jetzt beenden?",
+      confirmBody: "Uploads schließen für alle Gäste, und die E-Mails zum Event-Ende gehen wie in den Einstellungen festgelegt raus. Ein Galerie-Passwort wird, falls erstellt, nur einmal angezeigt.",
+      failed: "Das Event wurde nicht beendet. {error}",
       title: "Veranstaltung beenden",
       hint: "Beendet die Uploads jetzt und führt aus, was du unter Einstellungen → Nach der Veranstaltung gewählt hast.",
       button: "Veranstaltung jetzt beenden",
@@ -3693,6 +3892,9 @@ const de: DeepPartialStrings<Messages> = {
       passwordAgain: "Gib das Passwort noch einmal ein: Der Server oder das Konto hat sich geändert.",
     },
     share: {
+      rotateTitle: "Neuen Link erstellen?",
+      rotateBody: "Alle gedruckten QR-Codes und geteilten Links funktionieren sofort nicht mehr. Gäste brauchen den neuen Code.",
+      rotated: "Neuer Link bereit",
       title: "Gäste-Link",
       hint: "Drucke den QR-Code für die Tische aus. Beim Scannen öffnet sich sofort die Kamera.",
       downloadPng: "PNG",
@@ -3704,6 +3906,11 @@ const de: DeepPartialStrings<Messages> = {
       wallHint: "Diashow neuer Fotos im Vollbild, für Beamer oder Fernseher.",
     },
     moderation: {
+      undo: "Rückgängig",
+      deleteButtonOne: "1 Foto löschen",
+      deleteButtonOther: "{n} Fotos löschen",
+      deleteMessagesOne: "1 Nachricht löschen",
+      deleteMessagesOther: "{n} Nachrichten löschen",
       loadMoreFailed: "Die nächsten Fotos konnten nicht geladen werden.",
       messagesLoadFailed: "Die Nachrichten konnten nicht geladen werden.",
       loadFailed: "Die Fotos konnten nicht geladen werden.",
@@ -3811,6 +4018,10 @@ const de: DeepPartialStrings<Messages> = {
       lead: "Wie andere dich in der Verwaltung sehen und wohin die Zusammenfassungen und Benachrichtigungen zu deinen Veranstaltungen gehen.",
     },
     accounts: {
+      resetTitle: "Passwort von {name} zurücksetzen?",
+      resetBody: "Die Person wird überall abgemeldet und braucht das danach angezeigte neue Passwort.",
+      deleteTitle: "Konto von {name} löschen?",
+      deleteBody: "Der Zugang endet sofort. Events und Fotos bleiben.",
       title: "Konten",
       hint: "Eigentümer verwalten die ganze Instanz. Organisatoren sehen nur die Veranstaltungen, die du ihnen gibst, und können sie nicht löschen.",
       add: "Konto hinzufügen",
@@ -3904,6 +4115,7 @@ const de: DeepPartialStrings<Messages> = {
       failed: "({n} fehlgeschlagen)",
     },
     webhooks: {
+      deleteButton: "Webhook löschen",
       title: "Webhooks",
       hint: "Bekomme Benachrichtigungen auf dem Handy oder in einem Chat: ntfy, Discord, Slack oder JSON für Home Assistant, n8n und Ähnliches. Sie werden unabhängig von den E-Mail-Einstellungen gesendet.",
       add: "Webhook hinzufügen",
@@ -3948,6 +4160,11 @@ const de: DeepPartialStrings<Messages> = {
       recentHint: "Die zuletzt gesendeten Meldungen, die nach einem Fehler von selbst erneut versucht werden.",
     },
     backup: {
+      delete: "Dieses Backup löschen",
+      deleteTitle: "Backup {name} löschen?",
+      restoreTitle: "{name} wiederherstellen?",
+      restoreWord: "wiederherstellen",
+      restoreType: "Zum Bestätigen „{word}“ eingeben",
       title: "Backup und Aufbewahrung",
       hint: "Eine ZIP-Datei mit der Datenbank, allen Fotos, Logos und Sprachnachrichten sowie den Einstellungen. Bewahre sie nicht auf diesem Server auf.",
       contents: "{files} Dateien, {size}, gespeichert auf {storage}.",
@@ -4020,6 +4237,8 @@ const de: DeepPartialStrings<Messages> = {
       failed: "Das Video konnte nicht erstellt werden. Versuche ein kürzeres oder einen anderen Browser.",
     },
     twoFactor: {
+      resetTitle: "Zweistufige Anmeldung für {name} ausschalten?",
+      resetBody: "Die Person wird abgemeldet und kann sich wieder nur mit dem Passwort anmelden.",
       title: "Zwei-Faktor-Authentifizierung",
       hint: "Nach deinem Passwort ein Code aus einer Authenticator-App (Google Authenticator, 1Password, Aegis…). Ein gestohlenes Passwort allein öffnet die Alben nicht mehr.",
       on: "An",
@@ -4113,6 +4332,9 @@ const de: DeepPartialStrings<Messages> = {
       seeAll: "Alle {n} ansehen",
     },
     spots: {
+      deleteTitle: "„{spot}“ löschen?",
+      deleteBody: "Sein QR-Code funktioniert nicht mehr. Die dort gemachten Fotos bleiben im Album.",
+      deleteButton: "Ort löschen",
       title: "QR-Codes pro Tisch",
       hint: "Ein Code pro Tisch oder Ort: Die Fotos, die nach dem Scannen gesendet werden, zeigen, wo sie aufgenommen wurden. Gleiche Gestaltung wie der Hauptcode, mit dem Namen des Ortes als Beschriftung.",
       label: "Name des Ortes",
@@ -4127,6 +4349,8 @@ const de: DeepPartialStrings<Messages> = {
       statsTitle: "Fotos pro Ort",
     },
     booth: {
+      newLinkTitle: "Fotobox-Link ersetzen?",
+      newLinkBody: "Eine Fotobox mit dem aktuellen Link funktioniert erst wieder mit dem neuen.",
       title: "Fotobox",
       hint: "Öffne diesen Link auf einem Tablet auf einem Ständer: ein großer Knopf, ein Countdown, und das Foto kommt mit dem Rahmen der Veranstaltung ins Album. Keine Grenze pro Gast für die Fotobox. Wer den Link hat, kann Fotos senden: Behalte ihn auf dem Gerät.",
       enable: "Fotobox einschalten",
@@ -4136,6 +4360,7 @@ const de: DeepPartialStrings<Messages> = {
       disable: "Ausschalten",
     },
     invitations: {
+      revokeButton: "Einladung widerrufen",
       title: "Per E-Mail einladen",
       hint: "Sie bekommen einen Link, der einmal 7 Tage lang gültig ist, und wählen selbst Benutzernamen und Passwort. Kein Passwort weiterzugeben.",
       send: "Einladung senden",

@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { cn } from "./cn";
 
 interface SegmentedControlProps<T extends string> {
@@ -11,16 +12,65 @@ interface SegmentedControlProps<T extends string> {
   name: string;
   /** `tabs` for view switchers (filters), `radio` for a setting. */
   role?: "radio" | "tabs";
+  /**
+   * A composite widget: one tab stop, arrow keys, Home and End, a visible focus,
+   * the active option kept in view and the overflowing edge faded. Opt-in so the
+   * guest page's controls stay exactly as they are.
+   */
+  composite?: boolean;
   className?: string;
 }
 
-export function SegmentedControl<T extends string>({ value, options, onChange, label, name, role = "radio", className }: SegmentedControlProps<T>) {
+export function SegmentedControl<T extends string>({ value, options, onChange, label, name, role = "radio", composite = false, className }: SegmentedControlProps<T>) {
   const tabs = role === "tabs";
+  const list = useRef<HTMLDivElement>(null);
+  const [edges, setEdges] = useState({ start: false, end: false });
+
+  useEffect(() => {
+    const el = list.current;
+    if (!composite || !el) return;
+    const measure = () => setEdges({ start: el.scrollLeft > 1, end: el.scrollLeft + el.clientWidth < el.scrollWidth - 1 });
+    // Scroll the strip only, never the page: the active option comes into view sideways.
+    const active = el.querySelector<HTMLElement>("[data-active]");
+    if (active) {
+      const left = active.offsetLeft;
+      const right = left + active.offsetWidth;
+      if (left < el.scrollLeft) el.scrollLeft = left - 16;
+      else if (right > el.scrollLeft + el.clientWidth) el.scrollLeft = right - el.clientWidth + 16;
+    }
+    measure();
+    el.addEventListener("scroll", measure, { passive: true });
+    window.addEventListener("resize", measure);
+    return () => {
+      el.removeEventListener("scroll", measure);
+      window.removeEventListener("resize", measure);
+    };
+  }, [composite, value]);
+
+  const onKeyDown = (e: KeyboardEvent) => {
+    const index = options.indexOf(value);
+    const next = { ArrowRight: index + 1, ArrowDown: index + 1, ArrowLeft: index - 1, ArrowUp: index - 1, Home: 0, End: options.length - 1 }[e.key];
+    if (next === undefined) return;
+    e.preventDefault();
+    const option = options[(next + options.length) % options.length];
+    onChange(option);
+    list.current?.querySelector<HTMLElement>(`[data-option="${CSS.escape(option)}"]`)?.focus();
+  };
+
   return (
     <div
+      ref={list}
       role={tabs ? "tablist" : "radiogroup"}
       aria-label={name}
-      className={cn("flex max-w-full gap-0.5 overflow-x-auto rounded-lg bg-canvas p-0.5 ring-1 ring-line", className)}
+      onKeyDown={composite ? onKeyDown : undefined}
+      className={cn(
+        "flex max-w-full gap-0.5 overflow-x-auto rounded-lg bg-canvas p-0.5 ring-1 ring-line",
+        composite && "relative [scrollbar-width:none]",
+        composite && edges.start && edges.end && "[mask-image:linear-gradient(to_right,transparent,black_2rem,black_calc(100%-2rem),transparent)]",
+        composite && !edges.start && edges.end && "[mask-image:linear-gradient(to_right,black_calc(100%-2rem),transparent)]",
+        composite && edges.start && !edges.end && "[mask-image:linear-gradient(to_right,transparent,black_2rem)]",
+        className,
+      )}
     >
       {options.map((option) => {
         const active = value === option;
@@ -30,9 +80,11 @@ export function SegmentedControl<T extends string>({ value, options, onChange, l
             type="button"
             role={tabs ? "tab" : "radio"}
             {...(tabs ? { "aria-selected": active } : { "aria-checked": active })}
+            {...(composite ? { tabIndex: active ? 0 : -1, "data-option": option, "data-active": active || undefined } : {})}
             onClick={() => onChange(option)}
             className={cn(
               "flex-1 shrink-0 rounded-md px-3 py-1.5 text-sm whitespace-nowrap transition-colors",
+              composite && "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink",
               active ? "bg-surface font-medium text-ink shadow-sm" : "text-ink-muted hover:text-ink",
             )}
           >

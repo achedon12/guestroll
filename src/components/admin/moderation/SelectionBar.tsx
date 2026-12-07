@@ -38,7 +38,7 @@ export function SelectionBar({
           type="button"
           onClick={() => onAction(action)}
           disabled={busy}
-          className={`inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-sm font-medium transition-colors hover:bg-canvas/15 disabled:opacity-50 ${action === "delete" ? "text-[#ff8a7a]" : ""}`}
+          className={`inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-sm font-medium transition-colors hover:bg-canvas/15 disabled:opacity-50 ${action === "delete" ? "text-danger-on-ink" : ""}`}
         >
           <Icon className="size-4" aria-hidden />
           {t(`admin.moderation.${action}`)}

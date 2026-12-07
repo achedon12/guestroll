@@ -2,9 +2,8 @@
 
 import { Printer, RefreshCw } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
 import { useT } from "@/components/I18nProvider";
-import { Button, buttonClass, Card, CardTitle } from "@/components/ui";
+import { Button, buttonClass, Card, CardTitle, useConfirm } from "@/components/ui";
 import { api } from "@/lib/client/api";
 import type { AdminEvent } from "@/lib/events";
 import { CopyField } from "./CopyField";
@@ -17,21 +16,20 @@ import { SpotsCard } from "./SpotsCard";
 import { AlbumPdfCard } from "./AlbumPdfCard";
 import { CloudExportCard } from "./CloudExportCard";
 import { BoothCard } from "./BoothCard";
+import { useAction } from "./useAction";
 import type { SpotDto } from "@/lib/spots";
 
 export function SharePanel({ event, url, locale, purgeAt, favoriteCount, spots, owner }: { event: AdminEvent; url: string; locale: string; purgeAt: number | null; favoriteCount: number; spots: SpotDto[]; owner: boolean }) {
   const t = useT();
   const router = useRouter();
-  const [confirming, setConfirming] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const confirm = useConfirm();
+  const { run, pending } = useAction();
 
   async function rotate() {
-    if (!confirming) return setConfirming(true);
-    setBusy(true);
-    await api(`/api/admin/events/${event.id}/rotate`, { method: "POST" }).catch(() => {});
-    setBusy(false);
-    setConfirming(false);
-    router.refresh();
+    const ok = await confirm({ title: t("admin.share.rotateTitle"), body: t("admin.share.rotateBody"), confirmLabel: t("admin.share.rotate"), tone: "danger" });
+    if (!ok) return;
+    const res = await run(() => api(`/api/admin/events/${event.id}/rotate`, { method: "POST" }), { success: t("admin.share.rotated") });
+    if (res.ok) router.refresh();
   }
 
   return (
@@ -76,7 +74,7 @@ export function SharePanel({ event, url, locale, purgeAt, favoriteCount, spots, 
             <CardTitle>{t("admin.share.rotate")}</CardTitle>
             <p className="text-sm text-ink-muted">{t("admin.share.rotateHint")}</p>
           </div>
-          <Button variant={confirming ? "danger" : "secondary"} onClick={rotate} loading={busy} onBlur={() => setConfirming(false)}>
+          <Button variant="secondary" onClick={rotate} loading={pending}>
             <RefreshCw className="size-4" aria-hidden />
             {t("admin.share.rotate")}
           </Button>
