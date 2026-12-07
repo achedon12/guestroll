@@ -6,7 +6,7 @@ import { useT } from "@/components/I18nProvider";
 import { Button, StatusMessage, cn } from "@/components/ui";
 import { ApiError, api } from "@/lib/client/api";
 import type { AdminEvent } from "@/lib/events";
-import { checkEventForm, eventFieldErrorKey } from "@/lib/eventFieldErrors";
+import { checkEventForm, eventFieldErrorKey, SHOWN_EVENT_FIELDS } from "@/lib/eventFieldErrors";
 import { errorText } from "@/lib/i18n/errors";
 import { useUnsavedChanges } from "../UnsavedChanges";
 import { AccessSection } from "./AccessSection";
@@ -78,8 +78,12 @@ export function EventForm({ event }: { event?: AdminEvent }) {
   const sectionProps = { form, set, errors };
 
   function refuse(fields: string[]) {
-    setErrors(Object.fromEntries(fields.map((field) => [field, t(eventFieldErrorKey(field))])));
-    setFocusRequest((n) => n + 1);
+    const shown = fields.filter((field) => SHOWN_EVENT_FIELDS.has(field));
+    setErrors(Object.fromEntries(shown.map((field) => [field, t(eventFieldErrorKey(field))])));
+    // A field the form has no place for (a switch, the body): no count with nothing to
+    // go to, the save bar says it.
+    if (shown.length < fields.length) setMessage({ ok: false, text: t("admin.fieldErrors.notShown") });
+    if (shown.length) setFocusRequest((n) => n + 1);
   }
 
   async function submit(e: FormEvent) {

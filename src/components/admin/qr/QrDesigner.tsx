@@ -1,10 +1,10 @@
 "use client";
 
-import { Check } from "lucide-react";
+import { Check, ChevronDown } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useMemo, useState, type ReactNode } from "react";
+import { useId, useMemo, useState, type ReactNode } from "react";
 import { useT } from "@/components/I18nProvider";
-import { Button, Card, CardTitle, ColorField, Input, SegmentedControl, Switch } from "@/components/ui";
+import { Button, Card, CardTitle, cn, ColorField, Input, SegmentedControl, Switch } from "@/components/ui";
 import { ApiError, api } from "@/lib/client/api";
 import type { AdminEvent } from "@/lib/events";
 import { errorText } from "@/lib/i18n/errors";
@@ -22,7 +22,7 @@ interface QrDesignerProps {
 
 function Row({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
-    <div className="space-y-2">
+    <div className="min-w-0 space-y-2">
       <div>
         <p className="text-sm font-medium">{label}</p>
         {hint && <p className="text-sm text-ink-muted">{hint}</p>}
@@ -46,6 +46,10 @@ export function QrDesigner({ event, url }: QrDesignerProps) {
   const [error, setError] = useState<string>();
   // The button keeps its name through the flow: "Save design", then "Design saved" until the next change.
   const [savedOnce, setSavedOnce] = useState(false);
+  // Below lg the controls fold behind "Customize the design": the code and its
+  // downloads are what most hosts come for, and the controls are a screen and a half tall.
+  const [customizing, setCustomizing] = useState(false);
+  const controlsId = useId();
 
   const set = <K extends keyof QrStyle>(key: K, value: QrStyle[K]) => setStyle((s) => ({ ...s, [key]: value }));
   const dirty = JSON.stringify(style) !== JSON.stringify(saved);
@@ -100,71 +104,84 @@ export function QrDesigner({ event, url }: QrDesignerProps) {
           </p>
         )}
 
-        <Row label={t("admin.qr.presets")}>
-          <div className="flex flex-wrap gap-2">
-            {QR_PRESETS.map(({ id, style: preset }) => (
-              <Button key={id} size="sm" variant="secondary" onClick={() => applyPreset(id, preset)}>
-                {t(`admin.qr.presetNames.${id}` as MessageKey)}
-              </Button>
-            ))}
-          </div>
-        </Row>
+        <Button
+          variant="secondary"
+          className="w-full justify-between lg:hidden"
+          aria-expanded={customizing}
+          aria-controls={controlsId}
+          onClick={() => setCustomizing((open) => !open)}
+        >
+          {t("admin.shareTab.customizeDesign")}
+          <ChevronDown className={cn("size-4 transition-transform motion-reduce:transition-none", customizing && "rotate-180")} aria-hidden />
+        </Button>
 
-        <Row label={t("admin.qr.colors")}>
-          <div className="flex flex-wrap gap-2">
-            <ColorField label={t("admin.qr.foreground")} value={style.foreground} onChange={(v) => set("foreground", v)} />
-            <ColorField label={t("admin.qr.eyes")} value={style.eyeColor} onChange={(v) => set("eyeColor", v)} />
-            <ColorField label={t("admin.qr.background")} value={style.background} onChange={(v) => set("background", v)} disabled={style.transparent} />
-          </div>
-          <Switch label={t("admin.qr.transparent")} checked={style.transparent} onChange={(v) => set("transparent", v)} />
-        </Row>
-
-        <div className="grid gap-6 xl:grid-cols-2">
-          <Row label={t("admin.qr.moduleShape")}>
-            <SegmentedControl composite name={t("admin.qr.moduleShape")} value={style.modules} options={MODULE_SHAPES} onChange={(v) => set("modules", v)} label={(v) => t(`admin.qr.shapes.${v}`)} />
+        <div id={controlsId} className={cn("space-y-6", customizing ? "block" : "hidden lg:block")}>
+          <Row label={t("admin.qr.presets")}>
+            <div className="flex flex-wrap gap-2">
+              {QR_PRESETS.map(({ id, style: preset }) => (
+                <Button key={id} size="sm" variant="secondary" onClick={() => applyPreset(id, preset)}>
+                  {t(`admin.qr.presetNames.${id}` as MessageKey)}
+                </Button>
+              ))}
+            </div>
           </Row>
-          <Row label={t("admin.qr.eyeShape")}>
-            <SegmentedControl composite name={t("admin.qr.eyeShape")} value={style.eyes} options={EYE_SHAPES} onChange={(v) => set("eyes", v)} label={(v) => t(`admin.qr.shapes.${v}`)} />
+
+          <Row label={t("admin.qr.colors")}>
+            <div className="flex flex-wrap gap-2">
+              <ColorField label={t("admin.qr.foreground")} value={style.foreground} onChange={(v) => set("foreground", v)} />
+              <ColorField label={t("admin.qr.eyes")} value={style.eyeColor} onChange={(v) => set("eyeColor", v)} />
+              <ColorField label={t("admin.qr.background")} value={style.background} onChange={(v) => set("background", v)} disabled={style.transparent} />
+            </div>
+            <Switch label={t("admin.qr.transparent")} checked={style.transparent} onChange={(v) => set("transparent", v)} />
+          </Row>
+
+          <div className="grid gap-6 xl:grid-cols-2 [&>*]:min-w-0">
+            <Row label={t("admin.qr.moduleShape")}>
+              <SegmentedControl composite name={t("admin.qr.moduleShape")} value={style.modules} options={MODULE_SHAPES} onChange={(v) => set("modules", v)} label={(v) => t(`admin.qr.shapes.${v}`)} />
+            </Row>
+            <Row label={t("admin.qr.eyeShape")}>
+              <SegmentedControl composite name={t("admin.qr.eyeShape")} value={style.eyes} options={EYE_SHAPES} onChange={(v) => set("eyes", v)} label={(v) => t(`admin.qr.shapes.${v}`)} />
+            </Row>
+          </div>
+
+          <Row label={`${t("admin.qr.margin")}: ${style.margin}`}>
+            <input type="range" min={0} max={8} value={style.margin} onChange={(e) => set("margin", Number(e.target.value))} aria-label={t("admin.qr.margin")} className="w-full accent-ink" />
+          </Row>
+
+          <Row label={t("admin.qr.logo")} hint={t("admin.qr.logoHint")}>
+            <QrLogoField
+              eventId={event.id}
+              slug={event.slug}
+              logoVersion={logoVersion}
+              onError={setError}
+              onChange={(version) => {
+                setLogoVersion(version);
+                if (version !== null) set("logo", true);
+              }}
+            />
+            {hasLogo && (
+              <>
+                <Switch label={t("admin.qr.showLogo")} checked={style.logo} onChange={(v) => set("logo", v)} />
+                {style.logo && (
+                  <input
+                    type="range"
+                    min={0.12}
+                    max={0.3}
+                    step={0.01}
+                    value={style.logoScale}
+                    onChange={(e) => set("logoScale", Number(e.target.value))}
+                    aria-label={t("admin.qr.logoSize")}
+                    className="w-full accent-ink"
+                  />
+                )}
+              </>
+            )}
+          </Row>
+
+          <Row label={t("admin.qr.label")}>
+            <Input aria-label={t("admin.qr.label")} value={style.label} maxLength={40} onChange={(e) => set("label", e.target.value)} placeholder={t("admin.qr.labelPlaceholder")} />
           </Row>
         </div>
-
-        <Row label={`${t("admin.qr.margin")}: ${style.margin}`}>
-          <input type="range" min={0} max={8} value={style.margin} onChange={(e) => set("margin", Number(e.target.value))} aria-label={t("admin.qr.margin")} className="w-full accent-ink" />
-        </Row>
-
-        <Row label={t("admin.qr.logo")} hint={t("admin.qr.logoHint")}>
-          <QrLogoField
-            eventId={event.id}
-            slug={event.slug}
-            logoVersion={logoVersion}
-            onError={setError}
-            onChange={(version) => {
-              setLogoVersion(version);
-              if (version !== null) set("logo", true);
-            }}
-          />
-          {hasLogo && (
-            <>
-              <Switch label={t("admin.qr.showLogo")} checked={style.logo} onChange={(v) => set("logo", v)} />
-              {style.logo && (
-                <input
-                  type="range"
-                  min={0.12}
-                  max={0.3}
-                  step={0.01}
-                  value={style.logoScale}
-                  onChange={(e) => set("logoScale", Number(e.target.value))}
-                  aria-label={t("admin.qr.logoSize")}
-                  className="w-full accent-ink"
-                />
-              )}
-            </>
-          )}
-        </Row>
-
-        <Row label={t("admin.qr.label")}>
-          <Input aria-label={t("admin.qr.label")} value={style.label} maxLength={40} onChange={(e) => set("label", e.target.value)} placeholder={t("admin.qr.labelPlaceholder")} />
-        </Row>
       </div>
     </Card>
   );

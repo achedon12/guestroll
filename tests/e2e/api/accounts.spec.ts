@@ -51,9 +51,13 @@ test.describe("accounts", () => {
     const theirs = await createEvent(owner, { name: "Theirs" });
     const mine = await createEvent(owner, { name: "Mine" });
     const { api } = await organizerOf(baseURL!, [mine.id]);
-    for (const path of ["/photos?counts=1", "/photos?ids=1", "/messages", "/spots", "/album?dl=abcdefgh123", "/archive?favorites=1", "/messages/archive"]) {
+    for (const path of ["/photos?counts=1", "/photos?ids=1", "/messages", "/spots", "/album", "/archive?favorites=1", "/messages/archive"]) {
       expect((await api.get(`/api/admin/events/${theirs.id}${path}`)).status(), path).toBe(404);
     }
+    // From the page (a download token): no file, and the same "not found" as for a missing event.
+    const album = await api.get(`/api/admin/events/${theirs.id}/album?dl=abcdefgh123`);
+    expect(album.status()).toBe(204);
+    expect(album.headers()["set-cookie"]).toContain("gr_dl_abcdefgh123=not_found");
     for (const [method, path] of [
       ["post", "/rotate"],
       ["post", "/end"],
@@ -65,7 +69,8 @@ test.describe("accounts", () => {
       expect((await api[method](`/api/admin/events/${theirs.id}${path}`, { data: {} })).status(), `${method} ${path}`).toBe(404);
     }
     // Owner-only routes stay closed, the backup download first.
-    expect((await api.get("/api/admin/backup?download=1&dl=abcdefgh123")).status()).toBe(403);
+    expect((await api.get("/api/admin/backup?download=1")).status()).toBe(403);
+    expect((await api.get("/api/admin/backup?download=1&dl=abcdefgh123")).headers()["set-cookie"]).toContain("gr_dl_abcdefgh123=forbidden");
     expect((await api.get("/api/admin/webhooks")).status()).toBe(403);
     expect((await api.get("/api/admin/cloud")).status()).toBe(403);
   });

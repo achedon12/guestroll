@@ -57,20 +57,71 @@ test.describe("admin on a phone", () => {
     }
   });
 
-  test("no event tab grows sideways at 320 px, in the longest languages", async ({ page, baseURL }) => {
+  test("no event tab or settings page grows sideways or spills out of a card, at 320 and 390 px, in every language", async ({ page, baseURL }) => {
+    test.setTimeout(240_000);
     const host = await admin(baseURL!);
     const event = await createEvent(host);
     await importPhotos(host, event.id, 1);
-    await page.setViewportSize({ width: 320, height: 640 });
-    for (const locale of ["fr", "de"]) {
+    const paths = [
+      ...["photos", "stats", "share", "settings"].map((tab) => `/admin/events/${event.id}?tab=${tab}`),
+      ...["account", "team", "notifications", "data", "system"].map((area) => `/admin/settings/${area}`),
+    ];
+    for (const locale of ["fr", "de", "es", "it"]) {
       await signInPage(page, baseURL!, { locale });
-      for (const tab of ["photos", "stats", "share", "settings"]) {
-        await page.goto(`/admin/events/${event.id}?tab=${tab}`);
-        await page.waitForLoadState("networkidle");
-        // Against the screen, not innerWidth: a phone zooms out to fit a page that grew.
-        expect(await page.evaluate(() => document.documentElement.scrollWidth), `${locale} ${tab}`).toBeLessThanOrEqual(320);
+      for (const width of [320, 390]) {
+        await page.setViewportSize({ width, height: 700 });
+        for (const path of paths) {
+          await page.goto(path);
+          await page.waitForLoadState("networkidle");
+          // Folded controls count too: open the QR designer's.
+          const customize = page.locator("button[aria-controls][aria-expanded=false]").filter({ has: page.locator("svg.lucide-chevron-down") });
+          if (path.endsWith("tab=share")) await customize.first().click();
+          const spills = await page.evaluate((screen) => {
+            const scrolls = (el: Element) => ["auto", "scroll", "hidden", "clip"].includes(getComputedStyle(el).overflowX);
+            const out: string[] = [];
+            for (const el of document.querySelectorAll("main *")) {
+              const box = el.getBoundingClientRect();
+              if (!box.width || !box.height) continue;
+              // Rows that scroll sideways on purpose (tabs, segmented controls) hold their overflow.
+              let parent = el.parentElement;
+              let inScroller = false;
+              while (parent && parent !== document.body) {
+                if (scrolls(parent)) inScroller = true;
+                parent = parent.parentElement;
+              }
+              if (inScroller) continue;
+              const card = el.parentElement?.closest(".rounded-xl.bg-surface.ring-1");
+              const edge = card ? card.getBoundingClientRect().right : screen;
+              if (box.right > edge + 1) out.push(`${el.tagName} "${(el.textContent ?? "").trim().slice(0, 30)}" ends at ${Math.round(box.right)} > ${Math.round(edge)}`);
+            }
+            return out.slice(0, 5);
+          }, width);
+          expect(spills, `${locale} ${width} ${path}`).toEqual([]);
+          // Against the screen, not innerWidth: a phone zooms out to fit a page that grew.
+          expect(await page.evaluate(() => document.documentElement.scrollWidth), `${locale} ${width} ${path}`).toBeLessThanOrEqual(width);
+        }
       }
     }
+  });
+
+  test("the QR designer folds its controls, and the ended event's tab starts with what comes after", async ({ page, baseURL }) => {
+    const host = await admin(baseURL!);
+    const event = await createEvent(host);
+    await signInPage(page, baseURL!);
+    await page.goto(`/admin/events/${event.id}?tab=share`);
+    // The code and its downloads stay in sight; the controls wait behind one button.
+    await expect(page.getByRole("link", { name: "PNG" })).toBeVisible();
+    const customize = page.getByRole("button", { name: "Customize the design" });
+    await expect(customize).toHaveAttribute("aria-expanded", "false");
+    await expect(page.getByRole("radiogroup", { name: "Dots" })).toBeHidden();
+    await customize.click();
+    await expect(customize).toHaveAttribute("aria-expanded", "true");
+    await expect(page.getByRole("radiogroup", { name: "Dots" })).toBeVisible();
+
+    expect((await host.post(`/api/admin/events/${event.id}/end`)).ok()).toBe(true);
+    await page.reload();
+    await expect(page.locator("[data-jump]")).toHaveValue("share-after");
+    await expect(page.getByRole("heading", { level: 2 }).first()).toHaveText("After the event");
   });
 
   test("the event tabs keep the current one in view, fade where more hide, and name the pending count", async ({ page, baseURL }) => {

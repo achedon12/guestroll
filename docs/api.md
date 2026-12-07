@@ -160,8 +160,11 @@ Event fields: `name`, `description`, `eventDate` (`YYYY-MM-DD`), `accentColor`
 Downloads: `archive`, `album` and `backup?download=1` take an optional
 `dl=<token>` (8 to 40 letters or digits). The response then sets the cookie
 `gr_dl_<token>`, readable by scripts: `ok` when the file starts, or the error
-code (`not_found`, `rate_limited`…) when it is refused. The admin uses it to
-say a download is being prepared and to report a refusal; the file itself is
+code (`unauthorized`, `not_found`, `rate_limited`…) when it is refused. A
+refusal is then answered `204 No Content`, so the browser saves nothing; without
+`dl` it keeps its usual status and JSON body. With `dl`, an archive with no
+photos is refused (`not_found`) instead of sent empty. The admin uses it to say
+a download is being prepared and to report a refusal; the file itself is
 unchanged.
 
 ## Health

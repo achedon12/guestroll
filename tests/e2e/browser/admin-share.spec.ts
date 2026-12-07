@@ -15,10 +15,16 @@ test.describe("the QR & sharing tab", () => {
     const outline = page.getByRole("navigation", { name: "Sections", exact: true });
     await expect(outline.getByRole("link")).toHaveText(SECTIONS);
 
-    // The outline follows the page: a click lands on the section and marks it.
+    // The outline follows the page: a click lands on the section and marks it at once.
     await outline.getByRole("link", { name: "After the event" }).click();
     await expect(page.getByRole("heading", { name: "After the event" })).toBeInViewport();
     await expect(outline.getByRole("link", { name: "After the event" })).toHaveAttribute("aria-current", "location");
+    // The last section is too short to reach the reading line: at the bottom of the page, it's the one.
+    await outline.getByRole("link", { name: "Careful" }).click();
+    await expect(outline.getByRole("link", { name: "Careful" })).toHaveAttribute("aria-current", "location");
+    await page.mouse.wheel(0, -400);
+    await page.mouse.wheel(0, 2_000);
+    await expect(outline.getByRole("link", { name: "Careful" })).toHaveAttribute("aria-current", "location");
 
     for (const name of SECTIONS) {
       const section = page.getByRole("region", { name });
@@ -49,6 +55,10 @@ test.describe("the QR & sharing tab", () => {
     await dialog.getByRole("button", { name: "End the event now" }).click();
     await expect(page.getByText(/^Ended /)).toBeVisible();
     expect((await (await host.get(`/api/admin/events/${event.id}`)).json()).event.endedAt).not.toBeNull();
+
+    // Once it's over, what comes after is what the hosts come for: first.
+    await page.reload();
+    await expect(page.getByRole("heading", { level: 2 })).toHaveText(["After the event", "Invite guests", "During the event", "Careful"]);
   });
 
   test("the album says it's preparing, and a double click renders it once", async ({ page, baseURL }) => {
@@ -83,8 +93,20 @@ test.describe("the QR & sharing tab", () => {
     const empty = await createEvent(host);
     await signInPage(page, baseURL!);
     await page.goto(`/admin/events/${empty.id}?tab=share`);
+    // A refusal saves nothing: no album.json or archive.json in Downloads. The browser
+    // opens a download for the click and cancels it on the empty answer.
+    const saved: Promise<string | null>[] = [];
+    page.on("download", (d) => saved.push(d.failure()));
     await page.getByRole("button", { name: "Download the PDF" }).click();
     await expect(page.getByRole("alert").filter({ hasText: "No photos to put in the album yet." })).toBeVisible();
+    await page.getByRole("button", { name: "Download the ZIP" }).click();
+    await expect(page.getByRole("alert").filter({ hasText: "No photos to put in the ZIP yet." })).toBeVisible();
+    // Signed out meanwhile: the session, not a password, is what to fix.
+    await page.context().clearCookies({ name: "gr_admin" });
+    await page.getByRole("button", { name: "Download the PDF" }).click();
+    await expect(page.getByRole("alert").filter({ hasText: "Your session ended. Sign in again, then retry." })).toBeVisible();
+    expect(await Promise.all(saved)).toEqual(["canceled", "canceled", "canceled"]);
+    await signInPage(page, baseURL!);
 
     const event = await createEvent(host);
     await importPhotos(host, event.id, 1);

@@ -120,7 +120,7 @@ export function AccountsPanel({ selfId, events, locale, initial }: { selfId: str
 
   const form = (
     <form onSubmit={save} className="space-y-4 rounded-lg p-3 ring-1 ring-line">
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-4 sm:grid-cols-2 [&>*]:min-w-0">
         <Field label={t("admin.accounts.username")} hint={t("admin.accounts.usernameHint")} error={errors.username}>
           {(field) => (
             <Input {...field} value={draft.username} onChange={(e) => setDraft({ ...draft, username: e.target.value })} autoComplete="off" required />

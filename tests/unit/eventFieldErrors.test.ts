@@ -73,6 +73,11 @@ describe("event field errors", () => {
     expect(checkEventForm({ ...base, challenges: Array.from({ length: 31 }, (_, i) => ({ label: `c${i}` })) })).toEqual(["challenges"]);
     // Empty rows are dropped before sending, as the server does.
     expect(checkEventForm({ ...base, challenges: [{ label: " " }, { label: "Dance" }] })).toEqual([]);
+    // Control characters don't count: the server strips them before measuring.
+    const pasted = `${"d".repeat(60)}\u0007\n`;
+    expect(checkEventForm({ ...base, challenges: [{ label: pasted }] })).toEqual([]);
+    expect(parseEventInput({ name: "ok", challenges: [{ label: pasted }] }, true).ok).toBe(true);
+    expect(checkEventForm({ ...base, challenges: [{ label: "d".repeat(61) }] })).toEqual(["challenges"]);
 
     // The same inputs the server accepts or refuses.
     for (const [input, field] of [

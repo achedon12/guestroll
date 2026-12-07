@@ -18,11 +18,17 @@ describe("signalDownload", () => {
     expect(await res.text()).toBe("PDF");
   });
 
-  it("carries the error code of a refusal, and keeps the body for the caller", async () => {
+  it("answers a refusal with the code in the cookie and no body, so nothing lands in Downloads", async () => {
     const res = await signalDownload(new Request("http://x/album?dl=abcdefgh"), refused("rate_limited", 429));
     expect(res.headers.get("set-cookie")).toContain("gr_dl_abcdefgh=rate_limited;");
-    expect(res.status).toBe(429);
-    expect(await res.json()).toEqual({ error: "rate_limited" });
+    expect(res.status).toBe(204);
+    expect(await res.text()).toBe("");
+  });
+
+  it("keeps a refusal as it was for a caller without a token", async () => {
+    const res = await signalDownload(new Request("http://x/album"), refused("not_found"));
+    expect(res.status).toBe(404);
+    expect(await res.json()).toEqual({ error: "not_found" });
   });
 
   it("never echoes anything but a known shape into the cookie", async () => {

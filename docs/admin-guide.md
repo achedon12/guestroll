@@ -93,19 +93,24 @@ link, the QR codes, the poster, the photo booth), **During the event** (the
 live wall, ending the event), **After the event** (gallery links, the ZIP, the
 printable album, the slideshow video, sending to the cloud) and **Careful**
 (a new link). An outline beside the page jumps between them; on a phone or a
-tablet, a *Jump to* picker under the top bar does the same.
+tablet, a *Jump to* picker under the top bar does the same. Once the event has
+ended, *After the event* comes first.
 
 Downloads that take a while (the ZIP, the printable album, a backup) say
 they're preparing, then *Download started* once the file comes. The button
 can't be pressed again in between, so a double click never makes the server
 render the album twice. If the server refuses (no photos, another album being
-made), the reason shows under the button.
+made, your session ended), the reason shows under the button and nothing is
+saved. If nothing comes after 45 seconds (10 minutes for a backup, which is
+gathered before it starts), the button frees itself: if no file arrived, try
+again.
 
 - **Guest link**: the address behind the QR code, to paste in a message.
 - **QR code design**: presets, colors, dot and corner shapes, margin, a logo in
   the middle and a caption. The preview is the exact file you download, as PNG
   (512 to 4096 px) or SVG. Remember to **Save design** before downloading: the
-  button then reads *Design saved* until the next change.
+  button then reads *Design saved* until the next change. On a phone or a
+  tablet the controls fold behind **Customize the design**.
 - **QR codes per table**: one code per table or place ("Table 5", "Dance
   floor"), with the same design and the place's name as its caption. Photos sent
   after scanning one are tagged with it: the *Photos* tab filters by place and

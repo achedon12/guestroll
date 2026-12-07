@@ -183,7 +183,7 @@ export function SlideshowExport({ eventId, eventName, eventDate, accent, hasFavo
         <CardTitle as="h3">{t("admin.slideshow.title")}</CardTitle>
         <p className="max-w-prose text-sm text-ink-muted">{t("admin.slideshow.hint")}</p>
       </div>
-      <div className="grid gap-5 md:grid-cols-[1fr_10rem]">
+      <div className="grid gap-5 md:grid-cols-[1fr_10rem] [&>*]:min-w-0">
         <div className="space-y-2">
           <p className="text-sm font-medium">{t("admin.slideshow.format")}</p>
           <SegmentedControl composite name={t("admin.slideshow.format")} value={size} options={["landscape", "portrait"] as const} onChange={setSize} label={(v) => t(`admin.slideshow.formats.${v}`)} />

@@ -40,6 +40,19 @@ export const EVENT_FIELD_ERRORS = {
   qrStyle: "admin.fieldErrors.invalid",
 } as const satisfies Record<string, MessageKey>;
 
+/** The fields with a message slot in the form; a refusal of any other is said in the save bar. */
+export const SHOWN_EVENT_FIELDS: ReadonlySet<string> = new Set([
+  "name",
+  "description",
+  "eventDate",
+  "accentColor",
+  "accessCode",
+  "uploadsCloseAt",
+  "maxPhotosPerGuest",
+  "galleryLinkDays",
+  "challenges",
+]);
+
 export function eventFieldErrorKey(field: string): MessageKey {
   return (EVENT_FIELD_ERRORS as Record<string, MessageKey>)[field] ?? "admin.fieldErrors.invalid";
 }
@@ -66,7 +79,8 @@ export function checkEventForm(form: {
   if (!form.removeCode && form.accessCode && (form.accessCode.trim().length < 6 || form.accessCode.length > 64)) fields.push("accessCode");
   if (!wholeIn(form.maxPhotosPerGuest, 10_000)) fields.push("maxPhotosPerGuest");
   if (!wholeIn(form.galleryLinkDays, 3650)) fields.push("galleryLinkDays");
-  const challenges = form.challenges.filter((c) => c.label.trim());
-  if (challenges.length > MAX_CHALLENGES || challenges.some((c) => c.label.trim().length > MAX_CHALLENGE_LENGTH)) fields.push("challenges");
+  // Counted as the server counts them: control characters stripped, then trimmed.
+  const labels = form.challenges.map((c) => c.label.replace(/[\u0000-\u001f\u007f]/g, "").trim()).filter(Boolean);
+  if (labels.length > MAX_CHALLENGES || labels.some((label) => label.length > MAX_CHALLENGE_LENGTH)) fields.push("challenges");
   return fields;
 }

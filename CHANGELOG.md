@@ -90,10 +90,16 @@ always run on their own at startup; take a backup first all the same
   a *Jump to* picker on phones and tablets. It has one main button per section,
   a new card to download every photo as a ZIP, and the QR designer's button
   reads *Save design*, then *Design saved*. *Generate a new link* sits alone in
-  *Careful*, away from the poster.
+  *Careful*, away from the poster. Once the event has ended, *After the event*
+  comes first. On phones and tablets the QR designer's controls fold behind
+  *Customize the design*, the code and its PNG and SVG downloads staying in
+  sight.
 - Admin: the ZIP, the printable album and the backup say they're preparing
   until the file starts, can't be started twice by a double click, and show
-  why when the server refuses. The download routes take an optional `dl`
+  why when the server refuses (no photos yet, another album being made, a
+  session that ended), without saving an error file in Downloads. With no
+  answer after 45 seconds (the backup: 10 minutes), the button frees itself
+  and suggests trying again. The download routes take an optional `dl`
   parameter for this (see `docs/api.md`).
 - Admin: event settings explain a refused value in the host's language (they
   showed the API's English sentence in every language), checked before
@@ -116,7 +122,9 @@ always run on their own at startup; take a backup first all the same
 ### Fixed
 
 - Admin: an event's settings tab no longer grows wider than a 320 px phone in
-  French or German: the delete button's long label now wraps.
+  French or German: the delete button's long label now wraps. Settings pages no
+  longer grow sideways on phones, and the QR designer, live wall and slideshow
+  controls stay inside their cards in every language.
 - Challenges are no longer cut off on phones: the row of challenges (and of
   filters, and the challenge picker of a shared album) now leaves room for the
   chips' outline and keyboard focus, which were clipped at the top, and fades

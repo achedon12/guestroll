@@ -28,8 +28,10 @@ export function SettingsNav({ owner, attention }: { owner: boolean; attention: P
   useEffect(() => {
     activeRef.current?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, [pathname]);
+  // `relative`: the sr-only notes are absolutely placed; without a positioned
+  // ancestor they sat against <body> and widened the page on phones.
   return (
-    <nav aria-label={t("admin.settings")} className="-mx-4 overflow-x-auto px-4 md:mx-0 md:overflow-visible md:px-0">
+    <nav aria-label={t("admin.settings")} className="relative -mx-4 overflow-x-auto px-4 md:mx-0 md:overflow-visible md:px-0">
       <ul role="list" className="flex gap-1 md:flex-col">
         {areas.map(({ key, icon: Icon }) => {
           const active = pathname.endsWith(`/settings/${key}`);

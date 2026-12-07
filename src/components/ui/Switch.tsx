@@ -22,7 +22,9 @@ export function Switch({ checked, onChange, label, hint, disabled }: SwitchProps
           {label}
         </label>
         {hint && (
-          <p id={hintId} className="mt-0.5 text-xs text-ink-muted">
+          // Clicking the hint toggles too, as the label does (it used to sit inside the label).
+          // Mouse only: the switch itself is the keyboard's target.
+          <p id={hintId} onClick={() => !disabled && onChange(!checked)} className="mt-0.5 text-xs text-ink-muted">
             {hint}
           </p>
         )}

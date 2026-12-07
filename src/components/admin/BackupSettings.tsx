@@ -72,7 +72,8 @@ export function BackupSettings({ locale, initial }: { locale: string; initial: B
           <p className="text-sm tabular-nums text-ink-soft">
             {t(initial.estimated ? "admin.backup.contentsEstimate" : "admin.backup.contents", { files: initial.files, size: formatBytes(initial.bytes, locale), storage: initial.storage })}
           </p>
-          <DownloadButton href="/api/admin/backup?download=1" preparing={t("admin.downloadState.preparingBackup")}>
+          {/* The backup is gathered before its first byte: on a big instance that takes minutes. */}
+          <DownloadButton href="/api/admin/backup?download=1" preparing={t("admin.downloadState.preparingBackup")} giveUpMs={10 * 60_000} slowHint={t("admin.downloadState.backupSlow")}>
             <Download className="size-4" aria-hidden />
             {t("admin.backup.download")}
           </DownloadButton>

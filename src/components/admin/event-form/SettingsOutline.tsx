@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useT } from "@/components/I18nProvider";
 import { cn, Select } from "@/components/ui";
 
@@ -31,25 +31,50 @@ export function SettingsOutline({ sections, wide = false }: { sections: OutlineS
   const t = useT();
   const [active, setActive] = useState(sections[0]?.id);
   const pickerId = useId();
+  // Callers build the list on each render: the observer follows the ids, not the array.
+  const ids = sections.map((s) => s.id).join(" ");
+  // A jump wins over the observer until the scroll it started is over.
+  const jumping = useRef(0);
 
   useEffect(() => {
+    const order = ids.split(" ");
     const visible = new Map<string, number>();
+    const atBottom = () => window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
+    const pick = () => {
+      if (Date.now() < jumping.current) return;
+      // At the very bottom the last section can be too short to reach the line: it's the one.
+      if (atBottom()) return setActive(order[order.length - 1]);
+      // The topmost section that's on screen, in page order.
+      const first = order.find((id) => (visible.get(id) ?? 0) > 0);
+      if (first) setActive(first);
+    };
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) visible.set(entry.target.id, entry.isIntersecting ? entry.intersectionRatio : 0);
-        // The topmost section that's on screen, in page order.
-        const first = sections.find((s) => (visible.get(s.id) ?? 0) > 0);
-        if (first) setActive(first.id);
+        pick();
       },
       // Below the top bar and, on phones, the picker under it.
       { rootMargin: "-120px 0px -55% 0px", threshold: [0, 0.01] },
     );
-    for (const s of sections) {
-      const el = document.getElementById(s.id);
+    for (const id of order) {
+      const el = document.getElementById(id);
       if (el) observer.observe(el);
     }
-    return () => observer.disconnect();
-  }, [sections]);
+    const onScroll = () => {
+      if (atBottom()) pick();
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("scroll", onScroll);
+    };
+  }, [ids]);
+
+  const jump = (id: string) => {
+    setActive(id);
+    jumping.current = Date.now() + 1_000;
+    goTo(id);
+  };
 
   return (
     <>
@@ -62,10 +87,7 @@ export function SettingsOutline({ sections, wide = false }: { sections: OutlineS
             id={pickerId}
             data-jump
             value={active}
-            onChange={(e) => {
-              setActive(e.target.value);
-              goTo(e.target.value);
-            }}
+            onChange={(e) => jump(e.target.value)}
             className="h-10 py-1.5 text-sm"
           >
             {sections.map((s) => (
@@ -82,6 +104,11 @@ export function SettingsOutline({ sections, wide = false }: { sections: OutlineS
             <li key={s.id}>
               <a
                 href={`#${s.id}`}
+                onClick={(e) => {
+                  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                  e.preventDefault();
+                  jump(s.id);
+                }}
                 aria-current={active === s.id ? "location" : undefined}
                 className={cn(
                   "-ml-px block border-l-2 py-1.5 pl-4 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink",

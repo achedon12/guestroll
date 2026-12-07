@@ -34,7 +34,7 @@ export function ModerationToolbar({ eventId, filter, counts, onFilter, challenge
   const locale = useLocale();
   const archive = `/api/admin/events/${eventId}/archive`;
   // The ZIP of a big event takes a moment to start: say so, and don't start it twice.
-  const download = useDownload();
+  const download = useDownload({ not_found: t("admin.downloadState.zipEmpty") });
   const preparing = download.state.phase === "preparing";
   return (
     <div className="space-y-3">

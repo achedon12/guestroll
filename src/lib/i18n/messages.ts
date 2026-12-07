@@ -105,6 +105,7 @@ const en = {
     },
     emailPlaceholder: "you@example.com",
     fieldErrors: {
+      notShown: "A setting couldn't be saved. Reload the page and try again.",
       name: "Between 2 and 80 characters.",
       description: "500 characters at most.",
       eventDate: "Pick a date, or leave it empty.",
@@ -125,6 +126,7 @@ const en = {
       attentionOther: "{n} fields need attention",
     },
     shareTab: {
+      customizeDesign: "Customize the design",
       sections: {
         invite: "Invite guests",
         during: "During the event",
@@ -154,6 +156,10 @@ const en = {
       designSaved: "Design saved",
     },
     downloadState: {
+      noAnswer: "No answer from the server. If nothing downloaded, try again.",
+      sessionEnded: "Your session ended. Sign in again, then retry.",
+      backupSlow: "Everything is gathered before the download starts: on a large instance, that takes a few minutes.",
+      zipEmpty: "No photos to put in the ZIP yet.",
       preparingPdf: "Preparing your PDF…",
       preparingZip: "Preparing your ZIP…",
       preparingBackup: "Preparing the backup…",
@@ -1220,6 +1226,7 @@ const fr: DeepPartialStrings<Messages> = {
     },
     emailPlaceholder: "vous@exemple.fr",
     fieldErrors: {
+      notShown: "Un réglage n'a pas pu être enregistré. Rechargez la page et réessayez.",
       name: "Entre 2 et 80 caractères.",
       description: "500 caractères au plus.",
       eventDate: "Choisissez une date, ou laissez vide.",
@@ -1240,6 +1247,7 @@ const fr: DeepPartialStrings<Messages> = {
       attentionOther: "{n} champs à vérifier",
     },
     shareTab: {
+      customizeDesign: "Personnaliser le design",
       sections: {
         invite: "Inviter les invités",
         during: "Pendant l'évènement",
@@ -1269,6 +1277,10 @@ const fr: DeepPartialStrings<Messages> = {
       designSaved: "Design enregistré",
     },
     downloadState: {
+      noAnswer: "Pas de réponse du serveur. Si rien n'a été téléchargé, réessayez.",
+      sessionEnded: "Votre session a expiré. Reconnectez-vous, puis réessayez.",
+      backupSlow: "Tout est rassemblé avant que le téléchargement commence : sur une grosse instance, cela prend quelques minutes.",
+      zipEmpty: "Aucune photo à mettre dans le ZIP pour l'instant.",
       preparingPdf: "Préparation de votre PDF…",
       preparingZip: "Préparation de votre ZIP…",
       preparingBackup: "Préparation de la sauvegarde…",
@@ -2331,6 +2343,7 @@ const it: DeepPartialStrings<Messages> = {
     },
     emailPlaceholder: "tu@esempio.it",
     fieldErrors: {
+      notShown: "Un'impostazione non è stata salvata. Ricarica la pagina e riprova.",
       name: "Tra 2 e 80 caratteri.",
       description: "Al massimo 500 caratteri.",
       eventDate: "Scegli una data, o lascia vuoto.",
@@ -2351,6 +2364,7 @@ const it: DeepPartialStrings<Messages> = {
       attentionOther: "{n} campi da controllare",
     },
     shareTab: {
+      customizeDesign: "Personalizza il design",
       sections: {
         invite: "Invita gli ospiti",
         during: "Durante l'evento",
@@ -2380,6 +2394,10 @@ const it: DeepPartialStrings<Messages> = {
       designSaved: "Design salvato",
     },
     downloadState: {
+      noAnswer: "Nessuna risposta dal server. Se non è stato scaricato nulla, riprova.",
+      sessionEnded: "La sessione è scaduta. Accedi di nuovo, poi riprova.",
+      backupSlow: "Tutto viene raccolto prima che il download inizi: su un'istanza grande, ci vogliono alcuni minuti.",
+      zipEmpty: "Ancora nessuna foto da mettere nello ZIP.",
       preparingPdf: "Preparazione del PDF…",
       preparingZip: "Preparazione dello ZIP…",
       preparingBackup: "Preparazione del backup…",
@@ -3442,6 +3460,7 @@ const es: DeepPartialStrings<Messages> = {
     },
     emailPlaceholder: "tu@ejemplo.es",
     fieldErrors: {
+      notShown: "No se pudo guardar un ajuste. Recarga la página e inténtalo de nuevo.",
       name: "Entre 2 y 80 caracteres.",
       description: "500 caracteres como máximo.",
       eventDate: "Elige una fecha, o déjalo vacío.",
@@ -3462,6 +3481,7 @@ const es: DeepPartialStrings<Messages> = {
       attentionOther: "{n} campos por revisar",
     },
     shareTab: {
+      customizeDesign: "Personalizar el diseño",
       sections: {
         invite: "Invitar a los invitados",
         during: "Durante el evento",
@@ -3491,6 +3511,10 @@ const es: DeepPartialStrings<Messages> = {
       designSaved: "Diseño guardado",
     },
     downloadState: {
+      noAnswer: "Sin respuesta del servidor. Si no se ha descargado nada, inténtalo de nuevo.",
+      sessionEnded: "Tu sesión ha caducado. Vuelve a iniciar sesión e inténtalo de nuevo.",
+      backupSlow: "Todo se reúne antes de que empiece la descarga: en una instancia grande, tarda unos minutos.",
+      zipEmpty: "Todavía no hay fotos para el ZIP.",
       preparingPdf: "Preparando tu PDF…",
       preparingZip: "Preparando tu ZIP…",
       preparingBackup: "Preparando la copia de seguridad…",
@@ -4553,6 +4577,7 @@ const de: DeepPartialStrings<Messages> = {
     },
     emailPlaceholder: "du@beispiel.de",
     fieldErrors: {
+      notShown: "Eine Einstellung konnte nicht gespeichert werden. Lade die Seite neu und versuche es erneut.",
       name: "Zwischen 2 und 80 Zeichen.",
       description: "Höchstens 500 Zeichen.",
       eventDate: "Wähle ein Datum oder lass das Feld leer.",
@@ -4573,6 +4598,7 @@ const de: DeepPartialStrings<Messages> = {
       attentionOther: "{n} Felder brauchen Aufmerksamkeit",
     },
     shareTab: {
+      customizeDesign: "Design anpassen",
       sections: {
         invite: "Gäste einladen",
         during: "Während der Veranstaltung",
@@ -4602,6 +4628,10 @@ const de: DeepPartialStrings<Messages> = {
       designSaved: "Design gespeichert",
     },
     downloadState: {
+      noAnswer: "Keine Antwort vom Server. Wenn nichts heruntergeladen wurde, versuche es erneut.",
+      sessionEnded: "Deine Sitzung ist abgelaufen. Melde dich erneut an und versuche es noch einmal.",
+      backupSlow: "Alles wird gesammelt, bevor der Download beginnt: Bei einer großen Instanz dauert das einige Minuten.",
+      zipEmpty: "Noch keine Fotos für das ZIP.",
       preparingPdf: "Dein PDF wird vorbereitet…",
       preparingZip: "Dein ZIP wird vorbereitet…",
       preparingBackup: "Die Sicherung wird vorbereitet…",

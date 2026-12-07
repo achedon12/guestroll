@@ -28,6 +28,11 @@ test.describe("dashboard", () => {
     const videos = page.getByRole("switch", { name: "Accept videos", exact: true });
     await expect(videos).toBeVisible();
     await expect(videos).toHaveAccessibleDescription(/.+/);
+    // Its hint toggles it like the label, once per click.
+    const filters = page.getByRole("switch", { name: "Let guests pick a filter", exact: true });
+    const before = await filters.getAttribute("aria-checked");
+    await page.locator(`#${await filters.getAttribute("aria-describedby")}`).click();
+    await expect(filters).not.toHaveAttribute("aria-checked", before!);
   });
 
   test("names every control of the top bar on a phone, where only icons show", async ({ page, baseURL }) => {

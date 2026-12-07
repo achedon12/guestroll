@@ -111,7 +111,7 @@ export function WebhookSettings({ locale, initial }: { locale: string; initial: 
 
   const form = (
     <form onSubmit={save} className="space-y-4 rounded-lg p-3 ring-1 ring-line">
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-4 sm:grid-cols-2 [&>*]:min-w-0">
         <Field label={t("admin.webhooks.name")} error={errors.name && t("admin.accounts.errors.invalid")}>
           {(field) => <Input {...field} value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} placeholder={t("admin.webhooks.namePlaceholder")} maxLength={60} required />}
         </Field>

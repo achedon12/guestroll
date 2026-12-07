@@ -7,8 +7,13 @@ import { errorText } from "@/lib/i18n/errors";
 
 const PREFIX = "gr_dl_";
 const POLL_MS = 300;
-// Past the album's own deadline: by then the server has given up too.
-const GIVE_UP_MS = 11 * 60_000;
+/**
+ * The album and the ZIP answer as soon as they start streaming, so silence past
+ * this means the request never reached the app (network, restart, a proxy's
+ * 502): free the button and say so. The backup is built before it answers and
+ * passes a longer wait.
+ */
+export const DOWNLOAD_GIVE_UP_MS = 45_000;
 
 function readCookie(name: string): string | null {
   const hit = document.cookie.split("; ").find((c) => c.startsWith(`${name}=`));
@@ -23,12 +28,13 @@ export type DownloadState = { phase: "idle" } | { phase: "preparing" } | { phase
  * One at a time: a second click while the first is preparing does nothing, so a
  * double click never renders the same PDF twice.
  */
-export function useDownload(messages: Partial<Record<string, string>> = {}) {
+export function useDownload(messages: Partial<Record<string, string>> = {}, giveUpMs = DOWNLOAD_GIVE_UP_MS) {
   const t = useT();
-  // The latest wording per refusal, read when the cookie arrives.
+  // The latest wording per refusal, read when the cookie arrives. A signed-out
+  // admin isn't told "Wrong password" (the generic text for unauthorized).
   const wording = useRef(messages);
   useEffect(() => {
-    wording.current = messages;
+    wording.current = { unauthorized: t("admin.downloadState.sessionEnded"), ...messages };
   });
   const [state, setState] = useState<DownloadState>({ phase: "idle" });
   const busy = useRef(false);
@@ -67,15 +73,15 @@ export function useDownload(messages: Partial<Record<string, string>> = {}) {
       timer.current = window.setInterval(() => {
         const value = readCookie(PREFIX + token);
         if (value === null) {
-          // Nothing heard: free the button rather than hold it forever.
-          if (Date.now() - since > GIVE_UP_MS) finish({ phase: "idle" });
+          // Nothing heard: free the button rather than hold it, and say what to do.
+          if (Date.now() - since > giveUpMs) finish({ phase: "done", ok: false, text: t("admin.downloadState.noAnswer") });
           return;
         }
         document.cookie = `${PREFIX}${token}=; Path=/; Max-Age=0; SameSite=Strict`;
         finish(value === "ok" ? { phase: "done", ok: true, text: t("admin.downloadState.started") } : { phase: "done", ok: false, text: wording.current[value] ?? errorText(t, value) });
       }, POLL_MS);
     },
-    [t],
+    [t, giveUpMs],
   );
 
   return { start, state };
@@ -89,6 +95,8 @@ export function DownloadButton({
   variant = "secondary",
   size,
   messages,
+  giveUpMs,
+  slowHint,
 }: {
   href: string;
   /** "Preparing your PDF…": what the wait is for. */
@@ -98,8 +106,12 @@ export function DownloadButton({
   size?: ButtonProps["size"];
   /** What a refusal means here, by error code ("not_found": nothing to put in it). */
   messages?: Partial<Record<string, string>>;
+  /** How long to wait for the file to start, for a download built before it answers. */
+  giveUpMs?: number;
+  /** Said under "preparing" when the wait can be long. */
+  slowHint?: string;
 }) {
-  const { start, state } = useDownload(messages);
+  const { start, state } = useDownload(messages, giveUpMs);
   const failed = state.phase === "done" && !state.ok;
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -110,6 +122,7 @@ export function DownloadButton({
       <p role="status" className={state.phase === "done" ? "text-sm font-medium text-ok" : "text-sm text-ink-muted"}>
         {state.phase === "preparing" ? preparing : state.phase === "done" && state.ok ? state.text : ""}
       </p>
+      {slowHint && state.phase === "preparing" && <p className="basis-full text-xs text-ink-muted">{slowHint}</p>}
       <StatusMessage message={failed ? state : undefined} />
     </div>
   );

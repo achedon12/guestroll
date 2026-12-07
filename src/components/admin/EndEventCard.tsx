@@ -34,7 +34,7 @@ export function EndEventCard({ eventId, endedAt, purgeAt, locale }: { eventId: s
 
   return (
     <Card className="flex flex-wrap items-center justify-between gap-4">
-      <div className="space-y-1">
+      <div className="min-w-0 space-y-1">
         <CardTitle as="h3" className="flex items-center gap-2">
           <Flag className="size-4" aria-hidden />
           {t("admin.end.title")}
@@ -60,7 +60,8 @@ export function EndEventCard({ eventId, endedAt, purgeAt, locale }: { eventId: s
         )}
       </div>
       {!endedAt && (
-        <Button variant="secondary" onClick={end} loading={pending}>
+        // `!`: the base class's nowrap and fixed height win otherwise, and a long label leaves the card at 320 px.
+        <Button variant="secondary" onClick={end} loading={pending} className="h-auto! min-h-10 max-w-full py-2 whitespace-normal!">
           {t("admin.end.button")}
         </Button>
       )}

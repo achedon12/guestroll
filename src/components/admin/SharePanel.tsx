@@ -28,13 +28,18 @@ import type { CloudExportDto } from "@/lib/cloud/export";
 // only, not with every tab of the event page. Rendered on the server as before.
 const QrDesigner = dynamic(() => import("./qr/QrDesigner").then((m) => m.QrDesigner), { loading: () => <Skeleton className="h-[34rem]" /> });
 
-/** The tab follows the event's life: before, during, after, then the one thing that can't be undone. */
+/**
+ * The tab follows the event's life: before, during, after, then the one thing
+ * that can't be undone. Once the event has ended, "after" is what the hosts come
+ * for: it goes first.
+ */
 const SECTIONS = ["invite", "during", "after", "careful"] as const;
+const SECTIONS_ENDED = ["after", "invite", "during", "careful"] as const;
 type Section = (typeof SECTIONS)[number];
 
 function ShareSection({ id, title, hint, children }: { id: Section; title: string; hint: string; children: ReactNode }) {
   return (
-    <section id={`share-${id}`} aria-labelledby={`share-${id}-title`} className="scroll-mt-32 space-y-4 border-t border-line pt-8 first:border-t-0 first:pt-0 focus:outline-none lg:scroll-mt-24">
+    <section id={`share-${id}`} aria-labelledby={`share-${id}-title`} className="scroll-mt-32 space-y-4 border-t border-line pt-6 first:border-t-0 first:pt-0 focus:outline-none md:pt-8 lg:scroll-mt-24">
       <div className="space-y-1">
         <h2 id={`share-${id}-title`} className="text-xl font-bold tracking-tight">
           {title}
@@ -81,67 +86,75 @@ export function SharePanel({
   }
 
   const section = (id: Section) => ({ id, title: t(`admin.shareTab.sections.${id}`), hint: t(`admin.shareTab.hints.${id}`) });
+  const order = event.endedAt ? SECTIONS_ENDED : SECTIONS;
+
+  const content: Record<Section, ReactNode> = {
+    invite: (
+      <ShareSection key="invite" {...section("invite")}>
+        <Card className="space-y-3">
+          <CardTitle as="h3">{t("admin.share.title")}</CardTitle>
+          <p className="text-sm text-ink-muted">{t("admin.share.hint")}</p>
+          <CopyField value={url} />
+        </Card>
+
+        {/* Keyed on the slug: a new link means a new code, so the designer restarts from it. */}
+        <QrDesigner key={event.slug} event={event} url={url} />
+
+        <SpotsCard eventId={event.id} initial={spots} />
+
+        <div className="grid gap-4 lg:grid-cols-2 [&>*]:min-w-0">
+          <Card className="flex flex-col justify-between gap-4">
+            <div className="space-y-1">
+              <CardTitle as="h3">{t("admin.share.poster")}</CardTitle>
+              <p className="text-sm text-ink-muted">{t("admin.shareTab.posterHint")}</p>
+            </div>
+            <a href={`/admin/events/${event.id}/poster`} target="_blank" className={buttonClass("secondary", "md", "self-start")}>
+              <Printer className="size-4" aria-hidden />
+              {t("admin.shareTab.openPoster")}
+            </a>
+          </Card>
+          <BoothCard eventId={event.id} url={url} initialKey={event.boothKey} />
+        </div>
+      </ShareSection>
+    ),
+    during: (
+      <ShareSection key="during" {...section("during")}>
+        <WallSettings eventId={event.id} initial={event.wallStyle} hasChallenges={event.challenges.length > 0} guestbook={event.guestbookEnabled} />
+        <EndEventCard eventId={event.id} endedAt={event.endedAt} purgeAt={purgeAt} locale={locale} />
+      </ShareSection>
+    ),
+    after: (
+      <ShareSection key="after" {...section("after")}>
+        <GalleryLinks eventId={event.id} baseUrl={url.slice(0, url.indexOf("/e/"))} locale={locale} initial={shares} />
+        <div className="grid gap-4 lg:grid-cols-2 [&>*]:min-w-0">
+          <ArchiveCard eventId={event.id} hasFavorites={hasFavorites} />
+          <AlbumPdfCard eventId={event.id} hasFavorites={hasFavorites} />
+        </div>
+        <SlideshowExport eventId={event.id} eventName={event.name} eventDate={event.eventDate} accent={event.accentColor} hasFavorites={hasFavorites} />
+        <CloudExportCard eventId={event.id} hasFavorites={hasFavorites} owner={owner} initial={cloud} />
+      </ShareSection>
+    ),
+    careful: (
+      <ShareSection key="careful" {...section("careful")}>
+        <Card className="flex flex-wrap items-center justify-between gap-4">
+          <div className="space-y-1">
+            <CardTitle as="h3">{t("admin.share.rotate")}</CardTitle>
+            <p className="max-w-prose text-sm text-ink-muted">{t("admin.share.rotateHint")}</p>
+          </div>
+          <Button variant="secondary" onClick={rotate} loading={pending}>
+            <RefreshCw className="size-4" aria-hidden />
+            {t("admin.share.rotate")}
+          </Button>
+        </Card>
+      </ShareSection>
+    ),
+  };
 
   return (
     <div className="grid gap-x-10 lg:grid-cols-[11rem_minmax(0,1fr)]">
-      <SettingsOutline wide sections={SECTIONS.map((id) => ({ id: `share-${id}`, label: t(`admin.shareTab.sections.${id}`), danger: id === "careful" }))} />
-      <div className="min-w-0 space-y-10">
-        {/* One primary button per section at most: Save design here, the wall below, a gallery link after. */}
-        <ShareSection {...section("invite")}>
-          <Card className="space-y-3">
-            <CardTitle as="h3">{t("admin.share.title")}</CardTitle>
-            <p className="text-sm text-ink-muted">{t("admin.share.hint")}</p>
-            <CopyField value={url} />
-          </Card>
-
-          {/* Keyed on the slug: a new link means a new code, so the designer restarts from it. */}
-          <QrDesigner key={event.slug} event={event} url={url} />
-
-          <SpotsCard eventId={event.id} initial={spots} />
-
-          <div className="grid gap-4 lg:grid-cols-2 [&>*]:min-w-0">
-            <Card className="flex flex-col justify-between gap-4">
-              <div className="space-y-1">
-                <CardTitle as="h3">{t("admin.share.poster")}</CardTitle>
-                <p className="text-sm text-ink-muted">{t("admin.shareTab.posterHint")}</p>
-              </div>
-              <a href={`/admin/events/${event.id}/poster`} target="_blank" className={buttonClass("secondary", "md", "self-start")}>
-                <Printer className="size-4" aria-hidden />
-                {t("admin.shareTab.openPoster")}
-              </a>
-            </Card>
-            <BoothCard eventId={event.id} url={url} initialKey={event.boothKey} />
-          </div>
-        </ShareSection>
-
-        <ShareSection {...section("during")}>
-          <WallSettings eventId={event.id} initial={event.wallStyle} hasChallenges={event.challenges.length > 0} guestbook={event.guestbookEnabled} />
-          <EndEventCard eventId={event.id} endedAt={event.endedAt} purgeAt={purgeAt} locale={locale} />
-        </ShareSection>
-
-        <ShareSection {...section("after")}>
-          <GalleryLinks eventId={event.id} baseUrl={url.slice(0, url.indexOf("/e/"))} locale={locale} initial={shares} />
-          <div className="grid gap-4 lg:grid-cols-2 [&>*]:min-w-0">
-            <ArchiveCard eventId={event.id} hasFavorites={hasFavorites} />
-            <AlbumPdfCard eventId={event.id} hasFavorites={hasFavorites} />
-          </div>
-          <SlideshowExport eventId={event.id} eventName={event.name} eventDate={event.eventDate} accent={event.accentColor} hasFavorites={hasFavorites} />
-          <CloudExportCard eventId={event.id} hasFavorites={hasFavorites} owner={owner} initial={cloud} />
-        </ShareSection>
-
-        <ShareSection {...section("careful")}>
-          <Card className="flex flex-wrap items-center justify-between gap-4">
-            <div className="space-y-1">
-              <CardTitle as="h3">{t("admin.share.rotate")}</CardTitle>
-              <p className="max-w-prose text-sm text-ink-muted">{t("admin.share.rotateHint")}</p>
-            </div>
-            <Button variant="secondary" onClick={rotate} loading={pending}>
-              <RefreshCw className="size-4" aria-hidden />
-              {t("admin.share.rotate")}
-            </Button>
-          </Card>
-        </ShareSection>
-      </div>
+      <SettingsOutline wide sections={order.map((id) => ({ id: `share-${id}`, label: t(`admin.shareTab.sections.${id}`), danger: id === "careful" }))} />
+      {/* One primary button per section at most: Save design, the wall, a gallery link. */}
+      <div className="min-w-0 space-y-8 md:space-y-10">{order.map((id) => content[id])}</div>
     </div>
   );
 }

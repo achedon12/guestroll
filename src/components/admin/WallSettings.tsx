@@ -37,7 +37,7 @@ export function WallSettings({ eventId, initial, hasChallenges, guestbook }: { e
           {t("admin.share.wall")}
         </a>
       </div>
-      <div className="grid gap-5 md:grid-cols-[1fr_10rem]">
+      <div className="grid gap-5 md:grid-cols-[1fr_10rem] [&>*]:min-w-0">
         <div className="space-y-2">
           <p className="text-sm font-medium">{t("admin.wallSettings.layout")}</p>
           <SegmentedControl composite name={t("admin.wallSettings.layout")} value={style.layout} options={WALL_LAYOUTS} onChange={(v) => set("layout", v)} label={(v) => t(`admin.wallSettings.layouts.${v}`)} />
@@ -49,7 +49,7 @@ export function WallSettings({ eventId, initial, hasChallenges, guestbook }: { e
           )}
         </Field>
       </div>
-      <div className="grid gap-x-8 gap-y-4 md:grid-cols-2">
+      <div className="grid gap-x-8 gap-y-4 md:grid-cols-2 [&>*]:min-w-0">
         <Switch label={t("admin.wallSettings.showNames")} checked={style.showNames} onChange={(v) => set("showNames", v)} />
         <Switch label={t("admin.wallSettings.showQr")} checked={style.showQr} onChange={(v) => set("showQr", v)} />
         <Switch label={t("admin.wallSettings.favoritesOnly")} checked={style.favoritesOnly} onChange={(v) => set("favoritesOnly", v)} />

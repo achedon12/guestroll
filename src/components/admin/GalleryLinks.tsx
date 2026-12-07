@@ -93,7 +93,7 @@ export function GalleryLinks({ eventId, baseUrl, locale, initial }: { eventId: s
       )}
 
       {creating && (
-        <form onSubmit={create} className="grid gap-4 rounded-lg p-3 ring-1 ring-line sm:grid-cols-2">
+        <form onSubmit={create} className="grid gap-4 rounded-lg p-3 ring-1 ring-line sm:grid-cols-2 [&>*]:min-w-0">
           <Field label={t("admin.gallery.label")}>
             {(field) => <Input {...field} value={label} onChange={(e) => setLabel(e.target.value)} placeholder={t("admin.gallery.labelPlaceholder")} maxLength={80} />}
           </Field>

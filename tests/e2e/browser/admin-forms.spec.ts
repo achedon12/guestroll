@@ -71,6 +71,22 @@ test.describe("event settings", () => {
     expect((await (await page.request.get(`/api/admin/events/${event.id}`)).json()).event.name).toBe(event.name);
   });
 
+  test("a refusal of a field the form doesn't show is said in the save bar, without a count", async ({ page, baseURL }) => {
+    const event = await createEvent(await admin(baseURL!));
+    await signInPage(page, baseURL!);
+    await page.goto(`/admin/events/${event.id}?tab=settings`);
+    // Only a bug or an older page sends a bad switch: the server's answer is played here.
+    await page.route(`**/api/admin/events/${event.id}`, (route) =>
+      route.request().method() === "PATCH"
+        ? route.fulfill({ status: 400, json: { error: "bad_request", details: { uploadsOpen: "Expected a boolean" } } })
+        : route.fallback(),
+    );
+    await page.locator("#details input").first().fill("Another name");
+    await page.locator("form:has(#details) button[type=submit]").click();
+    await expect(page.getByRole("alert").filter({ hasText: "A setting couldn't be saved. Reload the page and try again." })).toBeVisible();
+    await expect(page.getByRole("button", { name: /fields? need/ })).toHaveCount(0);
+  });
+
   test("a saved form leaves without a question", async ({ page, baseURL }) => {
     const event = await createEvent(await admin(baseURL!));
     await signInPage(page, baseURL!);
