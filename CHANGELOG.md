@@ -53,6 +53,14 @@ always run on their own at startup; take a backup first all the same
   per hour up to 72 hours and per day beyond, instead of every hour since the
   event was created. Months of album views made the stats page grow without
   bound (300 KB of HTML at 300,000 views, now 77 KB).
+- Admin: the dashboard starts with what needs attention (photos to approve,
+  uploads closing within a day, events today), each linking to the place to
+  act. The pending figure and the pending badges of the event list open the
+  photos waiting.
+- Admin: the dashboard and `/api/admin/stats` answer in under 40 ms at 300,000
+  activity rows (185 ms and 173 ms before): one pass for the totals, a
+  series grouped on a new time index, and activity figures across events kept
+  30 seconds. The migration adds an index on `activity (created_at, type)`.
 
 ### Fixed
 

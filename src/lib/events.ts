@@ -1,6 +1,6 @@
 import "server-only";
 import bcrypt from "bcryptjs";
-import { and, asc, count, desc, eq, inArray, sql, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, gt, inArray, isNull, lte, or, sql, type SQL } from "drizzle-orm";
 import { getDb } from "@/lib/db/client";
 import { accountEvents, events, photos, type EventRow } from "@/lib/db/schema";
 import { config } from "@/lib/config";
@@ -179,6 +179,68 @@ export function pageEvents(scope: AdminScope, { page = 1, perPage = EVENTS_PER_P
     .offset((current - 1) * perPage)
     .all();
   return { events: summarize(rows), total, page: current, pageCount };
+}
+
+export interface AttentionItem {
+  id: string;
+  name: string;
+  accentColor: string;
+  /** Photos waiting for approval. */
+  pending: number;
+  /** When uploads close, if that's within the next 24 hours. */
+  closesAt: number | null;
+  /** The event date is today (local time, `TZ`). */
+  today: boolean;
+}
+
+const pad = (n: number) => String(n).padStart(2, "0");
+
+/**
+ * What a host should look at first: events with photos to approve (most first),
+ * then events whose uploads close within a day, then events happening today.
+ * Ended events don't need anything.
+ */
+export function needsAttention(scope: AdminScope, limit = 5): AttentionItem[] {
+  if (!scope.all && scope.eventIds.length === 0) return [];
+  const db = getDb();
+  const now = Date.now();
+  const d = new Date(now);
+  const today = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const pending = new Map(
+    db
+      .select({ eventId: photos.eventId, n: count() })
+      .from(photos)
+      .where(and(eq(photos.status, "pending"), scope.all ? undefined : inArray(photos.eventId, [...scope.eventIds])))
+      .groupBy(photos.eventId)
+      .all()
+      .map((r) => [r.eventId, r.n]),
+  );
+  const rows = db
+    .select({ id: events.id, name: events.name, accentColor: events.accentColor, uploadsOpen: events.uploadsOpen, uploadsCloseAt: events.uploadsCloseAt, eventDate: events.eventDate })
+    .from(events)
+    .where(
+      and(
+        scopeFilter(scope),
+        isNull(events.endedAt),
+        or(
+          pending.size > 0 ? inArray(events.id, [...pending.keys()]) : undefined,
+          and(eq(events.uploadsOpen, true), gt(events.uploadsCloseAt, now), lte(events.uploadsCloseAt, now + 24 * 60 * 60 * 1000)),
+          eq(events.eventDate, today),
+        ),
+      ),
+    )
+    .all();
+  return rows
+    .map((r) => ({
+      id: r.id,
+      name: r.name,
+      accentColor: r.accentColor,
+      pending: pending.get(r.id) ?? 0,
+      closesAt: r.uploadsOpen && r.uploadsCloseAt !== null && r.uploadsCloseAt > now && r.uploadsCloseAt <= now + 24 * 60 * 60 * 1000 ? r.uploadsCloseAt : null,
+      today: r.eventDate === today,
+    }))
+    .sort((a, b) => b.pending - a.pending || (a.closesAt ?? Infinity) - (b.closesAt ?? Infinity) || a.name.localeCompare(b.name))
+    .slice(0, limit);
 }
 
 /** Every event `scope` may see, with its counts: for scripts and the API without paging. */

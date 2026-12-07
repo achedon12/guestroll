@@ -22,7 +22,7 @@ export function EventList({ events, locale, emptyHint }: { events: EventSummary[
             <th scope="col" className="hidden px-3 py-2.5 font-medium sm:table-cell">{t("admin.form.date")}</th>
             <th scope="col" className="px-3 py-2.5 text-right font-medium">{t("admin.photos")}</th>
             <th scope="col" className="hidden px-3 py-2.5 text-right font-medium md:table-cell">{t("admin.storage")}</th>
-            <th scope="col" className="py-2.5 pr-4 pl-3 font-medium"><span className="sr-only">Status</span></th>
+            <th scope="col" className="py-2.5 pr-4 pl-3 font-medium"><span className="sr-only">{t("admin.eventList.status")}</span></th>
           </tr>
         </thead>
         <tbody className="divide-y divide-line">
@@ -41,9 +41,12 @@ export function EventList({ events, locale, emptyHint }: { events: EventSummary[
                 <td className="py-3 pr-4 pl-3">
                   <span className="flex flex-wrap justify-end gap-1.5">
                     {event.pendingCount > 0 && (
-                      <Badge tone="accent">
-                        {event.pendingCount} {t("admin.pending").toLowerCase()}
-                      </Badge>
+                      // Above the row's link: the badge goes straight to the photos waiting.
+                      <Link href={`/admin/events/${event.id}?tab=photos`} className="relative z-10 rounded tabular-nums hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
+                        <Badge tone="accent">
+                          {t("admin.attention.pending", { n: event.pendingCount })}
+                        </Badge>
+                      </Link>
                     )}
                     <Badge tone={event.acceptingUploads ? "ok" : "neutral"}>{event.acceptingUploads ? t("admin.open") : t("admin.closed")}</Badge>
                   </span>

@@ -9,11 +9,24 @@ import { StatGrid } from "./StatGrid";
 import { TopGuests } from "./TopGuests";
 import { UploadsChart } from "./UploadsChart";
 
-export function StatsPanel({ stats, locale, challenges = [], spots = [] }: { stats: Stats; locale: string; challenges?: Challenge[]; spots?: { id: string; label: string; photos: number }[] }) {
+export function StatsPanel({
+  stats,
+  locale,
+  challenges = [],
+  spots = [],
+  links,
+}: {
+  stats: Stats;
+  locale: string;
+  challenges?: Challenge[];
+  spots?: { id: string; label: string; photos: number }[];
+  /** Figures that lead somewhere (the dashboard's pending count). */
+  links?: Partial<Record<keyof Stats["totals"], string>>;
+}) {
   const t = useT();
   return (
     <div className="space-y-4">
-      <StatGrid totals={stats.totals} locale={locale} />
+      <StatGrid totals={stats.totals} locale={locale} links={links} />
       <div className="grid gap-4 lg:grid-cols-3">
         <Card className="lg:col-span-2">
           <CardTitle className="mb-4">{t("admin.uploadsSeries")}</CardTitle>

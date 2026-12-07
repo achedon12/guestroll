@@ -100,6 +100,12 @@ const en = {
     spot: "Photos sent from here are tagged {spot}.",
   },
   admin: {
+    attention: {
+      title: "Needs attention",
+      pending: "{n} to approve",
+      closes: "Uploads close at {time}",
+      today: "Today",
+    },
     eventSections: "Event sections",
     stats: {
       noUploads: "No uploads yet.",
@@ -754,6 +760,7 @@ const en = {
       timeZone: "Time zone",
     },
     eventList: {
+      status: "Status",
       search: "Search events",
       clear: "Clear the search",
       noMatch: "No event named like “{q}”.",
@@ -1046,6 +1053,12 @@ const fr: DeepPartialStrings<Messages> = {
     spot: "Tes photos envoyées d'ici sont classées « {spot} ».",
   },
   admin: {
+    attention: {
+      title: "À traiter",
+      pending: "{n} à approuver",
+      closes: "Envois fermés à {time}",
+      today: "Aujourd'hui",
+    },
     eventSections: "Sections de l'événement",
     stats: {
       noUploads: "Aucun envoi pour l'instant.",
@@ -1700,6 +1713,7 @@ const fr: DeepPartialStrings<Messages> = {
       timeZone: "Fuseau horaire",
     },
     eventList: {
+      status: "Statut",
       search: "Rechercher un évènement",
       clear: "Effacer la recherche",
       noMatch: "Aucun évènement ne correspond à « {q} ».",
@@ -1988,6 +2002,12 @@ const it: DeepPartialStrings<Messages> = {
     spot: "Le foto inviate da qui sono etichettate «{spot}».",
   },
   admin: {
+    attention: {
+      title: "Da fare",
+      pending: "{n} da approvare",
+      closes: "Caricamenti chiusi alle {time}",
+      today: "Oggi",
+    },
     eventSections: "Sezioni dell'evento",
     stats: {
       noUploads: "Ancora nessun caricamento.",
@@ -2642,6 +2662,7 @@ const it: DeepPartialStrings<Messages> = {
       timeZone: "Fuso orario",
     },
     eventList: {
+      status: "Stato",
       search: "Cerca un evento",
       clear: "Cancella la ricerca",
       noMatch: "Nessun evento corrisponde a «{q}».",
@@ -2930,6 +2951,12 @@ const es: DeepPartialStrings<Messages> = {
     spot: "Las fotos enviadas desde aquí se etiquetan «{spot}».",
   },
   admin: {
+    attention: {
+      title: "Requiere atención",
+      pending: "{n} por aprobar",
+      closes: "Los envíos cierran a las {time}",
+      today: "Hoy",
+    },
     eventSections: "Secciones del evento",
     stats: {
       noUploads: "Todavía no hay envíos.",
@@ -3584,6 +3611,7 @@ const es: DeepPartialStrings<Messages> = {
       timeZone: "Zona horaria",
     },
     eventList: {
+      status: "Estado",
       search: "Buscar un evento",
       clear: "Borrar la búsqueda",
       noMatch: "Ningún evento coincide con «{q}».",
@@ -3872,6 +3900,12 @@ const de: DeepPartialStrings<Messages> = {
     spot: "Fotos, die von hier gesendet werden, bekommen die Markierung {spot}.",
   },
   admin: {
+    attention: {
+      title: "Zu erledigen",
+      pending: "{n} freizugeben",
+      closes: "Uploads schließen um {time}",
+      today: "Heute",
+    },
     eventSections: "Bereiche der Veranstaltung",
     stats: {
       noUploads: "Noch keine Uploads.",
@@ -4526,6 +4560,7 @@ const de: DeepPartialStrings<Messages> = {
       timeZone: "Zeitzone",
     },
     eventList: {
+      status: "Status",
       search: "Veranstaltungen suchen",
       clear: "Suche löschen",
       noMatch: "Keine Veranstaltung mit dem Namen „{q}“.",

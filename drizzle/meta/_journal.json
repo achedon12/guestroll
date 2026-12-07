@@ -127,6 +127,13 @@
       "when": 1792240801284,
       "tag": "0017_videos",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "6",
+      "when": 1796669014363,
+      "tag": "0018_activity_created_index",
+      "breakpoints": true
     }
   ]
 }

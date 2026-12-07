@@ -154,7 +154,8 @@ export const activity = sqliteTable(
     guestId: text("guest_id"),
     createdAt: integer("created_at").notNull().default(now),
   },
-  (t) => [index("activity_event_idx").on(t.eventId, t.type, t.createdAt)],
+  // By time first: the dashboard series of every event over the last 30 days.
+  (t) => [index("activity_event_idx").on(t.eventId, t.type, t.createdAt), index("activity_created_idx").on(t.createdAt, t.type)],
 );
 
 /** Read-only access to an event's visible photos, by link + password, made by the admin. */

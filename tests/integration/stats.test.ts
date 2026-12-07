@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { freshEnv } from "../helpers/env";
 
 let env: Awaited<ReturnType<typeof freshEnv>>;
@@ -52,6 +52,25 @@ describe("event stats series", () => {
     expect(s.totals.views).toBe(1);
   });
 
+  it("labels buckets in local time, like SQLite's localtime", async () => {
+    const { localBucket } = await import("@/lib/stats");
+    const d = new Date(2026, 5, 20, 23, 50);
+    expect(localBucket(d.getTime(), true)).toBe("2026-06-20 23:00");
+    expect(localBucket(d.getTime(), false)).toBe("2026-06-20");
+  });
+
+  it("agrees with SQLite's localtime in a zone with a half-hour offset", async () => {
+    vi.stubEnv("TZ", "Asia/Kolkata");
+    const { localBucket } = await import("@/lib/stats");
+    const { getDb } = await import("@/lib/db/client");
+    const { sql } = await import("drizzle-orm");
+    // 18:45 UTC is 00:15 the next day in India.
+    const at = Date.UTC(2026, 5, 20, 18, 45);
+    const [row] = getDb().all<{ b: string }>(sql`select strftime('%Y-%m-%d %H:00', ${at} / 1000, 'unixepoch', 'localtime') b`);
+    expect(localBucket(at, true)).toBe(row!.b);
+    expect(localBucket(at, true)).toBe("2026-06-21 00:00");
+  });
+
   it("windows follow the 72-hour and 90-day rule", async () => {
     const { seriesWindow } = await import("@/lib/stats");
     expect(seriesWindow(null, null)).toBeNull();
@@ -59,5 +78,33 @@ describe("event stats series", () => {
     const long = seriesWindow(T0, T0 + 200 * DAY)!;
     expect(long.hourly).toBe(false);
     expect(long.to - long.from).toBe(90 * DAY);
+  });
+});
+
+describe("dashboard totals", () => {
+  it("counts each kind of activity once, over the scope, and an organizer sees only their events", async () => {
+    const events = await import("@/lib/events");
+    const activity = await import("@/lib/activity");
+    const { getStats } = await import("@/lib/stats");
+    const [a, b] = [events.createEvent({ name: "A" }), events.createEvent({ name: "B" })];
+    for (const [type, n] of [["view", 5], ["download", 2], ["zip", 1], ["unlock_failed", 3], ["upload", 4]] as const) {
+      for (let i = 0; i < n; i++) activity.track(type, a.id);
+    }
+    activity.track("view", b.id);
+    activity.track("login_failed", null);
+    expect(getStats({ all: true }).totals).toMatchObject({ events: 2, views: 6, downloads: 2, zips: 1, failedUnlocks: 3 });
+    expect(getStats({ all: false, eventIds: [b.id] }).totals).toMatchObject({ events: 1, views: 1, downloads: 0, zips: 0, failedUnlocks: 0 });
+    expect(getStats({ all: false, eventIds: [] }).totals).toMatchObject({ events: 0, views: 0, photos: 0 });
+    // The 30-day series counts the same uploads.
+    expect(getStats({ all: true }).series.reduce((n, p) => n + p.uploads, 0)).toBe(4);
+  });
+
+  it("a fresh database has the time index the dashboard series reads", async () => {
+    const { getDb } = await import("@/lib/db/client");
+    const { sql } = await import("drizzle-orm");
+    const indexes = getDb()
+      .all<{ name: string }>(sql`PRAGMA index_list(activity)`)
+      .map((r) => r.name);
+    expect(indexes).toContain("activity_created_idx");
   });
 });

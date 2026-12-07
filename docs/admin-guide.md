@@ -6,10 +6,16 @@ works on a phone, but it's most comfortable on a laptop.
 
 ## Dashboard
 
-Totals across every event: photos, guests who sent at least one photo, page
-views, downloads, storage used and photos waiting for approval. Below: uploads
-per day over the last 30 days, the five most active photographers, and the
-latest events.
+**Needs attention** comes first, when something does: events with photos
+waiting for approval (each count opens them), events whose uploads close within
+24 hours, and events happening today.
+
+Then totals across every event: photos, guests who sent at least one photo,
+page views, downloads, storage used and photos waiting for approval (a link to
+the first event with some). Below: uploads per day over the last 30 days, the
+five most active photographers, and the latest events. On a phone, the latest
+events come before the figures. Views and downloads on the dashboard can lag
+by up to 30 seconds; pending photos are always current.
 
 ## Events
 

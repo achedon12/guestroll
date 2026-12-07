@@ -1,10 +1,11 @@
 import { Plus } from "lucide-react";
 import Link from "next/link";
 import { EventList } from "@/components/admin/EventList";
+import { NeedsAttention } from "@/components/admin/NeedsAttention";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { StatsPanel } from "@/components/admin/StatsPanel";
 import { buttonClass } from "@/components/ui";
-import { pageEvents } from "@/lib/events";
+import { needsAttention, pageEvents } from "@/lib/events";
 import { getLocale, getT } from "@/lib/i18n/server";
 import { getStats } from "@/lib/stats";
 import { requireAdminPage } from "@/lib/auth/guard";
@@ -13,9 +14,10 @@ const RECENT = 5;
 
 export default async function DashboardPage() {
   const admin = await requireAdminPage();
-  const t = await getT();
-  const locale = await getLocale();
+  const [t, locale] = await Promise.all([getT(), getLocale()]);
   const recent = pageEvents(admin.scope, { perPage: RECENT });
+  const attention = needsAttention(admin.scope);
+  const firstPending = attention.find((item) => item.pending > 0);
   return (
     <>
       <PageHeader
@@ -29,9 +31,10 @@ export default async function DashboardPage() {
           )
         }
       />
-      <div className="space-y-10">
-        <StatsPanel stats={getStats(admin.scope)} locale={locale} />
-        <section className="space-y-4">
+      {/* What to do first, then the events; the figures follow (first on a wide screen, where everything fits). */}
+      <div className="flex flex-col gap-10">
+        <NeedsAttention items={attention} t={t} locale={locale} />
+        <section className="order-2 space-y-4 lg:order-3">
           <div className="flex items-baseline justify-between gap-3">
             <h2 className="text-xl font-bold tracking-tight">{t("admin.events")}</h2>
             {recent.total > RECENT && (
@@ -42,6 +45,9 @@ export default async function DashboardPage() {
           </div>
           <EventList events={recent.events} locale={locale} emptyHint={admin.role === "owner" ? undefined : t("admin.accounts.organizerEmpty")} />
         </section>
+        <div className="order-3 lg:order-2">
+          <StatsPanel stats={getStats(admin.scope)} locale={locale} links={firstPending ? { pending: `/admin/events/${firstPending.id}?tab=photos` } : undefined} />
+        </div>
       </div>
     </>
   );
