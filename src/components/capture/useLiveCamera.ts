@@ -106,16 +106,26 @@ export function useLiveCamera({ slug, enabled }: { slug: string; enabled: boolea
       }
       if (cancelled) return;
       dispatch({ type: "ready" });
-      // Labels and the device list are only complete once the camera is allowed.
-      navigator.mediaDevices
-        .enumerateDevices()
-        .then((devices) => !cancelled && setCanSwitch(devices.filter((d) => d.kind === "videoinput").length > 1))
-        .catch(() => {});
     })();
     return () => {
       cancelled = true;
     };
   }, [starting, facing, release]);
+
+  // Once live: the device list is only complete once the camera is allowed. Its own effect, so
+  // the start above moving on (starting → live) can't drop the answer.
+  const live = state.status === "live";
+  useEffect(() => {
+    if (!live) return;
+    let active = true;
+    navigator.mediaDevices
+      .enumerateDevices()
+      .then((devices) => active && setCanSwitch(devices.filter((d) => d.kind === "videoinput").length > 1))
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [live]);
 
   // Whenever the camera isn't wanted (hidden page, fallback, uploads closed), the light goes off.
   const wanted = wantsStream(state);

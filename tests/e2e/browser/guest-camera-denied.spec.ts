@@ -10,6 +10,13 @@ test.describe("camera on arrival, refused", () => {
   test("the shutter opens the camera app, and a photo still goes", async ({ page, context, baseURL, browserName }) => {
     test.skip(browserName !== "chromium", "the fake camera is a Chromium flag");
     const event = await createEvent(await admin(baseURL!), { liveCamera: true, askGuestName: false });
+    // Chromium's headless shell (CI) has no permission prompt to answer: it says
+    // NotSupportedError where Chrome says NotAllowedError. Read it as the refusal it stands for.
+    await page.addInitScript(() => {
+      const devices = navigator.mediaDevices;
+      const original = devices.getUserMedia.bind(devices);
+      devices.getUserMedia = (c) => original(c).catch((e: Error) => Promise.reject(e.name === "NotSupportedError" ? new DOMException("Permission denied", "NotAllowedError") : e));
+    });
     const cdp = await context.newCDPSession(page);
     await cdp.send("Browser.setPermission", { permission: { name: "camera" }, setting: "denied", origin: new URL(baseURL!).origin });
 
@@ -28,7 +35,17 @@ test.describe("camera on arrival, refused", () => {
 
     // Allowed again in the site settings: one tap brings the camera back.
     await context.grantPermissions(["camera"]);
-    await page.getByRole("button", { name: "Try the camera again" }).click();
+    const retry = page.getByRole("button", { name: "Try the camera again" });
+    await expect(retry).toBeVisible();
+    // The headless shell can't open a camera without the fake prompt, even when allowed: Chrome checks the rest.
+    const canOpen = await page.evaluate(() =>
+      navigator.mediaDevices.getUserMedia({ video: true }).then(
+        (s) => (s.getTracks().forEach((t) => t.stop()), true),
+        () => false,
+      ),
+    );
+    if (!canOpen) return;
+    await retry.click();
     await expect(camera).toHaveAttribute("data-camera", "live", { timeout: 15_000 });
   });
 });

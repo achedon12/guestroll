@@ -111,6 +111,9 @@ export function failureReason(error: unknown): FallbackReason {
     case "OverconstrainedError":
     case "ConstraintNotSatisfiedError":
       return "no-camera";
+    // A browser (or embedded view) with getUserMedia but no way to grant it: asking again won't help.
+    case "NotSupportedError":
+      return "unsupported";
     case "NotReadableError":
     case "TrackStartError":
     case "AbortError":

@@ -45,6 +45,7 @@ describe("failureReason", () => {
     expect(failureReason(err("OverconstrainedError"))).toBe("no-camera");
     expect(failureReason(err("NotReadableError"))).toBe("busy");
     expect(failureReason(err("TrackStartError"))).toBe("busy");
+    expect(failureReason(err("NotSupportedError"))).toBe("unsupported");
   });
 
   it("treats anything else as a plain failure", () => {
