@@ -139,7 +139,7 @@ test.describe("gallery link on a phone", () => {
     const { share, password } = await (await host.post(`/api/admin/events/${event.id}/shares`, { data: {} })).json();
 
     await page.goto(`/g/${share.token}`);
-    await page.getByLabel("Password").fill(password);
+    await page.getByLabel("Password", { exact: true }).fill(password);
     await page.getByRole("button", { name: "Open the album" }).click();
     const row = page.getByRole("radiogroup", { name: "Photos by challenge" });
     await expect(row.getByRole("radio")).toHaveCount(3);
