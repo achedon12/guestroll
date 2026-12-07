@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useMemo, useRef, useState } from "react";
 import { useT } from "@/components/I18nProvider";
 import { Button, EmptyState, useNotice } from "@/components/ui";
@@ -11,11 +12,13 @@ import { ImportPhotos } from "./ImportPhotos";
 import { ListError } from "./ListError";
 import { ModerationGrid, type GridKey } from "./ModerationGrid";
 import { ModerationToolbar } from "./ModerationToolbar";
-import { ReviewLightbox } from "./ReviewLightbox";
 import { SelectionBar, type BulkAction } from "./SelectionBar";
 import { matchesFilter, useAdminPhotos, type PhotoFilter } from "./useAdminPhotos";
 import { EFFECT, usePhotoActions } from "./usePhotoActions";
 import { useSelection } from "./useSelection";
+
+// The review view loads on first use: most visits only select and act in bulk.
+const ReviewLightbox = dynamic(() => import("./ReviewLightbox").then((m) => m.ReviewLightbox));
 
 /** The contact sheet: filter, select (click, shift-click, keys), review one by one, act in bulk. */
 export function ModerationPanel({ eventId, pendingCount, challenges = [], spots = [] }: { eventId: string; pendingCount: number; challenges?: Challenge[]; spots?: { id: string; label: string }[] }) {
@@ -30,6 +33,8 @@ export function ModerationPanel({ eventId, pendingCount, challenges = [], spots 
   const selection = useSelection(order);
   const actions = usePhotoActions(eventId, filter, list);
   const [review, setReview] = useState<number | null>(null);
+  // Stays mounted once opened, so closing it hands focus back to the photo.
+  const [reviewed, setReviewed] = useState(false);
   // A video's poster is drawn by the guest's phone and can show anything: a
   // video is approved once watched, never on its poster alone.
   const [watched, setWatched] = useState<ReadonlySet<string>>(new Set());
@@ -46,6 +51,7 @@ export function ModerationPanel({ eventId, pendingCount, challenges = [], spots 
 
   const openReview = (index: number | null) => {
     setReview(index);
+    if (index !== null) setReviewed(true);
     const photo = index === null ? undefined : photos[index];
     if (photo?.video) setWatched((w) => new Set(w).add(photo.id));
   };
@@ -140,7 +146,7 @@ export function ModerationPanel({ eventId, pendingCount, challenges = [], spots 
         </div>
       )}
 
-      <ReviewLightbox photos={photos} index={reviewIndex} total={total} busy={actions.busy} onIndex={openReview} onClose={() => setReview(null)} onAction={reviewAction} />
+      {reviewed && <ReviewLightbox photos={photos} index={reviewIndex} total={total} busy={actions.busy} onIndex={openReview} onClose={() => setReview(null)} onAction={reviewAction} />}
 
       <SelectionBar count={selection.count} busy={actions.busy} onAction={(action) => void act(action, [...selection.selected])} onClear={selection.clear} />
     </div>

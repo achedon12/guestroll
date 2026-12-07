@@ -1,15 +1,15 @@
 "use client";
 
 import { Printer, RefreshCw } from "lucide-react";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useT } from "@/components/I18nProvider";
-import { Button, buttonClass, Card, CardTitle, useConfirm } from "@/components/ui";
+import { Button, buttonClass, Card, CardTitle, Skeleton, useConfirm } from "@/components/ui";
 import { api } from "@/lib/client/api";
 import type { AdminEvent } from "@/lib/events";
 import { CopyField } from "./CopyField";
 import { EndEventCard } from "./EndEventCard";
 import { GalleryLinks } from "./GalleryLinks";
-import { QrDesigner } from "./qr/QrDesigner";
 import { SlideshowExport } from "./SlideshowExport";
 import { WallSettings } from "./WallSettings";
 import { SpotsCard } from "./SpotsCard";
@@ -18,6 +18,10 @@ import { CloudExportCard } from "./CloudExportCard";
 import { BoothCard } from "./BoothCard";
 import { useAction } from "./useAction";
 import type { SpotDto } from "@/lib/spots";
+
+// The designer brings the QR encoder (about 25 KB gzip): it loads with this tab
+// only, not with every tab of the event page. Rendered on the server as before.
+const QrDesigner = dynamic(() => import("./qr/QrDesigner").then((m) => m.QrDesigner), { loading: () => <Skeleton className="h-[34rem]" /> });
 
 export function SharePanel({ event, url, locale, purgeAt, favoriteCount, spots, owner }: { event: AdminEvent; url: string; locale: string; purgeAt: number | null; favoriteCount: number; spots: SpotDto[]; owner: boolean }) {
   const t = useT();

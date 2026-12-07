@@ -1,6 +1,7 @@
 import "server-only";
 import bcrypt from "bcryptjs";
 import { eq } from "drizzle-orm";
+import { cache } from "react";
 import { countAccounts, createAccount, getAccount, getAccountByUsername, hashPassword, accountEventIds, setAccountPassword } from "@/lib/accounts";
 import { config } from "@/lib/config";
 import { getDb } from "@/lib/db/client";
@@ -113,10 +114,15 @@ export function identityOf(account: AccountRow): AdminIdentity {
   };
 }
 
-export async function getAdmin(): Promise<AdminIdentity | null> {
+/**
+ * The signed-in account, read once per request (`React.cache`): the panel
+ * layout, a settings layout and the page all ask. Outside a render (route
+ * handlers) it runs every time.
+ */
+export const getAdmin = cache(async function getAdmin(): Promise<AdminIdentity | null> {
   const session = await getAdminSession();
   if (!session.accountId) return null;
   const account = getAccount(session.accountId);
   if (!account || account.sessionVersion !== session.version) return null;
   return identityOf(account);
-}
+});

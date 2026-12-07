@@ -71,9 +71,12 @@ written for you). The end-of-event summary counts them.
 
 ### Stats
 
-Uploads per hour over the event (a party lasts a night, so hours are the
-useful unit), page views, downloads, wrong access codes, top photographers,
-and photos per challenge.
+Uploads over the event, page views, downloads, wrong access codes, top
+photographers, and photos per challenge. The chart runs from the first upload
+to the last: per hour when that fits in 72 hours (a party lasts a night, so
+hours are the useful unit), per day otherwise, over the last 90 days of
+uploads at most. Views that keep coming after the event count in the totals,
+not in the chart. **Show as a table** lists the same numbers.
 
 ### QR & sharing
 

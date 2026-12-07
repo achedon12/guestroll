@@ -43,6 +43,16 @@ always run on their own at startup; take a backup first all the same
   full-size review with keyboard shortcuts (approve, hide, favorite, delete,
   next). Each photo is announced with who sent it, when and its state. On a
   phone, the selection bar fits on one line.
+- Admin: an event's tabs load only their own code. The photos and settings
+  tabs no longer download the chart library and the QR encoder (278 KB of
+  JavaScript, gzip, down to 160 KB), and only the active tab computes its data.
+  Tabs keep the scroll position and show when the next one is loading; admin
+  pages show their shape while they load, and an error keeps the menu with a
+  "Try again".
+- Admin: the stats chart of an event runs from its first upload to its last,
+  per hour up to 72 hours and per day beyond, instead of every hour since the
+  event was created. Months of album views made the stats page grow without
+  bound (300 KB of HTML at 300,000 views, now 77 KB).
 
 ### Fixed
 

@@ -1,21 +1,17 @@
 import { ExternalLink } from "lucide-react";
-import Link from "next/link";
 import { DeleteEvent } from "@/components/admin/DeleteEvent";
 import { DuplicateEvent } from "@/components/admin/DuplicateEvent";
-import { EventForm } from "@/components/admin/event-form/EventForm";
+import { EventForm, GuestbookPanel, ModerationPanel, SharePanel, StatsPanel } from "@/components/admin/EventPanels";
+import { EventTabs } from "@/components/admin/EventTabs";
 import { SettingsOutline } from "@/components/admin/event-form/SettingsOutline";
 import { SettingsSection } from "@/components/admin/settings/SettingsSection";
-import { ModerationPanel } from "@/components/admin/moderation/ModerationPanel";
 import { PageHeader } from "@/components/admin/PageHeader";
-import { SharePanel } from "@/components/admin/SharePanel";
-import { StatsPanel } from "@/components/admin/StatsPanel";
-import { GuestbookPanel } from "@/components/admin/GuestbookPanel";
 import { countMessages } from "@/lib/messages";
 import { purgeDate } from "@/lib/retention";
-import { countFavorites } from "@/lib/photos";
+import { countFavorites, countPending } from "@/lib/photos";
 import { listSpots } from "@/lib/spots";
 import { EventTheme } from "@/components/EventTheme";
-import { buttonClass, cn } from "@/components/ui";
+import { buttonClass } from "@/components/ui";
 import { toAdminEvent } from "@/lib/events";
 import { getLocale, getT } from "@/lib/i18n/server";
 import { getStats } from "@/lib/stats";
@@ -31,14 +27,16 @@ export default async function EventPage({ params, searchParams }: Props) {
   const [{ id }, { tab: rawTab }] = await Promise.all([params, searchParams]);
   const { admin, event: row } = await requireEventAdminPage(id);
 
-  const t = await getT();
+  const [t, locale] = await Promise.all([getT(), getLocale()]);
   const event = toAdminEvent(row);
   const messageCount = countMessages(event.id);
   // The guestbook tab shows once the hosts turn it on, and stays while messages remain.
   const tabs = TABS.filter((key) => key !== "guestbook" || event.guestbookEnabled || messageCount > 0);
   const tab: Tab = tabs.includes(rawTab as Tab) ? (rawTab as Tab) : "photos";
   const url = await eventUrl(event.slug);
-  const stats = getStats(event.id);
+  // Each tab computes what it shows; the badge only needs the pending count.
+  const pending = countPending(event.id);
+  const spots = tab === "photos" || tab === "stats" || tab === "share" ? listSpots(event.id) : [];
 
   return (
     <EventTheme color={event.accentColor}>
@@ -53,29 +51,16 @@ export default async function EventPage({ params, searchParams }: Props) {
         }
       />
 
-      <nav className="mb-6 flex gap-6 overflow-x-auto overflow-y-hidden border-b border-line">
-        {tabs.map((key) => (
-          <Link
-            key={key}
-            href={`?tab=${key}`}
-            aria-current={tab === key ? "page" : undefined}
-            className={cn(
-              "-mb-px shrink-0 border-b-2 pb-3 text-sm transition",
-              tab === key ? "border-accent text-ink" : "border-transparent text-ink-muted hover:text-ink",
-            )}
-          >
-            {t(`admin.tabs.${key}`)}
-            {key === "photos" && stats.totals.pending > 0 && (
-              <span className="ml-2 rounded-full bg-accent px-1.5 text-xs text-accent-ink">{stats.totals.pending}</span>
-            )}
-          </Link>
-        ))}
-      </nav>
+      <EventTabs
+        label={t("admin.eventSections")}
+        current={tab}
+        tabs={tabs.map((key) => ({ key, label: t(`admin.tabs.${key}`), badge: key === "photos" ? pending : undefined }))}
+      />
 
-      {tab === "photos" && <ModerationPanel eventId={event.id} pendingCount={stats.totals.pending} challenges={event.challenges} spots={listSpots(event.id)} />}
-      {tab === "guestbook" && <GuestbookPanel eventId={event.id} locale={await getLocale()} />}
-      {tab === "stats" && <StatsPanel stats={stats} locale={await getLocale()} challenges={event.challenges} spots={listSpots(event.id)} />}
-      {tab === "share" && <SharePanel event={event} url={url} locale={await getLocale()} purgeAt={purgeDate(event)} favoriteCount={countFavorites(event.id)} spots={listSpots(event.id)} owner={admin.role === "owner"} />}
+      {tab === "photos" && <ModerationPanel eventId={event.id} pendingCount={pending} challenges={event.challenges} spots={spots} />}
+      {tab === "guestbook" && <GuestbookPanel eventId={event.id} locale={locale} />}
+      {tab === "stats" && <StatsPanel stats={getStats(event.id)} locale={locale} challenges={event.challenges} spots={spots} />}
+      {tab === "share" && <SharePanel event={event} url={url} locale={locale} purgeAt={purgeDate(event)} favoriteCount={countFavorites(event.id)} spots={spots} owner={admin.role === "owner"} />}
       {tab === "settings" && (
         <div className="grid gap-x-10 md:grid-cols-[11rem_minmax(0,1fr)]">
           <SettingsOutline

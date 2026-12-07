@@ -100,6 +100,18 @@ const en = {
     spot: "Photos sent from here are tagged {spot}.",
   },
   admin: {
+    eventSections: "Event sections",
+    stats: {
+      noUploads: "No uploads yet.",
+      table: "Show as a table",
+      when: "When",
+    },
+    routeError: {
+      title: "This page couldn't load.",
+      body: "Nothing was changed. Try again; if it keeps failing, the server log has the details.",
+      retry: "Try again",
+      reference: "Reference: {digest}",
+    },
     confirm: {
       irreversible: "This can't be undone.",
     },
@@ -1034,6 +1046,18 @@ const fr: DeepPartialStrings<Messages> = {
     spot: "Tes photos envoyées d'ici sont classées « {spot} ».",
   },
   admin: {
+    eventSections: "Sections de l'événement",
+    stats: {
+      noUploads: "Aucun envoi pour l'instant.",
+      table: "Voir sous forme de tableau",
+      when: "Quand",
+    },
+    routeError: {
+      title: "Cette page n'a pas pu se charger.",
+      body: "Rien n'a été modifié. Réessayez ; si l'erreur persiste, le journal du serveur donne les détails.",
+      retry: "Réessayer",
+      reference: "Référence : {digest}",
+    },
     confirm: {
       irreversible: "Cette action est définitive.",
     },
@@ -1964,6 +1988,18 @@ const it: DeepPartialStrings<Messages> = {
     spot: "Le foto inviate da qui sono etichettate «{spot}».",
   },
   admin: {
+    eventSections: "Sezioni dell'evento",
+    stats: {
+      noUploads: "Ancora nessun caricamento.",
+      table: "Mostra come tabella",
+      when: "Quando",
+    },
+    routeError: {
+      title: "Impossibile caricare questa pagina.",
+      body: "Non è stato modificato nulla. Riprova; se continua a non funzionare, il log del server ha i dettagli.",
+      retry: "Riprova",
+      reference: "Riferimento: {digest}",
+    },
     confirm: {
       irreversible: "Non si può annullare.",
     },
@@ -2894,6 +2930,18 @@ const es: DeepPartialStrings<Messages> = {
     spot: "Las fotos enviadas desde aquí se etiquetan «{spot}».",
   },
   admin: {
+    eventSections: "Secciones del evento",
+    stats: {
+      noUploads: "Todavía no hay envíos.",
+      table: "Ver como tabla",
+      when: "Cuándo",
+    },
+    routeError: {
+      title: "No se ha podido cargar esta página.",
+      body: "No se ha cambiado nada. Vuelve a intentarlo; si sigue fallando, el registro del servidor tiene los detalles.",
+      retry: "Reintentar",
+      reference: "Referencia: {digest}",
+    },
     confirm: {
       irreversible: "No se puede deshacer.",
     },
@@ -3824,6 +3872,18 @@ const de: DeepPartialStrings<Messages> = {
     spot: "Fotos, die von hier gesendet werden, bekommen die Markierung {spot}.",
   },
   admin: {
+    eventSections: "Bereiche der Veranstaltung",
+    stats: {
+      noUploads: "Noch keine Uploads.",
+      table: "Als Tabelle anzeigen",
+      when: "Wann",
+    },
+    routeError: {
+      title: "Diese Seite konnte nicht geladen werden.",
+      body: "Nichts wurde geändert. Versuchen Sie es erneut; wenn es weiter fehlschlägt, steht im Server-Log mehr dazu.",
+      retry: "Erneut versuchen",
+      reference: "Referenz: {digest}",
+    },
     confirm: {
       irreversible: "Das lässt sich nicht rückgängig machen.",
     },
