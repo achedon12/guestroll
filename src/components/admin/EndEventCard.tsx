@@ -35,7 +35,7 @@ export function EndEventCard({ eventId, endedAt, purgeAt, locale }: { eventId: s
   return (
     <Card className="flex flex-wrap items-center justify-between gap-4">
       <div className="space-y-1">
-        <CardTitle className="flex items-center gap-2">
+        <CardTitle as="h3" className="flex items-center gap-2">
           <Flag className="size-4" aria-hidden />
           {t("admin.end.title")}
         </CardTitle>

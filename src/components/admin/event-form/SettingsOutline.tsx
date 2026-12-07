@@ -1,16 +1,36 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useT } from "@/components/I18nProvider";
-import { cn } from "@/components/ui";
+import { cn, Select } from "@/components/ui";
+
+export interface OutlineSection {
+  id: string;
+  label: string;
+  danger?: boolean;
+}
+
+function goTo(id: string) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+  // A screen reader carries on from the section, not from the picker.
+  if (!el.hasAttribute("tabindex")) el.setAttribute("tabindex", "-1");
+  el.focus({ preventScroll: true });
+  history.replaceState(history.state, "", `#${id}`);
+}
 
 /**
- * The settings tab's sections, to jump between them on a long page; the one on
- * screen is highlighted as you scroll.
+ * A long page's sections, to jump between them; the one on screen is followed as
+ * you scroll. Beside the page on wide screens; on narrower ones a picker that
+ * stays under the top bar, so no section is out of reach. `wide` keeps the
+ * picker up to `lg`, for pages whose content needs the room (the Share tab).
  */
-export function SettingsOutline({ sections }: { sections: { id: string; label: string; danger?: boolean }[] }) {
+export function SettingsOutline({ sections, wide = false }: { sections: OutlineSection[]; wide?: boolean }) {
   const t = useT();
   const [active, setActive] = useState(sections[0]?.id);
+  const pickerId = useId();
 
   useEffect(() => {
     const visible = new Map<string, number>();
@@ -21,7 +41,8 @@ export function SettingsOutline({ sections }: { sections: { id: string; label: s
         const first = sections.find((s) => (visible.get(s.id) ?? 0) > 0);
         if (first) setActive(first.id);
       },
-      { rootMargin: "-80px 0px -55% 0px", threshold: [0, 0.01] },
+      // Below the top bar and, on phones, the picker under it.
+      { rootMargin: "-120px 0px -55% 0px", threshold: [0, 0.01] },
     );
     for (const s of sections) {
       const el = document.getElementById(s.id);
@@ -31,24 +52,49 @@ export function SettingsOutline({ sections }: { sections: { id: string; label: s
   }, [sections]);
 
   return (
-    <nav aria-label={t("admin.form.outline")} className="hidden md:block">
-      <ul role="list" className="sticky top-24 space-y-0.5 border-l border-line">
-        {sections.map((s) => (
-          <li key={s.id}>
-            <a
-              href={`#${s.id}`}
-              aria-current={active === s.id ? "location" : undefined}
-              className={cn(
-                "-ml-px block border-l-2 py-1.5 pl-4 text-sm transition-colors",
-                active === s.id ? "border-ink font-medium text-ink" : "border-transparent text-ink-muted hover:text-ink",
-                s.danger && "text-danger hover:text-danger",
-              )}
-            >
-              {s.label}
-            </a>
-          </li>
-        ))}
-      </ul>
-    </nav>
+    <>
+      <div className={cn("sticky top-14 z-20 -mx-4 mb-2 flex items-center gap-3 border-b border-line bg-canvas/95 px-4 py-2 backdrop-blur-sm", wide ? "lg:hidden" : "md:hidden")}>
+        <label htmlFor={pickerId} className="shrink-0 text-sm font-medium text-ink-muted">
+          {t("admin.outline.jump")}
+        </label>
+        <div className="min-w-0 flex-1">
+          <Select
+            id={pickerId}
+            data-jump
+            value={active}
+            onChange={(e) => {
+              setActive(e.target.value);
+              goTo(e.target.value);
+            }}
+            className="h-10 py-1.5 text-sm"
+          >
+            {sections.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.label}
+              </option>
+            ))}
+          </Select>
+        </div>
+      </div>
+      <nav aria-label={t("admin.form.outline")} className={wide ? "hidden lg:block" : "hidden md:block"}>
+        <ul role="list" className="sticky top-24 space-y-0.5 border-l border-line">
+          {sections.map((s) => (
+            <li key={s.id}>
+              <a
+                href={`#${s.id}`}
+                aria-current={active === s.id ? "location" : undefined}
+                className={cn(
+                  "-ml-px block border-l-2 py-1.5 pl-4 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink",
+                  active === s.id ? "border-ink font-medium text-ink" : "border-transparent text-ink-muted hover:text-ink",
+                  s.danger && "text-danger hover:text-danger",
+                )}
+              >
+                {s.label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    </>
   );
 }

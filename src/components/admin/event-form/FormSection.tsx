@@ -7,7 +7,7 @@ import type { ReactNode } from "react";
  */
 export function FormSection({ id, title, description, children }: { id: string; title: string; description?: ReactNode; children: ReactNode }) {
   return (
-    <fieldset id={id} className="grid scroll-mt-24 gap-x-10 gap-y-4 border-t border-line py-8 first:border-t-0 first:pt-2 md:grid-cols-[14rem_minmax(0,1fr)]">
+    <fieldset id={id} className="grid scroll-mt-32 gap-x-10 gap-y-4 md:scroll-mt-24 border-t border-line py-8 first:border-t-0 first:pt-2 md:grid-cols-[14rem_minmax(0,1fr)]">
       <legend className="contents">
         <span className="block space-y-1.5">
           <span className="block text-[17px] font-semibold">{title}</span>

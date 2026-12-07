@@ -31,7 +31,7 @@ export function BoothCard({ eventId, url, initialKey }: { eventId: string; url: 
   return (
     <Card className="space-y-4">
       <div className="space-y-1">
-        <CardTitle>{t("admin.booth.title")}</CardTitle>
+        <CardTitle as="h3">{t("admin.booth.title")}</CardTitle>
         <p className="text-sm text-ink-muted">{t("admin.booth.hint")}</p>
       </div>
       {boothUrl ? (

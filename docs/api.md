@@ -157,6 +157,13 @@ Event fields: `name`, `description`, `eventDate` (`YYYY-MM-DD`), `accentColor`
 `galleryLinkDownload`, `galleryMailIncludesPassword`, `galleryLinkFavorites`, `guestbookEnabled`, `guestbookVoice`, `guestbookInGallery`, `challenges` (list of `{ id?, label }` or strings; ids are kept, new ones assigned), `wallStyle` (object, see `src/lib/wall.ts`), `frame` (`none`\|`print`\|`border`\|`stamp`), `captureFilters`, `allowVideos`, `qrStyle` (object, see
 `src/lib/qr/style.ts`).
 
+Downloads: `archive`, `album` and `backup?download=1` take an optional
+`dl=<token>` (8 to 40 letters or digits). The response then sets the cookie
+`gr_dl_<token>`, readable by scripts: `ok` when the file starts, or the error
+code (`not_found`, `rate_limited`…) when it is refused. The admin uses it to
+say a download is being prepared and to report a refusal; the file itself is
+unchanged.
+
 ## Health
 
 `GET /api/health` returns `200 {"status":"ok"}`, or `503` when the database

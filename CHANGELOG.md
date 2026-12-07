@@ -85,6 +85,16 @@ always run on their own at startup; take a backup first all the same
   every file.
 - Admin: on phones, the top bar's icon-only links and the sign-out button
   keep their names for screen readers.
+- Admin: the QR & sharing tab is grouped in four sections that follow the
+  event (invite guests, during, after, careful), with an outline beside it and
+  a *Jump to* picker on phones and tablets. It has one main button per section,
+  a new card to download every photo as a ZIP, and the QR designer's button
+  reads *Save design*, then *Design saved*. *Generate a new link* sits alone in
+  *Careful*, away from the poster.
+- Admin: the ZIP, the printable album and the backup say they're preparing
+  until the file starts, can't be started twice by a double click, and show
+  why when the server refuses. The download routes take an optional `dl`
+  parameter for this (see `docs/api.md`).
 
 ### Fixed
 

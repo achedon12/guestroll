@@ -3,7 +3,8 @@
 import { FileDown } from "lucide-react";
 import { useState } from "react";
 import { useT } from "@/components/I18nProvider";
-import { buttonClass, Card, CardTitle, SegmentedControl } from "@/components/ui";
+import { Card, CardTitle, SegmentedControl } from "@/components/ui";
+import { DownloadButton } from "./DownloadButton";
 
 const LAYOUTS = ["1", "2", "4"] as const;
 
@@ -15,7 +16,7 @@ export function AlbumPdfCard({ eventId, hasFavorites }: { eventId: string; hasFa
   return (
     <Card className="space-y-4">
       <div className="space-y-1">
-        <CardTitle>{t("admin.album.title")}</CardTitle>
+        <CardTitle as="h3">{t("admin.album.title")}</CardTitle>
         <p className="text-sm text-ink-muted">{t("admin.album.hint")}</p>
       </div>
       <div className="flex flex-wrap gap-x-6 gap-y-3">
@@ -30,10 +31,13 @@ export function AlbumPdfCard({ eventId, hasFavorites }: { eventId: string; hasFa
           </div>
         )}
       </div>
-      <a href={`/api/admin/events/${eventId}/album?layout=${layout}&scope=${scope}`} className={buttonClass("secondary")} download>
+      {/* A big album takes a while to render: the button says so, and a second click doesn't start another. */}
+      <DownloadButton href={`/api/admin/events/${eventId}/album?layout=${layout}&scope=${scope}`} preparing={t("admin.downloadState.preparingPdf")}
+        messages={{ not_found: t("admin.downloadState.albumEmpty"), rate_limited: t("admin.downloadState.albumBusy") }}
+      >
         <FileDown className="size-4" aria-hidden />
         {t("admin.album.download")}
-      </a>
+      </DownloadButton>
     </Card>
   );
 }

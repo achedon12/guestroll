@@ -29,7 +29,7 @@ export function WallSettings({ eventId, initial, hasChallenges, guestbook }: { e
     <Card className="space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
-          <CardTitle>{t("admin.share.wall")}</CardTitle>
+          <CardTitle as="h3">{t("admin.share.wall")}</CardTitle>
           <p className="max-w-prose text-sm text-ink-muted">{t("admin.share.wallHint")}</p>
         </div>
         <a href={`/admin/events/${eventId}/wall`} target="_blank" className={buttonClass("primary")}>

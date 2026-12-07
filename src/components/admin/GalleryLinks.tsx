@@ -71,7 +71,7 @@ export function GalleryLinks({ eventId, baseUrl, locale, initial }: { eventId: s
     <Card className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
-          <CardTitle>{t("admin.gallery.title")}</CardTitle>
+          <CardTitle as="h3">{t("admin.gallery.title")}</CardTitle>
           <p className="max-w-prose text-sm text-ink-muted">{t("admin.gallery.hint")}</p>
         </div>
         {!creating && (

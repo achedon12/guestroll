@@ -53,7 +53,7 @@ export function SpotsCard({ eventId, initial }: { eventId: string; initial: Spot
   return (
     <Card className="space-y-4">
       <div className="space-y-1">
-        <CardTitle>{t("admin.spots.title")}</CardTitle>
+        <CardTitle as="h3">{t("admin.spots.title")}</CardTitle>
         <p className="text-sm text-ink-muted">{t("admin.spots.hint")}</p>
       </div>
 

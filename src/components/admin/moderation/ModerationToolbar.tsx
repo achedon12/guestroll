@@ -3,9 +3,10 @@
 import { ChevronDown, Download, Keyboard } from "lucide-react";
 import type { ReactNode } from "react";
 import { useT } from "@/components/I18nProvider";
-import { buttonClass, SegmentedControl, Select } from "@/components/ui";
+import { buttonClass, SegmentedControl, Select, StatusMessage } from "@/components/ui";
 import type { Challenge } from "@/lib/challenges";
 import type { PhotoCounts } from "@/lib/photos";
+import { useDownload } from "../DownloadButton";
 import { Menu } from "./Menu";
 import type { PhotoFilter } from "./useAdminPhotos";
 
@@ -31,6 +32,9 @@ interface ModerationToolbarProps {
 export function ModerationToolbar({ eventId, filter, counts, onFilter, challenges, challengeId, onChallenge, spots, spotId, onSpot, children }: ModerationToolbarProps) {
   const t = useT();
   const archive = `/api/admin/events/${eventId}/archive`;
+  // The ZIP of a big event takes a moment to start: say so, and don't start it twice.
+  const download = useDownload();
+  const preparing = download.state.phase === "preparing";
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -45,6 +49,10 @@ export function ModerationToolbar({ eventId, filter, counts, onFilter, challenge
           className="tabular-nums"
         />
         <div className="flex flex-wrap items-center gap-2">
+          {/* Always in the page, so "preparing" then "started" are announced. */}
+          <p role="status" className={download.state.phase === "done" ? "text-sm font-medium text-ok" : "text-sm text-ink-muted"}>
+            {preparing ? t("admin.downloadState.preparingZip") : download.state.phase === "done" && download.state.ok ? download.state.text : ""}
+          </p>
           {children}
           <Menu
             label={t("admin.moderation.download")}
@@ -57,12 +65,13 @@ export function ModerationToolbar({ eventId, filter, counts, onFilter, challenge
               </>
             }
             items={[
-              { label: t("admin.moderation.downloadZip"), href: archive },
-              ...((counts?.favorites ?? 0) > 0 ? [{ label: t("admin.moderation.downloadFavorites"), href: `${archive}?favorites=1` }] : []),
+              { label: t("admin.moderation.downloadZip"), onSelect: () => download.start(archive), disabled: preparing },
+              ...((counts?.favorites ?? 0) > 0 ? [{ label: t("admin.moderation.downloadFavorites"), onSelect: () => download.start(`${archive}?favorites=1`), disabled: preparing }] : []),
             ]}
           />
         </div>
       </div>
+      <StatusMessage message={download.state.phase === "done" && !download.state.ok ? download.state : undefined} />
       {(challenges.length > 0 || spots.length > 0) && (
         <div className="flex flex-wrap items-center gap-2">
           {challenges.length > 0 && (

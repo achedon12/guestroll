@@ -100,6 +100,45 @@ const en = {
     spot: "Photos sent from here are tagged {spot}.",
   },
   admin: {
+    shareTab: {
+      sections: {
+        invite: "Invite guests",
+        during: "During the event",
+        after: "After the event",
+        careful: "Careful",
+      },
+      hints: {
+        invite: "The link, its QR code and what to print, set up before the day.",
+        during: "For the day itself: the wall on a screen, and closing uploads when it's over.",
+        after: "Share the photos, download them, or turn them into an album or a video.",
+        careful: "This can't be undone.",
+      },
+      posterHint: "An A4 page with the QR code, to print and put on the tables.",
+      openPoster: "Open the poster",
+      zip: {
+        title: "All the photos",
+        hint: "One ZIP with every photo at full size, to keep or hand on.",
+        download: "Download the ZIP",
+        scopes: {
+          visible: "Visible",
+          favorites: "Favorites",
+          all: "Everything, pending and hidden too",
+        },
+      },
+      saveDesign: "Save design",
+      designSaved: "Design saved",
+    },
+    downloadState: {
+      preparingPdf: "Preparing your PDF…",
+      preparingZip: "Preparing your ZIP…",
+      preparingBackup: "Preparing the backup…",
+      started: "Download started",
+      albumEmpty: "No photos to put in the album yet.",
+      albumBusy: "Another album is being made. Try again in a moment.",
+    },
+    outline: {
+      jump: "Jump to",
+    },
     attention: {
       title: "Needs attention",
       pending: "{n} to approve",
@@ -1151,6 +1190,45 @@ const fr: DeepPartialStrings<Messages> = {
     spot: "Tes photos envoyées d'ici sont classées « {spot} ».",
   },
   admin: {
+    shareTab: {
+      sections: {
+        invite: "Inviter les invités",
+        during: "Pendant l'évènement",
+        after: "Après l'évènement",
+        careful: "Attention",
+      },
+      hints: {
+        invite: "Le lien, son QR code et ce qu'il faut imprimer, à préparer avant le jour J.",
+        during: "Pour le jour même : le mur sur un écran, et la fermeture des envois à la fin.",
+        after: "Partagez les photos, téléchargez-les, ou faites-en un album ou une vidéo.",
+        careful: "Impossible à annuler.",
+      },
+      posterHint: "Une page A4 avec le QR code, à imprimer et poser sur les tables.",
+      openPoster: "Ouvrir l'affiche",
+      zip: {
+        title: "Toutes les photos",
+        hint: "Un ZIP avec chaque photo en pleine taille, à garder ou à transmettre.",
+        download: "Télécharger le ZIP",
+        scopes: {
+          visible: "Visibles",
+          favorites: "Favorites",
+          all: "Tout, en attente et masquées comprises",
+        },
+      },
+      saveDesign: "Enregistrer le design",
+      designSaved: "Design enregistré",
+    },
+    downloadState: {
+      preparingPdf: "Préparation de votre PDF…",
+      preparingZip: "Préparation de votre ZIP…",
+      preparingBackup: "Préparation de la sauvegarde…",
+      started: "Téléchargement lancé",
+      albumEmpty: "Aucune photo à mettre dans l'album pour l'instant.",
+      albumBusy: "Un autre album est en cours de création. Réessayez dans un instant.",
+    },
+    outline: {
+      jump: "Aller à",
+    },
     attention: {
       title: "À traiter",
       pending: "{n} à approuver",
@@ -2198,6 +2276,45 @@ const it: DeepPartialStrings<Messages> = {
     spot: "Le foto inviate da qui sono etichettate «{spot}».",
   },
   admin: {
+    shareTab: {
+      sections: {
+        invite: "Invita gli ospiti",
+        during: "Durante l'evento",
+        after: "Dopo l'evento",
+        careful: "Attenzione",
+      },
+      hints: {
+        invite: "Il link, il suo codice QR e cosa stampare, da preparare prima del giorno.",
+        during: "Per il giorno stesso: la parete su uno schermo e la chiusura dei caricamenti alla fine.",
+        after: "Condividi le foto, scaricale o trasformale in un album o in un video.",
+        careful: "Non si può annullare.",
+      },
+      posterHint: "Una pagina A4 con il codice QR, da stampare e mettere sui tavoli.",
+      openPoster: "Apri la locandina",
+      zip: {
+        title: "Tutte le foto",
+        hint: "Un unico ZIP con ogni foto a piena risoluzione, da conservare o passare ad altri.",
+        download: "Scarica lo ZIP",
+        scopes: {
+          visible: "Visibili",
+          favorites: "Preferite",
+          all: "Tutto, anche in attesa e nascoste",
+        },
+      },
+      saveDesign: "Salva il design",
+      designSaved: "Design salvato",
+    },
+    downloadState: {
+      preparingPdf: "Preparazione del PDF…",
+      preparingZip: "Preparazione dello ZIP…",
+      preparingBackup: "Preparazione del backup…",
+      started: "Download avviato",
+      albumEmpty: "Ancora nessuna foto da mettere nell'album.",
+      albumBusy: "È in preparazione un altro album. Riprova tra poco.",
+    },
+    outline: {
+      jump: "Vai a",
+    },
     attention: {
       title: "Da fare",
       pending: "{n} da approvare",
@@ -3245,6 +3362,45 @@ const es: DeepPartialStrings<Messages> = {
     spot: "Las fotos enviadas desde aquí se etiquetan «{spot}».",
   },
   admin: {
+    shareTab: {
+      sections: {
+        invite: "Invitar a los invitados",
+        during: "Durante el evento",
+        after: "Después del evento",
+        careful: "Cuidado",
+      },
+      hints: {
+        invite: "El enlace, su código QR y lo que hay que imprimir, para preparar antes del día.",
+        during: "Para el propio día: el muro en una pantalla y cerrar las subidas al terminar.",
+        after: "Comparte las fotos, descárgalas o conviértelas en un álbum o un vídeo.",
+        careful: "No se puede deshacer.",
+      },
+      posterHint: "Una página A4 con el código QR, para imprimir y poner en las mesas.",
+      openPoster: "Abrir el cartel",
+      zip: {
+        title: "Todas las fotos",
+        hint: "Un ZIP con cada foto a tamaño completo, para guardar o pasar a otros.",
+        download: "Descargar el ZIP",
+        scopes: {
+          visible: "Visibles",
+          favorites: "Favoritas",
+          all: "Todo, también pendientes y ocultas",
+        },
+      },
+      saveDesign: "Guardar el diseño",
+      designSaved: "Diseño guardado",
+    },
+    downloadState: {
+      preparingPdf: "Preparando tu PDF…",
+      preparingZip: "Preparando tu ZIP…",
+      preparingBackup: "Preparando la copia de seguridad…",
+      started: "Descarga iniciada",
+      albumEmpty: "Aún no hay fotos para el álbum.",
+      albumBusy: "Se está creando otro álbum. Inténtalo de nuevo en un momento.",
+    },
+    outline: {
+      jump: "Ir a",
+    },
     attention: {
       title: "Requiere atención",
       pending: "{n} por aprobar",
@@ -4292,6 +4448,45 @@ const de: DeepPartialStrings<Messages> = {
     spot: "Fotos, die von hier gesendet werden, bekommen die Markierung {spot}.",
   },
   admin: {
+    shareTab: {
+      sections: {
+        invite: "Gäste einladen",
+        during: "Während der Veranstaltung",
+        after: "Nach der Veranstaltung",
+        careful: "Vorsicht",
+      },
+      hints: {
+        invite: "Der Link, sein QR-Code und alles zum Drucken, vor dem großen Tag vorbereitet.",
+        during: "Für den Tag selbst: die Live-Wand auf einem Bildschirm und das Schließen der Uploads am Ende.",
+        after: "Fotos teilen, herunterladen oder daraus ein Album oder ein Video machen.",
+        careful: "Lässt sich nicht rückgängig machen.",
+      },
+      posterHint: "Eine A4-Seite mit dem QR-Code, zum Ausdrucken und Auslegen auf den Tischen.",
+      openPoster: "Plakat öffnen",
+      zip: {
+        title: "Alle Fotos",
+        hint: "Ein ZIP mit jedem Foto in voller Größe, zum Aufbewahren oder Weitergeben.",
+        download: "ZIP herunterladen",
+        scopes: {
+          visible: "Sichtbare",
+          favorites: "Favoriten",
+          all: "Alles, auch ausstehende und ausgeblendete",
+        },
+      },
+      saveDesign: "Design speichern",
+      designSaved: "Design gespeichert",
+    },
+    downloadState: {
+      preparingPdf: "Dein PDF wird vorbereitet…",
+      preparingZip: "Dein ZIP wird vorbereitet…",
+      preparingBackup: "Die Sicherung wird vorbereitet…",
+      started: "Download gestartet",
+      albumEmpty: "Noch keine Fotos für das Album.",
+      albumBusy: "Gerade wird ein anderes Album erstellt. Versuch es gleich noch einmal.",
+    },
+    outline: {
+      jump: "Springen zu",
+    },
     attention: {
       title: "Zu erledigen",
       pending: "{n} freizugeben",

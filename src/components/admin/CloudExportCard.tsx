@@ -37,7 +37,7 @@ export function CloudExportCard({ eventId, hasFavorites, owner, initial }: { eve
   return (
     <Card className="space-y-4">
       <div className="space-y-1">
-        <CardTitle>{t("admin.cloud.exportTitle")}</CardTitle>
+        <CardTitle as="h3">{t("admin.cloud.exportTitle")}</CardTitle>
         <p className="text-sm text-ink-muted">{state.configured ? t("admin.cloud.exportHint") : owner ? t("admin.cloud.notConfigured") : t("admin.cloud.notConfiguredOrganizer")}</p>
       </div>
       {!state.configured ? (

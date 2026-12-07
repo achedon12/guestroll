@@ -1,0 +1,98 @@
+import { expect, test } from "@playwright/test";
+import { importPhotos, signInPage } from "../adminHelpers";
+import { admin, createEvent } from "../helpers";
+
+const SECTIONS = ["Invite guests", "During the event", "After the event", "Careful"];
+
+test.describe("the QR & sharing tab", () => {
+  test("is four sections with an outline, and one main button per section at most", async ({ page, baseURL }) => {
+    const event = await createEvent(await admin(baseURL!));
+    await signInPage(page, baseURL!);
+    await page.goto(`/admin/events/${event.id}?tab=share`);
+
+    const headings = page.getByRole("heading", { level: 2 });
+    await expect(headings).toHaveText(SECTIONS);
+    const outline = page.getByRole("navigation", { name: "Sections", exact: true });
+    await expect(outline.getByRole("link")).toHaveText(SECTIONS);
+
+    // The outline follows the page: a click lands on the section and marks it.
+    await outline.getByRole("link", { name: "After the event" }).click();
+    await expect(page.getByRole("heading", { name: "After the event" })).toBeInViewport();
+    await expect(outline.getByRole("link", { name: "After the event" })).toHaveAttribute("aria-current", "location");
+
+    for (const name of SECTIONS) {
+      const section = page.getByRole("region", { name });
+      // Primary buttons are the only ones filled with the event's color.
+      const primaries = await section.locator("a, button").evaluateAll((els) => els.filter((el) => /(^|\s)bg-accent(\s|$)/.test(el.className)).length);
+      expect(primaries, name).toBeLessThanOrEqual(1);
+    }
+    // The destructive one stands alone, away from the poster.
+    await expect(page.getByRole("region", { name: "Careful" }).getByRole("button")).toHaveText(["Generate a new link"]);
+  });
+
+  test("ending the event asks first, with the keyboard, and gives focus back", async ({ page, baseURL }) => {
+    const host = await admin(baseURL!);
+    const event = await createEvent(host);
+    await signInPage(page, baseURL!);
+    await page.goto(`/admin/events/${event.id}?tab=share`);
+    const end = page.getByRole("button", { name: "End the event now" });
+    await end.focus();
+    await page.keyboard.press("Enter");
+    const dialog = page.getByRole("dialog", { name: "End the event now?" });
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await expect(end).toBeFocused();
+    expect((await (await host.get(`/api/admin/events/${event.id}`)).json()).event.endedAt).toBeNull();
+
+    await end.click();
+    await dialog.getByRole("button", { name: "End the event now" }).click();
+    await expect(page.getByText(/^Ended /)).toBeVisible();
+    expect((await (await host.get(`/api/admin/events/${event.id}`)).json()).event.endedAt).not.toBeNull();
+  });
+
+  test("the album says it's preparing, and a double click renders it once", async ({ page, baseURL }) => {
+    const host = await admin(baseURL!);
+    const event = await createEvent(host);
+    await importPhotos(host, event.id, 2);
+    await signInPage(page, baseURL!);
+    await page.goto(`/admin/events/${event.id}?tab=share`);
+
+    // Downloads bypass Playwright's request events: count the downloads the page starts instead.
+    await page.addInitScript(() => {
+      const click = HTMLAnchorElement.prototype.click;
+      HTMLAnchorElement.prototype.click = function (this: HTMLAnchorElement) {
+        if (this.href.includes("/album?")) (window as unknown as { albumRequests: number }).albumRequests = ((window as unknown as { albumRequests?: number }).albumRequests ?? 0) + 1;
+        return click.call(this);
+      };
+    });
+    await page.reload();
+    const button = page.getByRole("button", { name: "Download the PDF" });
+    const download = page.waitForEvent("download");
+    await button.dblclick();
+    await expect(page.getByRole("status").filter({ hasText: "Preparing your PDF…" })).toBeVisible();
+    await expect(button).toBeDisabled();
+    expect((await download).suggestedFilename()).toMatch(/\.pdf$/);
+    await expect(page.getByRole("status").filter({ hasText: "Download started" })).toBeVisible();
+    await expect(button).toBeEnabled();
+    expect(await page.evaluate(() => (window as unknown as { albumRequests?: number }).albumRequests)).toBe(1);
+  });
+
+  test("a refused download says why, and the ZIP card downloads the photos", async ({ page, baseURL }) => {
+    const host = await admin(baseURL!);
+    const empty = await createEvent(host);
+    await signInPage(page, baseURL!);
+    await page.goto(`/admin/events/${empty.id}?tab=share`);
+    await page.getByRole("button", { name: "Download the PDF" }).click();
+    await expect(page.getByRole("alert").filter({ hasText: "No photos to put in the album yet." })).toBeVisible();
+
+    const event = await createEvent(host);
+    await importPhotos(host, event.id, 1);
+    await page.goto(`/admin/events/${event.id}?tab=share`);
+    const zip = page.getByRole("region", { name: "After the event" }).getByRole("button", { name: "Download the ZIP" });
+    const download = page.waitForEvent("download");
+    await zip.click();
+    expect((await download).suggestedFilename()).toMatch(/\.zip$/);
+    await expect(page.getByRole("status").filter({ hasText: "Download started" })).toBeVisible();
+  });
+});

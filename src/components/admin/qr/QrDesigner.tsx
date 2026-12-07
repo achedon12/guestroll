@@ -1,5 +1,6 @@
 "use client";
 
+import { Check } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, type ReactNode } from "react";
 import { useT } from "@/components/I18nProvider";
@@ -42,6 +43,8 @@ export function QrDesigner({ event, url }: QrDesignerProps) {
   const [logoVersion, setLogoVersion] = useState(event.logoVersion);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
+  // The button keeps its name through the flow: "Save design", then "Design saved" until the next change.
+  const [savedOnce, setSavedOnce] = useState(false);
 
   const set = <K extends keyof QrStyle>(key: K, value: QrStyle[K]) => setStyle((s) => ({ ...s, [key]: value }));
   const dirty = JSON.stringify(style) !== JSON.stringify(saved);
@@ -65,6 +68,7 @@ export function QrDesigner({ event, url }: QrDesignerProps) {
       const { event: updated } = await api<{ event: AdminEvent }>(`/api/admin/events/${event.id}`, { method: "PATCH", body: { qrStyle: style } });
       setSaved(updated.qrStyle);
       setStyle(updated.qrStyle);
+      setSavedOnce(true);
       router.refresh();
     } catch (err) {
       setError(errorText(t, err instanceof ApiError ? err.code : undefined));
@@ -79,11 +83,15 @@ export function QrDesigner({ event, url }: QrDesignerProps) {
 
       <div className="min-w-0 space-y-6">
         <div className="flex items-center justify-between gap-3">
-          <CardTitle>{t("admin.qr.title")}</CardTitle>
+          <CardTitle as="h3">{t("admin.qr.title")}</CardTitle>
           <Button onClick={save} loading={busy} disabled={!dirty}>
-            {t("common.save")}
+            {savedOnce && !dirty && <Check className="size-4" aria-hidden />}
+            {savedOnce && !dirty ? t("admin.shareTab.designSaved") : t("admin.shareTab.saveDesign")}
           </Button>
         </div>
+        <p role="status" className="sr-only">
+          {savedOnce && !dirty ? t("admin.shareTab.designSaved") : ""}
+        </p>
         {error && (
           <p role="alert" className="text-sm text-danger">
             {error}

@@ -180,7 +180,7 @@ export function SlideshowExport({ eventId, eventName, eventDate, accent, hasFavo
   return (
     <Card className="space-y-5">
       <div className="space-y-1">
-        <CardTitle>{t("admin.slideshow.title")}</CardTitle>
+        <CardTitle as="h3">{t("admin.slideshow.title")}</CardTitle>
         <p className="max-w-prose text-sm text-ink-muted">{t("admin.slideshow.hint")}</p>
       </div>
       <div className="grid gap-5 md:grid-cols-[1fr_10rem]">
@@ -211,7 +211,8 @@ export function SlideshowExport({ eventId, eventName, eventDate, accent, hasFavo
             {t("common.cancel")}
           </Button>
         ) : (
-          <Button onClick={render}>
+          // Secondary: the After section's one primary action is creating a gallery link.
+          <Button variant="secondary" onClick={render}>
             <Film className="size-4" aria-hidden />
             {t("admin.slideshow.create")}
           </Button>

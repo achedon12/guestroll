@@ -74,14 +74,15 @@ test.describe("admin in a browser", () => {
     const event = await createEvent(await admin(baseURL!));
     await signIn(page);
     await page.goto(`/admin/events/${event.id}?tab=share`);
-    const save = page.getByRole("button", { name: "Save", exact: true });
+    const save = page.getByRole("button", { name: "Save design", exact: true });
     await expect(save).toBeDisabled();
     // Every field has a name: the caption, and no stray file input.
     await expect(page.getByRole("textbox", { name: "Caption" })).toBeVisible();
     await page.getByRole("button", { name: "Soft", exact: true }).click();
     await expect(page.getByText("Unsaved changes")).toBeVisible();
     await save.click();
-    await expect(save).toBeDisabled();
+    // The button keeps its name through the flow.
+    await expect(page.getByRole("button", { name: "Design saved", exact: true })).toBeDisabled();
     await page.reload();
     await expect(page.getByRole("radio", { name: "Round", exact: true })).toHaveAttribute("aria-checked", "true");
   });
