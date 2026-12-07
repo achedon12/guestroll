@@ -66,6 +66,13 @@ describe("supportUrl", () => {
     expect(supportUrl("https://www.paypal.com/paypalme/../signin", "paypal")).toBeNull();
   });
 
+  it("refuses a bare ? or # after the page, which the URL parser would keep in the link", () => {
+    expect(supportUrl("https://ko-fi.com/achedon12?", "kofi")).toBeNull();
+    expect(supportUrl("https://www.paypal.me/achedon12#", "paypal")).toBeNull();
+    expect(supportUrl("https://github.com/sponsors/achedon12/?", "github")).toBeNull();
+    expect(supportUrl("https://ko-fi.com/achedon12", "kofi")).toBe("https://ko-fi.com/achedon12");
+  });
+
   it("only takes one account name on Ko-fi", () => {
     expect(supportUrl("https://ko-fi.com/achedon12/shop", "kofi")).toBeNull();
     expect(supportUrl("https://ko-fi.com/account/login", "kofi")).toBeNull();
@@ -146,6 +153,9 @@ describe("config", () => {
     vi.stubEnv("HOME_PAGE", "promo");
     expect((await load()).homePage).toBe("showcase");
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('HOME_PAGE must be showcase or minimal (got "promo")'));
+    // Once per process, however many times the module is evaluated.
+    await load();
+    expect(warn).toHaveBeenCalledTimes(1);
     warn.mockRestore();
   });
 });

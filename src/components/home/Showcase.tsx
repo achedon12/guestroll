@@ -126,11 +126,12 @@ export function Showcase({
           </div>
 
           <div className="relative mt-12 pb-10 sm:mt-14 sm:pb-16">
-            <WindowFrame className="ml-[12%]">
-              <Shot shot={{ light: shots.dashboardLight, dark: shots.dashboardDark }} theme={theme} alt={t("home.hero.dashboardAlt")} sizes="(min-width: 1152px) 960px, 80vw" priority />
+            {/* The phone only overlaps the window's margin, never the dashboard itself. */}
+            <WindowFrame className="ml-[18%] lg:ml-[21%]">
+              <Shot shot={{ light: shots.dashboardLight, dark: shots.dashboardDark }} theme={theme} alt={t("home.hero.dashboardAlt")} sizes="(min-width: 1152px) 880px, 80vw" priority />
             </WindowFrame>
-            <PhoneFrame className="absolute bottom-0 left-0 w-[30%] max-w-[260px] lg:w-[24%]">
-              <Shot shot={{ light: shots.guestLight, dark: shots.guestDark }} theme={theme} alt={t("home.hero.phoneAlt")} sizes="(min-width: 1152px) 260px, 28vw" priority />
+            <PhoneFrame className="absolute bottom-0 left-0 w-[26%] max-w-[260px] lg:w-[22%]">
+              <Shot shot={{ light: shots.guestLight, dark: shots.guestDark }} theme={theme} alt={t("home.hero.phoneAlt")} sizes="(min-width: 1152px) 260px, 26vw" priority />
             </PhoneFrame>
           </div>
         </section>

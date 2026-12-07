@@ -35,10 +35,16 @@ function oneOf<T extends string>(name: string, allowed: readonly T[], fallback: 
  * stop the instance (and every guest's page with it), unlike the settings
  * read by `oneOf`. It logs a warning and keeps the default.
  */
+const warned = globalThis as unknown as { guestrollHomePageWarned?: string };
+
 function homePage(): "showcase" | "minimal" {
   const raw = process.env.HOME_PAGE?.trim();
   if (!raw || raw === "showcase" || raw === "minimal") return (raw as "showcase" | "minimal" | undefined) || "showcase";
-  console.warn(`HOME_PAGE must be showcase or minimal (got "${raw}"): showing the showcase page.`);
+  // Once per value and process: each server bundle evaluates this module on its own.
+  if (warned.guestrollHomePageWarned !== raw) {
+    warned.guestrollHomePageWarned = raw;
+    console.warn(`HOME_PAGE must be showcase or minimal (got "${raw}"): showing the showcase page.`);
+  }
   return "showcase";
 }
 

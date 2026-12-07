@@ -61,7 +61,8 @@ export function supportUrl(raw: unknown, platform: SupportPlatform): string | nu
   } catch {
     return null;
   }
-  if (url.protocol !== "https:" || url.username || url.password || url.port || url.search || url.hash) return null;
+  // A bare "?" or "#" leaves search and hash empty but stays in href: refuse it too.
+  if (url.protocol !== "https:" || url.username || url.password || url.port || url.search || url.hash || /[?#]/.test(value)) return null;
   const path = url.pathname.replace(/\/$/, "");
   if (!PAGES[platform].some((page) => page.hosts.includes(url.hostname) && page.path.test(path))) return null;
   return url.href;

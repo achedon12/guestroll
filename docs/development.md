@@ -127,8 +127,7 @@ The website's home page (`docs/index.md`) asks for the screenshots hero with
 `hero.shots: true` (`theme/HomeHeroShots.vue`); the docs of older releases keep
 their own image. Its pictures are under `docs/public/img/home/`: copies of the
 app's screenshots, since older releases are built from their tag with today's
-`docs/public/` and can't reach `src/`. For the same reason, keep the files of
-`docs/public/img/` that older releases' home pages still use (`wall.webp`…).
+`docs/public/` and can't reach `src/`.
 
 Housekeeping: Dependabot (grouped, one-week cooldown), stale issues, a welcome
 message on first pull requests, a "merge conflict" label, and pull requests sent

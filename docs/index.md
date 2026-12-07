@@ -85,7 +85,7 @@ Print the card, one per table. The QR code opens a web page on any iPhone or And
 
 </li>
 <li>
-<figure class="home-step-shot"><img class="home-phone" src="/img/home/prints-dark.webp" width="480" height="1039" loading="lazy" alt="The guest page on a phone: the photos this guest sent, as white-bordered prints, and the line saying only the hosts can see them."></figure>
+<figure class="home-step-shot"><img class="home-phone only-light" src="/img/home/prints-light.webp" width="480" height="1039" loading="lazy" alt="The guest page on a phone: the photos this guest sent, as white-bordered prints, and the line saying only the hosts can see them."><img class="home-phone only-dark" src="/img/home/prints-dark.webp" width="480" height="1039" loading="lazy" alt="The guest page on a phone: the photos this guest sent, as white-bordered prints, and the line saying only the hosts can see them."></figure>
 
 ### <span class="home-step-n" aria-hidden="true">02</span> Shoot
 
@@ -93,7 +93,7 @@ One tap on the shutter opens the phone's camera, no app to install. The photo is
 
 </li>
 <li>
-<figure class="home-step-shot"><img class="home-window" src="/img/home/moderation-dark.webp" width="1280" height="800" loading="lazy" alt="The hosts' contact sheet: a grid of party photos, three selected, with Approve, Hide and Favorite actions."></figure>
+<figure class="home-step-shot"><img class="home-window only-light" src="/img/home/moderation-light.webp" width="1280" height="800" loading="lazy" alt="The hosts' contact sheet: a grid of party photos, three selected, with Approve, Hide and Favorite actions."><img class="home-window only-dark" src="/img/home/moderation-dark.webp" width="1280" height="800" loading="lazy" alt="The hosts' contact sheet: a grid of party photos, three selected, with Approve, Hide and Favorite actions."></figure>
 
 ### <span class="home-step-n" aria-hidden="true">03</span> Keep
 
