@@ -6,7 +6,7 @@ import { ADMIN_PASSWORD, admin, client, createEvent, joinAndUpload, photo, signI
 async function signIn(page: Page) {
   await page.goto("/admin");
   await expect(page).toHaveURL(/\/admin\/login$/);
-  await page.getByLabel("Password").fill(ADMIN_PASSWORD);
+  await page.getByLabel("Password", { exact: true }).fill(ADMIN_PASSWORD);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
 }
@@ -14,9 +14,29 @@ async function signIn(page: Page) {
 test.describe("admin in a browser", () => {
   test("a wrong password is refused with a clear message", async ({ page }) => {
     await page.goto("/admin/login");
-    await page.getByLabel("Password").fill("not-the-password");
+    await page.getByLabel("Password", { exact: true }).fill("not-the-password");
     await page.getByRole("button", { name: "Sign in" }).click();
     await expect(page.getByText("Wrong password.")).toBeVisible();
+  });
+
+  test("the eye button shows and hides the password, and sending hides it again", async ({ page }) => {
+    await page.goto("/admin/login");
+    const field = page.getByLabel("Password", { exact: true });
+    await field.fill("not-the-password");
+    await expect(field).toHaveAttribute("type", "password");
+
+    await page.getByRole("button", { name: "Show password" }).click();
+    await expect(field).toHaveAttribute("type", "text");
+    const hide = page.getByRole("button", { name: "Hide password" });
+    await expect(hide).toHaveAttribute("aria-pressed", "true");
+
+    await hide.click();
+    await expect(field).toHaveAttribute("type", "password");
+
+    await page.getByRole("button", { name: "Show password" }).click();
+    await page.getByRole("button", { name: "Sign in" }).click();
+    await expect(page.getByText("Wrong password.")).toBeVisible();
+    await expect(field).toHaveAttribute("type", "password");
   });
 
   test("creating an event leads to its QR code", async ({ page }) => {
@@ -184,7 +204,7 @@ test.describe("two-step sign-in", () => {
 
     await page.goto("/admin/login");
     await page.getByLabel("Username").fill(username);
-    await page.getByLabel("Password").fill(password);
+    await page.getByLabel("Password", { exact: true }).fill(password);
     await page.getByRole("button", { name: "Sign in" }).click();
     await page.getByLabel("Code").fill("000000");
     await page.getByRole("button", { name: "Sign in" }).click();

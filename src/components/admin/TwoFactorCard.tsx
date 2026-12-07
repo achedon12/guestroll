@@ -3,7 +3,7 @@
 import { ShieldCheck } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useT } from "@/components/I18nProvider";
-import { Badge, Button, Field, Input } from "@/components/ui";
+import { Badge, Button, Field, Input, PasswordInput } from "@/components/ui";
 import { SettingsSection } from "./settings/SettingsSection";
 import { ApiError, api } from "@/lib/client/api";
 import { CopyField } from "./CopyField";
@@ -117,7 +117,7 @@ export function TwoFactorCard() {
         <form onSubmit={start} className="flex flex-wrap items-end gap-3">
           <Field label={t("admin.twoFactor.confirmPassword")} error={error}>
             {(id, describedBy) => (
-              <Input id={id} aria-describedby={describedBy} type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required autoFocus />
+              <PasswordInput id={id} aria-describedby={describedBy} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required autoFocus />
             )}
           </Field>
           <Button type="submit" loading={busy}>
@@ -161,7 +161,7 @@ export function TwoFactorCard() {
           <p className="flex-1 text-sm text-ink-muted">{t("admin.twoFactor.codesLeft", { n: status.recoveryCodesLeft })}</p>
           <form onSubmit={newCodes} className="flex flex-wrap items-end gap-2">
             <Field label={t("admin.password")}>
-              {(id) => <Input id={id} type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" className="w-44" required />}
+              {(id) => <PasswordInput id={id} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" wrapperClassName="w-44" required />}
             </Field>
             <Field label={t("admin.twoFactor.code")}>
               {(id) => <Input id={id} value={code} onChange={(e) => setCode(e.target.value)} inputMode="numeric" maxLength={7} className="w-32 tabular-nums" required />}
@@ -180,7 +180,7 @@ export function TwoFactorCard() {
       {disabling && (
         <form onSubmit={disable} className="grid gap-4 rounded-lg p-4 ring-1 ring-line sm:grid-cols-2">
           <Field label={t("admin.password")}>
-            {(id) => <Input id={id} type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required />}
+            {(id) => <PasswordInput id={id} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required />}
           </Field>
           <Field label={t("admin.twoFactor.codeOrRecovery")} error={error}>
             {(id, describedBy) => <Input id={id} aria-describedby={describedBy} value={code} onChange={(e) => setCode(e.target.value)} autoComplete="one-time-code" required />}

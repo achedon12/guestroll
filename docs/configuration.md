@@ -112,6 +112,8 @@ provider.
 |---|---|---|
 | `MAX_UPLOAD_MB` | `25` | Largest accepted photo. Phones resize before sending, so most uploads weigh 1–4 MB. Raise your reverse proxy's body limit above this. |
 | `MAX_IMAGE_MEGAPIXELS` | `80` | Images above this are refused before decoding, which protects memory from "decompression bombs". |
+| `IMAGE_QUEUE_CONCURRENCY` | `3` | Images decoded and re-encoded at once, from 1 to 8. Each can take a few hundred MB for a large photo, outside the upload memory budget: raise it only with memory and CPU cores to spare. |
+| `IMAGE_QUEUE_WAITING` | `12` | Uploads that may wait for a processing slot, from 0 to 100. One more gets a 429 and the phone sends the photo again a few seconds later; `0` means no waiting room, so every upload past the running ones gets a 429. The last one in line waits roughly `(concurrency + waiting) / concurrency` × the time per photo (about 1.15 s for a 3200 px photo on 2 vCPU, more for large ones). Keep that well under your reverse proxy's read timeout (nginx's `proxy_read_timeout`, 60 s by default): past it the phone gets a 504, sends the photo again, and it may be stored twice. |
 | `MAX_VIDEO_MB` | `200` | Largest accepted video, for events that take videos. Videos are kept as filmed, never re-encoded: a phone films about 2 MB a second in 1080p, 6 in 4K. Raise your reverse proxy's body limit above this too. |
 | `MAX_VIDEO_SECONDS` | `60` | Longest accepted video. Checked on the phone before sending, and again by the server. |
 | `DEFAULT_CAPTURE_MODE` | `camera` | Capture mode preselected for new events: `camera`, `picker` or `both`. |

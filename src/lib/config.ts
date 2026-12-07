@@ -5,12 +5,13 @@ import path from "node:path";
  * knobs lives in one file (mirrored in `.env.example` and `docs/configuration.md`).
  */
 
-function int(name: string, fallback: number, min = 0): number {
+function int(name: string, fallback: number, min = 0, max = Number.POSITIVE_INFINITY): number {
   const raw = process.env[name];
   if (raw === undefined || raw === "") return fallback;
   const value = Number.parseInt(raw, 10);
-  if (!Number.isFinite(value) || value < min) {
-    throw new Error(`${name} must be an integer >= ${min} (got "${raw}")`);
+  if (!Number.isFinite(value) || value < min || value > max) {
+    const range = max === Number.POSITIVE_INFINITY ? `>= ${min}` : `between ${min} and ${max}`;
+    throw new Error(`${name} must be an integer ${range} (got "${raw}")`);
   }
   return value;
 }
@@ -60,6 +61,14 @@ export const config = {
 
   maxUploadBytes: int("MAX_UPLOAD_MB", 25, 1) * 1024 * 1024,
   maxImagePixels: int("MAX_IMAGE_MEGAPIXELS", 80, 1) * 1_000_000,
+  /** Images decoded and re-encoded at once, and how many may wait for a slot before uploads get a 429. */
+  // Decoded pixels sit outside the upload memory budget: 48 MP photos at 16 at
+  // once took 3.7 GB, against 2.5 GB at 3. Hence a ceiling of 8.
+  imageQueueConcurrency: int("IMAGE_QUEUE_CONCURRENCY", 3, 1, 8),
+  // Bodies waiting stay within the upload memory budget; the ceiling is about
+  // time: the last one in line must be answered before the proxy gives up.
+  // 0 means no waiting room: past the running ones, every upload gets a 429.
+  imageQueueWaiting: int("IMAGE_QUEUE_WAITING", 12, 0, 100),
   // A phone films 1080p at about 2 MB a second, 4K at 6: a minute of 1080p fits.
   // Videos are kept as filmed, never re-encoded: the server has no ffmpeg to spare.
   maxVideoBytes: int("MAX_VIDEO_MB", 200, 1) * 1024 * 1024,

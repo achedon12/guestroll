@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { useT } from "@/components/I18nProvider";
-import { Button, Field, Input } from "@/components/ui";
+import { Button, Field, Input, PasswordInput } from "@/components/ui";
 import { ApiError, api } from "@/lib/client/api";
 import { errorText } from "@/lib/i18n/errors";
 
@@ -48,10 +48,10 @@ export function InviteForm({ token }: { token: string }) {
         {(id) => <Input id={id} value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" maxLength={80} />}
       </Field>
       <Field label={t("admin.password")} hint={t("admin.invite.passwordRule")} error={errors.password}>
-        {(id, describedBy) => <Input id={id} aria-describedby={describedBy} type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" minLength={10} required />}
+        {(id, describedBy) => <PasswordInput id={id} aria-describedby={describedBy} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" minLength={10} required />}
       </Field>
       <Field label={t("admin.invite.confirm")} error={errors.confirm}>
-        {(id, describedBy) => <Input id={id} aria-describedby={describedBy} type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="new-password" required />}
+        {(id, describedBy) => <PasswordInput id={id} aria-describedby={describedBy} value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="new-password" required />}
       </Field>
       {error && <p className="text-sm text-danger">{error}</p>}
       <Button type="submit" loading={busy} className="w-full">
