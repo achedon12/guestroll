@@ -34,7 +34,7 @@ export function AdminNav({ appName, locale, theme, account }: { appName: string;
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-surface">
       <div className="mx-auto flex h-14 max-w-6xl items-center gap-2 px-4">
-        <Link href="/admin" className="mr-2 sm:mr-4">
+        <Link href="/admin" aria-label={appName} className="mr-2 sm:mr-4">
           <Brand name={appName} compact />
         </Link>
         <nav className="flex flex-1 items-center gap-1 overflow-x-auto">
@@ -49,7 +49,8 @@ export function AdminNav({ appName, locale, theme, account }: { appName: string;
               )}
             >
               <Icon className="size-4" aria-hidden />
-              <span className="hidden sm:inline">{label}</span>
+              {/* Hidden on phones, still the link's name for screen readers. */}
+              <span className="sr-only sm:not-sr-only">{label}</span>
             </Link>
           ))}
         </nav>
@@ -67,7 +68,7 @@ export function AdminNav({ appName, locale, theme, account }: { appName: string;
           className="flex items-center gap-2 rounded-md px-3 py-1.5 text-[15px] text-ink-muted hover:text-ink"
         >
           <LogOut className="size-4" aria-hidden />
-          <span className="hidden sm:inline">{t("admin.signOut")}</span>
+          <span className="sr-only sm:not-sr-only">{t("admin.signOut")}</span>
         </button>
       </div>
     </header>

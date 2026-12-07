@@ -21,4 +21,13 @@ test.describe("dashboard", () => {
     await expect(page).toHaveURL(new RegExp(`/admin/events/${event.id}\\?tab=photos`));
     await expect(page.getByRole("tab", { name: "Pending 7" })).toHaveAttribute("aria-selected", "true");
   });
+  test("names every control of the top bar on a phone, where only icons show", async ({ page, baseURL }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await signInPage(page, baseURL!);
+    await page.goto("/admin/events");
+    const bar = page.getByRole("banner");
+    for (const name of ["Dashboard", "Events", "Settings"]) await expect(bar.getByRole("link", { name, exact: true })).toBeVisible();
+    await expect(bar.getByRole("link", { name: "Events", exact: true })).toHaveAttribute("aria-current", "page");
+    await expect(bar.getByRole("button", { name: "Sign out" })).toBeVisible();
+  });
 });

@@ -71,6 +71,8 @@ always run on their own at startup; take a backup first all the same
 - The standalone build no longer copies the whole project (83 MB down to 71
   MB): a runtime file access in the backup scheduler made the bundler trace
   every file.
+- Admin: on phones, the top bar's icon-only links and the sign-out button
+  keep their names for screen readers.
 
 ### Fixed
 
