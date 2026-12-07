@@ -2,6 +2,9 @@ export async function register() {
   // Runs once at server start: opens the database (applying migrations),
   // prints the generated admin password on first boot, starts the scheduler.
   if (process.env.NEXT_RUNTIME === "nodejs") {
+    // Before the bucket check below: it is the first outgoing connection.
+    const { raiseConnectAttemptTimeout } = await import("@/lib/network");
+    raiseConnectAttemptTimeout();
     const { bootstrapAdmin } = await import("@/lib/auth/admin");
     bootstrapAdmin();
     const { recordStartup } = await import("@/lib/updates");

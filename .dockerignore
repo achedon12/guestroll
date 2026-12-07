@@ -1,6 +1,6 @@
 node_modules
 .next
-.next-e2e
+.next-*
 .git
 data
 media
@@ -10,3 +10,11 @@ tests
 docs
 *.md
 scripts
+
+# Local files that must never reach an image built from a working copy:
+# private notes, local tool folders, scratch space and test output.
+codes secours
+.scratch
+.idea
+coverage
+test-results

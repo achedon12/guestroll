@@ -19,6 +19,7 @@ These are read by the container or by `docker-compose.yml`, not by the app itsel
 | `HOST_BIND` | `0.0.0.0` | Compose only: host interface to publish on. `127.0.0.1` keeps Guestroll reachable only through a local reverse proxy. |
 | `DATA_PATH` | `guestroll-data` | Compose only: named volume or host path mounted on `/data`. |
 | `PUID` / `PGID` | `1001` | User and group that own the data folder and run the server. Match your host user for bind mounts. |
+| `KEEP_ALIVE_TIMEOUT` | `130000` | Milliseconds an idle connection stays open, read by Next's `server.js`. Keep it above your reverse proxy's idle timeout, or it answers `502` now and then (see [Deployment](deployment.md#https-and-reverse-proxies)). Empty, `0`, negative or non-numeric values fall back to Node.js's 5 seconds. |
 | `TZ` | `UTC` | Time zone of the stats (hourly and daily buckets), e.g. `Europe/Paris`. |
 | `GUESTROLL_IMAGE` | `ghcr.io/achedon12/guestroll:latest` | Compose only: image to run. Pin a version in production. |
 | `CONTAINER_NAME` | `guestroll` | Compose only: lets you run several instances side by side. |
@@ -147,6 +148,15 @@ logs `[storage] S3 bucket NOT usable` with the reason if that fails. Files are
 never served from the bucket directly, so photos stay private even with a
 bucket on a public endpoint. To move existing photos to a bucket, make a backup
 (Admin → Settings → Data), switch the driver, then restore it.
+
+When a host name has several addresses, as S3 endpoints do, Node.js gives each
+one a fraction of a second (250 ms on Node.js 22) to connect before trying the
+next. A server busy resizing photos can miss that on every address, and the
+upload fails with a `500`. Guestroll gives each address 5 seconds instead, for
+every outgoing connection of the server, not only S3: email (SMTP), webhooks,
+single sign-on, update checks and the cloud export too. To pick another value,
+set it with Node's own option, which Guestroll leaves alone:
+`NODE_OPTIONS=--network-family-autoselection-attempt-timeout=2000`.
 
 ## Scheduled backups
 

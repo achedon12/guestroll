@@ -25,6 +25,14 @@ always run on their own at startup; take a backup first all the same
 
 ### Fixed
 
+- No more `502` from the reverse proxy under bursts of uploads: idle
+  connections now stay open 130 seconds (`KEEP_ALIVE_TIMEOUT`), longer than
+  nginx, Traefik and Caddy keep them, instead of Node.js's 5 seconds.
+- No more `500` on uploads to an S3 bucket while the server is busy resizing
+  photos: each of the bucket's addresses now gets 5 seconds to connect instead
+  of Node's 250 ms (500 ms on newer Node versions). This applies to every
+  outgoing connection. `NODE_OPTIONS=--network-family-autoselection-attempt-timeout=…`
+  still sets another value.
 - Chrome for Android opens the camera on events that take videos: it showed
   the photo library instead, with no camera, and never asked for camera
   access. Chrome 132 or later is needed for the **Record a video** button;

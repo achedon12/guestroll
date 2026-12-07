@@ -34,6 +34,9 @@ LABEL org.opencontainers.image.title="Guestroll" \
 # No system font packages: sharp's own fontconfig reads the app's font (docker/fonts.conf).
 RUN apk upgrade --no-cache && apk add --no-cache libstdc++ su-exec tzdata && mkdir -p /data
 
+# KEEP_ALIVE_TIMEOUT (read by server.js): idle connections stay open longer than
+# reverse proxies keep them (nginx 60 s, Traefik 90 s, Caddy 2 min), or a proxy
+# reusing one that Node already closed (after 5 s by default) answers 502.
 ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \
     PORT=3000 \
@@ -43,7 +46,8 @@ ENV NODE_ENV=production \
     PGID=1001 \
     TZ=UTC \
     XDG_CACHE_HOME=/tmp/.cache \
-    FONTCONFIG_FILE=/app/fonts.conf
+    FONTCONFIG_FILE=/app/fonts.conf \
+    KEEP_ALIVE_TIMEOUT=130000
 
 COPY --from=build /app/.next/standalone ./
 COPY --from=build /app/.next/static ./.next/static
