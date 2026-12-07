@@ -17,6 +17,8 @@ function revealFocused(row: HTMLElement, chip: HTMLElement) {
 
 /** Radio-group keys: arrows move and select, Home and End jump to the ends. Tab enters and leaves the row in one stop. */
 function onArrowKeys(e: KeyboardEvent<HTMLDivElement>) {
+  // Alt+Left is the browser's Back, Ctrl/Cmd+arrows belong to the system: not ours.
+  if (e.altKey || e.ctrlKey || e.metaKey) return;
   const chips = [...e.currentTarget.querySelectorAll<HTMLElement>('[role="radio"]:not(:disabled)')];
   const at = chips.indexOf(e.target as HTMLElement);
   if (at < 0) return;

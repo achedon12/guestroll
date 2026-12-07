@@ -125,6 +125,41 @@ test.describe("gallery link on a phone", () => {
     await expect(page.getByText("2 photos")).toBeVisible();
     await expect(page.getByRole("link", { name: "Download all photos" })).toBeVisible();
   });
+
+  test("the grid matches the last challenge picked, even when an earlier answer comes late", async ({ page, baseURL }) => {
+    const host = await admin(baseURL!);
+    const event = await createEvent(host, { challenges: ["The cake", "The dance floor"] });
+    const [cake] = (await (await host.get(`/api/admin/events/${event.id}`)).json()).event.challenges;
+    const guest = await client(baseURL!);
+    await guest.post(`/api/e/${event.slug}/join`);
+    const res = await guest.post(`/api/e/${event.slug}/photos`, {
+      multipart: { photo: { name: "p.jpg", mimeType: "image/jpeg", buffer: await photo() }, challenge: cake.id },
+    });
+    expect(res.status()).toBe(201);
+    const { share, password } = await (await host.post(`/api/admin/events/${event.id}/shares`, { data: {} })).json();
+
+    await page.goto(`/g/${share.token}`);
+    await page.getByLabel("Password").fill(password);
+    await page.getByRole("button", { name: "Open the album" }).click();
+    const row = page.getByRole("radiogroup", { name: "Photos by challenge" });
+    await expect(row.getByRole("radio")).toHaveCount(3);
+
+    // "The cake" (one photo) answers late; "The dance floor" (none) is picked right after it.
+    let lateDone!: () => void;
+    const late = new Promise<void>((resolve) => (lateDone = resolve));
+    await page.route(`**/api/g/${share.token}/photos?challenge=${cake.id}*`, async (route) => {
+      await new Promise((r) => setTimeout(r, 1500));
+      await route.continue().catch(() => {});
+      lateDone();
+    });
+    await row.getByRole("radio", { name: "All photos" }).focus();
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("ArrowRight");
+    await expect(row.getByRole("radio", { name: "The dance floor" })).toHaveAttribute("aria-checked", "true");
+    await late;
+    await page.waitForTimeout(300);
+    await expect(page.getByText("No photos in this album yet.")).toBeVisible();
+  });
 });
 
 test.describe("challenges on a phone", () => {
@@ -169,7 +204,7 @@ test.describe("challenges on a phone", () => {
           scrollable: style.overflowX === "auto" && row.scrollWidth > row.clientWidth,
           chips: [...row.querySelectorAll<HTMLElement>('[role="radio"]')].map((chip) => {
             const r = chip.getBoundingClientRect();
-            const label = chip.querySelector("span")!;
+            const label = chip.querySelector("span") ?? chip;
             return {
               name: chip.textContent,
               fitsHeight: r.top - 4 >= g.top && r.bottom + 4 <= g.bottom,
