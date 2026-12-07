@@ -123,9 +123,25 @@ with today's configuration and theme so they all share the version switcher.
 release under `vX.Y.Z-Page`. Links to files outside `docs/` (like
 `../SECURITY.md`) point at GitHub on the website.
 
+The website's home page (`docs/index.md`) asks for the screenshots hero with
+`hero.shots: true` (`theme/HomeHeroShots.vue`); the docs of older releases keep
+their own image. Its pictures are under `docs/public/img/home/`.
+
 Housekeeping: Dependabot (grouped, one-week cooldown), stale issues, a welcome
 message on first pull requests, a "merge conflict" label, and pull requests sent
 back to draft when changes are requested.
+
+## Screenshots of the home page
+
+The app's home page (`src/app/page.tsx`) shows real screenshots, encoded once
+as AVIF and WebP at the widths it asks for: the Docker image can't write
+next/image's cache, so the optimizer would encode them on every request. To
+refresh them, seed an instance (above), take the raw screenshots listed at the
+top of `scripts/brand/home-shots.mjs` (2x or 3x), then:
+
+```bash
+node scripts/brand/home-shots.mjs <raw-dir>   # writes src/components/home/shots/
+```
 
 ## Database changes
 

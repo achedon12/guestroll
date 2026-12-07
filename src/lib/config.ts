@@ -173,6 +173,24 @@ export const config = {
     url: process.env.UPDATER_URL?.replace(/\/+$/, "") || "",
     token: process.env.UPDATER_TOKEN || "",
   },
+  /**
+   * What the root URL shows: `showcase` presents Guestroll (screenshots, how
+   * it works, install); `minimal` is the instance name and a sign-in button.
+   * Neither shows anything about the events.
+   */
+  homePage: oneOf("HOME_PAGE", ["showcase", "minimal"] as const, "showcase"),
+  /**
+   * Links to support the Guestroll project, on the home page only (never on
+   * a guest's page). SUPPORT_LINKS=off removes them; see lib/support.ts.
+   */
+  support: {
+    enabled: bool("SUPPORT_LINKS", true),
+    urls: {
+      kofi: process.env.SUPPORT_KOFI_URL,
+      paypal: process.env.SUPPORT_PAYPAL_URL,
+      github: process.env.SUPPORT_GITHUB_URL,
+    },
+  },
   /** Time zone of scheduled backups (and of stats): the container's TZ. */
   timeZone: process.env.TZ?.trim() || "UTC",
 

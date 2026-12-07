@@ -26,6 +26,11 @@
   --font-sans: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
 
   --radius-camera: 2rem;
+
+  /* The phone and laptop frames around screenshots on the home page: hardware, same in both themes. */
+  --color-device: #151618;
+  --color-device-ink: #eeefec;
+  --shadow-device: 0 24px 60px -24px rgb(20 22 24 / 0.4);
 }
 
 /*
