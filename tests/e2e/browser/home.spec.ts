@@ -125,7 +125,7 @@ test.describe("guest pages", () => {
     expect(await donationLinks(page)).toEqual([]);
 
     await page.goto(`/g/${share.share.token}`);
-    await page.getByLabel("Password").fill(share.password);
+    await page.getByLabel("Password", { exact: true }).fill(share.password);
     await page.getByRole("button", { name: "Open the album" }).click();
     await expect(page.getByRole("button", { name: "Download all photos" }).or(page.getByText("No photos in this album yet."))).toBeVisible();
     expect(await donationLinks(page)).toEqual([]);
