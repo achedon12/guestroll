@@ -265,7 +265,9 @@ Every state-changing request (admin and guest) must carry a matching `Origin`
 header, on top of `SameSite` cookies. The app sets `X-Frame-Options: DENY`,
 `X-Content-Type-Options: nosniff`, a strict `Referrer-Policy`, and a
 `Permissions-Policy` that allows the camera and microphone only for the app
-itself. When `PUBLIC_URL` is `https://`, pages also send
+itself. With *Open the camera on arrival*, the live picture stays in the page:
+the only frame that leaves the phone is the photo the guest takes, and the
+camera is released as soon as the page is hidden or left. When `PUBLIC_URL` is `https://`, pages also send
 `Strict-Transport-Security` (one year, without subdomains).
 
 Every page carries a **Content-Security-Policy** with a fresh nonce

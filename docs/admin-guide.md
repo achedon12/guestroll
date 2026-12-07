@@ -148,6 +148,7 @@ not in the chart. **Show as a table** lists the same numbers.
 | | Capture mode | Camera only (the default), library only, or both. |
 | | Photos per guest | 0 for no limit. Guests see a counter of photos left. |
 | | Accept videos | Off by default. Guests can then film or pick short clips (60 seconds and 200 MB at most, see `MAX_VIDEO_SECONDS` and `MAX_VIDEO_MB`), which count toward their photo limit. Videos are kept as filmed: each one weighs as much as dozens of photos. With moderation on, watch each pending video (▶ on its tile) before approving it: approving a selection skips the ones you haven't watched. |
+| | Open the camera on arrival | Off by default. See [Camera on arrival](#camera-on-arrival) below. Not shown in library-only mode. |
 | | Moderation | Publish immediately and hide later, or approve each photo first. |
 | Guests | Album language | Automatic (each guest's phone) or one fixed language. Guests can still switch. |
 | | Guests see each other's photos | No (the default: each guest sees only their own), yes during and after the event, or yes once it is over. Guests then get a *The whole album* tab with the approved photos, in screen size: pending and hidden photos and the originals stay yours. |
@@ -163,6 +164,41 @@ not in the chart. **Show as a table** lists the same numbers.
 | | Guests can download the photos from the link | Off: the link shows photos but not originals or the ZIP. |
 | | Only send the favorites | The link shows the photos you starred instead of the whole album. Star them before the event ends. |
 | | Put the password in the email | Off: guests get the link only, and the password reaches you (summary email and the *End the event* card) so you can pass it on yourself. A forwarded email then isn't enough. |
+
+#### Camera on arrival
+
+Browsers only open the phone's camera app when the guest taps something, so
+by default guests land on the event page and tap the shutter to open it. With
+**Open the camera on arrival**, the page shows the camera itself as soon as it
+opens: a live picture, a big shutter, and a button to switch between the back
+and front cameras. The browser asks once for camera access (Chrome remembers
+the answer; Safari on iPhone may ask again on a later visit).
+
+| | Phone's camera app (off, the default) | Camera on arrival (on) |
+|---|---|---|
+| After scanning | One tap on the shutter | The camera is already there |
+| Photo quality | The phone's best: full resolution, HDR, night mode, zoom, flash, tap to focus | A frame of the live picture: up to about 3200 px wide when the phone allows (often 1920 or less), no flash or night mode |
+| Permission prompt | None | Once, on arrival |
+| Videos | Recorded by the camera app | Recorded by the camera app (the **Record a video** button stays) |
+
+Photos taken in the page go through the same road as the others: filter,
+frame, compression, the per-guest limit and challenges, and no location data
+(a picture drawn in the page has none to begin with). Nothing from the camera
+is sent until the guest presses the shutter.
+
+Guests are never stuck with it. A **Use the camera app** button is always under
+the shutter, and the choice is remembered on that phone. The page falls back to
+the camera app on its own, saying why, when the guest refuses camera access,
+when another app holds the camera, on browsers that can't show a camera in a
+page (some in-app browsers, very old ones), and when the site isn't on
+**HTTPS** (an address like `http://192.168.1.20:3000` on the local network:
+browsers only open cameras on HTTPS or `localhost`). The camera is released
+whenever the guest switches apps, locks the phone or leaves the page. The
+**Choose from library** button stays in *Camera and library* mode.
+
+Turn it on when getting the camera up fast matters more than every photo's
+sharpness, a party where guests shoot quickly. Leave it off for an event where
+guests take fewer, better photos, or to avoid any permission prompt.
 
 ### Gallery links
 
