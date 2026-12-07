@@ -13,15 +13,18 @@ type Size = keyof typeof SIZES;
 async function listPhotos(eventId: string, favorites: boolean): Promise<PhotoDto[]> {
   const out: PhotoDto[] = [];
   let before: number | null = null;
+  let beforeId: string | null = null;
   do {
     const query = new URLSearchParams({ status: "visible" });
     if (favorites) query.set("favorites", "1");
     if (before) query.set("before", String(before));
+    if (beforeId) query.set("beforeId", beforeId);
     const res = await fetch(`/api/admin/events/${eventId}/photos?${query}`);
     if (!res.ok) break;
-    const page = (await res.json()) as { photos: PhotoDto[]; nextCursor: number | null };
+    const page = (await res.json()) as { photos: PhotoDto[]; nextCursor: number | null; nextCursorId?: string | null };
     out.push(...page.photos);
     before = page.nextCursor;
+    beforeId = page.nextCursorId ?? null;
   } while (before && out.length < MAX_PHOTOS);
   // Oldest first: the video tells the evening in order.
   return out.slice(0, MAX_PHOTOS).reverse();

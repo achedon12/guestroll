@@ -46,6 +46,12 @@ always run on their own at startup; take a backup first all the same
   the photo library instead, with no camera, and never asked for camera
   access. Chrome 132 or later is needed for the **Record a video** button;
   older Chromium-based browsers may still show the library there.
+- Admin: "Load more" in the photos and guestbook tabs reaches every item.
+  Photos uploaded in the same millisecond (parallel uploads, the photographer
+  import) were skipped at page boundaries. The admin API adds `nextCursorId`.
+- Admin: bulk actions on more than 500 photos or messages go through in full,
+  and the result says how many changed, or where it stopped. A list that fails
+  to load says so, with a retry, instead of showing "No photos here.".
 
 ## [0.6.2] - 2026-10-22
 

@@ -97,6 +97,12 @@ export function countGuestPhotos(eventId: string, guestId: string): number {
 export interface ListOptions {
   /** `createdAt` of the last photo already shown; newest-first pagination. */
   before?: number;
+  /**
+   * With `before`: the id of that last photo. Photos uploaded in parallel share
+   * a millisecond, so `createdAt` alone would skip the rest of that millisecond.
+   * Optional so the guest routes keep their exact behaviour.
+   */
+  beforeId?: string;
   limit?: number;
   status?: PhotoRow["status"];
   favorite?: boolean;
@@ -132,7 +138,7 @@ export function listPhotos(event: EventRow, who: "album" | { guestId?: string; s
     if (!who.guestId) return [];
     filters.push(eq(photos.guestId, who.guestId), ne(photos.status, "hidden"));
   }
-  if (options.before) filters.push(lt(photos.createdAt, options.before));
+  if (options.before) filters.push(beforeCursor(options.before, options.beforeId));
 
   return getDb()
     .select()
@@ -141,6 +147,12 @@ export function listPhotos(event: EventRow, who: "album" | { guestId?: string; s
     .orderBy(desc(photos.createdAt), desc(photos.id))
     .limit(limit)
     .all();
+}
+
+/** Matches `orderBy(desc(createdAt), desc(id))`: what comes after the row `(before, beforeId)`. */
+function beforeCursor(before: number, beforeId?: string): SQL {
+  if (!beforeId) return lt(photos.createdAt, before);
+  return or(lt(photos.createdAt, before), and(eq(photos.createdAt, before), lt(photos.id, beforeId)))!;
 }
 
 /** `visible`: the album as links show it; `favorites`: the visible favorites; `all`: everything, hidden included. */

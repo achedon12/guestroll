@@ -11,8 +11,10 @@ export async function GET(request: Request, { params }: Context) {
   const search = new URL(request.url).searchParams;
   const status = search.get("status") as "visible" | "pending" | "hidden" | null;
   const before = Number(search.get("before")) || undefined;
-  const rows = listMessages(event, "book", { status: status && STATUSES.has(status) ? status : undefined, before, limit: 50 });
-  return NextResponse.json({ messages: rows.map((m) => toMessageDto(m, {})), nextCursor: rows.length === 50 ? rows[rows.length - 1].createdAt : null });
+  const beforeId = search.get("beforeId") || undefined;
+  const rows = listMessages(event, "book", { status: status && STATUSES.has(status) ? status : undefined, before, beforeId, limit: 50 });
+  const last = rows.length === 50 ? rows[rows.length - 1] : undefined;
+  return NextResponse.json({ messages: rows.map((m) => toMessageDto(m, {})), nextCursor: last?.createdAt ?? null, nextCursorId: last?.id ?? null });
 }
 
 /** `{ action: "approve" | "hide" | "delete", ids }`, as for photos. */

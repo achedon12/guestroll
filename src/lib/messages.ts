@@ -1,6 +1,6 @@
 import "server-only";
 import { fileTypeFromBuffer } from "file-type";
-import { and, count, desc, eq, inArray, lt, ne, type SQL } from "drizzle-orm";
+import { and, count, desc, eq, inArray, lt, ne, or, type SQL } from "drizzle-orm";
 import { getDb } from "@/lib/db/client";
 import { messages, type EventRow, type MessageRow } from "@/lib/db/schema";
 import { isEventAdmin, type Viewer } from "@/lib/policy";
@@ -85,7 +85,7 @@ export function countMessages(eventId: string): number {
 }
 
 /** `"book"`: the whole guestbook (admins, or a link with `status: "visible"`); a guest id: that guest's own, hidden excluded. */
-export function listMessages(event: EventRow, who: "book" | { guestId?: string }, options: { status?: MessageRow["status"]; before?: number; limit?: number } = {}): MessageRow[] {
+export function listMessages(event: EventRow, who: "book" | { guestId?: string }, options: { status?: MessageRow["status"]; before?: number; beforeId?: string; limit?: number } = {}): MessageRow[] {
   const filters: SQL[] = [eq(messages.eventId, event.id)];
   if (who === "book") {
     if (options.status) filters.push(eq(messages.status, options.status));
@@ -93,7 +93,9 @@ export function listMessages(event: EventRow, who: "book" | { guestId?: string }
     if (!who.guestId) return [];
     filters.push(eq(messages.guestId, who.guestId), ne(messages.status, "hidden"));
   }
-  if (options.before) filters.push(lt(messages.createdAt, options.before));
+  // `beforeId` (admin only): the same composite cursor as `listPhotos`, so messages sharing a millisecond aren't skipped.
+  if (options.before)
+    filters.push(options.beforeId ? or(lt(messages.createdAt, options.before), and(eq(messages.createdAt, options.before), lt(messages.id, options.beforeId)))! : lt(messages.createdAt, options.before));
   return getDb()
     .select()
     .from(messages)

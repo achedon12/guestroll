@@ -118,7 +118,7 @@ deletion, accounts and email settings are for owners (`403` otherwise).
 | `POST /api/admin/events/:id/spots` | `{ label }` (1 to 40 characters, up to 100 places) | `201 { spot }` |
 | `PATCH /api/admin/events/:id/spots/:spotId` | `{ label }` | `{ spot }` |
 | `DELETE /api/admin/events/:id/spots/:spotId` | | `{ ok }`; its photos stay, untagged |
-| `GET /api/admin/events/:id/photos?status=&favorites=1&challenge=&before=` | | `{ photos, nextCursor }` |
+| `GET /api/admin/events/:id/photos?status=&favorites=1&challenge=&before=&beforeId=` | | `{ photos, nextCursor, nextCursorId }`: send both back as `before` and `beforeId` for the next page (`before` alone skips photos sharing that millisecond) |
 | `POST /api/admin/events/:id/photos` | `{ action: "approve"\|"hide"\|"favorite"\|"unfavorite"\|"delete", ids }` | `{ changed }` |
 | `POST /api/admin/events/:id/photos/import` | multipart: `photo`, optional `credit` | `201 { photo }`, visible at once |
 | `POST /api/admin/events/:id/duplicate` | `{ name? }` | Owners: `201 { event }`, settings without photos |
@@ -134,7 +134,7 @@ deletion, accounts and email settings are for owners (`403` otherwise).
 | `POST /api/admin/updates/check` | | `{ available }`, or `502` when GitHub can't be reached |
 | `POST /api/admin/updates/apply` | `{ version, skipBackup? }` (the available version only) | `202 { job, backup }`; `409/502` if the backup or the updater fails |
 | `GET /api/admin/stats[?eventId=]` | | Totals, time series, top guests |
-| `GET /api/admin/events/:id/messages?status=&before=` | | `{ messages, nextCursor }` |
+| `GET /api/admin/events/:id/messages?status=&before=&beforeId=` | | `{ messages, nextCursor, nextCursorId }`, paged like photos |
 | `POST /api/admin/events/:id/messages` | `{ action: "approve"\|"hide"\|"delete", ids }` | `{ changed }` |
 | `GET /api/admin/events/:id/messages/archive` | | ZIP: `guestbook.txt` and the voice notes |
 | `GET /api/admin/events/:id/shares` | | `{ shares }` |

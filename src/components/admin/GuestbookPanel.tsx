@@ -1,74 +1,75 @@
 "use client";
 
 import { Download } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { MessageCard } from "@/components/guestbook/MessageCard";
-import { useT } from "@/components/I18nProvider";
-import { Button, buttonClass, cn, EmptyState, SegmentedControl } from "@/components/ui";
+import { useLocale, useT } from "@/components/I18nProvider";
+import { Button, buttonClass, cn, EmptyState, SegmentedControl, StatusMessage } from "@/components/ui";
 import { api } from "@/lib/client/api";
+import { BulkError, runBulk } from "@/lib/client/bulk";
+import { errorText } from "@/lib/i18n/errors";
+import { pluralSuffix } from "@/lib/i18n/plural";
 import type { MessageDto } from "@/lib/messages";
+import { ListError } from "./moderation/ListError";
 import { SelectionBar, type BulkAction } from "./moderation/SelectionBar";
+import { useCursorList, type Cursor } from "./moderation/useCursorList";
+import { useSelection } from "./moderation/useSelection";
 
 const FILTERS = ["all", "pending", "visible", "hidden"] as const;
 type Filter = (typeof FILTERS)[number];
-type Page = { messages: MessageDto[]; nextCursor: number | null };
+type Page = { messages: MessageDto[]; nextCursor: number | null; nextCursorId?: string | null };
 
 /** The guests' messages: read, listen, approve, hide or delete, and download the whole book. */
 export function GuestbookPanel({ eventId, locale }: { eventId: string; locale: string }) {
   const t = useT();
+  const uiLocale = useLocale();
   const [filter, setFilter] = useState<Filter>("all");
-  const [messages, setMessages] = useState<MessageDto[] | null>(null);
-  const [cursor, setCursor] = useState<number | null>(null);
-  const [selected, setSelected] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<{ ok: boolean; text: string }>();
 
-  const fetchPage = useCallback(
-    (before?: number) => {
+  const load = useCallback(
+    async (cursor: Cursor | null, signal: AbortSignal) => {
       const query = new URLSearchParams();
       if (filter !== "all") query.set("status", filter);
-      if (before) query.set("before", String(before));
-      return api<Page>(`/api/admin/events/${eventId}/messages?${query}`).catch((): Page => ({ messages: [], nextCursor: null }));
+      if (cursor) {
+        query.set("before", String(cursor.before));
+        if (cursor.beforeId) query.set("beforeId", cursor.beforeId);
+      }
+      const page = await api<Page>(`/api/admin/events/${eventId}/messages?${query}`, { signal });
+      return { items: page.messages, next: page.nextCursor === null ? null : { before: page.nextCursor, beforeId: page.nextCursorId ?? null } };
     },
     [eventId, filter],
   );
-
-  const reload = useCallback(
-    () =>
-      fetchPage().then((data) => {
-        setMessages(data.messages);
-        setCursor(data.nextCursor);
-      }),
-    [fetchPage],
-  );
-
-  useEffect(() => {
-    void reload();
-  }, [reload]);
-
-  async function loadMore() {
-    if (cursor === null) return;
-    const data = await fetchPage(cursor);
-    setMessages((list) => [...(list ?? []), ...data.messages]);
-    setCursor(data.nextCursor);
-  }
+  const list = useCursorList(load, `${eventId}:${filter}`);
+  const messages = list.items;
+  const order = useMemo(() => messages.map((m) => m.id), [messages]);
+  const selection = useSelection(order);
 
   async function act(action: BulkAction) {
-    const ids = [...selected];
+    if (action !== "approve" && action !== "hide" && action !== "delete") return;
+    const ids = [...selection.selected];
     if (action === "delete" && !window.confirm(t("guestbook.deleteConfirm", { n: ids.length }))) return;
     setBusy(true);
-    await api(`/api/admin/events/${eventId}/messages`, { body: { action, ids } }).catch(() => {});
-    setSelected(new Set());
+    setResult(undefined);
+    let done = ids;
+    try {
+      const n = await runBulk(`/api/admin/events/${eventId}/messages`, action, ids);
+      setResult({ ok: true, text: t(`admin.moderation.messagesDone.${action}${pluralSuffix(uiLocale, n)}`, { n }) });
+    } catch (error) {
+      const stopped = error instanceof BulkError ? error.done : 0;
+      done = ids.slice(0, stopped);
+      setResult({ ok: false, text: t("admin.moderation.partial", { done: stopped, total: ids.length, error: errorText(t, error instanceof BulkError ? error.code : undefined) }) });
+    }
+    const changed = new Set(done);
+    const status: MessageDto["status"] = action === "approve" ? "visible" : "hidden";
+    list.mutate((items) =>
+      action === "delete"
+        ? items.filter((m) => !changed.has(m.id))
+        : items.map((m) => (changed.has(m.id) ? { ...m, status } : m)).filter((m) => !changed.has(m.id) || filter === "all" || m.status === filter),
+    );
+    selection.clear();
     setBusy(false);
-    await reload();
   }
-
-  const toggle = (id: string) =>
-    setSelected((s) => {
-      const next = new Set(s);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
 
   return (
     <div className="space-y-4">
@@ -80,8 +81,8 @@ export function GuestbookPanel({ eventId, locale }: { eventId: string; locale: s
           options={FILTERS}
           label={(f) => t(`admin.moderation.${f}`)}
           onChange={(f) => {
-            setSelected(new Set());
-            setMessages(null);
+            selection.clear();
+            setResult(undefined);
             setFilter(f);
           }}
         />
@@ -91,18 +92,21 @@ export function GuestbookPanel({ eventId, locale }: { eventId: string; locale: s
         </a>
       </div>
 
-      {messages && messages.length === 0 && <EmptyState className="py-16">{t("guestbook.empty")}</EmptyState>}
-      {messages && messages.length > 0 && (
+      <StatusMessage message={result} />
+
+      {list.status === "error" && <ListError message={t("admin.moderation.messagesLoadFailed")} code={list.error} onRetry={list.reload} />}
+      {list.status === "ready" && messages.length === 0 && <EmptyState className="py-16">{t("guestbook.empty")}</EmptyState>}
+      {messages.length > 0 && (
         <ul role="list" className="grid items-start gap-3 md:grid-cols-2">
           {messages.map((m) => (
             <li key={m.id}>
               <MessageCard
                 message={m}
                 locale={locale}
-                className={cn(selected.has(m.id) && "ring-2 ring-accent")}
+                className={cn(selection.selected.has(m.id) && "ring-2 ring-accent")}
                 actions={
                   <label className="flex w-fit cursor-pointer items-center gap-2 text-sm text-ink-muted">
-                    <input type="checkbox" className="size-4 accent-[var(--color-ink)]" checked={selected.has(m.id)} onChange={() => toggle(m.id)} />
+                    <input type="checkbox" className="size-4 accent-[var(--color-ink)]" checked={selection.selected.has(m.id)} onChange={() => selection.toggle(m.id)} />
                     {m.status === "pending" ? t("guest.pendingReview") : t("admin.moderation.select")}
                   </label>
                 }
@@ -112,15 +116,16 @@ export function GuestbookPanel({ eventId, locale }: { eventId: string; locale: s
         </ul>
       )}
 
-      {cursor !== null && (
+      {list.status === "ready" && list.error && <ListError message={t("admin.moderation.messagesLoadFailed")} code={list.error} onRetry={list.loadMore} />}
+      {list.hasMore && !list.error && (
         <div className="flex justify-center">
-          <Button variant="secondary" onClick={loadMore}>
+          <Button variant="secondary" onClick={list.loadMore} loading={list.loadingMore}>
             {t("common.loadMore")}
           </Button>
         </div>
       )}
 
-      <SelectionBar count={selected.size} busy={busy} onAction={act} onClear={() => setSelected(new Set())} actions={["approve", "hide", "delete"]} />
+      <SelectionBar count={selection.count} busy={busy} onAction={act} onClear={selection.clear} actions={["approve", "hide", "delete"]} />
     </div>
   );
 }

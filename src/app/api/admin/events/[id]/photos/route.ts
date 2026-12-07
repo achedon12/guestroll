@@ -12,6 +12,7 @@ export async function GET(request: Request, { params }: Context) {
   const search = new URL(request.url).searchParams;
   const status = search.get("status") as "visible" | "pending" | "hidden" | null;
   const before = Number(search.get("before")) || undefined;
+  const beforeId = search.get("beforeId") || undefined;
   const blurryBelow = eventBlurThreshold(event.id);
   const flag = search.get("flag");
   const rows = listPhotos(event, "album", {
@@ -21,12 +22,16 @@ export async function GET(request: Request, { params }: Context) {
     challengeId: search.get("challenge") ?? undefined,
     spotId: search.get("spot") ?? undefined,
     before,
+    beforeId,
     limit: 100,
     status: status && STATUSES.has(status) ? status : undefined,
   });
+  const last = rows.length === 100 ? rows[rows.length - 1] : undefined;
   return NextResponse.json({
     photos: rows.map((p) => toPhotoDto(p, { admin: admin.scope }, blurryBelow)),
-    nextCursor: rows.length === 100 ? rows[rows.length - 1].createdAt : null,
+    // Send both back as `before` and `beforeId`: the time alone skips photos sharing that millisecond.
+    nextCursor: last?.createdAt ?? null,
+    nextCursorId: last?.id ?? null,
   });
 }
 
