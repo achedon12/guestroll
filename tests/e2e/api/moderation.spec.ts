@@ -1,6 +1,6 @@
 import { expect, test, type APIRequestContext } from "@playwright/test";
 import { importPhotos } from "../adminHelpers";
-import { admin, createEvent } from "../helpers";
+import { admin, client, createEvent, signIn } from "../helpers";
 
 async function pageThrough(host: APIRequestContext, eventId: string, query = ""): Promise<string[]> {
   const seen: string[] = [];
@@ -36,6 +36,34 @@ test.describe("moderation API", () => {
     const res = await host.post(`/api/admin/events/${event.id}/photos`, { data: { action: "hide", ids } });
     expect(res.status()).toBe(200);
     expect((await res.json()).changed).toBeLessThanOrEqual(500);
+  });
+
+  test("counts and the id listing follow the filters and the event scope", async ({ baseURL }) => {
+    const host = await admin(baseURL!);
+    const [event, other] = [await createEvent(host), await createEvent(host)];
+    const ids = await importPhotos(host, event.id, 5);
+    await host.post(`/api/admin/events/${event.id}/photos`, { data: { action: "hide", ids: ids.slice(0, 2) } });
+    await host.post(`/api/admin/events/${event.id}/photos`, { data: { action: "favorite", ids: ids.slice(0, 1) } });
+
+    const first = await (await host.get(`/api/admin/events/${event.id}/photos`)).json();
+    expect(first.counts).toMatchObject({ all: 5, visible: 3, hidden: 2, pending: 0, favorites: 1 });
+    expect((await (await host.get(`/api/admin/events/${event.id}/photos?counts=1`)).json()).counts.hidden).toBe(2);
+    // Later pages don't recount.
+    expect((await (await host.get(`/api/admin/events/${event.id}/photos?before=${Date.now() + 1000}`)).json()).counts).toBeUndefined();
+
+    const hidden = await (await host.get(`/api/admin/events/${event.id}/photos?status=hidden&ids=1`)).json();
+    expect(new Set(hidden.ids)).toEqual(new Set(ids.slice(0, 2)));
+    expect(hidden.pendingVideos).toEqual([]);
+    expect((await (await host.get(`/api/admin/events/${other.id}/photos?ids=1`)).json()).ids).toEqual([]);
+
+    // An organizer of the other event can neither count nor list this one.
+    const username = `org${Date.now()}`;
+    const { password } = await (await host.post("/api/admin/accounts", { data: { username, role: "organizer", eventIds: [other.id] } })).json();
+    const org = await signIn(baseURL!, username, password);
+    for (const q of ["counts=1", "ids=1", ""]) expect((await org.get(`/api/admin/events/${event.id}/photos?${q}`)).status()).toBe(404);
+    expect((await org.get(`/api/admin/events/${other.id}/photos?counts=1`)).status()).toBe(200);
+    // Signed out: refused.
+    expect((await (await client(baseURL!)).get(`/api/admin/events/${event.id}/photos?ids=1`)).status()).toBe(401);
   });
 
   test("bulk actions reject malformed input with a 400 and never touch another event", async ({ baseURL }) => {

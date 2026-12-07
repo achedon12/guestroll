@@ -1,13 +1,13 @@
 "use client";
 
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import { api } from "@/lib/client/api";
-import type { PhotoDto } from "@/lib/photos";
+import type { PhotoCounts, PhotoDto } from "@/lib/photos";
 import { useCursorList, type Cursor } from "./useCursorList";
 
 export type PhotoFilter = "all" | "visible" | "pending" | "hidden" | "favorites" | "blurry" | "duplicates";
 
-type Page = { photos: PhotoDto[]; nextCursor: number | null; nextCursorId?: string | null };
+type Page = { photos: PhotoDto[]; nextCursor: number | null; nextCursorId?: string | null; counts?: PhotoCounts };
 
 /** The query string the admin photos API understands for a filter, shared by the list and the id listing. */
 export function photoQuery(filter: PhotoFilter, challengeId: string, spotId: string): URLSearchParams {
@@ -27,9 +27,13 @@ export function matchesFilter(photo: PhotoDto, filter: PhotoFilter): boolean {
   return true;
 }
 
-/** Paginated admin photo list for one event and one set of filters. */
+/** Paginated admin photo list for one event and one set of filters, with the count behind each filter. */
 export function useAdminPhotos(eventId: string, filter: PhotoFilter, challengeId = "", spotId = "") {
   const base = photoQuery(filter, challengeId, spotId).toString();
+  // Counts depend on the challenge and place filters only, not on the status tab.
+  const scope = photoQuery("all", challengeId, spotId).toString();
+  const [counts, setCounts] = useState<PhotoCounts | null>(null);
+
   const load = useCallback(
     async (cursor: Cursor | null, signal: AbortSignal) => {
       const query = new URLSearchParams(base);
@@ -38,9 +42,24 @@ export function useAdminPhotos(eventId: string, filter: PhotoFilter, challengeId
         if (cursor.beforeId) query.set("beforeId", cursor.beforeId);
       }
       const page = await api<Page>(`/api/admin/events/${eventId}/photos?${query}`, { signal });
+      if (page.counts && !signal.aborted) setCounts(page.counts);
       return { items: page.photos, next: page.nextCursor === null ? null : { before: page.nextCursor, beforeId: page.nextCursorId ?? null } };
     },
     [eventId, base],
   );
-  return useCursorList(load, `${eventId}?${base}`);
+  const list = useCursorList(load, `${eventId}?${base}`);
+
+  /** After an action: one aggregate query, so every filter's count is right again. */
+  const refreshCounts = useCallback(async () => {
+    const query = new URLSearchParams(scope);
+    query.set("counts", "1");
+    // A failed refresh keeps the last counts: the list itself already shows the action.
+    const data = await api<{ counts: PhotoCounts }>(`/api/admin/events/${eventId}/photos?${query}`).catch(() => null);
+    if (data) setCounts(data.counts);
+  }, [eventId, scope]);
+
+  /** Every id under the current filters (not only the loaded pages), for "select all". */
+  const allIds = useCallback(() => api<{ ids: string[]; pendingVideos: string[] }>(`/api/admin/events/${eventId}/photos?${base}&ids=1`), [eventId, base]);
+
+  return { ...list, counts, refreshCounts, allIds };
 }

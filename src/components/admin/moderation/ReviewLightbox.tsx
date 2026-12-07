@@ -1,0 +1,134 @@
+"use client";
+
+/* eslint-disable @next/next/no-img-element -- photos come from an auth-checked route, not a static asset */
+import { Check, ChevronLeft, ChevronRight, EyeOff, Star, StarOff, Trash2, X } from "lucide-react";
+import { useEffect } from "react";
+import { mediaUrl } from "@/components/guest/PhotoGrid";
+import { useLocale, useT } from "@/components/I18nProvider";
+import { Badge, Button, Dialog } from "@/components/ui";
+import type { PhotoDto } from "@/lib/photos";
+import type { BulkAction } from "./SelectionBar";
+
+interface ReviewLightboxProps {
+  photos: PhotoDto[];
+  index: number | null;
+  /** How many photos the filter holds in all (more than loaded, perhaps). */
+  total: number;
+  busy: boolean;
+  onIndex: (index: number) => void;
+  onClose: () => void;
+  onAction: (action: BulkAction, photo: PhotoDto) => void;
+}
+
+/**
+ * One photo at a time, full size, with the actions and their keys: `a` approve,
+ * `h` hide, `f` favorite, Delete, ← and → to move. The parent moves on to the
+ * next photo after an action.
+ */
+export function ReviewLightbox({ photos, index, total, busy, onIndex, onClose, onAction }: ReviewLightboxProps) {
+  const t = useT();
+  const locale = useLocale();
+  const photo = index === null ? undefined : photos[index];
+  const open = photo !== undefined;
+
+  // Preload the next photo: reviewing goes forward.
+  useEffect(() => {
+    const next = index === null ? undefined : photos[index + 1];
+    if (next && !next.video) new Image().src = mediaUrl(next.id, "display");
+  }, [index, photos]);
+
+  // On the document, not the dialog: after an action the focused button may turn
+  // disabled (last photo), and focus then falls back to the body.
+  useEffect(() => {
+    if (!photo) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.altKey || e.ctrlKey || e.metaKey || e.defaultPrevented) return;
+      if (e.target instanceof HTMLVideoElement || e.target instanceof HTMLInputElement) return;
+      // The delete confirmation is open on top: its keys are its own.
+      if (document.querySelectorAll("dialog[open]").length > 1) return;
+      const actions: Record<string, () => void> = {
+        ArrowLeft: () => index! > 0 && onIndex(index! - 1),
+        ArrowRight: () => index! < photos.length - 1 && onIndex(index! + 1),
+        a: () => onAction("approve", photo),
+        h: () => onAction("hide", photo),
+        f: () => onAction(photo.favorite ? "unfavorite" : "favorite", photo),
+        Delete: () => onAction("delete", photo),
+      };
+      const run = actions[e.key];
+      if (run && !busy) {
+        e.preventDefault();
+        run();
+      }
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [photo, index, photos.length, busy, onIndex, onAction]);
+
+  const when = photo ? new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(new Date(photo.createdAt)) : "";
+  return (
+    <Dialog
+      open={open}
+      onClose={onClose}
+      size="xl"
+      title={photo ? `${photo.guestName ?? t("admin.anonymous")}, ${t("admin.moderation.review.position", { n: index! + 1, total: Math.max(total, photos.length) })}` : ""}
+    >
+      {photo && (
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center gap-2 text-sm text-ink-muted">
+            <time dateTime={new Date(photo.createdAt).toISOString()} className="tabular-nums">
+              {when}
+            </time>
+            <Badge tone={photo.status === "visible" ? "ok" : photo.status === "hidden" ? "danger" : "neutral"}>{t(`admin.moderation.tile.${photo.status}`)}</Badge>
+            {photo.favorite && <Badge tone="accent">{t("admin.moderation.tile.favorite")}</Badge>}
+            {photo.blurry && <Badge>{t("admin.moderation.blurryBadge")}</Badge>}
+          </div>
+          <div className="relative grid min-h-48 place-items-center bg-sunken">
+            {photo.video ? (
+              <video key={photo.id} src={mediaUrl(photo.id, "play")} poster={mediaUrl(photo.id, "display")} controls playsInline className="max-h-[65dvh] w-auto" />
+            ) : (
+              <img key={photo.id} src={mediaUrl(photo.id, "display")} alt="" className="max-h-[65dvh] w-auto object-contain" />
+            )}
+          </div>
+          {photo.duplicateOf && (
+            <div className="flex items-center gap-3 text-sm">
+              <img src={mediaUrl(photo.duplicateOf, "thumb")} alt="" className="size-14 object-cover" />
+              <span>{t("admin.moderation.review.original")}</span>
+            </div>
+          )}
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <span className="flex gap-1">
+              <Button variant="ghost" size="sm" onClick={() => onIndex(index! - 1)} disabled={index === 0} aria-label={t("common.previous")}>
+                <ChevronLeft className="size-4" aria-hidden />
+              </Button>
+              <Button variant="ghost" size="sm" onClick={() => onIndex(index! + 1)} disabled={index === photos.length - 1} aria-label={t("common.next")}>
+                <ChevronRight className="size-4" aria-hidden />
+              </Button>
+            </span>
+            <span className="flex flex-wrap gap-2">
+              <Button size="sm" onClick={() => onAction("approve", photo)} disabled={busy} aria-keyshortcuts="a">
+                <Check className="size-4" aria-hidden />
+                {t("admin.moderation.approve")}
+              </Button>
+              <Button size="sm" variant="secondary" onClick={() => onAction("hide", photo)} disabled={busy} aria-keyshortcuts="h">
+                <EyeOff className="size-4" aria-hidden />
+                {t("admin.moderation.hide")}
+              </Button>
+              <Button size="sm" variant="secondary" onClick={() => onAction(photo.favorite ? "unfavorite" : "favorite", photo)} disabled={busy} aria-keyshortcuts="f">
+                {photo.favorite ? <StarOff className="size-4" aria-hidden /> : <Star className="size-4" aria-hidden />}
+                {t(photo.favorite ? "admin.moderation.unfavorite" : "admin.moderation.favorite")}
+              </Button>
+              <Button size="sm" variant="danger" onClick={() => onAction("delete", photo)} disabled={busy} aria-keyshortcuts="Delete">
+                <Trash2 className="size-4" aria-hidden />
+                {t("admin.moderation.delete")}
+              </Button>
+              <Button size="sm" variant="ghost" onClick={onClose}>
+                <X className="size-4" aria-hidden />
+                {t("common.close")}
+              </Button>
+            </span>
+          </div>
+        </div>
+      )}
+    </Dialog>
+  );
+}

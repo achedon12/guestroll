@@ -9,7 +9,7 @@ test.describe("confirmations and notices", () => {
     await importPhotos(host, event.id, 3);
     await signInPage(page, baseURL!);
     await page.goto(`/admin/events/${event.id}?tab=photos`);
-    const tiles = page.locator("ul[role=list] li");
+    const tiles = page.locator("[data-tile]");
     await expect(tiles).toHaveCount(3);
 
     await page.getByRole("button", { name: "Select all", exact: true }).click();
@@ -36,13 +36,13 @@ test.describe("confirmations and notices", () => {
     await importPhotos(host, event.id, 2);
     await signInPage(page, baseURL!);
     await page.goto(`/admin/events/${event.id}?tab=photos`);
-    await page.getByRole("tab", { name: "Visible" }).click();
-    await expect(page.locator("ul[role=list] li")).toHaveCount(2);
+    await page.getByRole("tab", { name: /^Visible/ }).click();
+    await expect(page.locator("[data-tile]")).toHaveCount(2);
     await page.getByRole("button", { name: "Select all", exact: true }).click();
     await page.getByRole("button", { name: "Hide", exact: true }).click();
     await expect(page.getByText("No photos here.")).toBeVisible();
     await page.getByRole("button", { name: "Undo" }).click();
-    await expect(page.locator("ul[role=list] li")).toHaveCount(2);
+    await expect(page.locator("[data-tile]")).toHaveCount(2);
   });
 
   test("rotating the guest link works with the keyboard alone", async ({ page, baseURL }) => {
@@ -71,17 +71,17 @@ test.describe("confirmations and notices", () => {
     const event = await createEvent(await admin(baseURL!));
     await signInPage(page, baseURL!);
     await page.goto(`/admin/events/${event.id}?tab=photos`);
-    const all = page.getByRole("tab", { name: "All", exact: true });
+    const all = page.getByRole("tab", { name: /^All/ });
     await expect(all).toHaveAttribute("aria-selected", "true");
     await all.focus();
     await page.keyboard.press("ArrowRight");
     await expect(page.getByRole("tab", { name: "Pending" })).toHaveAttribute("aria-selected", "true");
     await expect(page.getByRole("tab", { name: "Pending" })).toBeFocused();
     await page.keyboard.press("End");
-    await expect(page.getByRole("tab", { name: "Duplicates" })).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByRole("tab", { name: /^Duplicates/ })).toHaveAttribute("aria-selected", "true");
     await page.keyboard.press("Home");
     await expect(all).toHaveAttribute("aria-selected", "true");
     // One tab stop for the whole strip.
-    await expect(page.getByRole("tab", { name: "Visible" })).toHaveAttribute("tabindex", "-1");
+    await expect(page.getByRole("tab", { name: /^Visible/ })).toHaveAttribute("tabindex", "-1");
   });
 });

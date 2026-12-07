@@ -149,6 +149,72 @@ export function listPhotos(event: EventRow, who: "album" | { guestId?: string; s
     .all();
 }
 
+export interface PhotoCounts {
+  all: number;
+  pending: number;
+  visible: number;
+  hidden: number;
+  favorites: number;
+  blurry: number;
+  duplicates: number;
+}
+
+/**
+ * How many photos each moderation filter shows, in one pass over the event's
+ * rows (the `photos_event_idx` range). `blurryBelow` is `eventBlurThreshold`.
+ */
+export function countPhotosByFilter(eventId: string, blurryBelow: number, options: { challengeId?: string; spotId?: string } = {}): PhotoCounts {
+  const filters: SQL[] = [eq(photos.eventId, eventId)];
+  if (options.challengeId) filters.push(eq(photos.challengeId, options.challengeId));
+  if (options.spotId) filters.push(eq(photos.spotId, options.spotId));
+  const when = (condition: SQL) => sql<number>`coalesce(sum(case when ${condition} then 1 else 0 end), 0)`;
+  const row = getDb()
+    .select({
+      all: count(),
+      pending: when(sql`${photos.status} = 'pending'`),
+      visible: when(sql`${photos.status} = 'visible'`),
+      hidden: when(sql`${photos.status} = 'hidden'`),
+      favorites: when(sql`${photos.favorite} = 1`),
+      blurry: when(sql`${photos.sharpness} < ${blurryBelow}`),
+      duplicates: when(sql`${photos.duplicateOf} is not null`),
+    })
+    .from(photos)
+    .where(and(...filters))
+    .get();
+  const n = (v: unknown) => Number(v ?? 0);
+  return { all: n(row?.all), pending: n(row?.pending), visible: n(row?.visible), hidden: n(row?.hidden), favorites: n(row?.favorites), blurry: n(row?.blurry), duplicates: n(row?.duplicates) };
+}
+
+/** Pending photos of one event: the tab badge, without the whole statistics. */
+export function countPending(eventId: string): number {
+  return (
+    getDb()
+      .select({ n: count() })
+      .from(photos)
+      .where(and(eq(photos.eventId, eventId), eq(photos.status, "pending")))
+      .get()?.n ?? 0
+  );
+}
+
+/** The ids `listPhotos` would page through for an admin, newest first, at most `cap`: "select all" across pages. */
+export function listPhotoIds(event: EventRow, options: Omit<ListOptions, "before" | "beforeId" | "limit">, cap: number): { id: string; pendingVideo: boolean }[] {
+  const filters: SQL[] = [eq(photos.eventId, event.id)];
+  if (options.challengeId) filters.push(eq(photos.challengeId, options.challengeId));
+  if (options.spotId) filters.push(eq(photos.spotId, options.spotId));
+  if (options.status) filters.push(eq(photos.status, options.status));
+  if (options.favorite) filters.push(eq(photos.favorite, true));
+  if (options.blurryBelow !== undefined) filters.push(lt(photos.sharpness, options.blurryBelow));
+  if (options.duplicates) filters.push(isNotNull(photos.duplicateOf));
+  return getDb()
+    .select({ id: photos.id, mediaType: photos.mediaType, status: photos.status })
+    .from(photos)
+    .where(and(...filters))
+    .orderBy(desc(photos.createdAt), desc(photos.id))
+    .limit(cap)
+    .all()
+    .map((r) => ({ id: r.id, pendingVideo: r.mediaType !== null && r.status === "pending" }));
+}
+
 /** Matches `orderBy(desc(createdAt), desc(id))`: what comes after the row `(before, beforeId)`. */
 function beforeCursor(before: number, beforeId?: string): SQL {
   if (!beforeId) return lt(photos.createdAt, before);

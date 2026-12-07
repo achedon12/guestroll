@@ -38,6 +38,11 @@ always run on their own at startup; take a backup first all the same
   or changing favorites.
 - Admin: selects show a chevron, filters work with the arrow keys, and the
   team page's event list can be searched.
+- Admin: the photos tab shows how many photos each filter holds, selects a
+  range with shift-click and a whole filter beyond the loaded page, and opens a
+  full-size review with keyboard shortcuts (approve, hide, favorite, delete,
+  next). Each photo is announced with who sent it, when and its state. On a
+  phone, the selection bar fits on one line.
 
 ### Fixed
 

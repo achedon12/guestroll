@@ -119,6 +119,8 @@ deletion, accounts and email settings are for owners (`403` otherwise).
 | `PATCH /api/admin/events/:id/spots/:spotId` | `{ label }` | `{ spot }` |
 | `DELETE /api/admin/events/:id/spots/:spotId` | | `{ ok }`; its photos stay, untagged |
 | `GET /api/admin/events/:id/photos?status=&favorites=1&challenge=&before=&beforeId=` | | `{ photos, nextCursor, nextCursorId }`: send both back as `before` and `beforeId` for the next page (`before` alone skips photos sharing that millisecond) |
+| `GET /api/admin/events/:id/photos?…&counts=1` | | `{ counts: { all, pending, visible, hidden, favorites, blurry, duplicates } }` for the challenge and spot given. The first page (no `before`) carries `counts` too |
+| `GET /api/admin/events/:id/photos?…&ids=1` | | `{ ids, pendingVideos }`: every id the filter matches (5000 at most), and those of pending videos among them, for selecting a whole filter |
 | `POST /api/admin/events/:id/photos` | `{ action: "approve"\|"hide"\|"favorite"\|"unfavorite"\|"delete", ids }` | `{ changed }` |
 | `POST /api/admin/events/:id/photos/import` | multipart: `photo`, optional `credit` | `201 { photo }`, visible at once |
 | `POST /api/admin/events/:id/duplicate` | `{ name? }` | Owners: `201 { event }`, settings without photos |

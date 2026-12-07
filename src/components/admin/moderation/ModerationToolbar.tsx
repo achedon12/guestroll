@@ -1,0 +1,103 @@
+"use client";
+
+import { ChevronDown, Download, Keyboard } from "lucide-react";
+import type { ReactNode } from "react";
+import { useT } from "@/components/I18nProvider";
+import { buttonClass, SegmentedControl, Select } from "@/components/ui";
+import type { Challenge } from "@/lib/challenges";
+import type { PhotoCounts } from "@/lib/photos";
+import { Menu } from "./Menu";
+import type { PhotoFilter } from "./useAdminPhotos";
+
+const FILTERS: PhotoFilter[] = ["all", "pending", "visible", "hidden", "favorites", "blurry", "duplicates"];
+const SHORTCUTS = ["arrows", "select", "range", "open", "approve", "hide", "favorite", "delete", "clear"] as const;
+
+interface ModerationToolbarProps {
+  eventId: string;
+  filter: PhotoFilter;
+  counts: PhotoCounts | null;
+  onFilter: (filter: PhotoFilter) => void;
+  challenges: Challenge[];
+  challengeId: string;
+  onChallenge: (id: string) => void;
+  spots: { id: string; label: string }[];
+  spotId: string;
+  onSpot: (id: string) => void;
+  /** Import, select all: the actions next to the download menu. */
+  children: ReactNode;
+}
+
+/** Filters (with their counts) on the left; import, selection and downloads on the right. */
+export function ModerationToolbar({ eventId, filter, counts, onFilter, challenges, challengeId, onChallenge, spots, spotId, onSpot, children }: ModerationToolbarProps) {
+  const t = useT();
+  const archive = `/api/admin/events/${eventId}/archive`;
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <SegmentedControl
+          composite
+          role="tabs"
+          name={t("admin.tabs.photos")}
+          value={filter}
+          options={FILTERS}
+          label={(f) => (counts ? `${t(`admin.moderation.${f}`)} ${counts[f].toLocaleString()}` : t(`admin.moderation.${f}`))}
+          onChange={onFilter}
+          className="tabular-nums"
+        />
+        <div className="flex flex-wrap items-center gap-2">
+          {children}
+          <Menu
+            label={t("admin.moderation.download")}
+            triggerClassName={buttonClass("secondary", "sm")}
+            trigger={
+              <>
+                <Download className="size-4" aria-hidden />
+                {t("admin.moderation.download")}
+                <ChevronDown className="size-4 text-ink-muted" aria-hidden />
+              </>
+            }
+            items={[
+              { label: t("admin.moderation.downloadZip"), href: archive },
+              ...((counts?.favorites ?? 0) > 0 ? [{ label: t("admin.moderation.downloadFavorites"), href: `${archive}?favorites=1` }] : []),
+            ]}
+          />
+        </div>
+      </div>
+      {(challenges.length > 0 || spots.length > 0) && (
+        <div className="flex flex-wrap items-center gap-2">
+          {challenges.length > 0 && (
+            <Select aria-label={t("admin.challenges.filter")} value={challengeId} onChange={(e) => onChallenge(e.target.value)} className="h-8 w-auto max-w-56 py-1 text-sm">
+              <option value="">{t("admin.challenges.allChallenges")}</option>
+              {challenges.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.label}
+                </option>
+              ))}
+            </Select>
+          )}
+          {spots.length > 0 && (
+            <Select aria-label={t("admin.spots.filter")} value={spotId} onChange={(e) => onSpot(e.target.value)} className="h-8 w-auto max-w-56 py-1 text-sm">
+              <option value="">{t("admin.spots.allSpots")}</option>
+              {spots.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.label}
+                </option>
+              ))}
+            </Select>
+          )}
+        </div>
+      )}
+      <details className="group text-sm text-ink-muted">
+        <summary className="inline-flex cursor-pointer items-center gap-1.5 rounded-md hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
+          <Keyboard className="size-4" aria-hidden />
+          {t("admin.moderation.shortcuts.title")}
+        </summary>
+        <ul className="mt-2 grid gap-x-6 gap-y-1 sm:grid-cols-2 lg:grid-cols-3">
+          {SHORTCUTS.map((key) => (
+            <li key={key}>{t(`admin.moderation.shortcuts.${key}`)}</li>
+          ))}
+        </ul>
+      </details>
+    </div>
+  );
+}

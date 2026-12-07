@@ -12,6 +12,8 @@ interface DialogProps {
   /** Buttons, laid out at the bottom right (stacked full width on narrow phones). */
   footer?: ReactNode;
   className?: string;
+  /** `xl` for content to look at (a photo under review). */
+  size?: "md" | "xl";
 }
 
 /**
@@ -19,7 +21,7 @@ interface DialogProps {
  * page behind, Escape and focus inside for free. Focus goes back to whatever
  * opened it.
  */
-export function Dialog({ open, onClose, title, children, footer, className }: DialogProps) {
+export function Dialog({ open, onClose, title, children, footer, className, size = "md" }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLElement | null>(null);
   const titleId = useId();
@@ -42,7 +44,8 @@ export function Dialog({ open, onClose, title, children, footer, className }: Di
         opener.current?.focus();
       }}
       className={cn(
-        "m-auto w-[calc(100%-2rem)] max-w-md rounded-xl bg-surface p-5 text-ink shadow-xl ring-1 ring-line backdrop:bg-ink/40",
+        "m-auto w-[calc(100%-2rem)] rounded-xl bg-surface p-5 text-ink shadow-xl ring-1 ring-line backdrop:bg-ink/40",
+        size === "md" ? "max-w-md" : "max-w-5xl",
         "motion-safe:open:animate-[dialog-in_120ms_ease-out]",
         className,
       )}

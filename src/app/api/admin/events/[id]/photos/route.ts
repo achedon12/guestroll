@@ -1,9 +1,11 @@
 import { NextResponse } from "next/server";
 import { apiError, readJson, requireEventAdmin } from "@/lib/http";
-import { deletePhotos, listPhotos, setFavorite, setPhotoStatus, toPhotoDto, eventBlurThreshold } from "@/lib/photos";
+import { countPhotosByFilter, deletePhotos, listPhotoIds, listPhotos, setFavorite, setPhotoStatus, toPhotoDto, eventBlurThreshold } from "@/lib/photos";
 
 type Context = RouteContext<"/api/admin/events/[id]/photos">;
 const STATUSES = new Set(["visible", "pending", "hidden"] as const);
+/** "Select all" across pages fetches ids only, up to this many. */
+const MAX_IDS = 5000;
 
 export async function GET(request: Request, { params }: Context) {
   const { admin, event, denied } = await requireEventAdmin(request, (await params).id);
@@ -15,23 +17,33 @@ export async function GET(request: Request, { params }: Context) {
   const beforeId = search.get("beforeId") || undefined;
   const blurryBelow = eventBlurThreshold(event.id);
   const flag = search.get("flag");
-  const rows = listPhotos(event, "album", {
+  const challengeId = search.get("challenge") ?? undefined;
+  const spotId = search.get("spot") ?? undefined;
+  const filters = {
     blurryBelow: flag === "blurry" ? blurryBelow : undefined,
     duplicates: flag === "duplicates",
     favorite: search.get("favorites") === "1",
-    challengeId: search.get("challenge") ?? undefined,
-    spotId: search.get("spot") ?? undefined,
-    before,
-    beforeId,
-    limit: 100,
+    challengeId,
+    spotId,
     status: status && STATUSES.has(status) ? status : undefined,
-  });
+  };
+
+  if (search.get("ids") === "1") {
+    const rows = listPhotoIds(event, filters, MAX_IDS);
+    // Pending videos are approved once watched, never blind: the client leaves them out of an approval.
+    return NextResponse.json({ ids: rows.map((r) => r.id), pendingVideos: rows.filter((r) => r.pendingVideo).map((r) => r.id) });
+  }
+  if (search.get("counts") === "1") return NextResponse.json({ counts: countPhotosByFilter(event.id, blurryBelow, { challengeId, spotId }) });
+
+  const rows = listPhotos(event, "album", { ...filters, before, beforeId, limit: 100 });
   const last = rows.length === 100 ? rows[rows.length - 1] : undefined;
   return NextResponse.json({
     photos: rows.map((p) => toPhotoDto(p, { admin: admin.scope }, blurryBelow)),
     // Send both back as `before` and `beforeId`: the time alone skips photos sharing that millisecond.
     nextCursor: last?.createdAt ?? null,
     nextCursorId: last?.id ?? null,
+    // With the first page only: how many photos each filter shows, saving a request.
+    ...(before ? {} : { counts: countPhotosByFilter(event.id, blurryBelow, { challengeId, spotId }) }),
   });
 }
 

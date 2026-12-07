@@ -23,16 +23,27 @@ The contact sheet of everything guests sent, newest first.
 
 - Filter by **All**, **Pending**, **Visible**, **Hidden** or **Favorites**, by
   challenge when the event has some, and by place when it has QR codes per table.
+  Each filter shows how many photos it holds.
 - **Blurry** and **Duplicates** list what the server spotted from the pixels:
   photos much less sharp than the rest of the event, and photos that repeat an
   earlier one (a burst, the same shot sent twice; the first of a series isn't
   marked). A small icon flags them on every view. They're hints: nothing is
   hidden or deleted without you. Photos sent before this version are analysed
   in the background, a few at a time.
-- Tap photos to select them, then **Approve**, **Hide**, **Favorite**,
-  **Unfavorite** or **Delete** from the bar at the bottom. Hidden photos disappear for the guest who took them too,
-  and leave the live wall; deleted photos are removed from disk.
-- **Download ZIP** gets every visible photo at full resolution, named
+- Tap photos to select them (shift-click selects a range), then **Approve**,
+  **Hide**, **Favorite**, **Unfavorite** or **Delete** from the bar at the
+  bottom. **Select all** takes every photo of the filter, loaded or not.
+  Hidden photos disappear for the guest who took them too, and leave the live
+  wall; deleted photos are removed from disk. Delete asks first; hiding
+  visible photos and favorites can be undone from the notice.
+- Double-click a photo, or press Enter on it, to review full size, one at a
+  time: **A** approves, **H** hides, **F** marks a favorite, **Delete**
+  deletes (after confirming), ← and → move. After an action, the next photo
+  comes up.
+- On the sheet, the arrow keys move between photos, Space or **X** selects,
+  and the same letters act on the selection (or on the focused photo), with
+  Escape to clear it. **Keyboard shortcuts** under the filters lists them.
+- **Download** → **Download ZIP** gets every visible photo at full resolution, named
   `0001-camille-1a2b3c4d.jpg` so they sort in the order they were taken.
   The archive streams, so even a multi-gigabyte album starts downloading
   immediately.
