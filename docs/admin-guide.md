@@ -38,17 +38,19 @@ The contact sheet of everything guests sent, newest first.
   in the background, a few at a time.
 - Tap photos to select them (shift-click selects a range), then **Approve**,
   **Hide**, **Favorite**, **Unfavorite** or **Delete** from the bar at the
-  bottom. **Select all** takes every photo of the filter, loaded or not.
+  bottom. **Select all** takes every photo of the filter, loaded or not, up to
+  5,000 (past that, the button reads **Select the first 5,000** and says so).
   Hidden photos disappear for the guest who took them too, and leave the live
   wall; deleted photos are removed from disk. Delete asks first; hiding
   visible photos and favorites can be undone from the notice.
-- Double-click a photo, or press Enter on it, to review full size, one at a
+- The ⤢ button on a photo (or a double-click, or Enter) reviews it full size, one at a
   time: **A** approves, **H** hides, **F** marks a favorite, **Delete**
   deletes (after confirming), ← and → move. After an action, the next photo
-  comes up.
+  comes up. Results and **Undo** show inside the review.
 - On the sheet, the arrow keys move between photos, Space or **X** selects,
-  and the same letters act on the selection (or on the focused photo), with
-  Escape to clear it. **Keyboard shortcuts** under the filters lists them.
+  and the same letters act on the selection (nothing selected: they do nothing,
+  so a stray key changes no photo; Delete still asks first), with Escape to
+  clear it. **Keyboard shortcuts** under the filters lists them.
 - **Download** → **Download ZIP** gets every visible photo at full resolution, named
   `0001-camille-1a2b3c4d.jpg` so they sort in the order they were taken.
   The archive streams, so even a multi-gigabyte album starts downloading

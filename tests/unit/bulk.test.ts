@@ -33,6 +33,8 @@ describe("runBulk", () => {
     const error = await runBulk("/api/x", "approve", ids(1500)).catch((e: unknown) => e);
     expect(error).toBeInstanceOf(BulkError);
     expect((error as BulkError).done).toBe(500);
+    // The ids of the accepted chunk, for the list to update exactly those.
+    expect((error as BulkError).sent).toEqual(ids(1500).slice(0, 500));
     expect((error as BulkError).code).toBe("generic");
     expect(call).toBe(2);
   });
@@ -42,5 +44,16 @@ describe("runBulk", () => {
     const error = (await runBulk("/api/x", "delete", ids(2)).catch((e: unknown) => e)) as BulkError;
     expect(error.code).toBe("offline");
     expect(error.done).toBe(0);
+    expect(error.sent).toEqual([]);
+  });
+
+  it("lists the accepted chunks' ids even when the server changed fewer rows", async () => {
+    let call = 0;
+    // First chunk: only 120 of 500 changed (the rest were already approved), then a failure.
+    vi.stubGlobal("fetch", vi.fn(async () => (++call === 2 ? json(500, { error: "generic" }) : json(200, { changed: 120 }))));
+    const error = (await runBulk("/api/x", "approve", ids(900)).catch((e: unknown) => e)) as BulkError;
+    expect(error.done).toBe(120);
+    expect(error.sent).toHaveLength(500);
+    expect(error.sent[499]).toBe("id-499");
   });
 });

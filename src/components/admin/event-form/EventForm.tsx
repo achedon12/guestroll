@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, useSyncExternalStore, type FormEvent } from "react";
 import { useT } from "@/components/I18nProvider";
 import { Button, StatusMessage } from "@/components/ui";
 import { ApiError, api } from "@/lib/client/api";
@@ -17,6 +17,8 @@ import { LookSection } from "./LookSection";
 import { initialState, toRequestBody, type SetField } from "./state";
 import { UploadsSection } from "./UploadsSection";
 
+const noSubscribe = () => () => {};
+
 /** Creates an event, or edits one when `event` is given. */
 export function EventForm({ event }: { event?: AdminEvent }) {
   const t = useT();
@@ -28,6 +30,10 @@ export function EventForm({ event }: { event?: AdminEvent }) {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [message, setMessage] = useState<{ ok: boolean; text: string }>();
   const [busy, setBusy] = useState(false);
+  // The form arrives as HTML before its code: what's typed then would show in the
+  // field but never reach the state (no unsaved bar, nothing sent). Until the code
+  // runs, the fields are disabled and say so.
+  const ready = useSyncExternalStore(noSubscribe, () => true, () => false);
 
   const set: SetField = (key, value) => {
     setMessage(undefined);
@@ -75,15 +81,22 @@ export function EventForm({ event }: { event?: AdminEvent }) {
   }
 
   return (
-    <form onSubmit={submit}>
-      <DetailsSection {...sectionProps} />
-      <AccessSection {...sectionProps} hasCode={Boolean(event?.hasAccessCode) && !form.removeCode} />
-      <UploadsSection {...sectionProps} videoMaxSeconds={event?.videoMaxSeconds} />
-      <LookSection {...sectionProps} />
-      <GuestsSection {...sectionProps} />
-      <ChallengesSection {...sectionProps} />
-      <GuestbookSection {...sectionProps} />
-      <AfterSection {...sectionProps} />
+    <form onSubmit={submit} aria-busy={!ready || undefined}>
+      {!ready && (
+        <p role="status" className="mb-3 text-sm text-ink-muted">
+          {t("common.loading")}
+        </p>
+      )}
+      <fieldset disabled={!ready} className="contents">
+        <DetailsSection {...sectionProps} />
+        <AccessSection {...sectionProps} hasCode={Boolean(event?.hasAccessCode) && !form.removeCode} />
+        <UploadsSection {...sectionProps} videoMaxSeconds={event?.videoMaxSeconds} />
+        <LookSection {...sectionProps} />
+        <GuestsSection {...sectionProps} />
+        <ChallengesSection {...sectionProps} />
+        <GuestbookSection {...sectionProps} />
+        <AfterSection {...sectionProps} />
+      </fieldset>
       {(!event || dirty || message) && (
         <div className="sticky bottom-0 z-10 -mx-4 flex flex-wrap items-center justify-end gap-3 border-t border-line bg-canvas/95 px-4 py-3 backdrop-blur-sm md:mx-0 md:mb-4 md:rounded-xl md:border md:shadow-lg">
           {event && dirty && (
@@ -106,7 +119,7 @@ export function EventForm({ event }: { event?: AdminEvent }) {
             </Button>
           )}
           {(!event || dirty) && (
-            <Button type="submit" loading={busy}>
+            <Button type="submit" loading={busy} disabled={!ready}>
               {event ? t("common.save") : t("admin.form.create")}
             </Button>
           )}

@@ -3,12 +3,20 @@ import { api, ApiError } from "./api";
 /** The server takes at most this many ids per bulk request (see the admin photos and messages routes). */
 export const BULK_CHUNK = 500;
 
-/** A bulk run that stopped part way: `done` items were changed before the failing chunk. */
+/** "Select all" across pages takes at most this many ids (see the admin photos route). */
+export const SELECT_MAX = 5000;
+
+/**
+ * A bulk run that stopped part way. `done` is what the server reported as changed
+ * before the failing chunk; `sent` lists the ids of the chunks it accepted (a row
+ * already in the target state counts in `sent` but not in `done`).
+ */
 export class BulkError extends ApiError {
   constructor(
     code: string,
     details: Record<string, string> | undefined,
     readonly done: number,
+    readonly sent: readonly string[] = [],
   ) {
     super(code, details);
   }
@@ -26,7 +34,7 @@ export async function runBulk(url: string, action: string, ids: readonly string[
       done += result.changed ?? 0;
     } catch (error) {
       const cause = error instanceof ApiError ? error : new ApiError("generic");
-      throw new BulkError(cause.code, cause.details, done);
+      throw new BulkError(cause.code, cause.details, done, ids.slice(0, i));
     }
   }
   return done;

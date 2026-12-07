@@ -1,8 +1,8 @@
 "use client";
 
 /* eslint-disable @next/next/no-img-element -- photos come from an auth-checked route, not a static asset */
-import { Clock, Copy, Focus, Play, Star } from "lucide-react";
-import { useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
+import { Clock, Copy, Focus, Maximize2, Play, Star } from "lucide-react";
+import { useImperativeHandle, useRef, useState, type KeyboardEvent, type MouseEvent, type Ref } from "react";
 import { formatDuration, mediaUrl } from "@/components/guest/PhotoGrid";
 import { useLocale, useT } from "@/components/I18nProvider";
 import { cn } from "@/components/ui";
@@ -20,6 +20,7 @@ interface ModerationGridProps {
   onPlay: (index: number) => void;
   /** A shortcut pressed on a photo (`a`, `h`, `f`, Delete, Escape). */
   onKey: (key: GridKey, index: number) => void;
+  ref?: Ref<HTMLUListElement>;
 }
 
 /**
@@ -27,10 +28,11 @@ interface ModerationGridProps {
  * Space or `x` selects, Enter opens the review view. The name of each photo says
  * who, when and its state, so twenty tiles don't all read "Guest 5".
  */
-export function ModerationGrid({ photos, selected, onToggle, onOpen, onPlay, onKey }: ModerationGridProps) {
+export function ModerationGrid({ photos, selected, onToggle, onOpen, onPlay, onKey, ref }: ModerationGridProps) {
   const t = useT();
   const locale = useLocale();
   const list = useRef<HTMLUListElement>(null);
+  useImperativeHandle(ref, () => list.current!, []);
   const [focus, setFocus] = useState(0);
   const at = Math.min(focus, Math.max(photos.length - 1, 0));
   const time = new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit" });
@@ -115,6 +117,18 @@ export function ModerationGrid({ photos, selected, onToggle, onOpen, onPlay, onK
                 <Play className="size-3.5 fill-current" aria-hidden />
                 <span className="sr-only">{t("admin.moderation.watch")}</span>
                 {formatDuration(photo.video.durationMs)}
+              </button>
+            )}
+            {/* A tap selects; this opens the photo full size (a double tap would select it twice first). */}
+            {!photo.video && (
+              <button
+                type="button"
+                tabIndex={-1}
+                onClick={() => onOpen(index)}
+                aria-label={`${t("admin.moderation.openReview")}: ${describe(photo)}`}
+                className="absolute bottom-1 left-1 grid size-8 place-items-center rounded-full bg-ink/70 text-canvas hover:bg-ink focus-visible:outline-2 focus-visible:outline-canvas"
+              >
+                <Maximize2 className="size-4" aria-hidden />
               </button>
             )}
             {isSelected && <span className="pointer-events-none absolute inset-0 ring-4 ring-accent ring-inset" />}

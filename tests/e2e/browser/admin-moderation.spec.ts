@@ -73,6 +73,36 @@ test.describe("contact sheet", () => {
     expect(counts).toMatchObject({ pending: 0, visible: 3, hidden: 1 });
   });
 
+  test("in the review view, results show inside it, Undo works, and closing keeps focus on the sheet", async ({ page, baseURL }) => {
+    const host = await admin(baseURL!);
+    const event = await createEvent(host);
+    await importPhotos(host, event.id, 3);
+    await signInPage(page, baseURL!);
+    await page.goto(`/admin/events/${event.id}?tab=photos`);
+    // A visible button opens a photo (a double tap would toggle the selection twice).
+    await page.getByRole("button", { name: /^Review full size: / }).first().click();
+    const review = page.getByRole("dialog", { name: /1 of 3/ });
+    await expect(review).toBeVisible();
+    await review.getByRole("button", { name: "Favorite", exact: true }).click();
+    // The page behind is inert: the notice lives in the dialog, readable and clickable.
+    // The review moved on to the next photo: its title changed.
+    const notice = page.getByRole("dialog").getByRole("status").filter({ hasText: "1 photo added to favorites" });
+    await expect(notice).toBeVisible();
+    await notice.getByRole("button", { name: "Undo" }).click();
+    await expect.poll(async () => (await (await host.get(`/api/admin/events/${event.id}/photos?counts=1`)).json()).counts.favorites).toBe(0);
+
+    // A/H/F without a selection change nothing; with one, they act on it.
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toBeHidden();
+    // Back on the sheet, on the photo last reviewed (the second one).
+    await expect(page.locator("[data-tile]").nth(1)).toBeFocused();
+    await page.keyboard.press("h");
+    await expect(page.getByRole("tab", { name: "Hidden 0" })).toBeVisible();
+    await page.keyboard.press("Space");
+    await page.keyboard.press("h");
+    await expect(page.getByRole("tab", { name: "Hidden 1" })).toBeVisible();
+  });
+
   test("selects every photo of a filter beyond the loaded page", async ({ page, baseURL }) => {
     const host = await admin(baseURL!);
     const event = await createEvent(host);

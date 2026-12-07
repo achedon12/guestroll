@@ -32,7 +32,7 @@ function useNear<T extends Element>(): [RefObject<T | null>, boolean] {
 export function UploadsChart({ series }: { series: SeriesPoint[] }) {
   const t = useT();
   const [ref, near] = useNear<HTMLDivElement>();
-  const data =series.map((p) => ({ bucket: p.bucket.length > 10 ? p.bucket.slice(11) : p.bucket.slice(5), uploads: p.uploads }));
+  const data = series.map((p) => ({ bucket: p.bucket.length > 10 ? p.bucket.slice(11) : p.bucket.slice(5), uploads: p.uploads }));
 
   if (data.every((d) => d.uploads === 0)) {
     return <p className="py-16 text-center text-sm text-ink-muted">{t("admin.stats.noUploads")}</p>;

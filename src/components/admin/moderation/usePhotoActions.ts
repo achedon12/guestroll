@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocale, useT } from "@/components/I18nProvider";
 import { useConfirm, useNotice } from "@/components/ui";
 import { BulkError, runBulk } from "@/lib/client/bulk";
@@ -38,26 +38,32 @@ export function usePhotoActions(eventId: string, filter: PhotoFilter, list: List
   const notice = useNotice();
   const confirm = useConfirm();
   const [busy, setBusy] = useState(false);
-  const lastUndo = useRef<(() => void) | null>(null);
+  // What's loaded now: an Undo runs later, from an older render.
+  const current = useRef(list.items);
+  useEffect(() => {
+    current.current = list.items;
+  }, [list.items]);
 
-  async function apply(action: BulkAction, ids: string[], undoing = false): Promise<boolean> {
+  /** `undo` is this run's inverse, kept in its own notice: a later action can't change what it undoes. */
+  async function apply(action: BulkAction, ids: string[], undoing = false, undo?: () => void): Promise<boolean> {
     setBusy(true);
     let done = ids;
     let ok = true;
     try {
       const n = await runBulk(`/api/admin/events/${eventId}/photos`, action, ids);
-      const undo = !undoing && action !== "approve" && action !== "delete" ? { label: t("admin.moderation.undo"), onClick: () => lastUndo.current?.() } : undefined;
-      notice.success(t(`admin.moderation.done.${action}${pluralSuffix(locale, n)}`, { n }), undo);
+      notice.success(t(`admin.moderation.done.${action}${pluralSuffix(locale, n)}`, { n }), !undoing && undo ? { label: t("admin.moderation.undo"), onClick: undo } : undefined);
     } catch (error) {
       ok = false;
       const stopped = error instanceof BulkError ? error.done : 0;
-      // Chunks run in order: the first `stopped` ids went through.
-      done = ids.slice(0, stopped);
+      // Only the chunks the server accepted; `stopped` counts rows, not ids.
+      done = error instanceof BulkError ? [...error.sent] : [];
       notice.error(t("admin.moderation.partial", { done: stopped, total: ids.length, error: errorText(t, error instanceof BulkError ? error.code : undefined) }));
     }
     const changed = new Set(done);
-    // An undo can bring back photos the filter had dropped: fetch the list again.
-    if (undoing) list.reload();
+    // An undo can bring back photos the filter had dropped: then the list is fetched
+    // again. Otherwise it changes in place, so an open review stays where it is.
+    const loaded = new Set(current.current.map((p) => p.id));
+    if (undoing && !ids.every((id) => loaded.has(id))) list.reload();
     else
       list.mutate((items) =>
         action === "delete"
@@ -84,12 +90,10 @@ export function usePhotoActions(eventId: string, filter: PhotoFilter, list: List
       if (!ok) return false;
     }
     const before = new Map(list.items.map((p) => [p.id, p]));
-    const ok = await apply(action, ids);
     // Approving has no way back to "pending", and a delete is final.
     const inverse =
       action === "favorite" ? "unfavorite" : action === "unfavorite" ? "favorite" : action === "hide" && ids.every((id) => before.get(id)?.status === "visible") ? "approve" : null;
-    lastUndo.current = inverse ? () => void apply(inverse, ids, true) : null;
-    return ok;
+    return apply(action, ids, false, inverse ? () => void apply(inverse, ids, true) : undefined);
   }
 
   return { run, busy };

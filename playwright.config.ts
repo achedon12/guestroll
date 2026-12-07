@@ -23,8 +23,8 @@ export default defineConfig({
   },
   projects: [
     { name: "api", testMatch: /api\/.*\.spec\.ts/ },
-    { name: "desktop", testMatch: /browser\/admin.*\.spec\.ts/, use: { ...devices["Desktop Chrome"], channel: process.env.CI ? undefined : "chrome" } },
-    { name: "mobile", testMatch: /browser\/guest.*\.spec\.ts/, use: { ...devices["Pixel 7"], channel: process.env.CI ? undefined : "chrome" } },
+    { name: "desktop", testMatch: /browser\/admin.*\.spec\.ts/, testIgnore: /admin-mobile\.spec\.ts/, use: { ...devices["Desktop Chrome"], channel: process.env.CI ? undefined : "chrome" } },
+    { name: "mobile", testMatch: /browser\/(guest.*|admin-mobile)\.spec\.ts/, use: { ...devices["Pixel 7"], channel: process.env.CI ? undefined : "chrome" } },
   ],
   webServer: {
     command: "node scripts/start.mjs",

@@ -6,6 +6,7 @@ import { useT } from "@/components/I18nProvider";
 import { Button, EmptyState, useNotice } from "@/components/ui";
 import type { Challenge } from "@/lib/challenges";
 import { ApiError } from "@/lib/client/api";
+import { SELECT_MAX } from "@/lib/client/bulk";
 import { errorText } from "@/lib/i18n/errors";
 import type { PhotoDto } from "@/lib/photos";
 import { ImportPhotos } from "./ImportPhotos";
@@ -35,6 +36,7 @@ export function ModerationPanel({ eventId, pendingCount, challenges = [], spots 
   const [review, setReview] = useState<number | null>(null);
   // Stays mounted once opened, so closing it hands focus back to the photo.
   const [reviewed, setReviewed] = useState(false);
+  const grid = useRef<HTMLUListElement>(null);
   // A video's poster is drawn by the guest's phone and can show anything: a
   // video is approved once watched, never on its poster alone.
   const [watched, setWatched] = useState<ReadonlySet<string>>(new Set());
@@ -74,14 +76,17 @@ export function ModerationPanel({ eventId, pendingCount, challenges = [], spots 
       const { ids, pendingVideos } = await list.allIds();
       unloadedVideos.current = new Set(pendingVideos);
       selection.selectAll(ids);
+      if (ids.length < total) notice.show({ text: t("admin.moderation.selectedCapped", { n: ids.length.toLocaleString(), total: total.toLocaleString() }) });
     } catch (error) {
       notice.error(errorText(t, error instanceof ApiError ? error.code : undefined));
     }
   }
 
-  // A shortcut acts on the selection, or on the focused photo when nothing is selected.
+  // A/H/F act on the selection only, so a stray key on a focused photo changes nothing;
+  // Delete asks first, and may act on the focused photo alone.
   function onGridKey(key: GridKey, index: number) {
     if (key === "clear") return selection.clear();
+    if (selection.count === 0 && key !== "delete") return;
     const ids = selection.count > 0 ? [...selection.selected] : [photos[index].id];
     const action: BulkAction = key === "favorite" ? (ids.every((id) => photos.find((p) => p.id === id)?.favorite) ? "unfavorite" : "favorite") : key;
     void act(action, ids);
@@ -93,6 +98,17 @@ export function ModerationPanel({ eventId, pendingCount, challenges = [], spots 
     const stays = action !== "delete" && matchesFilter({ ...photo, ...EFFECT[action] }, filter);
     if (!(await act(action, [photo.id]))) return;
     setReview(stays ? at + 1 : at);
+  }
+  // Focus goes back to the sheet, on the photo that opened the review; if that one
+  // left the filter, on the photo now in its place, never on the page itself.
+  function closeReview() {
+    const at = review ?? 0;
+    setReview(null);
+    requestAnimationFrame(() => {
+      if (document.activeElement instanceof HTMLElement && document.activeElement.dataset.tile !== undefined) return;
+      const tiles = grid.current?.querySelectorAll<HTMLElement>("[data-tile]");
+      if (tiles?.length) tiles[Math.min(at, tiles.length - 1)].focus();
+    });
   }
   // Past the last photo, the review is over.
   const reviewIndex = review !== null && review < photos.length ? review : null;
@@ -114,7 +130,11 @@ export function ModerationPanel({ eventId, pendingCount, challenges = [], spots 
         <ImportPhotos eventId={eventId} onImported={list.reload} />
         {photos.length > 0 && (
           <Button size="sm" variant="ghost" onClick={selectAll} className="tabular-nums">
-            {list.hasMore && total > photos.length ? t("admin.moderation.selectAllCount", { n: total.toLocaleString() }) : t("admin.moderation.selectAll")}
+            {list.hasMore && total > SELECT_MAX
+              ? t("admin.moderation.selectFirst", { n: SELECT_MAX.toLocaleString() })
+              : list.hasMore && total > photos.length
+                ? t("admin.moderation.selectAllCount", { n: total.toLocaleString() })
+                : t("admin.moderation.selectAll")}
           </Button>
         )}
       </ModerationToolbar>
@@ -133,7 +153,15 @@ export function ModerationPanel({ eventId, pendingCount, challenges = [], spots 
           {t(filter === "favorites" ? "admin.moderation.noFavorites" : filter === "blurry" ? "admin.moderation.noBlurry" : filter === "duplicates" ? "admin.moderation.noDuplicates" : "admin.moderation.empty")}
         </EmptyState>
       ) : (
-        <ModerationGrid photos={photos} selected={selection.selected} onToggle={(id, range) => (range ? selection.toggleRange(id) : selection.toggle(id))} onOpen={openReview} onPlay={openReview} onKey={onGridKey} />
+        <ModerationGrid
+          ref={grid}
+          photos={photos}
+          selected={selection.selected}
+          onToggle={(id, range) => (range ? selection.toggleRange(id) : selection.toggle(id))}
+          onOpen={openReview}
+          onPlay={openReview}
+          onKey={onGridKey}
+        />
       )}
 
       {list.status === "ready" && list.error && <ListError message={t("admin.moderation.loadMoreFailed")} code={list.error} onRetry={list.loadMore} />}
@@ -146,7 +174,7 @@ export function ModerationPanel({ eventId, pendingCount, challenges = [], spots 
         </div>
       )}
 
-      {reviewed && <ReviewLightbox photos={photos} index={reviewIndex} total={total} busy={actions.busy} onIndex={openReview} onClose={() => setReview(null)} onAction={reviewAction} />}
+      {reviewed && <ReviewLightbox photos={photos} index={reviewIndex} total={total} busy={actions.busy} onIndex={openReview} onClose={closeReview} onAction={reviewAction} />}
 
       <SelectionBar count={selection.count} busy={actions.busy} onAction={(action) => void act(action, [...selection.selected])} onClear={selection.clear} />
     </div>

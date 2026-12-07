@@ -42,7 +42,10 @@ always run on their own at startup; take a backup first all the same
   range with shift-click and a whole filter beyond the loaded page, and opens a
   full-size review with keyboard shortcuts (approve, hide, favorite, delete,
   next). Each photo is announced with who sent it, when and its state. On a
-  phone, the selection bar fits on one line.
+  phone, the selection bar fits on one line, and a button on each photo opens
+  the review. Results of actions show inside the review, where Undo works.
+  Event settings stay disabled, saying they're loading, until the form can
+  take what's typed.
 - Admin: an event's tabs load only their own code. The photos and settings
   tabs no longer download the chart library and the QR encoder (278 KB of
   JavaScript, gzip, down to 160 KB), and only the active tab computes its data.

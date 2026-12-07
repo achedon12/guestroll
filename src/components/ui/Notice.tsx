@@ -2,6 +2,7 @@
 
 import { X } from "lucide-react";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { useT } from "@/components/I18nProvider";
 import { cn } from "./cn";
 
@@ -15,6 +16,12 @@ type Notice = NoticeInput & { id: number };
 type NoticeApi = { show: (notice: NoticeInput) => void; success: (text: string, action?: NoticeInput["action"]) => void; error: (text: string) => void };
 
 const NoticeContext = createContext<NoticeApi | null>(null);
+/**
+ * An open modal dialog makes the rest of the page inert and covers it: it hands
+ * the provider a slot of its own, and notices show there (the top-most dialog's)
+ * so they stay readable, announced and clickable.
+ */
+export const NoticeSlotContext = createContext<((slot: HTMLElement) => () => void) | null>(null);
 const SUCCESS_MS = 5000;
 
 /**
@@ -23,6 +30,12 @@ const SUCCESS_MS = 5000;
  */
 export function NoticeProvider({ children }: { children: ReactNode }) {
   const [notices, setNotices] = useState<Notice[]>([]);
+  const [slots, setSlots] = useState<HTMLElement[]>([]);
+  const addSlot = useCallback((slot: HTMLElement) => {
+    setSlots((list) => [...list, slot]);
+    return () => setSlots((list) => list.filter((s) => s !== slot));
+  }, []);
+  const slot = slots.at(-1);
   const next = useRef(0);
   const dismiss = useCallback((id: number) => setNotices((list) => list.filter((n) => n.id !== id)), []);
   const api = useMemo<NoticeApi>(() => {
@@ -30,18 +43,27 @@ export function NoticeProvider({ children }: { children: ReactNode }) {
     return { show, success: (text, action) => show({ text, tone: "ok", action }), error: (text) => show({ text, tone: "error" }) };
   }, []);
 
+  const items = notices.map((notice) => <NoticeItem key={notice.id} notice={notice} onDismiss={() => dismiss(notice.id)} />);
   return (
     <NoticeContext.Provider value={api}>
-      {children}
-      {/* Above the selection bar on phones (it sits at the bottom), bottom right on wider screens. */}
-      <div
-        aria-live="polite"
-        className="pointer-events-none fixed inset-x-0 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-40 flex flex-col items-center gap-2 px-4 sm:inset-x-auto sm:right-6 sm:bottom-6 sm:items-end"
-      >
-        {notices.map((notice) => (
-          <NoticeItem key={notice.id} notice={notice} onDismiss={() => dismiss(notice.id)} />
-        ))}
-      </div>
+      <NoticeSlotContext.Provider value={addSlot}>{children}</NoticeSlotContext.Provider>
+      {slot ? (
+        // In the dialog's flow, under its title: nothing of the dialog is covered.
+        createPortal(
+          <div aria-live="polite" className="flex flex-col gap-2 *:max-w-none">
+            {items}
+          </div>,
+          slot,
+        )
+      ) : (
+        // Above the selection bar on phones (it sits at the bottom), bottom right on wider screens.
+        <div
+          aria-live="polite"
+          className="pointer-events-none fixed inset-x-0 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-40 flex flex-col items-center gap-2 px-4 sm:inset-x-auto sm:right-6 sm:bottom-6 sm:items-end"
+        >
+          {items}
+        </div>
+      )}
     </NoticeContext.Provider>
   );
 }

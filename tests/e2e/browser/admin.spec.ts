@@ -76,6 +76,8 @@ test.describe("admin in a browser", () => {
     await page.goto(`/admin/events/${event.id}?tab=share`);
     const save = page.getByRole("button", { name: "Save", exact: true });
     await expect(save).toBeDisabled();
+    // Every field has a name: the caption, and no stray file input.
+    await expect(page.getByRole("textbox", { name: "Caption" })).toBeVisible();
     await page.getByRole("button", { name: "Soft", exact: true }).click();
     await expect(page.getByText("Unsaved changes")).toBeVisible();
     await save.click();
@@ -143,8 +145,6 @@ test.describe("admin in a browser", () => {
     const event = await createEvent(await admin(baseURL!), { name: "Delete me" });
     await signIn(page);
     await page.goto(`/admin/events/${event.id}?tab=settings`);
-    // The form's code loads with the tab: typing before it hydrates would be reset.
-    await page.waitForLoadState("networkidle");
     await page.getByLabel("Welcome message").fill("Hello there");
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await expect(page.getByText("Saved")).toBeVisible();
@@ -156,6 +156,33 @@ test.describe("admin in a browser", () => {
     await remove.click();
     await expect(page).toHaveURL(/\/admin\/events$/);
     await expect(page.getByText("Delete me")).toHaveCount(0);
+  });
+});
+
+test.describe("event settings on a slow connection", () => {
+  test("can't be typed into before the form's code runs, and what's typed after is saved", async ({ page, baseURL }) => {
+    const host = await admin(baseURL!);
+    const event = await createEvent(host, { name: "Slow form" });
+    await signIn(page);
+    // Hold every script back (not the styles, which the page waits for): the form
+    // arrives as HTML first, as on a slow phone.
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    await page.route((url) => url.pathname.startsWith("/_next/static/chunks/") && url.pathname.endsWith(".js"), async (route) => {
+      await held;
+      await route.continue();
+    });
+    await page.goto(`/admin/events/${event.id}?tab=settings`, { waitUntil: "commit" });
+    const field = page.getByLabel("Welcome message");
+    await expect(field).toBeDisabled();
+    await expect(page.getByRole("status").filter({ hasText: "Loading…" })).toBeVisible();
+    release();
+    await field.fill("Typed on a slow phone");
+    await expect(page.getByText("Unsaved changes")).toBeVisible();
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.getByText("Saved")).toBeVisible();
+    const saved = await (await host.get(`/api/admin/events/${event.id}`)).json();
+    expect(JSON.stringify(saved.event)).toContain("Typed on a slow phone");
   });
 });
 

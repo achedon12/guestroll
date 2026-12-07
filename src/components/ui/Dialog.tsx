@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useId, useRef, type ReactNode } from "react";
+import { useContext, useEffect, useId, useRef, type ReactNode } from "react";
 import { cn } from "./cn";
+import { NoticeSlotContext } from "./Notice";
 
 interface DialogProps {
   open: boolean;
@@ -25,6 +26,8 @@ export function Dialog({ open, onClose, title, children, footer, className, size
   const ref = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLElement | null>(null);
   const titleId = useId();
+  const slot = useRef<HTMLDivElement>(null);
+  const addSlot = useContext(NoticeSlotContext);
 
   useEffect(() => {
     const dialog = ref.current;
@@ -34,6 +37,12 @@ export function Dialog({ open, onClose, title, children, footer, className, size
       dialog.showModal();
     } else if (!open && dialog.open) dialog.close();
   }, [open]);
+
+  // While open, results of actions show in here: the page behind is inert.
+  useEffect(() => {
+    if (!open || !addSlot || !slot.current) return;
+    return addSlot(slot.current);
+  }, [open, addSlot]);
 
   return (
     <dialog
@@ -53,6 +62,7 @@ export function Dialog({ open, onClose, title, children, footer, className, size
       <h2 id={titleId} className="text-[17px] font-semibold text-ink">
         {title}
       </h2>
+      <div ref={slot} className="mt-3 empty:hidden has-[>div:empty]:hidden" />
       {children && <div className="mt-2 space-y-3 text-[15px] text-ink-soft">{children}</div>}
       {footer && <div className="mt-5 flex flex-col-reverse gap-2 min-[400px]:flex-row min-[400px]:justify-end">{footer}</div>}
     </dialog>

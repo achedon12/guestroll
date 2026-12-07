@@ -49,7 +49,7 @@ export function Textarea({ className, ...props }: TextareaHTMLAttributes<HTMLTex
 /** A native select, with a chevron so it doesn't read as a text field. */
 export function Select({ className, ...props }: React.SelectHTMLAttributes<HTMLSelectElement>) {
   return (
-    <span className={cn("relative block", className?.includes("w-auto") && "inline-block")}>
+    <span className={cn("relative", className?.includes("w-auto") ? "inline-block" : "block")}>
       <select className={cn(control, "appearance-none pr-9", className)} {...props} />
       <ChevronDown className="pointer-events-none absolute top-1/2 right-2.5 size-4 -translate-y-1/2 text-ink-muted" aria-hidden />
     </span>

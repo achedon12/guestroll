@@ -153,7 +153,7 @@ export function QrDesigner({ event, url }: QrDesignerProps) {
         </Row>
 
         <Row label={t("admin.qr.label")}>
-          <Input value={style.label} maxLength={40} onChange={(e) => set("label", e.target.value)} placeholder={t("admin.qr.labelPlaceholder")} />
+          <Input aria-label={t("admin.qr.label")} value={style.label} maxLength={40} onChange={(e) => set("label", e.target.value)} placeholder={t("admin.qr.labelPlaceholder")} />
         </Row>
       </div>
     </Card>

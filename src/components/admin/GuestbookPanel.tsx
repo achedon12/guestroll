@@ -66,7 +66,8 @@ export function GuestbookPanel({ eventId, locale }: { eventId: string; locale: s
       notice.success(t(`admin.moderation.messagesDone.${action}${pluralSuffix(uiLocale, n)}`, { n }));
     } catch (error) {
       const stopped = error instanceof BulkError ? error.done : 0;
-      done = ids.slice(0, stopped);
+      // Only the chunks the server accepted; `stopped` counts rows, not ids.
+      done = error instanceof BulkError ? [...error.sent] : [];
       notice.error(t("admin.moderation.partial", { done: stopped, total: ids.length, error: errorText(t, error instanceof BulkError ? error.code : undefined) }));
     }
     const changed = new Set(done);

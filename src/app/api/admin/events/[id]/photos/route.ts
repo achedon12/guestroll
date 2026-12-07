@@ -1,11 +1,12 @@
 import { NextResponse } from "next/server";
+import { SELECT_MAX } from "@/lib/client/bulk";
 import { apiError, readJson, requireEventAdmin } from "@/lib/http";
 import { countPhotosByFilter, deletePhotos, listPhotoIds, listPhotos, setFavorite, setPhotoStatus, toPhotoDto, eventBlurThreshold } from "@/lib/photos";
 
 type Context = RouteContext<"/api/admin/events/[id]/photos">;
 const STATUSES = new Set(["visible", "pending", "hidden"] as const);
-/** "Select all" across pages fetches ids only, up to this many. */
-const MAX_IDS = 5000;
+/** "Select all" across pages fetches ids only, up to this many (the client says so past it). */
+const MAX_IDS = SELECT_MAX;
 
 export async function GET(request: Request, { params }: Context) {
   const { admin, event, denied } = await requireEventAdmin(request, (await params).id);

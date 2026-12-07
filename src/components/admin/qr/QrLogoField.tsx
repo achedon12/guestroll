@@ -50,9 +50,9 @@ export function QrLogoField({ eventId, slug, logoVersion, onChange, onError }: Q
         ref={input}
         type="file"
         accept="image/png,image/jpeg,image/webp,image/heic"
-        className="sr-only"
-        tabIndex={-1}
-        aria-hidden
+        // Opened by the button below; out of the page otherwise (display: none), so no unnamed field is left.
+        className="hidden"
+        aria-label={t("admin.qr.uploadLogo")}
         onChange={(e) => {
           const file = e.target.files?.[0];
           e.target.value = "";

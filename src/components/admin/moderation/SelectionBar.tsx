@@ -37,7 +37,9 @@ export function SelectionBar({
   if (count === 0) return null;
   const shown = ACTIONS.filter((a) => actions.includes(a.action));
   const more = shown.filter((a) => "secondary" in a);
-  const item = "inline-flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg px-2.5 text-sm font-medium transition-colors hover:bg-canvas/15 focus-visible:outline-2 focus-visible:outline-canvas disabled:opacity-50 sm:h-9 sm:px-3";
+  // No display utility here: `cn` doesn't merge classes, so "hidden" next to "inline-flex" would lose.
+  const look = "h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg px-2.5 text-sm font-medium transition-colors hover:bg-canvas/15 focus-visible:outline-2 focus-visible:outline-canvas disabled:opacity-50 sm:h-9 sm:px-3";
+  const item = `inline-flex ${look}`;
   return (
     <div className="sticky bottom-[calc(1rem+env(safe-area-inset-bottom))] z-20 mx-auto flex w-fit max-w-full flex-nowrap items-center gap-0.5 rounded-xl bg-ink p-1 pl-3 text-canvas shadow-xl sm:gap-1 sm:p-1.5 sm:pl-3">
       <span className="mr-1 text-sm font-medium whitespace-nowrap tabular-nums sm:mr-2">{t("admin.moderation.selected", { n: count })}</span>
@@ -47,7 +49,7 @@ export function SelectionBar({
           type="button"
           onClick={() => onAction(action)}
           disabled={busy}
-          className={cn(item, "secondary" in rest && "hidden sm:inline-flex", action === "delete" && "text-danger-on-ink")}
+          className={cn(look, "secondary" in rest ? "hidden sm:inline-flex" : "inline-flex", action === "delete" && "text-danger-on-ink")}
         >
           <Icon className="size-4 shrink-0" aria-hidden />
           <span className="sr-only sm:not-sr-only">{t(`admin.moderation.${action}`)}</span>
