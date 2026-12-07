@@ -125,6 +125,41 @@ test.describe("gallery link on a phone", () => {
     await expect(page.getByText("2 photos")).toBeVisible();
     await expect(page.getByRole("link", { name: "Download all photos" })).toBeVisible();
   });
+
+  test("the grid matches the last challenge picked, even when an earlier answer comes late", async ({ page, baseURL }) => {
+    const host = await admin(baseURL!);
+    const event = await createEvent(host, { challenges: ["The cake", "The dance floor"] });
+    const [cake] = (await (await host.get(`/api/admin/events/${event.id}`)).json()).event.challenges;
+    const guest = await client(baseURL!);
+    await guest.post(`/api/e/${event.slug}/join`);
+    const res = await guest.post(`/api/e/${event.slug}/photos`, {
+      multipart: { photo: { name: "p.jpg", mimeType: "image/jpeg", buffer: await photo() }, challenge: cake.id },
+    });
+    expect(res.status()).toBe(201);
+    const { share, password } = await (await host.post(`/api/admin/events/${event.id}/shares`, { data: {} })).json();
+
+    await page.goto(`/g/${share.token}`);
+    await page.getByLabel("Password", { exact: true }).fill(password);
+    await page.getByRole("button", { name: "Open the album" }).click();
+    const row = page.getByRole("radiogroup", { name: "Photos by challenge" });
+    await expect(row.getByRole("radio")).toHaveCount(3);
+
+    // "The cake" (one photo) answers late; "The dance floor" (none) is picked right after it.
+    let lateDone!: () => void;
+    const late = new Promise<void>((resolve) => (lateDone = resolve));
+    await page.route(`**/api/g/${share.token}/photos?challenge=${cake.id}*`, async (route) => {
+      await new Promise((r) => setTimeout(r, 1500));
+      await route.continue().catch(() => {});
+      lateDone();
+    });
+    await row.getByRole("radio", { name: "All photos" }).focus();
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("ArrowRight");
+    await expect(row.getByRole("radio", { name: "The dance floor" })).toHaveAttribute("aria-checked", "true");
+    await late;
+    await page.waitForTimeout(300);
+    await expect(page.getByText("No photos in this album yet.")).toBeVisible();
+  });
 });
 
 test.describe("challenges on a phone", () => {
@@ -144,6 +179,88 @@ test.describe("challenges on a phone", () => {
     const { photos } = await (await host.get(`/api/admin/events/${event.id}/photos`)).json();
     const cake = (await (await host.get(`/api/admin/events/${event.id}`)).json()).event.challenges[1];
     expect(photos[0].challengeId).toBe(cake.id);
+  });
+
+  test("no challenge is cut off, even long ones on a narrow phone", async ({ page, baseURL }) => {
+    // The longest label an admin can save (60 characters), and one unbreakable word.
+    const long = "A group photo with all the family in front of the big cake!!";
+    const word = "Supercalifragilisticexpialidociousanticonstitutionally";
+    const challenges = ["The dance floor", "The couple with a stranger", "The cake", long, word, "A fit of laughter", "The best outfit"];
+    const event = await createEvent(await admin(baseURL!), { askGuestName: false, challenges });
+
+    for (const width of [320, 412]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto(`/e/${event.slug}`);
+      const group = page.getByRole("radiogroup", { name: "Challenges" });
+      await expect(group.getByRole("radio")).toHaveCount(challenges.length + 1);
+
+      // Each chip, with its ring and a 4 px focus outline, fits the row's height, can be shown whole, and shows its whole label.
+      const layout = await group.evaluate((row) => {
+        const g = row.getBoundingClientRect();
+        const style = getComputedStyle(row);
+        const inner = g.width - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+        return {
+          pageOverflow: document.documentElement.scrollWidth - window.innerWidth,
+          scrollable: style.overflowX === "auto" && row.scrollWidth > row.clientWidth,
+          chips: [...row.querySelectorAll<HTMLElement>('[role="radio"]')].map((chip) => {
+            const r = chip.getBoundingClientRect();
+            const label = chip.querySelector("span") ?? chip;
+            return {
+              name: chip.textContent,
+              fitsHeight: r.top - 4 >= g.top && r.bottom + 4 <= g.bottom,
+              fitsWidth: r.width <= inner,
+              labelClipped: label.scrollHeight > label.clientHeight + 1 || label.scrollWidth > label.clientWidth + 1,
+            };
+          }),
+        };
+      });
+      expect(layout.pageOverflow).toBeLessThanOrEqual(0);
+      expect(layout.scrollable).toBe(true);
+      for (const chip of layout.chips) expect(chip, chip.name ?? "").toMatchObject({ fitsHeight: true, fitsWidth: true, labelClipped: false });
+
+      // One Tab stop, on the picked chip; arrows move and pick; the focused chip is whole, clear of the faded edges.
+      const inView = () =>
+        page.evaluate(() => {
+          const chip = document.activeElement!;
+          const row = chip.closest('[role="radiogroup"]')!;
+          const r = chip.getBoundingClientRect();
+          const g = row.getBoundingClientRect();
+          // 4 px of focus outline, 16 px of fade, 1 px for sub-pixel scroll positions.
+          return r.left - 4 >= g.left + 15 && r.right + 4 <= g.right - 15;
+        });
+      await expect(group.locator('[role="radio"][tabindex="0"]')).toHaveCount(1);
+      await expect(group.getByRole("radio", { checked: true })).toHaveAttribute("tabindex", "0");
+      await group.getByRole("radio", { name: "Free photo" }).focus();
+      for (const name of challenges) {
+        await page.keyboard.press("ArrowRight");
+        const chip = group.getByRole("radio", { name, exact: true });
+        await expect(chip).toBeFocused();
+        await expect(chip).toHaveAttribute("aria-checked", "true");
+        expect(await inView(), `${name} in view`).toBe(true);
+      }
+      await page.keyboard.press("Home");
+      await expect(group.getByRole("radio", { name: "Free photo" })).toBeFocused();
+      expect(await inView()).toBe(true);
+      await page.keyboard.press("End");
+      await expect(group.getByRole("radio", { name: "The best outfit" })).toHaveAttribute("aria-checked", "true");
+      expect(await inView()).toBe(true);
+      await page.keyboard.press("Tab");
+      await expect(group.getByRole("radio", { name: "The best outfit" })).not.toBeFocused();
+
+      // The long one, once picked, reads in full on the camera, above the shutter rather than under it.
+      await group.getByRole("radio", { name: long }).click();
+      await expect(group.getByRole("radio", { name: long })).toHaveAttribute("aria-checked", "true");
+      const picked = page.getByText(`Challenge: ${long}`);
+      await expect(picked).toBeVisible();
+      // The text's own lines, not the paragraph's box (its bottom padding may sit under the shutter).
+      const textBottom = await picked.evaluate((p) => {
+        const range = document.createRange();
+        range.selectNodeContents(p);
+        return range.getBoundingClientRect().bottom;
+      });
+      const shutter = (await page.getByRole("button", { name: "Take a photo" }).boundingBox())!;
+      expect(textBottom, "label ends above the shutter").toBeLessThanOrEqual(shutter.y);
+    }
   });
 });
 
