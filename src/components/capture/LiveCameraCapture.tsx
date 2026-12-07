@@ -1,7 +1,7 @@
 "use client";
 
 import { CameraOff, ImagePlus, RotateCcw, Smartphone, SwitchCamera, Video } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type FocusEvent } from "react";
 import { useT } from "@/components/I18nProvider";
 import { cn } from "@/components/ui";
 import { CaptureLink } from "./CaptureLink";
@@ -25,7 +25,7 @@ import { useLiveCamera } from "./useLiveCamera";
 export function LiveCameraCapture(props: CaptureProps) {
   const { onFiles, disabled, event } = props;
   const t = useT();
-  const { videoRef, state, mirrored, canSwitch, shoot, switchSide, retry, chooseApp, suspend, resume } = useLiveCamera({ slug: event.slug, enabled: !disabled });
+  const { videoRef, state, facing, mirrored, canSwitch, shoot, switchSide, retry, chooseApp, suspend, resume } = useLiveCamera({ slug: event.slug, enabled: !disabled });
   const [flash, setFlash] = useState(0);
   // Read out after each shot; shown too when the shot failed.
   const [message, setMessage] = useState<{ text: string; failed: boolean } | null>(null);
@@ -43,8 +43,16 @@ export function LiveCameraCapture(props: CaptureProps) {
   const withPicker = event.captureMode === "both";
 
   // The button the guest pressed may be gone once the view changes: keep the focus in the camera, not lost on <body>.
+  // Only when the focus was in the camera: arriving on the page (even straight into a fallback) leaves
+  // it where the browser put it. A removed button fires no blur, so `focusInside` stays true for it.
   const fallback = state.status === "fallback";
+  const focusInside = useRef(false);
+  const trackFocus = {
+    onFocus: () => (focusInside.current = true),
+    onBlur: (e: FocusEvent<HTMLDivElement>) => (focusInside.current = e.currentTarget.contains(e.relatedTarget as Node | null)),
+  };
   useEffect(() => {
+    if (!focusInside.current) return;
     if (document.activeElement === document.body || document.activeElement === null) root.current?.focus({ preventScroll: true });
   }, [fallback]);
 
@@ -52,7 +60,7 @@ export function LiveCameraCapture(props: CaptureProps) {
     const Native = captureComponents[event.captureMode];
     const reason = state.status === "fallback" ? state.reason : null;
     return (
-      <div ref={root} tabIndex={-1} className="space-y-4 outline-none" data-camera={reason ? `fallback-${reason}` : "off"}>
+      <div ref={root} tabIndex={-1} {...trackFocus} className="space-y-4 outline-none" data-camera={reason ? `fallback-${reason}` : "off"}>
         {/* mt-5 undoes the host's -mt-4: at full width, the notice would run under the exposure counter. */}
         {reason && reason !== "chosen" && (
           <p role="status" className="mt-5 flex items-start gap-2 rounded-xl bg-accent-ink/10 px-3 py-2.5 text-sm font-medium text-pretty text-accent-ink">
@@ -96,7 +104,7 @@ export function LiveCameraCapture(props: CaptureProps) {
   }
 
   return (
-    <div ref={root} tabIndex={-1} className="flex flex-col items-center gap-3 outline-none" data-camera={state.status}>
+    <div ref={root} tabIndex={-1} {...trackFocus} className="flex flex-col items-center gap-3 outline-none" data-camera={state.status}>
       {photo.input}
       {event.videos && video.input}
       {withPicker && picker.input}
@@ -109,7 +117,8 @@ export function LiveCameraCapture(props: CaptureProps) {
           muted
           autoPlay
           aria-label={t("guest.live.preview")}
-          // Some browsers start the stream paused: a tap on the picture plays it.
+          // Some browsers start the stream paused: a tap on the picture plays it. The selfie preview is
+          // mirrored like a mirror; the photo itself is not (see `shoot`).
           onClick={(e) => void e.currentTarget.play().catch(() => {})}
           className={cn("size-full object-cover transition-opacity duration-300", mirrored && "-scale-x-100", live ? "opacity-100" : "opacity-0")}
         />
@@ -119,7 +128,8 @@ export function LiveCameraCapture(props: CaptureProps) {
           </button>
         ) : (
           !live && (
-            <p role="status" className="absolute inset-0 grid place-items-center p-6 text-center text-[15px] font-medium text-white/85">
+            // Lets taps through to the video: where autoplay is blocked (iOS Low Power Mode), a tap plays it.
+            <p role="status" className="pointer-events-none absolute inset-0 grid place-items-center p-6 text-center text-[15px] font-medium text-white/85">
               {t("guest.live.starting")}
             </p>
           )
@@ -129,7 +139,7 @@ export function LiveCameraCapture(props: CaptureProps) {
           <button
             type="button"
             onClick={switchSide}
-            aria-label={t("guest.live.switch")}
+            aria-label={t(facing === "environment" ? "guest.live.switchToFront" : "guest.live.switchToBack")}
             className="absolute top-2 right-2 grid size-11 place-items-center rounded-full bg-black/45 text-white backdrop-blur-sm hover:bg-black/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
           >
             <SwitchCamera className="size-5" aria-hidden />

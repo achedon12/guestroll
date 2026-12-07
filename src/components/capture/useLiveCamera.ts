@@ -9,26 +9,37 @@ import {
   FIRST_FRAME_TIMEOUT_MS,
   failureReason,
   initialCameraState,
+  SHOT_QUALITY,
+  visibleCrop,
   wantsStream,
   type Facing,
 } from "./liveCamera";
 
 const stopAll = (stream: MediaStream) => stream.getTracks().forEach((track) => track.stop());
 
-/** Resolves once the video shows a picture; rejects after `ms` without one. */
-function firstFrame(video: HTMLVideoElement, ms: number): Promise<void> {
+/** Resolves once the video shows a picture; rejects after `ms` without one, or at once when `signal` aborts. */
+function firstFrame(video: HTMLVideoElement, ms: number, signal: AbortSignal): Promise<void> {
   if (video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA && video.videoWidth > 0) return Promise.resolve();
   return new Promise((resolve, reject) => {
-    const done = () => {
+    const cleanup = () => {
       clearTimeout(timer);
       video.removeEventListener("loadeddata", done);
+      signal.removeEventListener("abort", aborted);
+    };
+    const done = () => {
+      cleanup();
       resolve();
     };
+    const aborted = () => {
+      cleanup();
+      reject(Object.assign(new Error("No longer wanted"), { name: "AbortError" }));
+    };
     const timer = setTimeout(() => {
-      video.removeEventListener("loadeddata", done);
+      cleanup();
       reject(Object.assign(new Error("No picture from the camera"), { name: "TimeoutError" }));
     }, ms);
     video.addEventListener("loadeddata", done);
+    signal.addEventListener("abort", aborted);
   });
 }
 
@@ -63,7 +74,7 @@ export function useLiveCamera({ slug, enabled }: { slug: string; enabled: boolea
       prefersApp = localStorage.getItem(appPreferenceKey(slug)) === "1";
     } catch {}
     const decision = arrivalDecision({ secure: window.isSecureContext, hasGetUserMedia: typeof navigator.mediaDevices?.getUserMedia === "function", prefersApp });
-    if (decision === "start") dispatch({ type: "start" });
+    if (decision === "start") dispatch({ type: "arrive", hidden: document.visibilityState === "hidden" });
     else if (decision === "chosen") dispatch({ type: "use-app" });
     else {
       // The reducer only takes errors from a camera being started: start, then fail at once.
@@ -76,6 +87,7 @@ export function useLiveCamera({ slug, enabled }: { slug: string; enabled: boolea
   useEffect(() => {
     if (!starting) return;
     let cancelled = false;
+    const abort = new AbortController();
     void (async () => {
       // One camera at a time: switching sides closes the first before opening the other, which many phones need.
       release();
@@ -98,7 +110,7 @@ export function useLiveCamera({ slug, enabled }: { slug: string; enabled: boolea
       // Muted and inline, it may play without a tap; if it doesn't, the first frame still shows and a tap plays it.
       video.play().catch(() => {});
       try {
-        await firstFrame(video, FIRST_FRAME_TIMEOUT_MS);
+        await firstFrame(video, FIRST_FRAME_TIMEOUT_MS, abort.signal);
       } catch (error) {
         if (cancelled) return;
         release();
@@ -109,6 +121,8 @@ export function useLiveCamera({ slug, enabled }: { slug: string; enabled: boolea
     })();
     return () => {
       cancelled = true;
+      // No timer or listener outlives a start that is no longer wanted.
+      abort.abort();
     };
   }, [starting, facing, release]);
 
@@ -185,25 +199,26 @@ export function useLiveCamera({ slug, enabled }: { slug: string; enabled: boolea
     dispatch({ type: "use-app" });
   }, [slug]);
 
-  /** The frame on screen, as a JPEG file; null when there is none or the phone ran out of memory. */
+  /**
+   * The picture on screen, as a JPEG file; null when there is none or the phone
+   * ran out of memory. Cropped to the preview's 3:4 box (what the guest saw), and
+   * never mirrored: only the selfie preview is, as in the phones' own camera
+   * apps, so text in the photo reads the right way.
+   */
   const shoot = useCallback(async (): Promise<File | null> => {
     const video = videoRef.current;
     if (!video || !video.videoWidth || !streamRef.current) return null;
     const canvas = document.createElement("canvas");
     try {
-      // The stream's own size: already turned the way the phone is held.
-      canvas.width = video.videoWidth;
-      canvas.height = video.videoHeight;
+      // The stream's own size is already turned the way the phone is held.
+      const crop = visibleCrop(video.videoWidth, video.videoHeight);
+      canvas.width = crop.width;
+      canvas.height = crop.height;
       const ctx = canvas.getContext("2d");
       if (!ctx) return null;
-      // Saved as the guest saw it: a selfie stays mirrored, like the preview (and the booth).
-      if (mirrored) {
-        ctx.translate(canvas.width, 0);
-        ctx.scale(-1, 1);
-      }
-      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      ctx.drawImage(video, crop.x, crop.y, crop.width, crop.height, 0, 0, crop.width, crop.height);
       // No metadata at all: a canvas JPEG has no EXIF, so no location either.
-      const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.92));
+      const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", SHOT_QUALITY));
       return blob ? new File([blob], `photo-${Date.now()}.jpg`, { type: "image/jpeg", lastModified: Date.now() }) : null;
     } catch {
       return null;
@@ -211,7 +226,7 @@ export function useLiveCamera({ slug, enabled }: { slug: string; enabled: boolea
       // Gives the bitmap's memory back at once instead of at the next garbage collection.
       canvas.width = canvas.height = 0;
     }
-  }, [mirrored]);
+  }, []);
 
   return { videoRef, state, facing, mirrored, canSwitch, shoot, switchSide, retry, chooseApp, suspend, resume };
 }

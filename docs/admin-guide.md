@@ -177,14 +177,18 @@ the answer; Safari on iPhone may ask again on a later visit).
 | | Phone's camera app (off, the default) | Camera on arrival (on) |
 |---|---|---|
 | After scanning | One tap on the shutter | The camera is already there |
-| Photo quality | The phone's best: full resolution, HDR, night mode, zoom, flash, tap to focus | A frame of the live picture: up to about 3200 px wide when the phone allows (often 1920 or less), no flash or night mode |
+| Photo quality | The phone's best: full resolution, HDR, night mode, zoom, flash, tap to focus | A frame of the live picture, cropped to the 3:4 preview: up to about 3200 px on the long side when the phone allows (often 1920 or less), no flash or night mode |
 | Permission prompt | None | Once, on arrival |
 | Videos | Recorded by the camera app | Recorded by the camera app (the **Record a video** button stays) |
 
 Photos taken in the page go through the same road as the others: filter,
 frame, compression, the per-guest limit and challenges, and no location data
-(a picture drawn in the page has none to begin with). Nothing from the camera
-is sent until the guest presses the shutter.
+(a picture drawn in the page has none to begin with). The photo is what the
+preview showed, a portrait 3:4. With the front camera the preview is mirrored,
+like a mirror, but the photo is not, as in the phones' own camera apps, so
+text reads the right way. Nothing from the camera is sent until the guest
+presses the shutter, and a page opened in a background tab waits to be shown
+before it opens the camera.
 
 Guests are never stuck with it. A **Use the camera app** button is always under
 the shutter, and the choice is remembered on that phone. The page falls back to

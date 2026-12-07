@@ -47,7 +47,7 @@ test.describe("camera on arrival", () => {
     // Joining the event is the page's own business; anything else sent is counted.
     page.on("request", (r) => r.method() !== "GET" && !r.url().endsWith("/join") && posts.push(r.url()));
     const host = await admin(baseURL!);
-    const event = await createEvent(host, { captureMode: "camera", liveCamera: true, askGuestName: false, frame: "print" });
+    const event = await createEvent(host, { captureMode: "camera", liveCamera: true, askGuestName: false, frame: "none" });
 
     await page.goto(`/e/${event.slug}`);
     await expect(camera(page)).toHaveAttribute("data-camera", "live", { timeout: 15_000 });
@@ -69,8 +69,10 @@ test.describe("camera on arrival", () => {
 
     const photos = (await (await host.get(`/api/admin/events/${event.id}/photos`)).json()).photos;
     expect(photos).toHaveLength(1);
-    // The fake camera is 640×480; the instant-print frame adds its border, so the photo is a bit bigger.
-    expect(photos[0].width).toBeGreaterThan(600);
+    // The fake camera is landscape (it serves 2880×2160 for the resolution asked): the photo is what the
+    // 3:4 preview showed, its centre, a 3:4 portrait.
+    expect(photos[0].height).toBeGreaterThan(photos[0].width);
+    expect(photos[0].width * 4).toBe(photos[0].height * 3);
     expect(violations).toEqual([]);
   });
 
@@ -82,11 +84,13 @@ test.describe("camera on arrival", () => {
 
     // The library stays one tap away.
     await expect(page.getByRole("button", { name: "Choose from library" })).toBeVisible();
-    const switcher = page.getByRole("button", { name: "Switch between front and back camera" });
-    const box = (await switcher.boundingBox())!;
+    // Its name says where it goes: to the front from the back camera, and back again.
+    const toFront = page.getByRole("button", { name: "Switch to the front camera" });
+    const box = (await toFront.boundingBox())!;
     expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
-    await switcher.click();
+    await toFront.click();
     await expect(camera(page)).toHaveAttribute("data-camera", "live", { timeout: 15_000 });
+    await expect(page.getByRole("button", { name: "Switch to the back camera" })).toBeVisible();
     // One camera at a time: the first was released before the second opened.
     expect(await liveTracks(page)).toBe(1);
   });
@@ -125,6 +129,50 @@ test.describe("camera on arrival", () => {
     await setVisibility("visible");
     await expect(camera(page)).toHaveAttribute("data-camera", "live", { timeout: 15_000 });
     expect(await liveTracks(page)).toBe(1);
+  });
+
+  test("a page opened in a background tab waits to be shown before taking the camera", async ({ page, baseURL }) => {
+    const requests = await countCameraRequests(page);
+    await page.addInitScript(() => {
+      Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true });
+    });
+    const event = await createEvent(await admin(baseURL!), { liveCamera: true, askGuestName: false });
+    await page.goto(`/e/${event.slug}`);
+    await expect(camera(page)).toHaveAttribute("data-camera", "paused");
+    // Settle: nothing asks for the camera while hidden.
+    await page.waitForTimeout(500);
+    expect(await requests()).toBe(0);
+    expect(await liveTracks(page)).toBe(0);
+
+    await page.evaluate(() => {
+      Object.defineProperty(document, "visibilityState", { value: "visible", configurable: true });
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    await expect(camera(page)).toHaveAttribute("data-camera", "live", { timeout: 15_000 });
+    expect(await requests()).toBe(1);
+  });
+
+  // The refusal, the same in every browser: getUserMedia answers NotAllowedError, as after a guest's "Block".
+  // guest-camera-denied.spec.ts checks a real refusal by the browser itself, in Chrome.
+  test("refused: the shutter opens the camera app, and a photo still goes", async ({ page, baseURL }) => {
+    await page.addInitScript(() => {
+      navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException("Permission denied", "NotAllowedError"));
+    });
+    const event = await createEvent(await admin(baseURL!), { liveCamera: true, askGuestName: false });
+    await page.goto(`/e/${event.slug}`);
+    await expect(camera(page)).toHaveAttribute("data-camera", "fallback-denied");
+    await expect(page.getByText("Camera access is blocked, so the shutter opens your camera app.")).toBeVisible();
+    await expect(page.locator("video")).toHaveCount(0);
+    // Arriving straight into the fallback doesn't move the focus.
+    await expect(camera(page)).not.toBeFocused();
+
+    const chooser = page.waitForEvent("filechooser");
+    await page.getByRole("button", { name: "Take a photo" }).click();
+    const input = (await chooser).element();
+    expect(await input.getAttribute("capture")).toBe("environment");
+    await (await chooser).setFiles({ name: "p.jpg", mimeType: "image/jpeg", buffer: await photo() });
+    await expect(page.getByText("01", { exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Try the camera again" })).toBeVisible();
   });
 
   test("a browser without getUserMedia falls back without asking", async ({ page, baseURL }) => {

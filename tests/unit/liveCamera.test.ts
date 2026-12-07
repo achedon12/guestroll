@@ -6,6 +6,7 @@ import {
   canRetry,
   failureReason,
   initialCameraState,
+  visibleCrop,
   wantsStream,
   type CameraEvent,
   type CameraState,
@@ -95,6 +96,14 @@ describe("cameraReducer", () => {
     expect(run([{ type: "use-app" }, { type: "start" }])).toEqual({ status: "starting" });
   });
 
+  it("doesn't take the camera for a page opened hidden (a background tab), and starts once it shows", () => {
+    const hidden = run([{ type: "arrive", hidden: true }]);
+    expect(hidden).toEqual({ status: "paused" });
+    expect(wantsStream(hidden)).toBe(false);
+    expect(cameraReducer(hidden, { type: "show" })).toEqual({ status: "starting" });
+    expect(run([{ type: "arrive", hidden: false }])).toEqual({ status: "starting" });
+  });
+
   it("switches sides by starting again from live", () => {
     expect(run([{ type: "start" }, { type: "ready" }, { type: "start" }])).toEqual({ status: "starting" });
   });
@@ -114,6 +123,21 @@ describe("canRetry", () => {
     expect(canRetry("insecure")).toBe(false);
     expect(canRetry("unsupported")).toBe(false);
     expect(canRetry("chosen")).toBe(false);
+  });
+});
+
+describe("visibleCrop", () => {
+  it("keeps the centre 3:4 of a landscape frame, as the preview shows it", () => {
+    expect(visibleCrop(640, 480)).toEqual({ x: 140, y: 0, width: 360, height: 480 });
+    expect(visibleCrop(1920, 1080)).toEqual({ x: 555, y: 0, width: 810, height: 1080 });
+  });
+
+  it("keeps the centre 3:4 of a tall portrait frame", () => {
+    expect(visibleCrop(1080, 1920)).toEqual({ x: 0, y: 240, width: 1080, height: 1440 });
+  });
+
+  it("leaves a frame that is already 3:4 whole", () => {
+    expect(visibleCrop(1440, 1920)).toEqual({ x: 0, y: 0, width: 1440, height: 1920 });
   });
 });
 

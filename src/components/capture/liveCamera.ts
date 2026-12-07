@@ -38,7 +38,15 @@ export type CameraState =
   | { status: "fallback"; reason: FallbackReason };
 
 export type CameraEvent =
-  { type: "start" } | { type: "ready" } | { type: "error"; reason: FallbackReason } | { type: "hide" } | { type: "show" } | { type: "use-app" } | { type: "stop" };
+  /** The page opened (or uploads opened again) and the camera may start: paused at once when the page is hidden. */
+  | { type: "arrive"; hidden: boolean }
+  | { type: "start" }
+  | { type: "ready" }
+  | { type: "error"; reason: FallbackReason }
+  | { type: "hide" }
+  | { type: "show" }
+  | { type: "use-app" }
+  | { type: "stop" };
 
 export const initialCameraState: CameraState = { status: "idle" };
 
@@ -49,6 +57,9 @@ export const initialCameraState: CameraState = { status: "idle" };
  */
 export function cameraReducer(state: CameraState, event: CameraEvent): CameraState {
   switch (event.type) {
+    case "arrive":
+      // A page opened in a background tab doesn't take the camera: it waits to be shown.
+      return event.hidden ? { status: "paused" } : { status: "starting" };
     case "start":
       // From anywhere: the first start, "Try again" after a failure, a switch between front and back.
       return { status: "starting" };
@@ -140,6 +151,26 @@ export function cameraConstraints(facing: Facing): MediaStreamConstraints {
 
 /** How long a stream may stay without a picture before the page gives up on it. */
 export const FIRST_FRAME_TIMEOUT_MS = 8_000;
+
+/** Width over height of the preview box: portrait 3:4, the shape of a phone camera's photos. */
+export const PREVIEW_ASPECT = 3 / 4;
+
+/**
+ * The part of a `width`×`height` frame the preview shows with `object-fit:
+ * cover` in a box of `aspect` (width over height), centred: the photo is what
+ * the guest saw, not the wider frame around it.
+ */
+export function visibleCrop(width: number, height: number, aspect = PREVIEW_ASPECT): { x: number; y: number; width: number; height: number } {
+  if (width / height > aspect) {
+    const w = Math.round(height * aspect);
+    return { x: Math.round((width - w) / 2), y: 0, width: w, height };
+  }
+  const h = Math.round(width / aspect);
+  return { x: 0, y: Math.round((height - h) / 2), width, height: h };
+}
+
+/** JPEG quality of a shot: high, since the upload queue compresses it once more. */
+export const SHOT_QUALITY = 0.95;
 
 /** Remembers, per event, that the guest prefers the phone's camera app. */
 export const appPreferenceKey = (slug: string) => `guestroll:camera-app:${slug}`;
