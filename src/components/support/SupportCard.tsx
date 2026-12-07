@@ -1,0 +1,78 @@
+"use client";
+
+import { Heart } from "lucide-react";
+import { useEffect, useId, useState } from "react";
+import { ADMIN_FOOTER_ID } from "@/components/admin/AdminFooter";
+import { useT } from "@/components/I18nProvider";
+import { cn } from "@/components/ui";
+import type { SupportLink } from "@/lib/support";
+import { dismissSupportForever, dismissSupportLater, readSupportMemory, supportCardAllowed, type SupportMoment } from "@/lib/supportPrompt";
+import { SupportButtons } from "./SupportLinks";
+
+/**
+ * The admin's support card, at a moment of satisfaction (`supportCardMoment`
+ * picked it on the server): one line of thanks, a button per platform,
+ * "Later" (14 days) and "Don't show again". In the flow of the page, at its
+ * end: no popup, no overlay, nothing above it moves when it appears.
+ *
+ * What this browser answered is read after mount, so the server and the first
+ * render show nothing. Once answered, focus goes to the footer, where the
+ * links stay.
+ */
+export function SupportCard({ links, moment, className }: { links: SupportLink[]; moment: SupportMoment; className?: string }) {
+  const t = useT();
+  const titleId = useId();
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage is only readable after mount
+    setShown(supportCardAllowed(readSupportMemory(), Date.now()));
+  }, []);
+
+  if (!shown || links.length === 0) return null;
+
+  function answer(dismiss: () => void) {
+    dismiss();
+    setShown(false);
+    document.getElementById(ADMIN_FOOTER_ID)?.focus({ preventScroll: true });
+  }
+
+  return (
+    <aside
+      aria-labelledby={titleId}
+      data-support-card={moment}
+      className={cn("flex gap-4 rounded-xl bg-surface p-5 ring-1 ring-line", className)}
+    >
+      <span aria-hidden className="hidden size-10 shrink-0 place-items-center rounded-full bg-sunken text-ink-soft sm:grid">
+        <Heart className="size-5" />
+      </span>
+      <div className="min-w-0 flex-1 space-y-3">
+        <div className="space-y-1">
+          <h2 id={titleId} className="text-[17px] font-semibold text-ink">
+            {t("admin.support.cardTitle")}
+          </h2>
+          <p className="max-w-prose text-sm text-pretty text-ink-muted">{t("admin.support.cardBody")}</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-2">
+          <SupportButtons links={links} labels={{ support: t("home.support.footer"), opens: t("home.support.opens") }} size="md" />
+          {/* On a phone the platforms fill the line: these go under, their text lined up with the buttons'. */}
+          <span className="flex flex-wrap items-center max-sm:-ml-3">
+            <button
+              type="button"
+              onClick={() => answer(() => dismissSupportLater(Date.now()))}
+              className="inline-flex h-10 items-center rounded-md px-3 text-sm text-ink-soft underline-offset-4 hover:text-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink max-sm:h-11"
+            >
+              {t("admin.support.later")}
+            </button>
+            <button
+              type="button"
+              onClick={() => answer(dismissSupportForever)}
+              className="inline-flex h-10 items-center rounded-md px-3 text-sm text-ink-muted underline-offset-4 hover:text-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink max-sm:h-11"
+            >
+              {t("admin.support.never")}
+            </button>
+          </span>
+        </div>
+      </div>
+    </aside>
+  );
+}

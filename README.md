@@ -169,8 +169,8 @@ together, you can buy the next evening of work on it through
 [Ko-fi](https://ko-fi.com/achedon12), [PayPal](https://www.paypal.me/achedon12)
 or [GitHub Sponsors](https://github.com/sponsors/achedon12). Thank you!
 
-The home page of an instance links to these pages too, never the pages guests
-see. `SUPPORT_LINKS=off` removes them (see [Configuration](docs/configuration.md#home-page)).
+The home page and the admin of an instance link to these pages too, never the
+pages guests see. `SUPPORT_LINKS=off` removes them (see [Configuration](docs/configuration.md#home-page)).
 
 ## License
 

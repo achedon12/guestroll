@@ -19,6 +19,14 @@ always run on their own at startup; take a backup first all the same
   phones send photos again; keep its wait under the reverse proxy's read timeout.
 - An eye button on every password field shows or hides what was typed, so a
   long password can be checked on a phone. Sending the form hides it again.
+- Ways to support the project in the admin, kept discreet: a footer line on
+  every admin page, a **Support the project** section under Settings → System,
+  and, for owners only, one small card at the end of the page once an event is
+  over with at least 20 photos (or on the dashboard after real use, when
+  nothing needs attention). **Later** hides the card for 14 days, **Don't show
+  again** for good. Never in demo mode, in a dialog, while photos wait for
+  approval, on the live wall or on any guest page. `SUPPORT_LINKS=off` removes
+  it all, as on the home page.
 
 ### Changed
 

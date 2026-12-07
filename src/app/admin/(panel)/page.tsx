@@ -4,8 +4,12 @@ import { EventList } from "@/components/admin/EventList";
 import { NeedsAttention } from "@/components/admin/NeedsAttention";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { StatsPanel } from "@/components/admin/StatsPanel";
+import { SupportCard } from "@/components/support/SupportCard";
 import { buttonClass } from "@/components/ui";
+import { config } from "@/lib/config";
 import { needsAttention, pageEvents } from "@/lib/events";
+import { supportLinks } from "@/lib/support";
+import { supportCardMoment } from "@/lib/supportPrompt";
 import { getLocale, getT } from "@/lib/i18n/server";
 import { getStats } from "@/lib/stats";
 import { requireAdminPage } from "@/lib/auth/guard";
@@ -18,6 +22,11 @@ export default async function DashboardPage() {
   const recent = pageEvents(admin.scope, { perPage: RECENT });
   const attention = needsAttention(admin.scope);
   const firstPending = attention.find((item) => item.pending > 0);
+  const support = supportLinks(config.support);
+  const supportMoment = supportCardMoment(
+    { enabled: support.length > 0, role: admin.role, demo: config.demo.enabled },
+    { kind: "dashboard", recentPhotoCounts: recent.events.map((e) => e.photoCount), attention: attention.length },
+  );
   return (
     <>
       <PageHeader
@@ -48,6 +57,8 @@ export default async function DashboardPage() {
         <div className="order-3 lg:order-2">
           <StatsPanel stats={getStats(admin.scope)} locale={locale} links={firstPending ? { pending: `/admin/events/${firstPending.id}?tab=photos` } : undefined} />
         </div>
+        {/* Last, so nothing moves when it appears: see lib/supportPrompt.ts for when. */}
+        {supportMoment && <SupportCard links={support} moment={supportMoment} className="order-4" />}
       </div>
     </>
   );

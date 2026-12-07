@@ -17,11 +17,14 @@ interface Labels {
   opens: string;
 }
 
-/** One button per platform, the platform's name on it. */
-export function SupportButtons({ links, labels, className }: { links: SupportLink[]; labels: Labels; className?: string }) {
+/**
+ * One button per platform, the platform's name on it. `md` for a card in the
+ * admin: 44 px tall on a phone, the size of the admin's buttons above that.
+ */
+export function SupportButtons({ links, labels, className, size = "lg" }: { links: SupportLink[]; labels: Labels; className?: string; size?: "md" | "lg" }) {
   if (links.length === 0) return null;
   return (
-    <ul className={cn("flex flex-wrap gap-3", className)}>
+    <ul className={cn("flex flex-wrap", size === "lg" ? "gap-3" : "gap-2", className)}>
       {links.map((link) => (
         <li key={link.platform}>
           <a
@@ -29,7 +32,11 @@ export function SupportButtons({ links, labels, className }: { links: SupportLin
             target="_blank"
             rel="noopener noreferrer"
             data-support={link.platform}
-            className={buttonClass("secondary", "lg", "motion-safe:transition-[transform,background-color] motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-0")}
+            className={
+              size === "lg"
+                ? buttonClass("secondary", "lg", "motion-safe:transition-[transform,background-color] motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-0")
+                : buttonClass("secondary", "md", "max-sm:h-11")
+            }
           >
             <span className="sr-only">{labels.support}: </span>
             {SUPPORT_PLATFORM_NAMES[link.platform]}
@@ -60,5 +67,38 @@ export function SupportLinkInline({ links, labels, className }: { links: Support
         ({SUPPORT_PLATFORM_NAMES[link.platform]}, {labels.opens})
       </span>
     </a>
+  );
+}
+
+/**
+ * Every configured platform as a plain text link, for a footer that offers
+ * them all without buttons: "♥ Support the project: Ko-fi · PayPal · GitHub
+ * Sponsors". 44 px tall on a phone, a line of text above that.
+ */
+export function SupportTextLinks({ links, labels, className }: { links: SupportLink[]; labels: Labels; className?: string }) {
+  if (links.length === 0) return null;
+  return (
+    <p className={cn("flex flex-wrap items-center gap-x-1.5", className)}>
+      <span className="inline-flex items-center gap-1.5">
+        <Heart aria-hidden className="size-4 shrink-0" />
+        {labels.support}
+      </span>
+      {links.map((link, i) => (
+        <span key={link.platform} className="inline-flex items-center gap-x-1.5">
+          {i > 0 && <span aria-hidden>·</span>}
+          <a
+            href={link.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            data-support={link.platform}
+            className="inline-flex items-center rounded-sm underline decoration-line-2 underline-offset-4 hover:text-ink hover:decoration-current focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink max-sm:min-h-11"
+          >
+            <span className="sr-only">{labels.support}: </span>
+            {SUPPORT_PLATFORM_NAMES[link.platform]}
+            <span className="sr-only"> ({labels.opens})</span>
+          </a>
+        </span>
+      ))}
+    </p>
   );
 }

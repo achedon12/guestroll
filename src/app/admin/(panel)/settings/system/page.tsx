@@ -1,5 +1,7 @@
 import { SettingsSection } from "@/components/admin/settings/SettingsSection";
 import { UpdatesCard } from "@/components/admin/UpdatesCard";
+import { SupportButtons } from "@/components/support/SupportLinks";
+import { supportLinks } from "@/lib/support";
 import { requireAdminPage } from "@/lib/auth/guard";
 import { config } from "@/lib/config";
 import { getLocale, getT } from "@/lib/i18n/server";
@@ -17,6 +19,7 @@ export default async function SystemSettingsPage() {
     [t("admin.about.publicUrl"), config.publicUrl || "—"],
     [t("admin.about.timeZone"), config.timeZone],
   ];
+  const support = supportLinks(config.support);
   return (
     <>
       <UpdatesCard locale={await getLocale()} initial={await updatesInfo()} />
@@ -33,6 +36,11 @@ export default async function SystemSettingsPage() {
           github.com/achedon12/guestroll
         </a>
       </SettingsSection>
+      {support.length > 0 && (
+        <SettingsSection id="support" title={t("home.support.footer")} description={t("admin.support.aboutBody")}>
+          <SupportButtons links={support} labels={{ support: t("home.support.footer"), opens: t("home.support.opens") }} size="md" />
+        </SettingsSection>
+      )}
     </>
   );
 }

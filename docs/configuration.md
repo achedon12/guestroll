@@ -41,7 +41,7 @@ of the instance ever shows on it.
 | Variable | Default | Description |
 |---|---|---|
 | `HOME_PAGE` | `showcase` | `showcase` presents Guestroll with screenshots, how it works, its features and the install command, and leads to `/admin`. `minimal` shows only the instance name, one line and a button to the admin. Any other value logs a warning and shows `showcase`: a typo here doesn't stop the server. |
-| `SUPPORT_LINKS` | `on` | Links to support the Guestroll project (Ko-fi, PayPal, GitHub Sponsors), on the showcase home page only: a block near the end and one link in the footer. Never on a guest's page, the booth, the gallery or the wall. `off` removes them. |
+| `SUPPORT_LINKS` | `on` | Links to support the Guestroll project (Ko-fi, PayPal, GitHub Sponsors): on the showcase home page (a block near the end and one link in the footer) and in the admin (see [below](#support-links-in-the-admin)). Never on a guest's page, the booth, the gallery or the wall. `off` removes them everywhere, admin included. |
 | `SUPPORT_KOFI_URL` | `https://ko-fi.com/achedon12` | The Ko-fi page linked. Empty removes this link. |
 | `SUPPORT_PAYPAL_URL` | `https://www.paypal.me/achedon12` | The PayPal page linked (`paypal.me/<name>` or `www.paypal.com/paypalme/<name>`). Empty removes this link. |
 | `SUPPORT_GITHUB_URL` | `https://github.com/sponsors/achedon12` | The GitHub Sponsors page linked (`github.com/sponsors/…` only). Empty removes this link. |
@@ -54,6 +54,27 @@ another site, another page of these sites) is ignored and that link disappears.
 This catches typos; it is not a protection against whoever can change the
 server's environment. The links are plain: nothing from these platforms loads
 with the page.
+
+### Support links in the admin
+
+The same links, read from the same variables, show in the admin in three
+places, and nowhere else:
+
+- a quiet footer line under every page of the admin, for owners and
+  organizers alike;
+- a **Support the project** section under *Settings → System* (owners);
+- one card, at most one per page, at the end of the page, for owners only, at
+  two moments: the *QR & sharing* tab of an event that is over with at least
+  20 photos and none waiting for approval, and the dashboard once a recent
+  event has 20 photos and nothing needs attention. **Later** hides it for 14
+  days, **Don't show again** for good; both are remembered by the browser
+  (local storage), and a browser that refuses local storage never shows it.
+
+Never in demo mode (`DEMO_MODE`: the data is seeded and a visitor has not used
+anything yet), never to organizers (the owner let them in for their party),
+never in a dialog, while photos wait for approval, on the live wall, the
+poster or the sign-in page. Nothing is counted or tracked, and nothing loads
+from the platforms. `SUPPORT_LINKS=off` removes all of it.
 
 ## Languages
 

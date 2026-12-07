@@ -11,7 +11,11 @@ import { purgeDate } from "@/lib/retention";
 import { listExports, toCloudExportDto } from "@/lib/cloud/export";
 import { getCloudSettings } from "@/lib/cloud/settings";
 import { listShareLinks, toShareDto } from "@/lib/shares";
-import { countFavorites, countPending } from "@/lib/photos";
+import { countFavorites, countPending, countVisiblePhotos } from "@/lib/photos";
+import { SupportCard } from "@/components/support/SupportCard";
+import { config } from "@/lib/config";
+import { supportLinks } from "@/lib/support";
+import { supportCardMoment } from "@/lib/supportPrompt";
 import { listSpots } from "@/lib/spots";
 import { EventTheme } from "@/components/EventTheme";
 import { buttonClass } from "@/components/ui";
@@ -40,6 +44,14 @@ export default async function EventPage({ params, searchParams }: Props) {
   // Each tab computes what it shows; the badge only needs the pending count.
   const pending = countPending(event.id);
   const spots = tab === "photos" || tab === "stats" || tab === "share" ? listSpots(event.id) : [];
+  const support = tab === "share" ? supportLinks(config.support) : [];
+  const supportMoment =
+    tab === "share"
+      ? supportCardMoment(
+          { enabled: support.length > 0, role: admin.role, demo: config.demo.enabled },
+          { kind: "eventEnded", ended: event.endedAt !== null, photos: countVisiblePhotos(event.id), pending },
+        )
+      : null;
 
   return (
     <EventTheme color={event.accentColor}>
@@ -70,6 +82,8 @@ export default async function EventPage({ params, searchParams }: Props) {
           cloud={{ configured: getCloudSettings() !== null, exports: listExports(event.id).map(toCloudExportDto) }}
         />
       )}
+      {/* The event is over and went well: last on the Share tab, so nothing moves when it appears (lib/supportPrompt.ts). */}
+      {supportMoment && <SupportCard links={support} moment={supportMoment} className="mt-4" />}
       {tab === "settings" && (
         <div className="grid gap-x-10 md:grid-cols-[11rem_minmax(0,1fr)]">
           <SettingsOutline

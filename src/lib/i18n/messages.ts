@@ -896,6 +896,14 @@ const en = {
       continue: "Continue to {name}",
       wrongPassword: "Wrong password.",
     },
+    support: {
+      footer: "Guestroll is free and open source.",
+      cardTitle: "Did Guestroll do the job?",
+      cardBody: "It's free, without ads, and made on spare time. If it helped, a donation keeps it going. No obligation.",
+      later: "Later",
+      never: "Don't show again",
+      aboutBody: "Guestroll has no paid plan and no ads. Donations pay for the time spent maintaining it.",
+    },
   },
   shared: {
     title: "Private album",
@@ -1939,6 +1947,14 @@ const fr: DeepPartialStrings<Messages> = {
       continue: "Continuer vers {name}",
       wrongPassword: "Mot de passe incorrect.",
     },
+    support: {
+      footer: "Guestroll est libre et gratuit.",
+      cardTitle: "Guestroll vous a rendu service ?",
+      cardBody: "Il est gratuit, sans publicité, et fait sur du temps libre. S'il vous a été utile, un don aide à le faire vivre. Sans obligation.",
+      later: "Plus tard",
+      never: "Ne plus afficher",
+      aboutBody: "Guestroll n'a ni offre payante ni publicité. Les dons paient le temps passé à le maintenir.",
+    },
   },
   shared: {
     title: "Album privé",
@@ -2977,6 +2993,14 @@ const it: DeepPartialStrings<Messages> = {
       confirmIdentity: "Conferma che sei tu prima di collegare: cambiare la password in seguito la scollegherà.",
       continue: "Continua su {name}",
       wrongPassword: "Password errata.",
+    },
+    support: {
+      footer: "Guestroll è libero e gratuito.",
+      cardTitle: "Guestroll ti è stato utile?",
+      cardBody: "È gratuito, senza pubblicità e fatto nel tempo libero. Se ti è servito, una donazione aiuta a mantenerlo vivo. Nessun obbligo.",
+      later: "Più tardi",
+      never: "Non mostrare più",
+      aboutBody: "Guestroll non ha piani a pagamento né pubblicità. Le donazioni pagano il tempo dedicato a mantenerlo.",
     },
   },
   shared: {
@@ -4017,6 +4041,14 @@ const es: DeepPartialStrings<Messages> = {
       continue: "Continuar a {name}",
       wrongPassword: "Contraseña incorrecta.",
     },
+    support: {
+      footer: "Guestroll es libre y gratuito.",
+      cardTitle: "¿Te ha sido útil Guestroll?",
+      cardBody: "Es gratuito, sin publicidad y hecho en tiempo libre. Si te ha servido, una donación ayuda a mantenerlo. Sin compromiso.",
+      later: "Más tarde",
+      never: "No volver a mostrar",
+      aboutBody: "Guestroll no tiene plan de pago ni publicidad. Las donaciones pagan el tiempo dedicado a mantenerlo.",
+    },
   },
   shared: {
     title: "Álbum privado",
@@ -5055,6 +5087,14 @@ const de: DeepPartialStrings<Messages> = {
       confirmIdentity: "Bestätige vor dem Verknüpfen, dass du es bist: Wenn du dein Passwort später änderst, wird die Verknüpfung aufgehoben.",
       continue: "Weiter zu {name}",
       wrongPassword: "Falsches Passwort.",
+    },
+    support: {
+      footer: "Guestroll ist frei und kostenlos.",
+      cardTitle: "Hat Guestroll geholfen?",
+      cardBody: "Es ist kostenlos, werbefrei und in der Freizeit entstanden. Wenn es dir genützt hat, hilft eine Spende, es am Leben zu halten. Ganz ohne Verpflichtung.",
+      later: "Später",
+      never: "Nicht mehr anzeigen",
+      aboutBody: "Guestroll hat weder Bezahlversion noch Werbung. Spenden bezahlen die Zeit für die Pflege.",
     },
   },
   shared: {

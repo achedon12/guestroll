@@ -32,4 +32,37 @@ test.describe("admin on a phone", () => {
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(overflow).toBeLessThanOrEqual(0);
   });
+
+  test.describe("at 390 px", () => {
+    test.use({ viewport: { width: 390, height: 844 } });
+
+    test("the support footer and card fit, with full touch targets", async ({ page, baseURL }) => {
+      const host = await admin(baseURL!);
+      const event = await createEvent(host);
+      await importPhotos(host, event.id, 20);
+      expect((await host.post(`/api/admin/events/${event.id}/end`)).ok()).toBe(true);
+      await signInPage(page, baseURL!, { locale: "fr" });
+
+      await page.goto(`/admin/events/${event.id}?tab=share`);
+      const card = page.locator("[data-support-card]");
+      await expect(card).toHaveCount(1);
+      const footer = page.getByRole("contentinfo");
+      const targets = [...(await card.locator("a, button").all()), ...(await footer.locator("a").all())];
+      expect(targets.length).toBe(8);
+      for (const target of targets) {
+        const box = (await target.boundingBox())!;
+        expect(box.height, await target.innerText()).toBeGreaterThanOrEqual(44);
+        expect(box.x + box.width).toBeLessThanOrEqual(390);
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+
+      await card.getByRole("button", { name: "Plus tard" }).click();
+      await expect(card).toHaveCount(0);
+      for (const url of ["/admin", "/admin/settings/account"]) {
+        await page.goto(url);
+        await expect(footer.locator("a[data-support]")).toHaveCount(3);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+      }
+    });
+  });
 });
