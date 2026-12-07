@@ -60,6 +60,9 @@ export const config = {
 
   maxUploadBytes: int("MAX_UPLOAD_MB", 25, 1) * 1024 * 1024,
   maxImagePixels: int("MAX_IMAGE_MEGAPIXELS", 80, 1) * 1_000_000,
+  /** Images decoded and re-encoded at once, and how many may wait for a slot before uploads get a 429. */
+  imageQueueConcurrency: int("IMAGE_QUEUE_CONCURRENCY", 3, 1),
+  imageQueueWaiting: int("IMAGE_QUEUE_WAITING", 12, 0),
   // A phone films 1080p at about 2 MB a second, 4K at 6: a minute of 1080p fits.
   // Videos are kept as filmed, never re-encoded: the server has no ffmpeg to spare.
   maxVideoBytes: int("MAX_VIDEO_MB", 200, 1) * 1024 * 1024,

@@ -46,15 +46,14 @@ export class ImageQueueFullError extends Error {}
 // handful at once, a burst of uploads would exhaust the server's memory. The
 // limit sits here, once the body is received, and not around receiving it: a
 // slot held while a client trickles its upload in let six slow connections
-// block every guest of the instance.
-const MAX_CONCURRENT = 3;
-const MAX_WAITING = 12;
+// block every guest of the instance. Both numbers come from the environment
+// (IMAGE_QUEUE_CONCURRENCY, IMAGE_QUEUE_WAITING).
 let running = 0;
 const waiting: (() => void)[] = [];
 
 async function withSlot<T>(work: () => Promise<T>): Promise<T> {
-  if (running >= MAX_CONCURRENT) {
-    if (waiting.length >= MAX_WAITING) throw new ImageQueueFullError("Too many images waiting");
+  if (running >= config.imageQueueConcurrency) {
+    if (waiting.length >= config.imageQueueWaiting) throw new ImageQueueFullError("Too many images waiting");
     await new Promise<void>((resolve) => waiting.push(resolve));
   }
   running++;

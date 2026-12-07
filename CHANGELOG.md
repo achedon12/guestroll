@@ -11,6 +11,12 @@ always run on their own at startup; take a backup first all the same
 
 ## [Unreleased]
 
+### Added
+
+- `IMAGE_QUEUE_CONCURRENCY` and `IMAGE_QUEUE_WAITING` set how many images are
+  processed at once and how many may wait, 3 and 12 as before. A larger waiting
+  room spares a party's guests the 429 that made their phones send photos again.
+
 ### Changed
 
 - On events that take videos, the shutter takes photos and a new **Record a

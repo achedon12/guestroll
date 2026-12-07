@@ -67,6 +67,19 @@ describe("processPhoto", () => {
     expect((await processPhoto(inputs[0])).width).toBe(200);
   });
 
+  it("lets the whole burst through once IMAGE_QUEUE_WAITING makes room for it", async () => {
+    const limits = config as { imageQueueWaiting: number };
+    const saved = limits.imageQueueWaiting;
+    limits.imageQueueWaiting = 13;
+    try {
+      const inputs = await Promise.all(Array.from({ length: 16 }, () => png(200, 150)));
+      const outs = await Promise.all(inputs.map((i) => processPhoto(i)));
+      expect(outs).toHaveLength(16);
+    } finally {
+      limits.imageQueueWaiting = saved;
+    }
+  });
+
   it("rejects files that aren't images, whatever they claim to be", async () => {
     await expect(processPhoto(Buffer.from("<?php echo 'hi'; ?>"))).rejects.toBeInstanceOf(InvalidImageError);
     await expect(processPhoto(Buffer.from("%PDF-1.7\n%âãÏÓ"))).rejects.toBeInstanceOf(InvalidImageError);
