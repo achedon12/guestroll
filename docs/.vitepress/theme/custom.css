@@ -207,3 +207,314 @@ html:not(.dark) .only-dark {
 .VPFeature .icon {
   color: var(--vp-c-brand-1);
 }
+
+/* ---------------------------------------------------------- home: hero screenshots */
+
+/* The hero's picture is the product: the guest's phone over the hosts' dashboard
+   (theme/HomeHeroShots.vue), wider than the square slot the theme keeps for a logo. */
+.VPHero .image-container:has(.hero-shots) {
+  width: 100%;
+  height: auto;
+  transform: none;
+}
+
+.VPHero .image:has(.hero-shots) {
+  margin: 0;
+}
+
+@media (min-width: 960px) {
+  .VPHero.has-image .main:has(+ .image .hero-shots) {
+    max-width: 480px;
+  }
+  .VPHero .image:has(.hero-shots) {
+    flex-grow: 1;
+    order: 2;
+    min-width: 0;
+  }
+}
+
+.hero-shots {
+  position: relative;
+  width: 100%;
+  max-width: 640px;
+  margin: 24px auto 0;
+  /* The phone sits below and left of the window, clear of its title. */
+  padding: 0 0 16% 20%;
+}
+
+.hero-window {
+  overflow: hidden;
+  border-radius: 12px;
+  border: 1px solid var(--vp-c-divider);
+  background: var(--vp-c-bg);
+  box-shadow: 0 24px 60px -24px rgb(20 22 24 / 0.4);
+}
+
+.hero-window-bar {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  height: 24px;
+  padding: 0 10px;
+  background: var(--vp-c-bg-soft);
+}
+
+.hero-window-bar span {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--vp-c-divider);
+}
+
+.hero-window img,
+.hero-phone img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* A phone: dark bezel, rounded screen. Hardware, the same in both themes. */
+.hero-phone {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 22%;
+  max-width: 150px;
+  padding: 3.5%;
+  border-radius: 22px;
+  background: #151618;
+  box-shadow: 0 24px 60px -20px rgb(20 22 24 / 0.5);
+}
+
+.hero-phone img {
+  border-radius: 15px;
+}
+
+/* ---------------------------------------------------------- home: steps with screenshots */
+
+.vp-doc ol.home-steps-shots {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.vp-doc .home-steps-shots > li {
+  margin: 0;
+  border-top: 0;
+  padding: 0;
+  background: none;
+}
+
+.home-steps-shots h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 18px 0 6px;
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.home-steps-shots p {
+  margin: 0;
+  color: var(--vp-c-text-2);
+}
+
+/* The exposure counter of the camera body: dark window, date-stamp orange. */
+.home-step-n {
+  padding: 1px 8px;
+  border-radius: 6px;
+  background: #151618;
+  color: #ff7d33;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.home-step-shot {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  margin: 0;
+  border-radius: 12px;
+  background: var(--vp-c-bg-soft);
+}
+
+.home-step-shot img {
+  position: absolute;
+  display: block;
+  height: auto;
+  margin: 0;
+}
+
+.home-step-shot .home-print {
+  top: 22px;
+  left: 50%;
+  width: 52%;
+  transform: translateX(-50%);
+  padding: 6px;
+  background: #fff;
+  box-shadow: 0 1px 1px rgb(26 27 29 / 0.08), 0 2px 6px rgb(26 27 29 / 0.06);
+}
+
+.home-step-shot .home-phone {
+  top: 22px;
+  left: 50%;
+  width: 46%;
+  transform: translateX(-50%);
+  padding: 3.5%;
+  border-radius: 22px;
+  background: #151618;
+}
+
+.home-step-shot .home-window {
+  top: 22px;
+  left: 22px;
+  width: 160%;
+  max-width: none;
+  border-radius: 10px;
+  border: 1px solid var(--vp-c-divider);
+}
+
+/* ---------------------------------------------------------- home: tour, why, guides, support */
+
+a.home-video {
+  display: block;
+  text-decoration: none;
+}
+
+a.home-video img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+a.home-video:focus-visible {
+  outline: 2px solid var(--vp-c-brand-1);
+  outline-offset: 3px;
+}
+
+.home-video-play {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: 76px;
+  height: 76px;
+  margin: -38px 0 0 -38px;
+  border-radius: 50%;
+  background: #ffc72c;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.3);
+}
+
+.home-video-play::after {
+  content: '';
+  position: absolute;
+  top: 24px;
+  left: 30px;
+  border-style: solid;
+  border-width: 14px 0 14px 22px;
+  border-color: transparent transparent transparent #1a1b1d;
+}
+
+.home-note {
+  margin-top: 12px;
+  font-size: 14px;
+  color: var(--vp-c-text-3);
+}
+
+.home-why {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 24px;
+  margin-bottom: 32px;
+}
+
+.home-why h3 {
+  margin: 0 0 6px;
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.home-why p {
+  margin: 0;
+  color: var(--vp-c-text-2);
+}
+
+.home-guides {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+}
+
+.home-guides p {
+  margin: 0;
+}
+
+.home-guides a {
+  display: block;
+  height: 100%;
+  padding: 16px 18px;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 12px;
+  color: var(--vp-c-text-2);
+  font-size: 15px;
+  line-height: 1.5;
+  text-decoration: none;
+  transition: border-color 0.2s, transform 0.2s;
+}
+
+.home-guides a strong {
+  color: var(--vp-c-text-1);
+  font-size: 17px;
+}
+
+.home-guides a:hover {
+  border-color: var(--vp-c-brand-1);
+  transform: translateY(-2px);
+}
+
+.home-support {
+  margin-bottom: 64px;
+}
+
+.home-support-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.home-support-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 20px;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 12px;
+  background: var(--vp-c-bg);
+  color: var(--vp-c-text-1) !important;
+  font-weight: 600;
+  text-decoration: none !important;
+  transition: border-color 0.2s, transform 0.2s;
+}
+
+.home-support-link:hover {
+  border-color: var(--vp-c-brand-1);
+  transform: translateY(-2px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-guides a,
+  .home-support-link {
+    transition: none;
+  }
+  .home-guides a:hover,
+  .home-support-link:hover {
+    transform: none;
+  }
+}
+
+/* The comparison table scrolls on its own on a phone, instead of the page. */
+@media (max-width: 640px) {
+  .home-section table {
+    display: block;
+    overflow-x: auto;
+    font-size: 14px;
+  }
+}

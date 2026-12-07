@@ -1,6 +1,7 @@
 import DefaultTheme from 'vitepress/theme'
 import type { Theme } from 'vitepress'
 import { h } from 'vue'
+import HomeHeroShots from './HomeHeroShots.vue'
 import VersionBanner from './VersionBanner.vue'
 import VersionSwitcher from './VersionSwitcher.vue'
 import './custom.css'
@@ -11,5 +12,6 @@ export default {
     'layout-top': () => h(VersionBanner),
     'nav-bar-content-after': () => h(VersionSwitcher),
     'nav-screen-content-after': () => h(VersionSwitcher),
+    'home-hero-image': () => h(HomeHeroShots),
   }),
 } satisfies Theme

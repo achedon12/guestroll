@@ -25,6 +25,13 @@ const nextConfig: NextConfig = {
   // Read from disk by the social preview images (src/lib/og.tsx).
   outputFileTracingIncludes: { "/**": ["./assets/fonts/*.woff", "./assets/fonts/*.ttf"] },
   outputFileTracingExcludes: { "*": ["data/**", "media/**", "tests/**"] },
+  // The home page's screenshots are encoded already (scripts/brand/home-shots.mjs):
+  // emitted as they are, under a hashed name, rather than through the image pipeline.
+  turbopack: {
+    rules: {
+      "*.{avif,webp}": { condition: { path: /src[\\/]components[\\/]home[\\/]shots[\\/]/ }, type: "asset" },
+    },
+  },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

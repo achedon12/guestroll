@@ -129,7 +129,8 @@ Full reference: [Configuration](https://github.com/achedon12/guestroll/wiki/Conf
 
 Photos are never public files: every request is checked against the guest's own
 cookie, guests never see each other's photos, and GPS and camera metadata are
-stripped from every upload. Details:
+stripped from every photo. Videos are not re-encoded: they keep their metadata,
+the phone's location included when it recorded one. Details:
 [Security](https://github.com/achedon12/guestroll/wiki/Security).
 
 ## License

@@ -32,6 +32,29 @@ These are read by the container or by `docker-compose.yml`, not by the app itsel
 | `PUBLIC_URL` | *(request host)* | Public origin encoded in QR codes and social cards, e.g. `https://photos.example.com`. Set it: behind a proxy, the request host may be an internal name. |
 | `DATA_DIR` | `./data` (`/data` in Docker) | Where the SQLite database and photos live. |
 
+## Home page
+
+What the instance's root URL shows. Guests never land there: their QR code
+opens `/e/…`. Neither version reads the database, so no event, name or count
+of the instance ever shows on it.
+
+| Variable | Default | Description |
+|---|---|---|
+| `HOME_PAGE` | `showcase` | `showcase` presents Guestroll with screenshots, how it works, its features and the install command, and leads to `/admin`. `minimal` shows only the instance name, one line and a button to the admin. Any other value logs a warning and shows `showcase`: a typo here doesn't stop the server. |
+| `SUPPORT_LINKS` | `on` | Links to support the Guestroll project (Ko-fi, PayPal, GitHub Sponsors), on the showcase home page only: a block near the end and one link in the footer. Never on a guest's page, the booth, the gallery or the wall. `off` removes them. |
+| `SUPPORT_KOFI_URL` | `https://ko-fi.com/achedon12` | The Ko-fi page linked. Empty removes this link. |
+| `SUPPORT_PAYPAL_URL` | `https://www.paypal.me/achedon12` | The PayPal page linked (`paypal.me/<name>` or `www.paypal.com/paypalme/<name>`). Empty removes this link. |
+| `SUPPORT_GITHUB_URL` | `https://github.com/sponsors/achedon12` | The GitHub Sponsors page linked (`github.com/sponsors/…` only). Empty removes this link. |
+
+A support URL is only used when it is the `https` address of an account page:
+`ko-fi.com/<name>`, `paypal.me/<name>` (or `www.paypal.me`),
+`www.paypal.com/paypalme/<name>`, `github.com/sponsors/<name>`, without a user
+name, password, port, query or fragment. Anything else (`http:`, `javascript:`,
+another site, another page of these sites) is ignored and that link disappears.
+This catches typos; it is not a protection against whoever can change the
+server's environment. The links are plain: nothing from these platforms loads
+with the page.
+
 ## Languages
 
 Guestroll speaks English (`en`), French (`fr`), Italian (`it`), Spanish (`es`) and German (`de`).

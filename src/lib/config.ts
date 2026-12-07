@@ -31,6 +31,24 @@ function oneOf<T extends string>(name: string, allowed: readonly T[], fallback: 
   return raw;
 }
 
+/**
+ * HOME_PAGE only changes what the root URL looks like: a typo there must not
+ * stop the instance (and every guest's page with it), unlike the settings
+ * read by `oneOf`. It logs a warning and keeps the default.
+ */
+const warned = globalThis as unknown as { guestrollHomePageWarned?: string };
+
+function homePage(): "showcase" | "minimal" {
+  const raw = process.env.HOME_PAGE?.trim();
+  if (!raw || raw === "showcase" || raw === "minimal") return (raw as "showcase" | "minimal" | undefined) || "showcase";
+  // Once per value and process: each server bundle evaluates this module on its own.
+  if (warned.guestrollHomePageWarned !== raw) {
+    warned.guestrollHomePageWarned = raw;
+    console.warn(`HOME_PAGE must be showcase or minimal (got "${raw}"): showing the showcase page.`);
+  }
+  return "showcase";
+}
+
 import { CAPTURE_MODES, LOCALES } from "./constants";
 
 export { CAPTURE_MODES, LOCALES, type CaptureMode, type Locale } from "./constants";
@@ -181,6 +199,24 @@ export const config = {
   updater: {
     url: process.env.UPDATER_URL?.replace(/\/+$/, "") || "",
     token: process.env.UPDATER_TOKEN || "",
+  },
+  /**
+   * What the root URL shows: `showcase` presents Guestroll (screenshots, how
+   * it works, install); `minimal` is the instance name and a sign-in button.
+   * Neither shows anything about the events.
+   */
+  homePage: homePage(),
+  /**
+   * Links to support the Guestroll project, on the home page only (never on
+   * a guest's page). SUPPORT_LINKS=off removes them; see lib/support.ts.
+   */
+  support: {
+    enabled: bool("SUPPORT_LINKS", true),
+    urls: {
+      kofi: process.env.SUPPORT_KOFI_URL,
+      paypal: process.env.SUPPORT_PAYPAL_URL,
+      github: process.env.SUPPORT_GITHUB_URL,
+    },
   },
   /** Time zone of scheduled backups (and of stats): the container's TZ. */
   timeZone: process.env.TZ?.trim() || "UTC",

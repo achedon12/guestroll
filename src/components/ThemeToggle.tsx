@@ -1,12 +1,14 @@
 "use client";
 
 import { Monitor, Moon, Sun } from "lucide-react";
-import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 import { useT } from "@/components/I18nProvider";
 import { cn } from "@/components/ui";
 import { THEME_COOKIE, THEMES, type Theme } from "@/lib/theme/theme";
 
 const ICONS = { system: Monitor, light: Sun, dark: Moon };
+const THEME_EVENT = "guestroll:theme";
 
 function applyTheme(theme: Theme) {
   if (theme === "system") document.documentElement.removeAttribute("data-theme");
@@ -18,13 +20,32 @@ function applyTheme(theme: Theme) {
  * Writes the choice to a cookie (read by the root layout on the next request,
  * so the page is rendered in the right theme with no flash) and applies it now.
  */
-export function ThemeToggle({ initial, className }: { initial: Theme; className?: string }) {
+export function ThemeToggle({
+  initial,
+  refresh = false,
+  className,
+}: {
+  initial: Theme;
+  /** Render the page again on the server after a change, for content picked by theme there (the home page's screenshots). */
+  refresh?: boolean;
+  className?: string;
+}) {
   const t = useT();
+  const router = useRouter();
   const [theme, setTheme] = useState(initial);
+
+  // A page may have two toggles (the home page: header and footer): each follows the other's choice.
+  useEffect(() => {
+    const follow = (e: Event) => setTheme((e as CustomEvent<Theme>).detail);
+    window.addEventListener(THEME_EVENT, follow);
+    return () => window.removeEventListener(THEME_EVENT, follow);
+  }, []);
 
   function choose(next: Theme) {
     setTheme(next);
     applyTheme(next);
+    window.dispatchEvent(new CustomEvent(THEME_EVENT, { detail: next }));
+    if (refresh) router.refresh();
   }
 
   return (

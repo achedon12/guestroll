@@ -1,12 +1,23 @@
 import Link from "next/link";
 import { Brand } from "@/components/Brand";
+import { Showcase } from "@/components/home/Showcase";
 import { buttonClass } from "@/components/ui";
 import { config } from "@/lib/config";
-import { getT } from "@/lib/i18n/server";
+import { getLocale, getT } from "@/lib/i18n/server";
+import { supportLinks } from "@/lib/support";
+import { getTheme } from "@/lib/theme/server";
 
-/** Guests land on /e/<slug> from a QR code; this page is for whoever runs the instance. */
+/**
+ * Guests land on /e/<slug> from a QR code; this page is for whoever opens the
+ * instance's root. HOME_PAGE=showcase (default) presents Guestroll,
+ * HOME_PAGE=minimal keeps only the name and the way in. Neither reads the database.
+ */
 export default async function HomePage() {
   const t = await getT();
+  if (config.homePage === "showcase") {
+    const [locale, theme] = await Promise.all([getLocale(), getTheme()]);
+    return <Showcase t={t} appName={config.appName} locale={locale} theme={theme} support={supportLinks(config.support)} />;
+  }
   return (
     <main className="mx-auto flex min-h-dvh max-w-2xl flex-col justify-center gap-8 px-5 py-16">
       <Brand name={config.appName} />
