@@ -3,7 +3,9 @@ name: Merge conflicts
 # "merge conflict" label on pull requests that no longer apply cleanly to their
 # target branch: to rebase before review. Every run checks all open pull
 # requests: a push to develop or main, which can make others conflict, and a
-# push to a pull request's branch, which can make it conflict or resolve it.
+# push to a pull request's branch, which can resolve its conflict. GitHub does
+# not run pull_request workflows on a pull request that already conflicts, so
+# one that starts conflicting is labelled on the next push to develop or main.
 #
 # pull_request, not pull_request_target: GitHub blocks pull_request_target on
 # public repositories by default, and these runs ended in startup_failure. A
@@ -17,6 +19,12 @@ on:
     types: [opened, reopened, synchronize]
 
 permissions: {}
+
+# One run at a time: two runs labelling the same pull request at once would
+# both post the conflict comment. A newer run checks every pull request again.
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
 
 jobs:
   label:

@@ -8,12 +8,21 @@ name: Welcome comment
 # downloaded or run. The pull request is looked up through the API from the
 # branch the run was for; its state says which note is due. Each note carries a
 # marker, so a re-run never posts it twice.
+#
+# A first-time contributor's pull request from a fork only runs its workflows
+# once the maintainer approves them: their welcome comes after that approval.
 on:
   workflow_run: # zizmor: ignore[dangerous-triggers]
     workflows: [Welcome]
     types: [completed]
 
 permissions: {}
+
+# One run at a time per branch: the "opened" and "closed" runs of a pull request
+# never check for the marker at the same time, and both post.
+concurrency:
+  group: welcome-comment-${{ github.event.workflow_run.head_repository.full_name }}-${{ github.event.workflow_run.head_branch }}
+  cancel-in-progress: false
 
 jobs:
   comment:
@@ -22,7 +31,12 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       pull-requests: write
+      # Also needed: reactions go through the Issues API, which pull-requests: write does not cover.
       issues: write
+    # bash with pipefail: a failing `gh api | jq` fails the run, not "No pull request".
+    defaults:
+      run:
+        shell: bash
     steps:
       - name: Post the note
         env:
@@ -63,7 +77,9 @@ jobs:
             echo "#$number: not $author's first ($count found)."
             exit 0
           fi
-          if gh api --paginate "repos/$REPO/issues/$number/comments" --jq '.[].body' | grep -qF "$marker"; then
+          # Read in full first: `grep -q` stopping early would break the pipe, and pipefail with it.
+          comments=$(gh api --paginate "repos/$REPO/issues/$number/comments" --jq '.[].body')
+          if grep -qF "$marker" <<< "$comments"; then
             echo "#$number: note already posted."
             exit 0
           fi

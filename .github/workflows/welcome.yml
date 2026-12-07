@@ -7,6 +7,9 @@ name: Welcome
 # Why two workflows: GitHub blocks pull_request_target on public repositories
 # by default (these runs ended in startup_failure), and on pull_request a fork,
 # where first contributions come from, only gets a read-only token.
+#
+# A first-time contributor's pull request from a fork only runs its workflows
+# once the maintainer approves them: their welcome comes after that approval.
 on:
   pull_request:
     types: [opened, closed]
