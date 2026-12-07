@@ -6,7 +6,7 @@ import { ADMIN_FOOTER_ID } from "@/components/admin/AdminFooter";
 import { useT } from "@/components/I18nProvider";
 import { cn } from "@/components/ui";
 import type { SupportLink } from "@/lib/support";
-import { dismissSupportForever, dismissSupportLater, readSupportMemory, supportCardAllowed, type SupportMoment } from "@/lib/supportPrompt";
+import { dismissSupportForever, dismissSupportLater, readSupportMemory, SUPPORT_STORAGE_KEY, supportCardAllowed, type SupportMoment } from "@/lib/supportPrompt";
 import { SupportButtons } from "./SupportLinks";
 
 /**
@@ -24,8 +24,17 @@ export function SupportCard({ links, moment, className }: { links: SupportLink[]
   const titleId = useId();
   const [shown, setShown] = useState(false);
   useEffect(() => {
+    const now = Date.now();
     // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage is only readable after mount
-    setShown(supportCardAllowed(readSupportMemory(), Date.now()));
+    setShown(supportCardAllowed(readSupportMemory(now), now));
+    // Answered in another tab: hidden here too (never shown again by it, though).
+    const onStorage = (event: StorageEvent) => {
+      if (event.key !== null && event.key !== SUPPORT_STORAGE_KEY) return;
+      const at = Date.now();
+      if (!supportCardAllowed(readSupportMemory(at), at)) setShown(false);
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
   }, []);
 
   if (!shown || links.length === 0) return null;

@@ -83,9 +83,9 @@ export function SupportTextLinks({ links, labels, className }: { links: SupportL
         <Heart aria-hidden className="size-4 shrink-0" />
         {labels.support}
       </span>
+      {/* Each separator rides with the link before it: a wrapped line starts with a link, never with "·". */}
       {links.map((link, i) => (
-        <span key={link.platform} className="inline-flex items-center gap-x-1.5">
-          {i > 0 && <span aria-hidden>·</span>}
+        <span key={link.platform} className="inline-flex items-center gap-x-1.5 whitespace-nowrap">
           <a
             href={link.href}
             target="_blank"
@@ -97,6 +97,11 @@ export function SupportTextLinks({ links, labels, className }: { links: SupportL
             {SUPPORT_PLATFORM_NAMES[link.platform]}
             <span className="sr-only"> ({labels.opens})</span>
           </a>
+          {i < links.length - 1 && (
+            <span aria-hidden data-separator>
+              ·
+            </span>
+          )}
         </span>
       ))}
     </p>

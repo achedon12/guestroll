@@ -3,7 +3,7 @@ import { and, count, desc, eq, inArray, isNotNull, lt, lte, ne, or, sql, type SQ
 import { blurryThreshold, findDuplicate, type Analysis } from "@/lib/images/analysis";
 import { getDb } from "@/lib/db/client";
 import { photos, type EventRow, type PhotoRow } from "@/lib/db/schema";
-import { isEventAdmin, type Viewer } from "@/lib/policy";
+import { isEventAdmin, type AdminScope, type Viewer } from "@/lib/policy";
 import { deletePhotoFiles } from "@/lib/storage/files";
 
 /** The client only ever receives ids and URLs that go back through `/api/media`. */
@@ -193,6 +193,32 @@ export function countPending(eventId: string): number {
       .from(photos)
       .where(and(eq(photos.eventId, eventId), eq(photos.status, "pending")))
       .get()?.n ?? 0
+  );
+}
+
+/** Pending photos of every event `scope` may see, ended ones included. */
+export function countPendingInScope(scope: AdminScope): number {
+  if (!scope.all && scope.eventIds.length === 0) return 0;
+  return (
+    getDb()
+      .select({ n: count() })
+      .from(photos)
+      .where(and(eq(photos.status, "pending"), scope.all ? undefined : inArray(photos.eventId, [...scope.eventIds])))
+      .get()?.n ?? 0
+  );
+}
+
+/** Visible photos per event, for the given events only; an event without any is absent. */
+export function countVisibleByEvent(eventIds: readonly string[]): Map<string, number> {
+  if (eventIds.length === 0) return new Map();
+  return new Map(
+    getDb()
+      .select({ eventId: photos.eventId, n: count() })
+      .from(photos)
+      .where(and(eq(photos.status, "visible"), inArray(photos.eventId, [...eventIds])))
+      .groupBy(photos.eventId)
+      .all()
+      .map((r) => [r.eventId, r.n]),
   );
 }
 

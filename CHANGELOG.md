@@ -22,10 +22,11 @@ always run on their own at startup; take a backup first all the same
 - Ways to support the project in the admin, kept discreet: a footer line on
   every admin page, a **Support the project** section under Settings → System,
   and, for owners only, one small card at the end of the page once an event is
-  over with at least 20 photos (or on the dashboard after real use, when
-  nothing needs attention). **Later** hides the card for 14 days, **Don't show
-  again** for good. Never in demo mode, in a dialog, while photos wait for
-  approval, on the live wall or on any guest page. `SUPPORT_LINKS=off` removes
+  over with at least 20 visible photos and no photo waits for approval (on
+  that event's QR & sharing tab, and on the dashboard when nothing needs
+  attention). **Later** hides the card for 14 days, **Don't show again** for
+  good. Never while an event runs, in demo mode, in a dialog, while photos wait
+  for approval, on the live wall or on any guest page. `SUPPORT_LINKS=off` removes
   it all, as on the home page.
 
 ### Changed

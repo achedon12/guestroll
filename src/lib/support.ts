@@ -1,6 +1,7 @@
 /**
  * Links to support the Guestroll project (Ko-fi, PayPal, GitHub Sponsors),
- * shown on the home page of an instance and nowhere a guest goes.
+ * shown on the home page and in the admin of an instance (footer, Settings →
+ * System, the card of `lib/supportPrompt.ts`), and nowhere a guest goes.
  *
  * They point at the project's own accounts unless the instance sets
  * `SUPPORT_KOFI_URL`, `SUPPORT_PAYPAL_URL` or `SUPPORT_GITHUB_URL`;

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { importPhotos, signInPage } from "../adminHelpers";
+import { importPhotos, signInPage, signInPageAt, startServer } from "../adminHelpers";
 import { admin, createEvent } from "../helpers";
 
 // Runs in the "mobile" project: a phone with touch and mobile layout, where a page
@@ -33,36 +33,64 @@ test.describe("admin on a phone", () => {
     expect(overflow).toBeLessThanOrEqual(0);
   });
 
-  test.describe("at 390 px", () => {
-    test.use({ viewport: { width: 390, height: 844 } });
-
-    test("the support footer and card fit, with full touch targets", async ({ page, baseURL }) => {
-      const host = await admin(baseURL!);
-      const event = await createEvent(host);
-      await importPhotos(host, event.id, 20);
-      expect((await host.post(`/api/admin/events/${event.id}/end`)).ok()).toBe(true);
-      await signInPage(page, baseURL!, { locale: "fr" });
-
-      await page.goto(`/admin/events/${event.id}?tab=share`);
-      const card = page.locator("[data-support-card]");
-      await expect(card).toHaveCount(1);
-      const footer = page.getByRole("contentinfo");
-      const targets = [...(await card.locator("a, button").all()), ...(await footer.locator("a").all())];
-      expect(targets.length).toBe(8);
-      for (const target of targets) {
-        const box = (await target.boundingBox())!;
-        expect(box.height, await target.innerText()).toBeGreaterThanOrEqual(44);
-        expect(box.x + box.width).toBeLessThanOrEqual(390);
-      }
-      expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
-
-      await card.getByRole("button", { name: "Plus tard" }).click();
-      await expect(card).toHaveCount(0);
-      for (const url of ["/admin", "/admin/settings/account"]) {
-        await page.goto(url);
-        await expect(footer.locator("a[data-support]")).toHaveCount(3);
-        expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
-      }
+  /**
+   * The card waits until no photo of the instance is pending: a server of its
+   * own, so what other tests leave waiting doesn't hide it.
+   */
+  test.describe("support links", () => {
+    let server: Awaited<ReturnType<typeof startServer>>;
+    let eventId: string;
+    test.beforeAll(async () => {
+      server = await startServer(7);
+      const host = await admin(server.url);
+      eventId = (await createEvent(host)).id;
+      await importPhotos(host, eventId, 20);
+      expect((await host.post(`/api/admin/events/${eventId}/end`)).ok()).toBe(true);
     });
+    test.afterAll(() => server?.stop());
+
+    for (const width of [320, 390]) {
+      test(`the footer and the card fit at ${width} px in every language, with full touch targets`, async ({ page, context }) => {
+        await page.setViewportSize({ width, height: 844 });
+        await signInPageAt(page, server.url);
+        const card = page.locator("[data-support-card]");
+        const footer = page.getByRole("contentinfo");
+        for (const locale of ["en", "fr", "it", "es", "de"]) {
+          await context.addCookies([{ name: "gr_locale", value: locale, url: server.url }]);
+          await page.goto(`${server.url}/admin/events/${eventId}?tab=share`);
+          await expect(card).toHaveCount(1);
+          const targets = [...(await card.locator("a, button").all()), ...(await footer.locator("a").all())];
+          expect(targets.length).toBe(8);
+          for (const target of targets) {
+            const box = (await target.boundingBox())!;
+            expect(box.height, `${locale}: ${await target.innerText()}`).toBeGreaterThanOrEqual(44);
+            expect(box.x + box.width, `${locale}: ${await target.innerText()}`).toBeLessThanOrEqual(width);
+          }
+          // A separator stays on the line of the link before it: no line of the footer starts with "·".
+          const separators = await footer.locator("[data-separator]").evaluateAll((dots) =>
+            dots.map((dot) => {
+              const middle = (r: DOMRect) => r.top + r.height / 2;
+              const link = dot.previousElementSibling as HTMLElement;
+              return Math.abs(middle(dot.getBoundingClientRect()) - middle(link.getBoundingClientRect()));
+            }),
+          );
+          expect(separators.length).toBe(2);
+          // Same line: centred together. On the next line they would be a 44 px line apart.
+          for (const gap of separators) expect(gap, locale).toBeLessThan(4);
+          expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), locale).toBeLessThanOrEqual(0);
+        }
+
+        await context.addCookies([{ name: "gr_locale", value: "fr", url: server.url }]);
+        await page.goto(`${server.url}/admin/events/${eventId}?tab=share`);
+        await card.getByRole("button", { name: "Plus tard" }).click();
+        await expect(card).toHaveCount(0);
+        for (const url of ["/admin", "/admin/settings/account"]) {
+          await page.goto(server.url + url);
+          await expect(footer.locator("a[data-support]")).toHaveCount(3);
+          await expect(card).toHaveCount(0);
+          expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+        }
+      });
+    }
   });
 });

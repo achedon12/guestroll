@@ -207,8 +207,9 @@ export const config = {
    */
   homePage: homePage(),
   /**
-   * Links to support the Guestroll project, on the home page only (never on
-   * a guest's page). SUPPORT_LINKS=off removes them; see lib/support.ts.
+   * Links to support the Guestroll project, on the home page and in the admin
+   * (never on a guest's page). SUPPORT_LINKS=off removes them everywhere; see
+   * lib/support.ts and lib/supportPrompt.ts.
    */
   support: {
     enabled: bool("SUPPORT_LINKS", true),

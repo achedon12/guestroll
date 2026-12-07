@@ -20,30 +20,37 @@ const owner: SupportContext = { enabled: true, role: "owner", demo: false };
 const N = SUPPORT_MIN_PHOTOS;
 
 describe("supportCardMoment", () => {
-  it("shows on the Share tab of an event that is over and went well", () => {
-    expect(supportCardMoment(owner, { kind: "eventEnded", ended: true, photos: N, pending: 0 })).toBe("eventEnded");
-    expect(supportCardMoment(owner, { kind: "eventEnded", ended: true, photos: N * 10, pending: 0 })).toBe("eventEnded");
+  const over = (visiblePhotos: number) => ({ ended: true, visiblePhotos });
+  const running = (visiblePhotos: number) => ({ ended: false, visiblePhotos });
+
+  it("shows once an event is over with enough visible photos and nothing waits", () => {
+    expect(supportCardMoment(owner, "eventEnded", { events: [over(N)], pending: 0 })).toBe("eventEnded");
+    expect(supportCardMoment(owner, "dashboard", { events: [running(3), over(N * 10)], pending: 0 })).toBe("dashboard");
   });
 
-  it("waits for the event to end, for real use and for moderation to be done", () => {
-    expect(supportCardMoment(owner, { kind: "eventEnded", ended: false, photos: N * 10, pending: 0 })).toBeNull();
-    expect(supportCardMoment(owner, { kind: "eventEnded", ended: true, photos: N - 1, pending: 0 })).toBeNull();
-    expect(supportCardMoment(owner, { kind: "eventEnded", ended: true, photos: N * 10, pending: 1 })).toBeNull();
+  it("waits for the event to end: an open event with many photos is mid-party", () => {
+    expect(supportCardMoment(owner, "dashboard", { events: [running(N * 10)], pending: 0 })).toBeNull();
+    expect(supportCardMoment(owner, "eventEnded", { events: [running(N * 10)], pending: 0 })).toBeNull();
   });
 
-  it("shows on the dashboard once a recent event has real use and nothing needs attention", () => {
-    expect(supportCardMoment(owner, { kind: "dashboard", recentPhotoCounts: [0, N, 3], attention: 0 })).toBe("dashboard");
-    expect(supportCardMoment(owner, { kind: "dashboard", recentPhotoCounts: [N - 1, 2], attention: 0 })).toBeNull();
-    expect(supportCardMoment(owner, { kind: "dashboard", recentPhotoCounts: [], attention: 0 })).toBeNull();
-    expect(supportCardMoment(owner, { kind: "dashboard", recentPhotoCounts: [N * 10], attention: 1 })).toBeNull();
+  it("counts visible photos only, on an event that is over", () => {
+    expect(supportCardMoment(owner, "dashboard", { events: [over(N - 1), running(N * 10)], pending: 0 })).toBeNull();
+    expect(supportCardMoment(owner, "dashboard", { events: [], pending: 0 })).toBeNull();
   });
 
-  it("never shows when support links are off, to an organizer, or in demo mode", () => {
-    const good = { kind: "eventEnded", ended: true, photos: N * 10, pending: 0 } as const;
-    const dash = { kind: "dashboard", recentPhotoCounts: [N * 10], attention: 0 } as const;
+  it("never while a photo waits for approval anywhere, ended events included", () => {
+    expect(supportCardMoment(owner, "dashboard", { events: [over(N * 10)], pending: 1 })).toBeNull();
+    expect(supportCardMoment(owner, "eventEnded", { events: [over(N * 10)], pending: 2 })).toBeNull();
+  });
+
+  it("never while something else needs attention on the dashboard", () => {
+    expect(supportCardMoment(owner, "dashboard", { events: [over(N * 10)], pending: 0, busy: true })).toBeNull();
+  });
+
+  it("never when support links are off, to an organizer, or in demo mode", () => {
     for (const context of [{ ...owner, enabled: false }, { ...owner, role: "organizer" as const }, { ...owner, demo: true }]) {
-      expect(supportCardMoment(context, good)).toBeNull();
-      expect(supportCardMoment(context, dash)).toBeNull();
+      expect(supportCardMoment(context, "eventEnded", { events: [over(N * 10)], pending: 0 })).toBeNull();
+      expect(supportCardMoment(context, "dashboard", { events: [over(N * 10)], pending: 0 })).toBeNull();
     }
   });
 });
@@ -105,6 +112,17 @@ describe("in the browser", () => {
     expect(supportCardAllowed(readSupportMemory(), now + SUPPORT_DISMISS_MS)).toBe(true);
     dismissSupportForever();
     expect(supportCardAllowed(readSupportMemory(), now + 100 * SUPPORT_DISMISS_MS)).toBe(false);
+  });
+
+  it("brings a Later further than 14 days away back to 14 days, and stores it so", () => {
+    const now = Date.now();
+    store.set(SUPPORT_STORAGE_KEY, JSON.stringify({ hiddenUntil: now + 1e12, never: false }));
+    expect(readSupportMemory(now)).toEqual({ hiddenUntil: now + SUPPORT_DISMISS_MS, never: false });
+    expect(JSON.parse(store.get(SUPPORT_STORAGE_KEY)!).hiddenUntil).toBe(now + SUPPORT_DISMISS_MS);
+    expect(supportCardAllowed(readSupportMemory(now + SUPPORT_DISMISS_MS), now + SUPPORT_DISMISS_MS)).toBe(true);
+    // Within 14 days: left as it is.
+    store.set(SUPPORT_STORAGE_KEY, JSON.stringify({ hiddenUntil: now + 1000, never: false }));
+    expect(readSupportMemory(now)?.hiddenUntil).toBe(now + 1000);
   });
 
   it("reads null, and writes nothing, when storage throws", () => {

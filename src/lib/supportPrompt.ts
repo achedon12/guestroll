@@ -8,13 +8,16 @@
  *   owner let in for their party, not the person to ask;
  * - never in demo mode: the data is seeded, and a visitor trying the admin
  *   has not used anything yet;
- * - never while photos wait for approval: moderation comes first;
+ * - never while a photo waits for approval anywhere in the account's scope,
+ *   ended events included: moderation comes first;
  * - only after real use: an event over with at least `SUPPORT_MIN_PHOTOS`
- *   photos (its Share tab), or the dashboard once a recent event has that
- *   many and nothing needs attention.
+ *   visible photos (on its Share tab, or on the dashboard when it is one of
+ *   the recent events and nothing needs attention).
  *
  * In the browser, `supportCardAllowed` reads what was answered: "Later" hides
- * the card for 14 days, "Don't show again" for good. If storage is refused
+ * the card for 14 days, "Don't show again" for good. A stored date further
+ * than 14 days away (a clock set wrong, a hand-edited value) counts as 14
+ * days from now. Answering in one tab hides the card in the others. If storage is refused
  * (private mode, blocked site data) the card never shows: an answer that
  * can't be remembered would be asked again on every page.
  *
@@ -35,20 +38,25 @@ export interface SupportContext {
   demo: boolean;
 }
 
+export interface SupportUsage {
+  /** The events the page is about: the event of the Share tab, or the dashboard's recent ones. */
+  events: readonly { ended: boolean; visiblePhotos: number }[];
+  /** Photos waiting for approval across everything the account manages, ended events included. */
+  pending: number;
+  /** Something else needs the host first (the dashboard's "Needs attention": uploads closing, an event today). */
+  busy?: boolean;
+}
+
 /**
- * The moment to show the card on, or null. `dashboard`: the photo counts of
- * the recent events and how many items need attention. `eventEnded`: whether
- * the event is over, its visible and pending photo counts.
+ * The one rule for both pages: an event that is over with at least
+ * `SUPPORT_MIN_PHOTOS` visible photos, no photo waiting for approval anywhere
+ * in the account's scope, and nothing else needing attention. Returns
+ * `moment` when the card may show there, null otherwise.
  */
-export function supportCardMoment(
-  context: SupportContext,
-  page: { kind: "dashboard"; recentPhotoCounts: readonly number[]; attention: number } | { kind: "eventEnded"; ended: boolean; photos: number; pending: number },
-): SupportMoment | null {
+export function supportCardMoment(context: SupportContext, moment: SupportMoment, usage: SupportUsage): SupportMoment | null {
   if (!context.enabled || context.role !== "owner" || context.demo) return null;
-  if (page.kind === "dashboard") {
-    return page.attention === 0 && page.recentPhotoCounts.some((n) => n >= SUPPORT_MIN_PHOTOS) ? "dashboard" : null;
-  }
-  return page.ended && page.pending === 0 && page.photos >= SUPPORT_MIN_PHOTOS ? "eventEnded" : null;
+  if (usage.pending > 0 || usage.busy) return null;
+  return usage.events.some((e) => e.ended && e.visiblePhotos >= SUPPORT_MIN_PHOTOS) ? moment : null;
 }
 
 export interface SupportMemory {
@@ -86,12 +94,21 @@ function storage(): Storage | null {
   }
 }
 
-/** What this browser answered, or null when it can't remember anything. */
-export function readSupportMemory(): SupportMemory | null {
+/**
+ * What this browser answered, or null when it can't remember anything. A
+ * "Later" further away than 14 days is brought back to 14 days from `now`,
+ * and stored so, so the card can't stay hidden for years by mistake.
+ */
+export function readSupportMemory(now = Date.now()): SupportMemory | null {
   const store = storage();
   if (!store) return null;
   try {
-    return parseSupportMemory(store.getItem(SUPPORT_STORAGE_KEY));
+    const memory = parseSupportMemory(store.getItem(SUPPORT_STORAGE_KEY));
+    if (memory.hiddenUntil > now + SUPPORT_DISMISS_MS) {
+      memory.hiddenUntil = now + SUPPORT_DISMISS_MS;
+      store.setItem(SUPPORT_STORAGE_KEY, JSON.stringify(memory));
+    }
+    return memory;
   } catch {
     return null;
   }
@@ -107,7 +124,7 @@ function write(memory: SupportMemory) {
 
 /** "Later": no card for 14 days. */
 export function dismissSupportLater(now: number) {
-  write({ ...(readSupportMemory() ?? EMPTY), hiddenUntil: now + SUPPORT_DISMISS_MS });
+  write({ ...(readSupportMemory(now) ?? EMPTY), hiddenUntil: now + SUPPORT_DISMISS_MS });
 }
 
 /** "Don't show again": no card in this browser any more. The footer link stays. */

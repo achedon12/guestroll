@@ -63,12 +63,15 @@ places, and nowhere else:
 - a quiet footer line under every page of the admin, for owners and
   organizers alike;
 - a **Support the project** section under *Settings → System* (owners);
-- one card, at most one per page, at the end of the page, for owners only, at
-  two moments: the *QR & sharing* tab of an event that is over with at least
-  20 photos and none waiting for approval, and the dashboard once a recent
-  event has 20 photos and nothing needs attention. **Later** hides it for 14
-  days, **Don't show again** for good; both are remembered by the browser
-  (local storage), and a browser that refuses local storage never shows it.
+- one card, at most one per page, at the end of the page, for owners only,
+  once an event is over with at least 20 visible photos and no photo waits
+  for approval anywhere on the instance (ended events included): on that
+  event's *QR & sharing* tab, and on the dashboard when it is one of the
+  recent events and nothing needs attention. An event still running never
+  brings it, however many photos it has. **Later** hides it for 14 days,
+  **Don't show again** for good; both are remembered by the browser (local
+  storage, in every tab at once), and a browser that refuses local storage
+  never shows it.
 
 Never in demo mode (`DEMO_MODE`: the data is seeded and a visitor has not used
 anything yet), never to organizers (the owner let them in for their party),
