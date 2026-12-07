@@ -82,7 +82,10 @@ open the camera first and count down on screen instead.
 Give a camera input one kind, `accept: "photos"` (the default) or `"videos"`.
 Chrome for Android only opens the camera when every accepted type is an image,
 or every one a video: with `"media"` it shows the photo library instead, so keep
-`"media"` for library pickers.
+`"media"` for library pickers (in development, `useFileInput` warns in the
+console when a camera input takes both). For `"videos"`, Chrome does this from
+version 132: older Chromium-based browsers may still show the library there,
+unless they already have the camera permission.
 
 ### Wire it in
 

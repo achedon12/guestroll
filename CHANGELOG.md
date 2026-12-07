@@ -11,12 +11,24 @@ always run on their own at startup; take a backup first all the same
 
 ## [Unreleased]
 
+### Changed
+
+- On events that take videos, the shutter takes photos and a new **Record a
+  video** button films. On iPhone, switching between photo and video now goes
+  through these two buttons instead of the camera's own mode switch; on a
+  computer, the shutter's file chooser shows photos only. The library button
+  still takes both.
+- Custom capture components: `useFileInput` takes `accept: "photos" | "videos"
+  | "media"` (`video: true` still means `"media"`), and `CaptureLink`,
+  `FileKind` and `FileInputOptions` are exported. The `guest.takeMedia` string
+  is gone, replaced by `guest.takeVideo`: a component that used it must switch.
+
 ### Fixed
 
-- Chrome for Android opens the camera again on events that take videos: it
-  showed the photo library instead, with no camera, and never asked for camera
-  access. The shutter now takes a photo and a **Record a video** button films
-  one; the library button still offers both.
+- Chrome for Android opens the camera on events that take videos: it showed
+  the photo library instead, with no camera, and never asked for camera
+  access. Chrome 132 or later is needed for the **Record a video** button;
+  older Chromium-based browsers may still show the library there.
 
 ## [0.6.2] - 2026-10-22
 

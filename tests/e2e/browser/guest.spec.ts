@@ -295,6 +295,7 @@ test.describe("videos", () => {
       buttons: { "Take a photo": camera("image/*"), "Record a video": camera("video/*"), "Choose photos or videos": library("image/*,video/*") },
       absent: [],
     },
+    { mode: "picker", videos: false, buttons: { "Choose from library": library("image/*") }, absent: ["Take a photo", "Record a video"] },
     { mode: "picker", videos: true, buttons: { "Choose photos or videos": library("image/*,video/*") }, absent: ["Take a photo", "Record a video"] },
   ]) {
     test(`${mode} mode, videos ${videos ? "on" : "off"}: each button opens the right input`, async ({ page, baseURL }) => {
@@ -327,5 +328,37 @@ test.describe("videos", () => {
     await (await chooser).setFiles({ name: "clip.webm", mimeType: "video/webm", buffer: fs.readFileSync(path.join(__dirname, "../../fixtures/clip.webm")) });
     await expect(page.getByText("This event takes photos only.")).toBeVisible();
     await expect(page.getByText("00", { exact: true })).toBeVisible();
+  });
+
+  // The button only picks which camera opens: what is sent depends on the file. A phone that hands a
+  // clip back to the photo input (or a photo to the video one) still gets it sent, checked as what it is.
+  test("on an event that takes videos, each button sends whatever file comes back", async ({ page, baseURL }) => {
+    const event = await createEvent(await admin(baseURL!), { captureMode: "camera", allowVideos: true, askGuestName: false });
+    await page.goto(`/e/${event.slug}`);
+
+    let chooser = page.waitForEvent("filechooser");
+    await page.getByRole("button", { name: "Take a photo" }).click();
+    await (await chooser).setFiles({ name: "clip.webm", mimeType: "video/webm", buffer: fs.readFileSync(path.join(__dirname, "../../fixtures/clip.webm")) });
+    await expect(page.getByText("01", { exact: true })).toBeVisible();
+    await expect(page.getByLabel("Video").first()).toBeVisible();
+
+    chooser = page.waitForEvent("filechooser");
+    await page.getByRole("button", { name: "Record a video" }).click();
+    await (await chooser).setFiles({ name: "p.jpg", mimeType: "image/jpeg", buffer: await photo() });
+    await expect(page.getByText("02", { exact: true })).toBeVisible();
+    // Still one video: the photo went as a photo.
+    await page.reload();
+    await expect(page.getByText("02", { exact: true })).toBeVisible();
+    await expect(page.getByLabel("Video")).toHaveCount(1);
+  });
+
+  test("the camera with its video button fits a small phone without sideways scrolling", async ({ page, baseURL }) => {
+    const event = await createEvent(await admin(baseURL!), { name: "A very long event name that should wrap nicely", captureMode: "both", allowVideos: true, askGuestName: false });
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto(`/e/${event.slug}`);
+    await expect(page.getByRole("button", { name: "Record a video" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Choose photos or videos" })).toBeVisible();
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
   });
 });
