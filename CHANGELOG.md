@@ -25,6 +25,12 @@ always run on their own at startup; take a backup first all the same
 
 ### Fixed
 
+- Challenges are no longer cut off on phones: the row of challenges (and of
+  filters, and the challenge picker of a shared album) left room for the chips'
+  outline and keyboard focus, which were clipped at the top, and fades at the
+  screen edges to show it scrolls. A label too long for the screen ends with
+  "…" instead of running off it, and shows in full on the camera once picked.
+  The chips are 44 px tall, easier to tap.
 - No more `502` from the reverse proxy under bursts of uploads: idle
   connections now stay open 130 seconds (`KEEP_ALIVE_TIMEOUT`), longer than
   nginx, Traefik and Caddy keep them, instead of Node.js's 5 seconds.

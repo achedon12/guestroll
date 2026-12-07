@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Lightbox } from "@/components/guest/Lightbox";
 import { PhotoGrid } from "@/components/guest/PhotoGrid";
 import { useT } from "@/components/I18nProvider";
-import { Button, buttonClass, cn, EmptyState } from "@/components/ui";
+import { Button, buttonClass, ChipRow, chipClass, EmptyState } from "@/components/ui";
 import type { Challenge } from "@/lib/challenges";
 import type { PhotoDto } from "@/lib/photos";
 
@@ -69,7 +69,7 @@ export function SharedGallery({ token, initialPhotos, initialCursor, total, allo
         )}
       </div>
       {challenges.length > 0 && (
-        <div role="radiogroup" aria-label={t("shared.byChallenge")} className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1">
+        <ChipRow aria-label={t("shared.byChallenge")}>
           {[{ id: "", label: t("shared.allPhotos") }, ...challenges].map((c) => (
             <button
               key={c.id || "all"}
@@ -77,15 +77,13 @@ export function SharedGallery({ token, initialPhotos, initialCursor, total, allo
               role="radio"
               aria-checked={challengeId === c.id}
               onClick={() => pick(c.id)}
-              className={cn(
-                "shrink-0 rounded-full px-3.5 py-2 text-sm font-medium whitespace-nowrap transition-colors",
-                challengeId === c.id ? "bg-ink text-canvas" : "bg-surface text-ink ring-1 ring-line-2 hover:bg-sunken",
-              )}
+              title={c.label}
+              className={chipClass(challengeId === c.id)}
             >
-              {c.label}
+              <span className="truncate">{c.label}</span>
             </button>
           ))}
-        </div>
+        </ChipRow>
       )}
       {photos.length === 0 ? <EmptyState>{t("shared.empty")}</EmptyState> : <PhotoGrid photos={photos} onOpen={setOpen} className="sm:grid-cols-4 lg:grid-cols-5" />}
       {cursor !== null && (
