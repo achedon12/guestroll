@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { useT } from "@/components/I18nProvider";
-import { Button, Field, Input, StatusMessage } from "@/components/ui";
+import { Button, Field, StatusMessage, PasswordInput } from "@/components/ui";
 import { ApiError, api } from "@/lib/client/api";
 import { errorText } from "@/lib/i18n/errors";
 
@@ -32,10 +32,10 @@ export function PasswordForm() {
   return (
     <form onSubmit={submit} className="space-y-4">
       <Field label={t("admin.settingsPage.current")}>
-        {(id) => <Input id={id} type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} required />}
+        {(id) => <PasswordInput id={id} autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} required />}
       </Field>
       <Field label={t("admin.settingsPage.next")}>
-        {(id) => <Input id={id} type="password" autoComplete="new-password" minLength={10} value={next} onChange={(e) => setNext(e.target.value)} required />}
+        {(id) => <PasswordInput id={id} autoComplete="new-password" minLength={10} value={next} onChange={(e) => setNext(e.target.value)} required />}
       </Field>
       <div className="flex items-center justify-end gap-3">
         <StatusMessage message={message} />

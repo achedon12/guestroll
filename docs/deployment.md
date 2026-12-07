@@ -108,6 +108,13 @@ server {
 }
 ```
 
+An upload waiting for a processing slot gets no answer until its photo is
+processed, and nginx gives up after `proxy_read_timeout` (60 s by default) with
+a `504`: the phone then sends the photo again. The defaults stay far below it;
+if you raise `IMAGE_QUEUE_WAITING`, keep the wait estimated in the
+[configuration](configuration.md) well under it, or raise
+`proxy_read_timeout` too. Traefik and Caddy set no such timeout by default.
+
 ## Without Docker
 
 ```bash

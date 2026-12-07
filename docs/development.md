@@ -21,6 +21,32 @@ To try the camera on a real phone, the page must be HTTPS. The quickest way is
 a tunnel (`cloudflared tunnel --url http://localhost:3000`) or
 `next dev --experimental-https` on your LAN.
 
+To open the dev server from a phone on the same network
+(`http://<your computer's address>:3000`), list that address in
+`DEV_ALLOWED_ORIGINS` in `.env.local` and restart `npm run dev`: `next dev`
+serves its scripts to localhost only, so without it the page loads but
+nothing works (forms reload the page instead of sending).
+
+```bash
+echo "DEV_ALLOWED_ORIGINS=192.168.1.20" >> .env.local
+```
+
+Phones often switch to `https://` on their own, and the camera needs it anyway.
+Serve the dev server over HTTPS with a certificate for that address, and point
+`PUBLIC_URL` at it so QR codes and links use it too:
+
+```bash
+openssl req -x509 -newkey rsa:2048 -nodes -days 365 -subj "/CN=guestroll-dev" \
+  -addext "subjectAltName=IP:192.168.1.20,DNS:localhost" \
+  -keyout ~/.config/guestroll-dev-key.pem -out ~/.config/guestroll-dev-cert.pem
+echo "PUBLIC_URL=https://192.168.1.20:3000" >> .env.local
+npx next dev --hostname 0.0.0.0 --experimental-https \
+  --experimental-https-key ~/.config/guestroll-dev-key.pem \
+  --experimental-https-cert ~/.config/guestroll-dev-cert.pem
+```
+
+The phone warns once that the certificate is unknown: continue to the site.
+
 ## Checks
 
 ```bash
