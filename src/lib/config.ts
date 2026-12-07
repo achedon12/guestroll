@@ -30,6 +30,18 @@ function oneOf<T extends string>(name: string, allowed: readonly T[], fallback: 
   return raw;
 }
 
+/**
+ * HOME_PAGE only changes what the root URL looks like: a typo there must not
+ * stop the instance (and every guest's page with it), unlike the settings
+ * read by `oneOf`. It logs a warning and keeps the default.
+ */
+function homePage(): "showcase" | "minimal" {
+  const raw = process.env.HOME_PAGE?.trim();
+  if (!raw || raw === "showcase" || raw === "minimal") return (raw as "showcase" | "minimal" | undefined) || "showcase";
+  console.warn(`HOME_PAGE must be showcase or minimal (got "${raw}"): showing the showcase page.`);
+  return "showcase";
+}
+
 import { CAPTURE_MODES, LOCALES } from "./constants";
 
 export { CAPTURE_MODES, LOCALES, type CaptureMode, type Locale } from "./constants";
@@ -178,7 +190,7 @@ export const config = {
    * it works, install); `minimal` is the instance name and a sign-in button.
    * Neither shows anything about the events.
    */
-  homePage: oneOf("HOME_PAGE", ["showcase", "minimal"] as const, "showcase"),
+  homePage: homePage(),
   /**
    * Links to support the Guestroll project, on the home page only (never on
    * a guest's page). SUPPORT_LINKS=off removes them; see lib/support.ts.

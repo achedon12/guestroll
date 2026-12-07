@@ -18,7 +18,18 @@ function rememberLocale(locale: Locale) {
  * guest who can't read the current one still finds theirs, with the name in the
  * current language beside it.
  */
-export function LanguagePicker({ current, align = "end", className }: { current: Locale; align?: "start" | "end"; className?: string }) {
+export function LanguagePicker({
+  current,
+  align = "end",
+  compact = false,
+  className,
+}: {
+  current: Locale;
+  align?: "start" | "end";
+  /** On phones, only the icon (the button keeps the language's name for screen readers). */
+  compact?: boolean;
+  className?: string;
+}) {
   const t = useT();
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -99,8 +110,10 @@ export function LanguagePicker({ current, align = "end", className }: { current:
         className="inline-flex h-8 items-center gap-1.5 rounded-md px-2 text-sm text-ink ring-1 ring-line transition-colors hover:bg-sunken focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
       >
         {pending ? <LoaderCircle className="size-4 animate-spin text-ink-muted" aria-hidden /> : <Languages className="size-4 text-ink-muted" aria-hidden />}
-        <span lang={current}>{LOCALE_NAMES[current]}</span>
-        <ChevronDown className={cn("size-3.5 text-ink-muted transition-transform", open && "rotate-180")} aria-hidden />
+        <span lang={current} className={cn(compact && "hidden sm:inline")}>
+          {LOCALE_NAMES[current]}
+        </span>
+        <ChevronDown className={cn("size-3.5 text-ink-muted transition-transform", open && "rotate-180", compact && "hidden sm:block")} aria-hidden />
       </button>
 
       {open && (

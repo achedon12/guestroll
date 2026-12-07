@@ -54,6 +54,26 @@ describe("supportUrl", () => {
     expect(supportUrl("https://www.paypal.me/", "paypal")).toBeNull();
   });
 
+  it("only takes an account page on PayPal", () => {
+    expect(supportUrl("https://www.paypal.com/signin", "paypal")).toBeNull();
+    expect(supportUrl("https://www.paypal.com/cgi-bin/webscr?cmd=_donations&business=attacker@example.com", "paypal")).toBeNull();
+    expect(supportUrl("https://www.paypal.com/donate?hosted_button_id=X", "paypal")).toBeNull();
+    expect(supportUrl("https://www.paypal.com/paypalme", "paypal")).toBeNull();
+    expect(supportUrl("https://www.paypal.com/paypalme/someone/5", "paypal")).toBeNull();
+    expect(supportUrl("https://paypal.me/someone/10EUR", "paypal")).toBeNull();
+    expect(supportUrl("https://www.paypal.me/someone?country.x=FR", "paypal")).toBeNull();
+    expect(supportUrl("https://www.paypal.me/someone#pay", "paypal")).toBeNull();
+    expect(supportUrl("https://www.paypal.com/paypalme/../signin", "paypal")).toBeNull();
+  });
+
+  it("only takes one account name on Ko-fi", () => {
+    expect(supportUrl("https://ko-fi.com/achedon12/shop", "kofi")).toBeNull();
+    expect(supportUrl("https://ko-fi.com/account/login", "kofi")).toBeNull();
+    expect(supportUrl("https://ko-fi.com/achedon12?ref=x", "kofi")).toBeNull();
+    expect(supportUrl("https://ko-fi.com/%2e%2e", "kofi")).toBeNull();
+    expect(supportUrl("https://ko-fi.com/" + "a".repeat(65), "kofi")).toBeNull();
+  });
+
   it("only takes a sponsors page on github.com", () => {
     expect(supportUrl("https://github.com/achedon12", "github")).toBeNull();
     expect(supportUrl("https://github.com/achedon12/guestroll", "github")).toBeNull();
@@ -115,12 +135,17 @@ describe("config", () => {
     expect(supportLinks(config.support)[0]).toEqual({ platform: "kofi", href: "https://ko-fi.com/someone" });
   });
 
-  it("defaults to the showcase home page, and refuses an unknown value", async () => {
+  it("defaults to the showcase home page, and keeps it with a warning on an unknown value", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     vi.stubEnv("HOME_PAGE", "");
     expect((await load()).homePage).toBe("showcase");
     vi.stubEnv("HOME_PAGE", "minimal");
     expect((await load()).homePage).toBe("minimal");
+    expect(warn).not.toHaveBeenCalled();
+    // A cosmetic setting: a typo must not take the instance down.
     vi.stubEnv("HOME_PAGE", "promo");
-    await expect(load()).rejects.toThrow(/HOME_PAGE must be one of showcase, minimal/);
+    expect((await load()).homePage).toBe("showcase");
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('HOME_PAGE must be showcase or minimal (got "promo")'));
+    warn.mockRestore();
   });
 });

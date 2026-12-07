@@ -2,12 +2,12 @@
 layout: home
 title: Guestroll
 titleTemplate: Every guest's photos, in one place
-description: "Self-hosted QR-code photo sharing for weddings and parties. Guests scan a QR code, the camera opens, and every photo lands in your private album. No app, no account, one Docker command."
+description: "Self-hosted QR-code photo sharing for weddings and parties. Guests scan a QR code, tap the shutter, and every photo lands in your private album. No app, no account, one Docker command."
 
 hero:
   name: Guestroll
   text: Every guest's photos, in one place.
-  tagline: Guests scan the QR code on the table, their phone's camera opens, and every photo lands in your private album. No app to install, no account to create. You host it, with one Docker command.
+  tagline: Guests scan the QR code on the table, tap the shutter, and every photo lands in your private album. No app to install, no account to create. You host it, with one Docker command.
   # The phone over the dashboard: real screenshots, see theme/HomeHeroShots.vue.
   shots: true
   actions:
@@ -29,7 +29,7 @@ features:
     linkText: Install it
   - icon: '<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>'
     title: Private by design
-    details: Guests see their own photos, and the others' only if you share the album. Every photo request is checked, GPS and camera metadata are stripped, and links can be rotated if a code leaks.
+    details: Guests see their own photos, and the others' only if you share the album. Every photo request is checked, GPS and camera metadata are stripped from photos, and links can be rotated if a code leaks.
     link: /security
     linkText: How photos stay private
   - icon: '<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 11-1.296-1.296a2.4 2.4 0 0 0-3.408 0L11 16"/><path d="M4 8a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2"/><circle cx="13" cy="7" r="1" fill="currentColor"/><rect x="8" y="2" width="14" height="14" rx="2"/></svg>'
@@ -85,15 +85,15 @@ Print the card, one per table. The QR code opens a web page on any iPhone or And
 
 </li>
 <li>
-<figure class="home-step-shot"><img class="home-phone" src="/img/home/guest-dark.webp" width="480" height="1039" loading="lazy" alt="The guest page on a phone, dark theme: a big shutter button, the count of photos sent and the guest's own prints."></figure>
+<figure class="home-step-shot"><img class="home-phone" src="/img/home/prints-dark.webp" width="480" height="1039" loading="lazy" alt="The guest page on a phone: the photos this guest sent, as white-bordered prints, and the line saying only the hosts can see them."></figure>
 
 ### <span class="home-step-n" aria-hidden="true">02</span> Shoot
 
-The camera opens straight away. One tap and the photo is on its way, even on a weak connection.
+One tap on the shutter opens the phone's camera, no app to install. The photo is sent as soon as it's taken, even on a weak connection.
 
 </li>
 <li>
-<figure class="home-step-shot"><img class="home-window" src="/img/home/moderation-dark.webp" width="1280" height="800" loading="lazy" alt="The hosts' contact sheet, dark theme: a grid of party photos, three selected, with Approve, Hide and Favorite actions."></figure>
+<figure class="home-step-shot"><img class="home-window" src="/img/home/moderation-dark.webp" width="1280" height="800" loading="lazy" alt="The hosts' contact sheet: a grid of party photos, three selected, with Approve, Hide and Favorite actions."></figure>
 
 ### <span class="home-step-n" aria-hidden="true">03</span> Keep
 
@@ -108,7 +108,7 @@ Everything lands in your album, with who took it. Approve, project, download, se
 
 ## The album belongs to the hosts.
 
-<p class="lead">Guests see their own photos, and the others' approved ones only if you choose to share the album. Every photo request is checked, a copied link opens nothing elsewhere, and GPS position and camera metadata are stripped from every upload. Challenges, filters and a guestbook give guests something to do besides scrolling.</p>
+<p class="lead">Guests see their own photos, and the others' approved ones only if you choose to share the album. Every photo request is checked, a copied link opens nothing elsewhere, and GPS position and camera metadata are stripped from every photo (videos keep theirs, location included, see <a href="./security">security</a>). Challenges, filters and a guestbook give guests something to do besides scrolling.</p>
 
 [How photos stay private →](./security)
 
@@ -178,7 +178,7 @@ Everything lands in your album, with who took it. Approve, project, download, se
 
 </div>
 <figure class="home-shot">
-  <img src="/img/home/wall.webp" width="1280" height="720" loading="lazy" alt="The live wall: one guest's photo shown as a large white-bordered print, credited &quot;by Hugo&quot;.">
+  <img src="/img/home/wall.webp" width="1280" height="720" loading="lazy" alt="The live wall: one guest's photo shown as a large white-bordered print, credited &quot;by Nora&quot;.">
 </figure>
 </section>
 

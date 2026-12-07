@@ -2,9 +2,11 @@
 // at the widths the page asks for, and writes the module that imports them.
 // The raw screenshots come from a running, seeded instance (docs/development.md):
 //   node scripts/brand/home-shots.mjs <raw-dir>
-// Expected in <raw-dir>, at 2x or 3x: guest-light.png and guest-dark.png
-// (390x844 phone), dashboard-light.png, moderation-dark.png, gallery-laptop.png
-// (1440x900 laptop), wall.png (1600x900) and poster.png (the printable QR card).
+// Expected in <raw-dir>, at 2x or 3x, in both themes (-light and -dark):
+// guest-*.png (top of the guest page) and prints-*.png (the same page scrolled
+// to the guest's photos) on a 390x844 phone; dashboard-*.png, moderation-*.png
+// (three photos selected) and gallery-*.png (a gallery link) on a 1440x900
+// laptop. Once: wall.png (1600x900) and poster.png (the printable QR card).
 //
 // Encoded once, here, rather than by the image optimizer at runtime: the Docker
 // image can't write next/image's cache, so it would encode on every request.
@@ -25,9 +27,14 @@ const WINDOW = [640, 960, 1280, 1920];
 const SHOTS = {
   guestLight: ["guest-light.png", PHONE],
   guestDark: ["guest-dark.png", PHONE],
-  dashboard: ["dashboard-light.png", WINDOW],
-  moderation: ["moderation-dark.png", WINDOW],
-  gallery: ["gallery-laptop.png", WINDOW],
+  printsLight: ["prints-light.png", PHONE],
+  printsDark: ["prints-dark.png", PHONE],
+  dashboardLight: ["dashboard-light.png", WINDOW],
+  dashboardDark: ["dashboard-dark.png", WINDOW],
+  moderationLight: ["moderation-light.png", WINDOW],
+  moderationDark: ["moderation-dark.png", WINDOW],
+  galleryLight: ["gallery-light.png", WINDOW],
+  galleryDark: ["gallery-dark.png", WINDOW],
   wall: ["wall.png", WINDOW],
   poster: ["poster.png", [360, 540, 720, 1080], [0.27, 0.21, 0.46, 0.63]],
 };

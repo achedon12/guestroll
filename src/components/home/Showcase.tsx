@@ -82,9 +82,10 @@ export function Showcase({
   return (
     <div className="flex min-h-dvh flex-col overflow-x-clip">
       <header className="border-b border-line bg-surface/80">
-        <nav aria-label={t("home.nav.main")} className={cn(wrap, "flex h-16 items-center gap-3")}>
-          <Link href="/" className="mr-auto rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink">
-            <Brand name={appName} />
+        <nav aria-label={t("home.nav.main")} className={cn(wrap, "flex h-16 items-center gap-2 sm:gap-3")}>
+          {/* A long instance name is cut short on a phone rather than pushing the buttons out. */}
+          <Link href="/" className="mr-auto flex min-w-0 rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink">
+            <Brand name={appName} className="min-w-0 [&>span]:truncate [&>svg]:shrink-0" />
           </Link>
           <a href={DOCS_URL} className="hidden rounded-md px-2 py-1.5 text-[15px] text-ink-soft hover:text-ink md:inline-flex">
             {t("home.nav.docs")}
@@ -92,11 +93,11 @@ export function Showcase({
           <a href={REPO_URL} className="hidden rounded-md px-2 py-1.5 text-[15px] text-ink-soft hover:text-ink md:inline-flex">
             GitHub
           </a>
-          <span className="hidden items-center gap-3 sm:flex">
-            <LanguagePicker current={locale} />
-            <ThemeToggle initial={theme} />
+          <LanguagePicker current={locale} compact className="shrink-0" />
+          <span className="hidden sm:block">
+            <ThemeToggle initial={theme} refresh />
           </span>
-          <Link href="/admin" className={buttonClass("primary", "md", lift)}>
+          <Link href="/admin" className={buttonClass("primary", "md", cn("shrink-0", lift))}>
             {t("home.nav.signIn")}
           </Link>
         </nav>
@@ -126,10 +127,10 @@ export function Showcase({
 
           <div className="relative mt-12 pb-10 sm:mt-14 sm:pb-16">
             <WindowFrame className="ml-[12%]">
-              <Shot shot={shots.dashboard} alt={t("home.hero.dashboardAlt")} sizes="(min-width: 1152px) 960px, 80vw" priority />
+              <Shot shot={{ light: shots.dashboardLight, dark: shots.dashboardDark }} theme={theme} alt={t("home.hero.dashboardAlt")} sizes="(min-width: 1152px) 960px, 80vw" priority />
             </WindowFrame>
             <PhoneFrame className="absolute bottom-0 left-0 w-[30%] max-w-[260px] lg:w-[24%]">
-              <Shot shot={shots.guestLight} alt={t("home.hero.phoneAlt")} sizes="(min-width: 1152px) 260px, 28vw" priority />
+              <Shot shot={{ light: shots.guestLight, dark: shots.guestDark }} theme={theme} alt={t("home.hero.phoneAlt")} sizes="(min-width: 1152px) 260px, 28vw" priority />
             </PhoneFrame>
           </div>
         </section>
@@ -147,17 +148,17 @@ export function Showcase({
                   <div data-clip className="relative aspect-[4/3] overflow-hidden rounded-xl bg-sunken">
                     {step.visual === "scan" && (
                       <div className="print absolute top-6 left-1/2 w-[58%] -translate-x-1/2">
-                        <Shot shot={shots.poster} alt={t("home.steps.scanAlt")} sizes="(min-width: 768px) 200px, 56vw" />
+                        <Shot shot={shots.poster} theme={theme} alt={t("home.steps.scanAlt")} sizes="(min-width: 768px) 200px, 56vw" />
                       </div>
                     )}
                     {step.visual === "shoot" && (
                       <PhoneFrame className="absolute top-6 left-1/2 w-[50%] -translate-x-1/2">
-                        <Shot shot={shots.guestDark} alt={t("home.privacy.phoneAlt")} sizes="(min-width: 768px) 180px, 48vw" />
+                        <Shot shot={{ light: shots.printsLight, dark: shots.printsDark }} theme={theme} alt={t("home.steps.shootAlt")} sizes="(min-width: 768px) 180px, 48vw" />
                       </PhoneFrame>
                     )}
                     {step.visual === "keep" && (
                       <WindowFrame className="absolute top-6 left-6 w-[160%]">
-                        <Shot shot={shots.moderation} alt={t("home.steps.keepAlt")} sizes="(min-width: 768px) 560px, 150vw" />
+                        <Shot shot={{ light: shots.moderationLight, dark: shots.moderationDark }} theme={theme} alt={t("home.steps.keepAlt")} sizes="(min-width: 768px) 560px, 150vw" />
                       </WindowFrame>
                     )}
                   </div>
@@ -187,7 +188,7 @@ export function Showcase({
                 <p className="mt-3 text-pretty text-ink-soft">{t("home.features.wallBody")}</p>
               </div>
               <WindowFrame className="lg:col-span-8">
-                <Shot shot={shots.wall} alt={t("home.features.wallAlt")} sizes="(min-width: 1152px) 730px, (min-width: 1024px) 64vw, 92vw" />
+                <Shot shot={shots.wall} theme={theme} alt={t("home.features.wallAlt")} sizes="(min-width: 1152px) 730px, (min-width: 1024px) 64vw, 92vw" />
               </WindowFrame>
             </div>
 
@@ -197,7 +198,7 @@ export function Showcase({
                 <p className="mt-3 text-pretty text-ink-soft">{t("home.features.galleryBody")}</p>
               </div>
               <WindowFrame className="lg:order-1 lg:col-span-8">
-                <Shot shot={shots.gallery} alt={t("home.features.galleryAlt")} sizes="(min-width: 1152px) 730px, (min-width: 1024px) 64vw, 92vw" />
+                <Shot shot={{ light: shots.galleryLight, dark: shots.galleryDark }} theme={theme} alt={t("home.features.galleryAlt")} sizes="(min-width: 1152px) 730px, (min-width: 1024px) 64vw, 92vw" />
               </WindowFrame>
             </div>
 
@@ -295,11 +296,10 @@ export function Showcase({
             </a>
             <SupportLinkInline links={support} labels={supportLabels} />
           </div>
-          {/* On a phone the header keeps only the sign-in button: language and theme live here. */}
-          <div className="flex flex-wrap items-center gap-3 sm:hidden">
-            <LanguagePicker current={locale} align="start" />
-            <ThemeToggle initial={theme} />
-          </div>
+          {/* On a phone the header keeps the language and the sign-in button: the theme lives here. */}
+          <span className="sm:hidden">
+            <ThemeToggle initial={theme} refresh />
+          </span>
         </div>
       </footer>
     </div>

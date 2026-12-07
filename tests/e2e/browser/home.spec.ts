@@ -1,5 +1,6 @@
 import { spawn, type ChildProcess } from "node:child_process";
 import fs from "node:fs";
+import net from "node:net";
 import os from "node:os";
 import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
@@ -79,6 +80,23 @@ test.describe("home page", () => {
     await expect(page).toHaveURL(/\/admin/);
   });
 
+  test("shows the screenshots in the page's theme", async ({ browser, baseURL }) => {
+    for (const [theme, colorScheme, expected] of [
+      ["dark", "light", "dashboard-dark"],
+      ["light", "dark", "dashboard-light"],
+      ["system", "dark", "dashboard-dark"],
+      ["system", "light", "dashboard-light"],
+    ] as const) {
+      const context = await browser.newContext({ colorScheme });
+      await context.addCookies([{ name: "gr_theme", value: theme, url: baseURL! }]);
+      const page = await context.newPage();
+      await page.goto("/");
+      const hero = page.locator("main img").first();
+      await expect.poll(() => hero.evaluate((img) => (img as HTMLImageElement).currentSrc)).toContain(`/${expected}-`);
+      await context.close();
+    }
+  });
+
   test("keeps still under reduced motion", async ({ browser }) => {
     const context = await browser.newContext({ reducedMotion: "reduce" });
     const page = await context.newPage();
@@ -131,17 +149,32 @@ test.describe("home page settings", () => {
   const base = Number(process.env.E2E_PORT ?? 3210);
   const servers: { child: ChildProcess; dir: string }[] = [];
 
+  /** Fails rather than wait on a port another process holds. */
+  async function portFree(port: number) {
+    await new Promise<void>((resolve, reject) => {
+      const probe = net.createServer();
+      probe.once("error", () => reject(new Error(`port ${port} is taken: set E2E_PORT so that E2E_PORT+1..+4 are free`)));
+      probe.listen(port, "127.0.0.1", () => probe.close(() => resolve()));
+    });
+  }
+
   async function start(port: number, env: Record<string, string>) {
+    await portFree(port);
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "guestroll-home-"));
     const child = spawn(process.execPath, ["scripts/start.mjs"], {
       env: { ...process.env, PORT: String(port), HOSTNAME: "127.0.0.1", DATA_DIR: dir, ADMIN_PASSWORD: "e2e-admin-password", SECURE_COOKIES: "false", UPDATE_CHECK: "false", DEFAULT_LOCALE: "en", ...env },
-      stdio: "ignore",
+      stdio: ["ignore", "ignore", "pipe"],
     });
     servers.push({ child, dir });
+    let stderr = "";
+    child.stderr?.on("data", (chunk) => (stderr += chunk));
+    let exited: number | null | undefined;
+    child.once("exit", (code) => (exited = code));
     const url = `http://127.0.0.1:${port}`;
     for (let i = 0; i < 100; i++) {
+      if (exited !== undefined) throw new Error(`the server on ${url} exited (${exited}): ${stderr.slice(-500)}`);
       try {
-        if ((await fetch(`${url}/api/health`)).ok) return url;
+        if ((await fetch(`${url}/api/health`)).ok) return { url, stderr: () => stderr };
       } catch {
         /* not up yet */
       }
@@ -158,7 +191,7 @@ test.describe("home page settings", () => {
   });
 
   test("HOME_PAGE=minimal keeps the old page, without support links", async ({ page }) => {
-    const url = await start(base + 1, { HOME_PAGE: "minimal" });
+    const { url } = await start(base + 1, { HOME_PAGE: "minimal" });
     await page.goto(url + "/");
     await expect(page.getByRole("heading", { level: 1, name: "Every guest's photos, in one place." })).toBeVisible();
     await expect(page.getByRole("link", { name: "Go to admin" })).toHaveAttribute("href", "/admin");
@@ -167,7 +200,7 @@ test.describe("home page settings", () => {
   });
 
   test("SUPPORT_LINKS=off removes every donation link from the showcase", async ({ page }) => {
-    const url = await start(base + 2, { SUPPORT_LINKS: "off" });
+    const { url } = await start(base + 2, { SUPPORT_LINKS: "off" });
     await page.goto(url + "/");
     await expect(page.getByRole("heading", { level: 2, name: "Install it in one command" })).toBeVisible();
     await expect(page.locator("#support")).toHaveCount(0);
@@ -175,7 +208,7 @@ test.describe("home page settings", () => {
   });
 
   test("an invalid support URL is dropped, a valid one replaces the default", async ({ page }) => {
-    const url = await start(base + 3, {
+    const { url } = await start(base + 3, {
       SUPPORT_KOFI_URL: "javascript:alert(1)",
       SUPPORT_PAYPAL_URL: "",
       SUPPORT_GITHUB_URL: "https://github.com/sponsors/someone-else",
@@ -183,5 +216,13 @@ test.describe("home page settings", () => {
     await page.goto(url + "/");
     expect(await donationLinks(page)).toEqual(["https://github.com/sponsors/someone-else", "https://github.com/sponsors/someone-else"]);
     expect(await page.content()).not.toContain("javascript:");
+  });
+
+  test("an unknown HOME_PAGE keeps the instance up, with the showcase and a warning", async ({ page }) => {
+    const server = await start(base + 4, { HOME_PAGE: "bogus" });
+    for (const path of ["/api/health", "/admin/login"]) expect((await fetch(server.url + path)).status).toBe(200);
+    await page.goto(server.url + "/");
+    await expect(page.getByRole("heading", { level: 2, name: "Install it in one command" })).toBeVisible();
+    expect(server.stderr()).toContain('HOME_PAGE must be showcase or minimal (got "bogus")');
   });
 });

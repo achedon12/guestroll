@@ -7,9 +7,10 @@
  * `SUPPORT_LINKS=off` removes them all. Read from the environment when the
  * server starts (`config.support`), never at build time.
  *
- * A value that is not an https address on the platform's own domain, with a
- * page after it, is dropped: a typo or a tampered `.env` cannot turn the
- * button into a link to anywhere. An empty value removes that one link.
+ * A value that is not an https address of an account page on the platform's
+ * own domain is dropped, so a typo can't send the button somewhere else. It is
+ * a guard against mistakes, not against whoever controls the server's
+ * environment: they control the page anyway. An empty value removes that link.
  */
 export type SupportPlatform = "kofi" | "paypal" | "github";
 
@@ -31,15 +32,24 @@ export const SUPPORT_DEFAULTS: Record<SupportPlatform, string> = {
   github: "https://github.com/sponsors/achedon12",
 };
 
-const HOSTS: Record<SupportPlatform, readonly string[]> = {
-  kofi: ["ko-fi.com", "www.ko-fi.com"],
-  paypal: ["paypal.me", "www.paypal.me", "www.paypal.com"],
-  github: ["github.com"],
+/**
+ * Where an account page may be, per platform: its hosts, and the exact shape
+ * of its path. Nothing else on these domains is linked (a sign-in page, a
+ * payment form carrying someone else's address in its query…).
+ */
+const NAME = "[A-Za-z0-9][A-Za-z0-9._-]{0,63}";
+const PAGES: Record<SupportPlatform, { hosts: readonly string[]; path: RegExp }[]> = {
+  kofi: [{ hosts: ["ko-fi.com", "www.ko-fi.com"], path: new RegExp(`^/${NAME}$`) }],
+  paypal: [
+    { hosts: ["paypal.me", "www.paypal.me"], path: new RegExp(`^/${NAME}$`) },
+    { hosts: ["www.paypal.com"], path: new RegExp(`^/paypalme/${NAME}$`) },
+  ],
+  github: [{ hosts: ["github.com"], path: new RegExp(`^/sponsors/${NAME}$`) }],
 };
 
 /**
- * The link if `raw` is an https address on the platform's domain, with a page
- * (an account, not the bare home page), and no credentials or port; otherwise null.
+ * The link if `raw` is an https address of an account page on the platform
+ * (see PAGES), without credentials, port, query or fragment; otherwise null.
  */
 export function supportUrl(raw: unknown, platform: SupportPlatform): string | null {
   if (typeof raw !== "string") return null;
@@ -51,12 +61,9 @@ export function supportUrl(raw: unknown, platform: SupportPlatform): string | nu
   } catch {
     return null;
   }
-  if (url.protocol !== "https:" || url.username || url.password || url.port) return null;
-  if (!HOSTS[platform].includes(url.hostname)) return null;
-  const page = url.pathname.replace(/\/+$/, "");
-  if (page === "") return null;
-  // On github.com, only a sponsors page: not any repository or profile.
-  if (platform === "github" && !/^\/sponsors\/[^/]+$/.test(page)) return null;
+  if (url.protocol !== "https:" || url.username || url.password || url.port || url.search || url.hash) return null;
+  const path = url.pathname.replace(/\/$/, "");
+  if (!PAGES[platform].some((page) => page.hosts.includes(url.hostname) && page.path.test(path))) return null;
   return url.href;
 }
 

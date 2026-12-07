@@ -1,6 +1,7 @@
 "use client";
 
 import { Monitor, Moon, Sun } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useT } from "@/components/I18nProvider";
 import { cn } from "@/components/ui";
@@ -18,13 +19,24 @@ function applyTheme(theme: Theme) {
  * Writes the choice to a cookie (read by the root layout on the next request,
  * so the page is rendered in the right theme with no flash) and applies it now.
  */
-export function ThemeToggle({ initial, className }: { initial: Theme; className?: string }) {
+export function ThemeToggle({
+  initial,
+  refresh = false,
+  className,
+}: {
+  initial: Theme;
+  /** Render the page again on the server after a change, for content picked by theme there (the home page's screenshots). */
+  refresh?: boolean;
+  className?: string;
+}) {
   const t = useT();
+  const router = useRouter();
   const [theme, setTheme] = useState(initial);
 
   function choose(next: Theme) {
     setTheme(next);
     applyTheme(next);
+    if (refresh) router.refresh();
   }
 
   return (
