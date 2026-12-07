@@ -10,7 +10,7 @@ export function DetailsSection({ form, set, errors }: SectionProps) {
   return (
     <FormSection id="details" title={t("admin.form.sections.details")} description={t("admin.form.sectionHints.details")}>
       <Field label={t("admin.form.name")} error={errors.name}>
-        {(field) => <Input {...field} value={form.name} onChange={(e) => set("name", e.target.value)} required maxLength={80} />}
+        {(field) => <Input {...field} value={form.name} onChange={(e) => set("name", e.target.value)} required minLength={2} maxLength={80} />}
       </Field>
       <Field label={t("admin.form.description")} hint={t("admin.form.descriptionHint")} error={errors.description}>
         {(field) => <Textarea {...field} value={form.description} onChange={(e) => set("description", e.target.value)} maxLength={500} />}

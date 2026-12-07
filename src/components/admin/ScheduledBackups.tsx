@@ -4,6 +4,7 @@ import { Download, RotateCcw, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useState } from "react";
 import { useT } from "@/components/I18nProvider";
+import { useUnsavedChanges } from "./UnsavedChanges";
 import { Badge, Button, buttonClass, Field, Input, Select, StatusMessage, Switch, useConfirm } from "@/components/ui";
 import { ApiError, api } from "@/lib/client/api";
 import { errorText } from "@/lib/i18n/errors";
@@ -24,6 +25,7 @@ export function ScheduledBackups({ locale, initial }: { locale: string; initial:
   const [draft, setDraft] = useState<State["schedule"]>(initial.schedule);
   const [message, setMessage] = useState<{ ok: boolean; text: string }>();
   const [busy, setBusy] = useState<string | null>(null);
+  useUnsavedChanges(JSON.stringify(draft) !== JSON.stringify(state.schedule));
   const confirm = useConfirm();
   const action = useAction();
 

@@ -100,6 +100,26 @@ const en = {
     spot: "Photos sent from here are tagged {spot}.",
   },
   admin: {
+    fieldErrors: {
+      name: "Between 2 and 80 characters.",
+      description: "500 characters at most.",
+      eventDate: "Pick a date, or leave it empty.",
+      accentColor: "Pick a color.",
+      accessCode: "Between 6 and 64 characters, or leave it empty.",
+      uploadsCloseAt: "Pick a date and time, or leave it empty.",
+      maxPhotosPerGuest: "A whole number from 0 to 10,000 (0 for no limit).",
+      galleryLinkDays: "A whole number of days from 0 to 3,650 (0 for no expiry).",
+      challenges: "Up to 30 challenges, 60 characters each at most.",
+      invalid: "Check this field.",
+    },
+    unsaved: {
+      title: "Leave without saving?",
+      body: "Your changes on this page haven't been saved and will be lost.",
+      stay: "Stay",
+      discard: "Discard changes",
+      attentionOne: "1 field needs attention",
+      attentionOther: "{n} fields need attention",
+    },
     shareTab: {
       sections: {
         invite: "Invite guests",
@@ -1190,6 +1210,26 @@ const fr: DeepPartialStrings<Messages> = {
     spot: "Tes photos envoyées d'ici sont classées « {spot} ».",
   },
   admin: {
+    fieldErrors: {
+      name: "Entre 2 et 80 caractères.",
+      description: "500 caractères au plus.",
+      eventDate: "Choisissez une date, ou laissez vide.",
+      accentColor: "Choisissez une couleur.",
+      accessCode: "Entre 6 et 64 caractères, ou laissez vide.",
+      uploadsCloseAt: "Choisissez une date et une heure, ou laissez vide.",
+      maxPhotosPerGuest: "Un nombre entier de 0 à 10 000 (0 pour aucune limite).",
+      galleryLinkDays: "Un nombre entier de jours de 0 à 3 650 (0 pour sans expiration).",
+      challenges: "30 défis au plus, de 60 caractères chacun au maximum.",
+      invalid: "Vérifiez ce champ.",
+    },
+    unsaved: {
+      title: "Quitter sans enregistrer ?",
+      body: "Vos modifications sur cette page ne sont pas enregistrées et seront perdues.",
+      stay: "Rester",
+      discard: "Abandonner les modifications",
+      attentionOne: "1 champ à vérifier",
+      attentionOther: "{n} champs à vérifier",
+    },
     shareTab: {
       sections: {
         invite: "Inviter les invités",
@@ -2276,6 +2316,26 @@ const it: DeepPartialStrings<Messages> = {
     spot: "Le foto inviate da qui sono etichettate «{spot}».",
   },
   admin: {
+    fieldErrors: {
+      name: "Tra 2 e 80 caratteri.",
+      description: "Al massimo 500 caratteri.",
+      eventDate: "Scegli una data, o lascia vuoto.",
+      accentColor: "Scegli un colore.",
+      accessCode: "Tra 6 e 64 caratteri, o lascia vuoto.",
+      uploadsCloseAt: "Scegli data e ora, o lascia vuoto.",
+      maxPhotosPerGuest: "Un numero intero da 0 a 10.000 (0 per nessun limite).",
+      galleryLinkDays: "Un numero intero di giorni da 0 a 3.650 (0 per nessuna scadenza).",
+      challenges: "Al massimo 30 sfide, di 60 caratteri ciascuna.",
+      invalid: "Controlla questo campo.",
+    },
+    unsaved: {
+      title: "Uscire senza salvare?",
+      body: "Le modifiche su questa pagina non sono state salvate e andranno perse.",
+      stay: "Resta",
+      discard: "Scarta le modifiche",
+      attentionOne: "1 campo da controllare",
+      attentionOther: "{n} campi da controllare",
+    },
     shareTab: {
       sections: {
         invite: "Invita gli ospiti",
@@ -3362,6 +3422,26 @@ const es: DeepPartialStrings<Messages> = {
     spot: "Las fotos enviadas desde aquí se etiquetan «{spot}».",
   },
   admin: {
+    fieldErrors: {
+      name: "Entre 2 y 80 caracteres.",
+      description: "500 caracteres como máximo.",
+      eventDate: "Elige una fecha, o déjalo vacío.",
+      accentColor: "Elige un color.",
+      accessCode: "Entre 6 y 64 caracteres, o déjalo vacío.",
+      uploadsCloseAt: "Elige fecha y hora, o déjalo vacío.",
+      maxPhotosPerGuest: "Un número entero de 0 a 10.000 (0 para sin límite).",
+      galleryLinkDays: "Un número entero de días de 0 a 3.650 (0 para que no caduque).",
+      challenges: "Hasta 30 retos, de 60 caracteres como máximo cada uno.",
+      invalid: "Revisa este campo.",
+    },
+    unsaved: {
+      title: "¿Salir sin guardar?",
+      body: "Los cambios de esta página no se han guardado y se perderán.",
+      stay: "Quedarme",
+      discard: "Descartar los cambios",
+      attentionOne: "1 campo por revisar",
+      attentionOther: "{n} campos por revisar",
+    },
     shareTab: {
       sections: {
         invite: "Invitar a los invitados",
@@ -4448,6 +4528,26 @@ const de: DeepPartialStrings<Messages> = {
     spot: "Fotos, die von hier gesendet werden, bekommen die Markierung {spot}.",
   },
   admin: {
+    fieldErrors: {
+      name: "Zwischen 2 und 80 Zeichen.",
+      description: "Höchstens 500 Zeichen.",
+      eventDate: "Wähle ein Datum oder lass das Feld leer.",
+      accentColor: "Wähle eine Farbe.",
+      accessCode: "Zwischen 6 und 64 Zeichen oder leer lassen.",
+      uploadsCloseAt: "Wähle Datum und Uhrzeit oder lass das Feld leer.",
+      maxPhotosPerGuest: "Eine ganze Zahl von 0 bis 10.000 (0 für kein Limit).",
+      galleryLinkDays: "Eine ganze Zahl von Tagen von 0 bis 3.650 (0 für unbegrenzt).",
+      challenges: "Höchstens 30 Aufgaben mit je höchstens 60 Zeichen.",
+      invalid: "Bitte dieses Feld prüfen.",
+    },
+    unsaved: {
+      title: "Ohne Speichern verlassen?",
+      body: "Deine Änderungen auf dieser Seite sind nicht gespeichert und gehen verloren.",
+      stay: "Bleiben",
+      discard: "Änderungen verwerfen",
+      attentionOne: "1 Feld braucht Aufmerksamkeit",
+      attentionOther: "{n} Felder brauchen Aufmerksamkeit",
+    },
     shareTab: {
       sections: {
         invite: "Gäste einladen",

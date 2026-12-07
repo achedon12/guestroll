@@ -11,6 +11,8 @@ export interface ConfirmOptions {
   body?: ReactNode;
   /** A verb naming the consequence ("Delete 12 photos"), never "OK". */
   confirmLabel: string;
+  /** The way out, when "Cancel" doesn't say it ("Stay"). */
+  cancelLabel?: string;
   tone?: "danger" | "default";
   /** The exact text to type before the button unlocks (an event's name, "restore"…). */
   requireText?: string;
@@ -58,7 +60,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
         footer={
           <>
             <Button variant="secondary" onClick={() => settle(false)}>
-              {t("common.cancel")}
+              {options?.cancelLabel ?? t("common.cancel")}
             </Button>
             <Button variant={options?.tone === "danger" ? "danger" : "primary"} disabled={locked} onClick={() => settle(true)}>
               {options?.confirmLabel}

@@ -11,11 +11,13 @@ import { usePathname, useRouter } from "next/navigation";
 import { useT } from "@/components/I18nProvider";
 import { cn } from "@/components/ui";
 import { api } from "@/lib/client/api";
+import { useConfirmLeave } from "./UnsavedChanges";
 
 export function AdminNav({ appName, locale, theme, account }: { appName: string; locale: Locale; theme: Theme; account: { name: string; role: "owner" | "organizer" } }) {
   const t = useT();
   const pathname = usePathname();
   const router = useRouter();
+  const confirmLeave = useConfirmLeave();
 
   const links = [
     { href: "/admin", label: t("admin.dashboard"), icon: LayoutDashboard, active: pathname === "/admin" },
@@ -24,6 +26,8 @@ export function AdminNav({ appName, locale, theme, account }: { appName: string;
   ];
 
   async function signOut() {
+    // Signing out leaves the page too: unsaved edits ask first, as a link would.
+    if (!(await confirmLeave())) return;
     // Consciously ignored: the login page comes next either way, and a session the
     // server failed to end is refused there all the same once its cookie is gone.
     await api("/api/admin/logout", { method: "POST" }).catch(() => undefined);

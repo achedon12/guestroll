@@ -11,6 +11,7 @@ import { errorText } from "@/lib/i18n/errors";
 import type { MessageKey } from "@/lib/i18n/translate";
 import { qrMatrix, renderQrSvg } from "@/lib/qr/render";
 import { DEFAULT_QR_STYLE, EYE_SHAPES, MODULE_SHAPES, parseQrStyle, QR_PRESETS, type QrStyle } from "@/lib/qr/style";
+import { useUnsavedChanges } from "../UnsavedChanges";
 import { QrLogoField } from "./QrLogoField";
 import { QrPreview } from "./QrPreview";
 
@@ -49,6 +50,7 @@ export function QrDesigner({ event, url }: QrDesignerProps) {
   const set = <K extends keyof QrStyle>(key: K, value: QrStyle[K]) => setStyle((s) => ({ ...s, [key]: value }));
   const dirty = JSON.stringify(style) !== JSON.stringify(saved);
   const hasLogo = logoVersion !== null;
+  useUnsavedChanges(dirty);
 
   const svg = useMemo(() => {
     // Re-validated before going into innerHTML: only strict #rrggbb colors and escaped text reach the markup.

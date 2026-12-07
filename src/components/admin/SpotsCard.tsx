@@ -4,6 +4,7 @@ import { Check, Download, MapPin, Pencil, Plus, Trash2, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { useT } from "@/components/I18nProvider";
+import { useUnsavedChanges } from "./UnsavedChanges";
 import { Button, buttonClass, Card, CardTitle, Input, useConfirm } from "@/components/ui";
 import { api } from "@/lib/client/api";
 import type { SpotDto } from "@/lib/spots";
@@ -17,6 +18,7 @@ export function SpotsCard({ eventId, initial }: { eventId: string; initial: Spot
   const [label, setLabel] = useState("");
   const [editing, setEditing] = useState<{ id: string; label: string } | null>(null);
   const confirm = useConfirm();
+  useUnsavedChanges(label.trim() !== "" || (editing !== null && editing.label !== spots.find((s) => s.id === editing.id)?.label));
   const { run, pending: busy } = useAction();
 
   async function add(e: FormEvent) {

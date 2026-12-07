@@ -156,6 +156,19 @@ made), the reason shows under the button.
 
 ### Settings
 
+The outline beside the form jumps between sections; on a phone, the *Jump to*
+picker under the top bar does. A value the event can't take (a one-letter name,
+a 3-character access code) is pointed out before anything is sent: the field
+says why in your language and takes the focus, and the save bar counts the
+fields left to fix (*2 fields need attention*, a button that leads to the
+first).
+
+Leaving a form with unsaved changes asks first, here and in every settings
+page: another tab, the top bar, the settings menu or signing out opens *Leave
+without saving?* (**Stay** or **Discard changes**). Closing or reloading the
+browser tab gets the browser's own warning. The browser's back button isn't
+caught: save before using it.
+
 | Section | Setting | What it does |
 |---|---|---|
 | Event | Name, welcome message, date, accent color | What guests see at the top of their page. The color tints the camera and the buttons; the text on it adjusts automatically. |

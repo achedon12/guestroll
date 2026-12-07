@@ -5,6 +5,7 @@ import { useT } from "@/components/I18nProvider";
 import { Button, Field, StatusMessage, PasswordInput } from "@/components/ui";
 import { ApiError, api } from "@/lib/client/api";
 import { errorText } from "@/lib/i18n/errors";
+import { useUnsavedChanges } from "./UnsavedChanges";
 
 export function PasswordForm() {
   const t = useT();
@@ -12,6 +13,7 @@ export function PasswordForm() {
   const [next, setNext] = useState("");
   const [message, setMessage] = useState<{ ok: boolean; text: string }>();
   const [busy, setBusy] = useState(false);
+  useUnsavedChanges(current !== "" || next !== "");
 
   async function submit(e: FormEvent) {
     e.preventDefault();

@@ -5,6 +5,7 @@ import { useT } from "@/components/I18nProvider";
 import { Button, Field, Input, StatusMessage } from "@/components/ui";
 import { ApiError, api } from "@/lib/client/api";
 import { errorText } from "@/lib/i18n/errors";
+import { useUnsavedChanges } from "./UnsavedChanges";
 
 /** The signed-in person's own name and alert address. */
 export function ProfileForm({ username, initialName, initialEmail }: { username: string; initialName: string; initialEmail: string | null }) {
@@ -13,6 +14,8 @@ export function ProfileForm({ username, initialName, initialEmail }: { username:
   const [email, setEmail] = useState(initialEmail ?? "");
   const [message, setMessage] = useState<{ ok: boolean; text: string }>();
   const [busy, setBusy] = useState(false);
+  const [saved, setSaved] = useState({ name: initialName, email: initialEmail ?? "" });
+  useUnsavedChanges(name !== saved.name || email !== saved.email);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -20,6 +23,7 @@ export function ProfileForm({ username, initialName, initialEmail }: { username:
     setMessage(undefined);
     try {
       await api("/api/admin/me", { method: "PATCH", body: { name, email: email || null } });
+      setSaved({ name, email });
       setMessage({ ok: true, text: t("common.saved") });
     } catch (err) {
       setMessage({ ok: false, text: errorText(t, err instanceof ApiError ? err.code : undefined) });

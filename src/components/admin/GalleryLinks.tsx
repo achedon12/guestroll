@@ -3,6 +3,7 @@
 import { Link2, Plus } from "lucide-react";
 import { useCallback, useState, type FormEvent } from "react";
 import { useT } from "@/components/I18nProvider";
+import { useUnsavedChanges } from "./UnsavedChanges";
 import { Badge, Button, Card, CardTitle, EmptyState, Field, Input, SegmentedControl, Switch, useConfirm } from "@/components/ui";
 import { ApiError, api } from "@/lib/client/api";
 import { errorText } from "@/lib/i18n/errors";
@@ -21,6 +22,7 @@ export function GalleryLinks({ eventId, baseUrl, locale, initial }: { eventId: s
   const [allowDownload, setAllowDownload] = useState(true);
   const [favoritesOnly, setFavoritesOnly] = useState(false);
   const [busy, setBusy] = useState(false);
+  useUnsavedChanges(creating && (label !== "" || password !== ""));
   const [error, setError] = useState<string>();
   const [created, setCreated] = useState<{ url: string; password: string | null } | null>(null);
   const confirm = useConfirm();

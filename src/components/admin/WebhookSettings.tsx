@@ -8,6 +8,7 @@ import { SettingsSection } from "./settings/SettingsSection";
 import { ApiError, api } from "@/lib/client/api";
 import { errorText } from "@/lib/i18n/errors";
 import { WEBHOOK_KINDS, WEBHOOK_TYPES, type WebhookDto, type WebhookType } from "@/lib/webhooks/types";
+import { useUnsavedChanges } from "./UnsavedChanges";
 import { useReportError } from "./useAction";
 
 interface Delivery {
@@ -44,6 +45,8 @@ export function WebhookSettings({ locale, initial }: { locale: string; initial: 
   const [deliveries, setDeliveries] = useState<Delivery[]>(initial.deliveries);
   const [editing, setEditing] = useState<string | "new" | null>(null);
   const [draft, setDraft] = useState<Draft>(EMPTY);
+  const [opened, setOpened] = useState<Draft>(EMPTY);
+  useUnsavedChanges(editing !== null && JSON.stringify(draft) !== JSON.stringify(opened));
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [testResult, setTestResult] = useState<{ id: string; ok: boolean; text: string } | null>(null);
@@ -63,7 +66,9 @@ export function WebhookSettings({ locale, initial }: { locale: string; initial: 
   function open(hook?: WebhookDto) {
     setErrors({});
     setEditing(hook?.id ?? "new");
-    setDraft(hook ? { name: hook.name, type: hook.type, url: "", secret: "", kinds: hook.kinds, enabled: hook.enabled } : EMPTY);
+    const start = hook ? { name: hook.name, type: hook.type, url: "", secret: "", kinds: hook.kinds, enabled: hook.enabled } : EMPTY;
+    setDraft(start);
+    setOpened(start);
   }
 
   async function save(e: FormEvent) {

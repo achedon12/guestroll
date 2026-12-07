@@ -3,6 +3,7 @@
 import { Mail, Send, Trash2 } from "lucide-react";
 import { useCallback, useState, type FormEvent } from "react";
 import { useT } from "@/components/I18nProvider";
+import { useUnsavedChanges } from "./UnsavedChanges";
 import { Button, EventPicker, Field, Input, SegmentedControl, useConfirm } from "@/components/ui";
 import { ApiError, api } from "@/lib/client/api";
 import { errorText } from "@/lib/i18n/errors";
@@ -21,6 +22,7 @@ export function InvitationsSection({ events, locale, initial }: { events: { id: 
   const [role, setRole] = useState<(typeof ROLES)[number]>("organizer");
   const [eventIds, setEventIds] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
+  useUnsavedChanges(email.trim() !== "");
   const [error, setError] = useState<string>();
   const [sent, setSent] = useState<{ email: string; url: string; emailed: boolean } | null>(null);
   const confirm = useConfirm();

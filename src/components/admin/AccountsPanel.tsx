@@ -3,6 +3,7 @@
 import { Plus, UserRound } from "lucide-react";
 import { useCallback, useState, type FormEvent } from "react";
 import { useT } from "@/components/I18nProvider";
+import { useUnsavedChanges } from "./UnsavedChanges";
 import { Badge, Button, EmptyState, EventPicker, Field, Input, SegmentedControl, useConfirm } from "@/components/ui";
 import { SettingsSection } from "./settings/SettingsSection";
 import type { AccountDto } from "@/lib/accounts";
@@ -35,6 +36,8 @@ export function AccountsPanel({ selfId, events, locale, initial }: { selfId: str
   const [accounts, setAccounts] = useState<AccountDto[]>(initial);
   const [editing, setEditing] = useState<string | "new" | null>(null);
   const [draft, setDraft] = useState<Draft>(EMPTY);
+  const [opened, setOpened] = useState<Draft>(EMPTY);
+  useUnsavedChanges(editing !== null && JSON.stringify(draft) !== JSON.stringify(opened));
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [secret, setSecret] = useState<{ username: string; password: string } | null>(null);
@@ -52,7 +55,9 @@ export function AccountsPanel({ selfId, events, locale, initial }: { selfId: str
     setErrors({});
     setSecret(null);
     setEditing(account?.id ?? "new");
-    setDraft(account ? { username: account.username, name: account.name, email: account.email ?? "", role: account.role, eventIds: account.eventIds } : EMPTY);
+    const start = account ? { username: account.username, name: account.name, email: account.email ?? "", role: account.role, eventIds: account.eventIds } : EMPTY;
+    setDraft(start);
+    setOpened(start);
   }
 
   async function save(e: FormEvent) {

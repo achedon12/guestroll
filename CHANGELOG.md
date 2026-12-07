@@ -95,6 +95,16 @@ always run on their own at startup; take a backup first all the same
   until the file starts, can't be started twice by a double click, and show
   why when the server refuses. The download routes take an optional `dl`
   parameter for this (see `docs/api.md`).
+- Admin: event settings explain a refused value in the host's language (they
+  showed the API's English sentence in every language), checked before
+  sending; the first field to fix takes the focus, and the save bar counts
+  the fields left (*2 fields need attention*). On phones, a *Jump to* picker
+  reaches every section of the form.
+- Admin: leaving a form with unsaved changes asks first (*Leave without
+  saving?*, **Stay** or **Discard changes**): event settings, the QR design,
+  account, mail, webhooks, cloud, backup schedule, team and gallery link forms,
+  through another tab, the top bar, the settings menu or signing out. Only
+  closing the browser tab was caught before, and only on event settings.
 
 ### Fixed
 

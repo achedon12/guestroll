@@ -10,6 +10,7 @@ import { errorText } from "@/lib/i18n/errors";
 import type { MessageKey } from "@/lib/i18n/translate";
 import type { OutboxSummary } from "@/lib/mail/outbox";
 import type { AlertSettings } from "@/lib/mail/settings";
+import { useUnsavedChanges } from "./UnsavedChanges";
 import { useReportError } from "./useAction";
 
 interface MailState {
@@ -27,6 +28,9 @@ const ALERTS: { key: keyof AlertSettings; label: MessageKey }[] = [
   { key: "storage", label: "admin.mail.alertStorage" },
 ];
 
+// What the form edits (the alerts save on their own).
+const editable = (s: MailState) => JSON.stringify({ smtp: s.smtp, adminEmail: s.adminEmail });
+
 /** SMTP connection, alert recipient and choices, and the outgoing queue. */
 export function MailSettings({ locale, initial }: { locale: string; initial: MailState }) {
   const t = useT();
@@ -36,9 +40,20 @@ export function MailSettings({ locale, initial }: { locale: string; initial: Mai
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [message, setMessage] = useState<{ ok: boolean; text: string }>();
   const [busy, setBusy] = useState<"save" | "test" | "retry" | null>(null);
+  const [saved, setSaved] = useState(() => editable(initial));
+  useUnsavedChanges(password !== "" || editable(state) !== saved);
 
   // After a change (the outbox moves, a saved field normalizes): the page's data again.
-  const load = useCallback(() => api<MailState>("/api/admin/mail").then(setState).catch(report), [report]);
+  const load = useCallback(
+    () =>
+      api<MailState>("/api/admin/mail")
+        .then((next) => {
+          setState(next);
+          setSaved(editable(next));
+        })
+        .catch(report),
+    [report],
+  );
   const fieldError = (key: string) => (errors[key] ? t(key === "password" ? "admin.mail.passwordAgain" : "errors.invalidField") : undefined);
   const fromEnv = state.smtp.source === "env";
   const setSmtp = <K extends keyof MailState["smtp"]>(key: K, value: MailState["smtp"][K]) =>

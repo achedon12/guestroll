@@ -7,6 +7,7 @@ import { Button, Field, Input, StatusMessage, Switch, PasswordInput } from "@/co
 import { ApiError, api } from "@/lib/client/api";
 import { errorText } from "@/lib/i18n/errors";
 import { SettingsSection } from "./settings/SettingsSection";
+import { useUnsavedChanges } from "./UnsavedChanges";
 
 interface Form {
   url: string;
@@ -31,10 +32,13 @@ export function CloudSettings({ initial }: { initial: SavedCloud }) {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [message, setMessage] = useState<{ ok: boolean; text: string }>();
   const [busy, setBusy] = useState<"save" | "test" | "clear" | null>(null);
+  const [baseline, setBaseline] = useState(() => JSON.stringify(toForm(initial)));
+  useUnsavedChanges(JSON.stringify(form) !== baseline);
 
   const apply = (cloud: SavedCloud) => {
     setSaved(cloud ? { hasPassword: cloud.hasPassword } : null);
     setForm(toForm(cloud));
+    setBaseline(JSON.stringify(toForm(cloud)));
   };
 
   const set = <K extends keyof Form>(key: K, value: Form[K]) => setForm((f) => ({ ...f, [key]: value }));
