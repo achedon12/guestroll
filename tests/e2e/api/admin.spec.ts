@@ -10,6 +10,41 @@ test.describe("admin API", () => {
     expect((await anon.post("/api/admin/password", { data: {} })).status()).toBe(401);
   });
 
+  test("an anonymous visitor reaches no admin page or route, with or without a download token", async ({ baseURL }) => {
+    const host = await admin(baseURL!);
+    const event = await createEvent(host);
+    const anon = await client(baseURL!);
+    const pages = ["/admin", "/admin/events", "/admin/events/new", `/admin/events/${event.id}?tab=share`, `/admin/events/${event.id}/poster`, `/admin/events/${event.id}/wall`, ...["account", "team", "notifications", "data", "system"].map((a) => `/admin/settings/${a}`)];
+    for (const path of pages) {
+      const res = await anon.get(path, { maxRedirects: 0 });
+      expect([303, 307, 308], path).toContain(res.status());
+      expect(res.headers().location, path).toContain("/admin/login");
+    }
+    const routes = [
+      "/api/admin/me",
+      "/api/admin/accounts",
+      "/api/admin/mail",
+      "/api/admin/webhooks",
+      "/api/admin/cloud",
+      "/api/admin/backup",
+      "/api/admin/updates",
+      `/api/admin/events/${event.id}`,
+      `/api/admin/events/${event.id}/photos?counts=1`,
+      `/api/admin/events/${event.id}/photos?ids=1`,
+      `/api/admin/events/${event.id}/messages`,
+      `/api/admin/events/${event.id}/shares`,
+      `/api/admin/events/${event.id}/spots`,
+      `/api/admin/events/${event.id}/qr`,
+    ];
+    for (const path of routes) expect((await anon.get(path)).status(), path).toBe(401);
+    // The download routes refuse too, and say so through the token without a file.
+    for (const path of [`/api/admin/events/${event.id}/archive`, `/api/admin/events/${event.id}/album`, "/api/admin/backup?download=1"]) {
+      const res = await anon.get(`${path}${path.includes("?") ? "&" : "?"}dl=abcdefgh123`);
+      expect(res.status(), path).toBe(401);
+      expect(res.headers()["set-cookie"], path).toContain("gr_dl_abcdefgh123=unauthorized");
+    }
+  });
+
   test("login checks the password and logout ends the session", async ({ baseURL }) => {
     const api = await client(baseURL!);
     expect((await api.post("/api/admin/login", { data: { password: "wrong" } })).status()).toBe(401);

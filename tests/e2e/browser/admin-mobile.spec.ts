@@ -1,6 +1,20 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { importPhotos, signInPage, signInPageAt, startServer } from "../adminHelpers";
-import { admin, createEvent } from "../helpers";
+import { admin, client, createEvent, joinAndUpload } from "../helpers";
+
+/** Every section a long page lists in its "Jump to" picker is reached by picking it. */
+async function jumpThroughEverySection(page: Page) {
+  const picker = page.getByRole("combobox", { name: "Jump to" });
+  await expect(picker).toBeVisible();
+  const ids = await picker.locator("option").evaluateAll((options) => options.map((o) => (o as HTMLOptionElement).value));
+  expect(ids.length).toBeGreaterThan(3);
+  for (const id of ids) {
+    await picker.selectOption(id);
+    await expect(page.locator(`[id="${id}"]`)).toBeInViewport();
+    // The picker stays under the top bar, ready for the next jump.
+    await expect(picker).toBeInViewport();
+  }
+}
 
 // Runs in the "mobile" project: a phone with touch and mobile layout, where a page
 // that grows wider than the screen is zoomed out instead of clipped.
@@ -31,6 +45,47 @@ test.describe("admin on a phone", () => {
     expect(Math.min(review.width, review.height)).toBeGreaterThanOrEqual(44);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(overflow).toBeLessThanOrEqual(0);
+  });
+
+  test("the share and settings tabs reach every section through Jump to, with no outline hidden away", async ({ page, baseURL }) => {
+    const event = await createEvent(await admin(baseURL!));
+    await signInPage(page, baseURL!);
+    for (const tab of ["share", "settings"]) {
+      await page.goto(`/admin/events/${event.id}?tab=${tab}`);
+      await jumpThroughEverySection(page);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+    }
+  });
+
+  test("no event tab grows sideways at 320 px, in the longest languages", async ({ page, baseURL }) => {
+    const host = await admin(baseURL!);
+    const event = await createEvent(host);
+    await importPhotos(host, event.id, 1);
+    await page.setViewportSize({ width: 320, height: 640 });
+    for (const locale of ["fr", "de"]) {
+      await signInPage(page, baseURL!, { locale });
+      for (const tab of ["photos", "stats", "share", "settings"]) {
+        await page.goto(`/admin/events/${event.id}?tab=${tab}`);
+        await page.waitForLoadState("networkidle");
+        // Against the screen, not innerWidth: a phone zooms out to fit a page that grew.
+        expect(await page.evaluate(() => document.documentElement.scrollWidth), `${locale} ${tab}`).toBeLessThanOrEqual(320);
+      }
+    }
+  });
+
+  test("the event tabs keep the current one in view, fade where more hide, and name the pending count", async ({ page, baseURL }) => {
+    const host = await admin(baseURL!);
+    const event = await createEvent(host, { moderation: "pre", guestbookEnabled: true });
+    const guest = await client(baseURL!);
+    await joinAndUpload(guest, event.slug, 2);
+    // German: the longest labels.
+    await signInPage(page, baseURL!, { locale: "de" });
+    await page.goto(`/admin/events/${event.id}?tab=settings`);
+    const tabs = page.getByRole("navigation", { name: /./ }).filter({ has: page.locator('a[href="?tab=photos"]') });
+    // Whole but for the 1 px of underline the row clips.
+    await expect(tabs.getByRole("link", { name: "Einstellungen" })).toBeInViewport({ ratio: 0.9 });
+    await expect(tabs).toHaveAttribute("data-fade-start", "true");
+    await expect(tabs.locator('a[href="?tab=photos"]')).toHaveAccessibleName(/Fotos.*2 ausstehend/);
   });
 
   /**

@@ -46,6 +46,30 @@ test.describe("accounts", () => {
     expect((await api.get("/api/admin/accounts")).status()).toBe(403);
   });
 
+  test("an organizer gets a 404 for every route of someone else's event, downloads included", async ({ baseURL }) => {
+    const owner = await admin(baseURL!);
+    const theirs = await createEvent(owner, { name: "Theirs" });
+    const mine = await createEvent(owner, { name: "Mine" });
+    const { api } = await organizerOf(baseURL!, [mine.id]);
+    for (const path of ["/photos?counts=1", "/photos?ids=1", "/messages", "/spots", "/album?dl=abcdefgh123", "/archive?favorites=1", "/messages/archive"]) {
+      expect((await api.get(`/api/admin/events/${theirs.id}${path}`)).status(), path).toBe(404);
+    }
+    for (const [method, path] of [
+      ["post", "/rotate"],
+      ["post", "/end"],
+      ["post", "/duplicate"],
+      ["post", "/spots"],
+      ["post", "/shares"],
+      ["post", "/photos"],
+    ] as const) {
+      expect((await api[method](`/api/admin/events/${theirs.id}${path}`, { data: {} })).status(), `${method} ${path}`).toBe(404);
+    }
+    // Owner-only routes stay closed, the backup download first.
+    expect((await api.get("/api/admin/backup?download=1&dl=abcdefgh123")).status()).toBe(403);
+    expect((await api.get("/api/admin/webhooks")).status()).toBe(403);
+    expect((await api.get("/api/admin/cloud")).status()).toBe(403);
+  });
+
   test("a password reset signs the person out, and deleting an account closes it", async ({ baseURL }) => {
     const { owner, account, api } = await organizerOf(baseURL!, []);
     expect((await api.get("/api/admin/events")).status()).toBe(200);
