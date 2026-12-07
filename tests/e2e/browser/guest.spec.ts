@@ -117,10 +117,10 @@ test.describe("gallery link on a phone", () => {
     const { share, password } = await (await host.post(`/api/admin/events/${event.id}/shares`, { data: {} })).json();
 
     await page.goto(`/g/${share.token}`);
-    await page.getByLabel("Password").fill("wrong-password");
+    await page.getByLabel("Password", { exact: true }).fill("wrong-password");
     await page.getByRole("button", { name: "Open the album" }).click();
     await expect(page.getByRole("alert")).toBeVisible();
-    await page.getByLabel("Password").fill(password);
+    await page.getByLabel("Password", { exact: true }).fill(password);
     await page.getByRole("button", { name: "Open the album" }).click();
     await expect(page.getByText("2 photos")).toBeVisible();
     await expect(page.getByRole("link", { name: "Download all photos" })).toBeVisible();

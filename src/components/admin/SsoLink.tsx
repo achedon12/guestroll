@@ -4,7 +4,7 @@ import { KeyRound, Unlink } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { useT } from "@/components/I18nProvider";
-import { Badge, Button, Field, Input } from "@/components/ui";
+import { Badge, Button, Field, Input, PasswordInput } from "@/components/ui";
 import { ApiError, api } from "@/lib/client/api";
 import { errorText } from "@/lib/i18n/errors";
 
@@ -67,7 +67,7 @@ export function SsoLink({ linked, provider, twoFactor }: { linked: boolean; prov
       <p className="text-sm text-ink-muted">{t("admin.sso.confirmIdentity")}</p>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label={t("admin.password")}>
-          {(id) => <Input id={id} type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required autoFocus />}
+          {(id) => <PasswordInput id={id} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required autoFocus />}
         </Field>
         {twoFactor && (
           <Field label={t("admin.twoFactor.code")}>

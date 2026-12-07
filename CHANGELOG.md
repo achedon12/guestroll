@@ -17,6 +17,8 @@ always run on their own at startup; take a backup first all the same
   how many images are processed at once and how many may wait, 3 and 12 as
   before. A larger waiting room spares a party's guests the 429 that made their
   phones send photos again; keep its wait under the reverse proxy's read timeout.
+- An eye button on every password field shows or hides what was typed, so a
+  long password can be checked on a phone. Sending the form hides it again.
 
 ### Changed
 

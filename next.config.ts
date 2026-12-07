@@ -16,6 +16,9 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   agentRules: false,
   devIndicators: false,
+  // `next dev` refuses its scripts to any other host than localhost: list the
+  // addresses a phone on the same network uses (e.g. 192.168.1.20), comma-separated.
+  allowedDevOrigins: (process.env.DEV_ALLOWED_ORIGINS ?? "").split(",").map((s) => s.trim()).filter(Boolean),
   // Native modules must stay out of the bundle so the standalone build ships their binaries.
   serverExternalPackages: ["better-sqlite3", "sharp", "heic-decode", "pdfkit"],
   // The local data folder holds photos and the session secret: never ship it in a build.

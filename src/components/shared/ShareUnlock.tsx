@@ -4,7 +4,7 @@ import { Lock } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { useT } from "@/components/I18nProvider";
-import { Button, Field, Input } from "@/components/ui";
+import { Button, Field, PasswordInput } from "@/components/ui";
 import { ApiError, api } from "@/lib/client/api";
 import { errorText } from "@/lib/i18n/errors";
 
@@ -39,9 +39,8 @@ export function ShareUnlock({ token }: { token: string }) {
       </div>
       <Field label={t("shared.password")} error={error}>
         {(id, describedBy) => (
-          <Input
+          <PasswordInput
             id={id}
-            type="password"
             aria-describedby={describedBy}
             autoComplete="current-password"
             value={password}

@@ -3,7 +3,7 @@
 import { Plug, Unplug } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useT } from "@/components/I18nProvider";
-import { Button, Field, Input, StatusMessage, Switch } from "@/components/ui";
+import { Button, Field, Input, StatusMessage, Switch, PasswordInput } from "@/components/ui";
 import { ApiError, api } from "@/lib/client/api";
 import { errorText } from "@/lib/i18n/errors";
 import { SettingsSection } from "./settings/SettingsSection";
@@ -89,7 +89,7 @@ export function CloudSettings() {
           </Field>
           <Field label={t("admin.cloud.password")} hint={saved?.hasPassword ? t("admin.mail.passwordKept") : t("admin.cloud.passwordHint")} error={fieldError("password")}>
             {(id, describedBy) => (
-              <Input id={id} aria-describedby={describedBy} type="password" value={form.password} onChange={(e) => set("password", e.target.value)} placeholder={saved?.hasPassword ? "••••••••" : ""} autoComplete="new-password" />
+              <PasswordInput id={id} aria-describedby={describedBy} value={form.password} onChange={(e) => set("password", e.target.value)} placeholder={saved?.hasPassword ? "••••••••" : ""} autoComplete="new-password" />
             )}
           </Field>
         </div>

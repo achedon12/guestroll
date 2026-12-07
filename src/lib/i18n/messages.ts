@@ -16,6 +16,8 @@ const en = {
     theme: "Theme",
     themes: { system: "System", light: "Light", dark: "Dark" },
     poweredBy: "Powered by",
+    showPassword: "Show password",
+    hidePassword: "Hide password",
   },
   errors: {
     generic: "Something went wrong. Please try again.",
@@ -850,6 +852,8 @@ const fr: DeepPartialStrings<Messages> = {
     theme: "Thème",
     themes: { system: "Système", light: "Clair", dark: "Sombre" },
     poweredBy: "Propulsé par",
+    showPassword: "Afficher le mot de passe",
+    hidePassword: "Masquer le mot de passe",
   },
   errors: {
     generic: "Une erreur est survenue. Réessaie.",
@@ -1680,6 +1684,8 @@ const it: DeepPartialStrings<Messages> = {
     theme: "Tema",
     themes: { system: "Sistema", light: "Chiaro", dark: "Scuro" },
     poweredBy: "Realizzato con",
+    showPassword: "Mostra la password",
+    hidePassword: "Nascondi la password",
   },
   errors: {
     generic: "Qualcosa è andato storto. Riprova.",
@@ -2510,6 +2516,8 @@ const es: DeepPartialStrings<Messages> = {
     theme: "Tema",
     themes: { system: "Sistema", light: "Claro", dark: "Oscuro" },
     poweredBy: "Hecho con",
+    showPassword: "Mostrar la contraseña",
+    hidePassword: "Ocultar la contraseña",
   },
   errors: {
     generic: "Algo salió mal. Inténtalo de nuevo.",
@@ -3340,6 +3348,8 @@ const de: DeepPartialStrings<Messages> = {
     theme: "Darstellung",
     themes: { system: "System", light: "Hell", dark: "Dunkel" },
     poweredBy: "Bereitgestellt von",
+    showPassword: "Passwort anzeigen",
+    hidePassword: "Passwort verbergen",
   },
   errors: {
     generic: "Etwas ist schiefgelaufen. Bitte versuche es noch einmal.",

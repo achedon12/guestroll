@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { useT } from "@/components/I18nProvider";
-import { Button, Field, Input } from "@/components/ui";
+import { Button, Field, Input, PasswordInput } from "@/components/ui";
 import { ApiError, api } from "@/lib/client/api";
 import { errorText } from "@/lib/i18n/errors";
 
@@ -107,7 +107,7 @@ export function LoginForm({ demo, initialStep = "password" }: { demo?: { usernam
       </Field>
       <Field label={t("admin.password")} error={error}>
         {(id, describedBy) => (
-          <Input id={id} type="password" aria-describedby={describedBy} autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+          <PasswordInput id={id} aria-describedby={describedBy} autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
         )}
       </Field>
       <Button type="submit" loading={busy} className="w-full">
