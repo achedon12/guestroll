@@ -14,7 +14,6 @@ scripts
 # Local files that must never reach an image built from a working copy:
 # private notes, local tool folders, scratch space and test output.
 codes secours
-.claude
 .scratch
 .idea
 coverage
