@@ -55,8 +55,12 @@ test.describe("the admin in every language and in dark", () => {
     const host = await admin(baseURL!);
     const event = await createEvent(host, { moderation: "pre", guestbookEnabled: true, challenges: [{ label: "Dance" }] });
     const ids = await importPhotos(host, event.id, 2);
-    // Thumbnails are made just after the upload answers: a page opened sooner would 404 on them.
-    for (const id of ids) await expect.poll(async () => (await host.get(`/api/media/${id}?v=thumb`)).status(), { timeout: 15_000 }).toBe(200);
+    // The small copies are made just after the upload answers: a page opened sooner would 404 on them.
+    for (const id of ids) {
+      for (const v of ["thumb", "display"]) {
+        await expect.poll(async () => (await host.get(`/api/media/${id}?v=${v}`)).status(), { timeout: 15_000 }).toBe(200);
+      }
+    }
     pages = [
       "/admin",
       "/admin/events",
