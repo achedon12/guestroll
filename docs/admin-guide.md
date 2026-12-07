@@ -184,7 +184,8 @@ the answer; Safari on iPhone may ask again on a later visit).
 Photos taken in the page go through the same road as the others: filter,
 frame, compression, the per-guest limit and challenges, and no location data
 (a picture drawn in the page has none to begin with). The photo is what the
-preview showed, a portrait 3:4. With the front camera the preview is mirrored,
+preview showed: always a portrait 3:4, even with the phone held sideways
+(the camera app takes landscape photos too). With the front camera the preview is mirrored,
 like a mirror, but the photo is not, as in the phones' own camera apps, so
 text reads the right way. Nothing from the camera is sent until the guest
 presses the shutter, and a page opened in a background tab waits to be shown

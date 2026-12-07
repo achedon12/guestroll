@@ -25,7 +25,7 @@ import { useLiveCamera } from "./useLiveCamera";
 export function LiveCameraCapture(props: CaptureProps) {
   const { onFiles, disabled, event } = props;
   const t = useT();
-  const { videoRef, state, facing, mirrored, canSwitch, shoot, switchSide, retry, chooseApp, suspend, resume } = useLiveCamera({ slug: event.slug, enabled: !disabled });
+  const { videoRef, state, facing, mirrored, canSwitch, shoot, ensurePlaying, switchSide, retry, chooseApp, suspend, resume } = useLiveCamera({ slug: event.slug, enabled: !disabled });
   const [flash, setFlash] = useState(0);
   // Read out after each shot; shown too when the shot failed.
   const [message, setMessage] = useState<{ text: string; failed: boolean } | null>(null);
@@ -90,6 +90,13 @@ export function LiveCameraCapture(props: CaptureProps) {
     }
     if (shooting) return;
     setShooting(true);
+    // First, in the tap itself: a preview stuck on its first frame (autoplay blocked) is played,
+    // so the photo is the room now, not then. If it still won't play, the camera app takes it.
+    if (!(await ensurePlaying())) {
+      setShooting(false);
+      suspend();
+      return photo.open();
+    }
     setFlash((n) => n + 1);
     const file = await shoot();
     setShooting(false);
@@ -115,7 +122,6 @@ export function LiveCameraCapture(props: CaptureProps) {
           ref={videoRef}
           playsInline
           muted
-          autoPlay
           aria-label={t("guest.live.preview")}
           // Some browsers start the stream paused: a tap on the picture plays it. The selfie preview is
           // mirrored like a mirror; the photo itself is not (see `shoot`).

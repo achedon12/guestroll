@@ -180,6 +180,36 @@ export function useLiveCamera({ slug, enabled }: { slug: string; enabled: boolea
 
   const resume = useCallback(() => dispatch({ type: "show" }), []);
 
+  /**
+   * Makes sure the preview is moving before a shot. Where autoplay was blocked
+   * (iOS Low Power Mode), the camera is "live" on a paused first frame: shooting
+   * then would save that stale frame. Call it from the tap itself, so `play()`
+   * runs inside the gesture; it waits for a fresh frame. False when the browser
+   * still refuses to play: the caller hands over to the camera app.
+   */
+  const ensurePlaying = useCallback(async (): Promise<boolean> => {
+    const video = videoRef.current;
+    if (!video) return false;
+    if (!video.paused) return true;
+    try {
+      await video.play();
+    } catch {
+      return false;
+    }
+    await new Promise<void>((resolve) => {
+      let timer: ReturnType<typeof setTimeout> | undefined = undefined;
+      const done = () => {
+        clearTimeout(timer);
+        video.removeEventListener("timeupdate", done);
+        resolve();
+      };
+      timer = setTimeout(done, 1_000);
+      if (typeof video.requestVideoFrameCallback === "function") video.requestVideoFrameCallback(() => done());
+      else video.addEventListener("timeupdate", done);
+    });
+    return true;
+  }, []);
+
   const switchSide = useCallback(() => {
     setFacing((f) => (f === "environment" ? "user" : "environment"));
     dispatch({ type: "start" });
@@ -228,5 +258,5 @@ export function useLiveCamera({ slug, enabled }: { slug: string; enabled: boolea
     }
   }, []);
 
-  return { videoRef, state, facing, mirrored, canSwitch, shoot, switchSide, retry, chooseApp, suspend, resume };
+  return { videoRef, state, facing, mirrored, canSwitch, shoot, ensurePlaying, switchSide, retry, chooseApp, suspend, resume };
 }

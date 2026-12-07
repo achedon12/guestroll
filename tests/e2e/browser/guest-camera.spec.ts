@@ -131,6 +131,47 @@ test.describe("camera on arrival", () => {
     expect(await liveTracks(page)).toBe(1);
   });
 
+  test("autoplay blocked: the shutter plays the preview first, so the photo isn't its stale first frame", async ({ page, baseURL }) => {
+    // As in iOS Low Power Mode: the page's own play() call is refused, a later one (in the tap) works.
+    await page.addInitScript(() => {
+      const play = HTMLMediaElement.prototype.play;
+      let refused = false;
+      HTMLMediaElement.prototype.play = function (this: HTMLMediaElement) {
+        if (!refused) {
+          refused = true;
+          return Promise.reject(new DOMException("Autoplay blocked", "NotAllowedError"));
+        }
+        return play.call(this);
+      };
+    });
+    const event = await createEvent(await admin(baseURL!), { liveCamera: true, askGuestName: false });
+    await page.goto(`/e/${event.slug}`);
+    await expect(camera(page)).toHaveAttribute("data-camera", "live", { timeout: 15_000 });
+    expect(await page.evaluate(() => document.querySelector("video")!.paused)).toBe(true);
+
+    const sent = page.waitForResponse((r) => r.url().includes(`/api/e/${event.slug}/photos`) && r.request().method() === "POST");
+    await page.getByRole("button", { name: "Take a photo" }).click();
+    expect((await sent).status()).toBe(201);
+    expect(await page.evaluate(() => document.querySelector("video")!.paused)).toBe(false);
+    await expect(page.getByText("01", { exact: true })).toBeVisible();
+  });
+
+  test("autoplay refused even in the tap: the shutter hands over to the camera app", async ({ page, baseURL }) => {
+    await page.addInitScript(() => {
+      HTMLMediaElement.prototype.play = () => Promise.reject(new DOMException("Autoplay blocked", "NotAllowedError"));
+    });
+    const event = await createEvent(await admin(baseURL!), { liveCamera: true, askGuestName: false });
+    await page.goto(`/e/${event.slug}`);
+    await expect(camera(page)).toHaveAttribute("data-camera", "live", { timeout: 15_000 });
+
+    const chooser = page.waitForEvent("filechooser");
+    await page.getByRole("button", { name: "Take a photo" }).click();
+    const input = (await chooser).element();
+    expect(await input.getAttribute("capture")).toBe("environment");
+    await (await chooser).setFiles({ name: "p.jpg", mimeType: "image/jpeg", buffer: await photo() });
+    await expect(page.getByText("01", { exact: true })).toBeVisible();
+  });
+
   test("a page opened in a background tab waits to be shown before taking the camera", async ({ page, baseURL }) => {
     const requests = await countCameraRequests(page);
     await page.addInitScript(() => {
