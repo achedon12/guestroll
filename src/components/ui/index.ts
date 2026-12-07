@@ -2,6 +2,7 @@ export { Badge } from "./Badge";
 export { Button, buttonClass, type ButtonProps } from "./Button";
 export { Card, CardTitle } from "./Card";
 export { cn } from "./cn";
+export { Chip, ChipLabel, ChipRow } from "./ChipRow";
 export { ColorField } from "./ColorField";
 export { EmptyState } from "./EmptyState";
 export { Field, Input, Select, Textarea } from "./Field";

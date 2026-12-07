@@ -1,11 +1,11 @@
 "use client";
 
 import { Download } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Lightbox } from "@/components/guest/Lightbox";
 import { PhotoGrid } from "@/components/guest/PhotoGrid";
 import { useT } from "@/components/I18nProvider";
-import { Button, buttonClass, cn, EmptyState } from "@/components/ui";
+import { Button, buttonClass, Chip, ChipLabel, ChipRow, EmptyState } from "@/components/ui";
 import type { Challenge } from "@/lib/challenges";
 import type { PhotoDto } from "@/lib/photos";
 
@@ -27,18 +27,30 @@ export function SharedGallery({ token, initialPhotos, initialCursor, total, allo
   const [open, setOpen] = useState<number | null>(null);
   const [challengeId, setChallengeId] = useState("");
 
+  // The request in flight. Arrow keys pick a chip per press: each pick cancels
+  // the one before, so a late answer never shows another challenge's photos.
+  const request = useRef<AbortController | null>(null);
+
   async function fetchPage(challenge: string, before?: number) {
+    request.current?.abort();
+    const controller = new AbortController();
+    request.current = controller;
     const query = new URLSearchParams();
     if (challenge) query.set("challenge", challenge);
     if (before) query.set("before", String(before));
-    const res = await fetch(`/api/g/${token}/photos?${query}`).catch(() => null);
-    return res?.ok ? ((await res.json()) as { photos: PhotoDto[]; nextCursor: number | null }) : null;
+    const res = await fetch(`/api/g/${token}/photos?${query}`, { signal: controller.signal }).catch(() => null);
+    const data = res?.ok ? ((await res.json().catch(() => null)) as { photos: PhotoDto[]; nextCursor: number | null } | null) : null;
+    // Superseded: the newer request owns the grid and the loading state.
+    if (controller.signal.aborted) return "stale" as const;
+    request.current = null;
+    return data;
   }
 
   async function loadMore() {
     if (cursor === null) return;
     setLoading(true);
     const data = await fetchPage(challengeId, cursor);
+    if (data === "stale") return;
     if (data) {
       setPhotos((list) => [...list, ...data.photos.filter((p) => !list.some((q) => q.id === p.id))]);
       setCursor(data.nextCursor);
@@ -50,6 +62,7 @@ export function SharedGallery({ token, initialPhotos, initialCursor, total, allo
     setChallengeId(id);
     setLoading(true);
     const data = await fetchPage(id);
+    if (data === "stale") return;
     if (data) {
       setPhotos(data.photos);
       setCursor(data.nextCursor);
@@ -69,23 +82,13 @@ export function SharedGallery({ token, initialPhotos, initialCursor, total, allo
         )}
       </div>
       {challenges.length > 0 && (
-        <div role="radiogroup" aria-label={t("shared.byChallenge")} className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1">
+        <ChipRow aria-label={t("shared.byChallenge")}>
           {[{ id: "", label: t("shared.allPhotos") }, ...challenges].map((c) => (
-            <button
-              key={c.id || "all"}
-              type="button"
-              role="radio"
-              aria-checked={challengeId === c.id}
-              onClick={() => pick(c.id)}
-              className={cn(
-                "shrink-0 rounded-full px-3.5 py-2 text-sm font-medium whitespace-nowrap transition-colors",
-                challengeId === c.id ? "bg-ink text-canvas" : "bg-surface text-ink ring-1 ring-line-2 hover:bg-sunken",
-              )}
-            >
-              {c.label}
-            </button>
+            <Chip key={c.id || "all"} active={challengeId === c.id} onClick={() => pick(c.id)}>
+              <ChipLabel>{c.label}</ChipLabel>
+            </Chip>
           ))}
-        </div>
+        </ChipRow>
       )}
       {photos.length === 0 ? <EmptyState>{t("shared.empty")}</EmptyState> : <PhotoGrid photos={photos} onOpen={setOpen} className="sm:grid-cols-4 lg:grid-cols-5" />}
       {cursor !== null && (
