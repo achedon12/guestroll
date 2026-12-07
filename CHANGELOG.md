@@ -18,7 +18,8 @@ always run on their own at startup; take a backup first all the same
   nginx, Traefik and Caddy keep them, instead of Node.js's 5 seconds.
 - No more `500` on uploads to an S3 bucket while the server is busy resizing
   photos: each of the bucket's addresses now gets 5 seconds to connect instead
-  of 250 ms. `NODE_OPTIONS=--network-family-autoselection-attempt-timeout=…`
+  of Node's 250 ms (500 ms on newer Node versions). This applies to every
+  outgoing connection. `NODE_OPTIONS=--network-family-autoselection-attempt-timeout=…`
   still sets another value.
 
 ## [0.6.2] - 2026-10-22

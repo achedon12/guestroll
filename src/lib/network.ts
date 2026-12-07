@@ -9,7 +9,9 @@ import net from "node:net";
  */
 export const CONNECT_ATTEMPT_TIMEOUT_MS = 5000;
 
-const FLAG = /(?:^|\s)--network[-_]family[-_]autoselection[-_]attempt[-_]timeout(?:[=\s]|$)/;
+// Double quotes may wrap the flag (`docker run --env-file` keeps them): Node reads it
+// all the same. Node ignores a single-quoted one, so that doesn't count as set.
+const FLAG = /(?:^|[\s"])--network[-_]family[-_]autoselection[-_]attempt[-_]timeout(?:[=\s"]|$)/;
 
 /** Whether the timeout was given to Node itself, on its command line or in NODE_OPTIONS. */
 export function attemptTimeoutSetByUser(execArgv: readonly string[], nodeOptions = ""): boolean {
