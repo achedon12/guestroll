@@ -5,6 +5,7 @@ export { cn } from "./cn";
 export { ColorField } from "./ColorField";
 export { EmptyState } from "./EmptyState";
 export { Field, Input, Select, Textarea } from "./Field";
+export { PasswordInput } from "./PasswordInput";
 export { SegmentedControl } from "./SegmentedControl";
 export { StatusMessage } from "./StatusMessage";
 export { Switch } from "./Switch";

@@ -3,7 +3,7 @@
 import { RotateCcw, Send } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useT } from "@/components/I18nProvider";
-import { Badge, Button, Field, Input, StatusMessage, Switch } from "@/components/ui";
+import { Badge, Button, Field, Input, StatusMessage, Switch, PasswordInput } from "@/components/ui";
 import { SettingsSection } from "./settings/SettingsSection";
 import { ApiError, api } from "@/lib/client/api";
 import { errorText } from "@/lib/i18n/errors";
@@ -113,10 +113,9 @@ export function MailSettings({ locale }: { locale: string }) {
             </Field>
             <Field label={t("admin.mail.password")} hint={state.smtp.hasPassword ? t("admin.mail.passwordKept") : undefined} error={fieldError("password")}>
               {(id, describedBy) => (
-                <Input
+                <PasswordInput
                   id={id}
                   aria-describedby={describedBy}
-                  type="password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder={state.smtp.hasPassword ? "••••••••" : ""}

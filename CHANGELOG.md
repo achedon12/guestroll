@@ -11,6 +11,11 @@ always run on their own at startup; take a backup first all the same
 
 ## [Unreleased]
 
+### Added
+
+- An eye button on every password field shows or hides what was typed, so a
+  long password can be checked on a phone. Sending the form hides it again.
+
 ### Changed
 
 - On events that take videos, the shutter takes photos and a new **Record a
