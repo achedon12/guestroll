@@ -23,6 +23,7 @@ export function ArchiveCard({ eventId, hasFavorites }: { eventId: string; hasFav
       <div className="space-y-1.5">
         <p className="text-sm font-medium">{t("admin.album.photos")}</p>
         <SegmentedControl composite name={t("admin.album.photos")} value={scope} options={scopes} onChange={setScope} label={(s) => t(`admin.shareTab.zip.scopes.${s}`)} />
+        {scope === "all" && <p className="text-xs text-ink-muted">{t("admin.shareTab.zip.allHint")}</p>}
       </div>
       <DownloadButton href={`/api/admin/events/${eventId}/archive${QUERY[scope]}`} preparing={t("admin.downloadState.preparingZip")}>
         <Download className="size-4" aria-hidden />

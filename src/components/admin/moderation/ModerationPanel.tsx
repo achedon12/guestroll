@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useMemo, useRef, useState } from "react";
-import { useT } from "@/components/I18nProvider";
+import { useLocale, useT } from "@/components/I18nProvider";
 import { Button, EmptyState, useNotice } from "@/components/ui";
 import type { Challenge } from "@/lib/challenges";
 import { ApiError } from "@/lib/client/api";
@@ -24,6 +24,7 @@ const ReviewLightbox = dynamic(() => import("./ReviewLightbox").then((m) => m.Re
 /** The contact sheet: filter, select (click, shift-click, keys), review one by one, act in bulk. */
 export function ModerationPanel({ eventId, pendingCount, challenges = [], spots = [] }: { eventId: string; pendingCount: number; challenges?: Challenge[]; spots?: { id: string; label: string }[] }) {
   const t = useT();
+  const locale = useLocale();
   const notice = useNotice();
   const [filter, setFilter] = useState<PhotoFilter>(pendingCount > 0 ? "pending" : "all");
   const [challengeId, setChallengeId] = useState("");
@@ -76,7 +77,7 @@ export function ModerationPanel({ eventId, pendingCount, challenges = [], spots 
       const { ids, pendingVideos } = await list.allIds();
       unloadedVideos.current = new Set(pendingVideos);
       selection.selectAll(ids);
-      if (ids.length < total) notice.show({ text: t("admin.moderation.selectedCapped", { n: ids.length.toLocaleString(), total: total.toLocaleString() }) });
+      if (ids.length < total) notice.show({ text: t("admin.moderation.selectedCapped", { n: ids.length.toLocaleString(locale), total: total.toLocaleString(locale) }) });
     } catch (error) {
       notice.error(errorText(t, error instanceof ApiError ? error.code : undefined));
     }
@@ -131,9 +132,9 @@ export function ModerationPanel({ eventId, pendingCount, challenges = [], spots 
         {photos.length > 0 && (
           <Button size="sm" variant="ghost" onClick={selectAll} className="tabular-nums">
             {list.hasMore && total > SELECT_MAX
-              ? t("admin.moderation.selectFirst", { n: SELECT_MAX.toLocaleString() })
+              ? t("admin.moderation.selectFirst", { n: SELECT_MAX.toLocaleString(locale) })
               : list.hasMore && total > photos.length
-                ? t("admin.moderation.selectAllCount", { n: total.toLocaleString() })
+                ? t("admin.moderation.selectAllCount", { n: total.toLocaleString(locale) })
                 : t("admin.moderation.selectAll")}
           </Button>
         )}

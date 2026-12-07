@@ -25,7 +25,7 @@ export function ChallengesSection({ form, set, errors }: SectionProps) {
         <ol className="space-y-2">
           {list.map((challenge, i) => (
             <li key={challenge.id || `new-${i}`} className="flex items-center gap-1.5">
-              <span className="w-6 shrink-0 text-right text-sm tabular-nums text-ink-faint">{i + 1}</span>
+              <span className="w-6 shrink-0 text-right text-sm tabular-nums text-ink-muted">{i + 1}</span>
               <Input
                 aria-label={t("admin.challenges.label", { n: i + 1 })}
                 value={challenge.label}

@@ -71,7 +71,7 @@ export default async function EventPage({ params, searchParams }: Props) {
       <EventTabs
         label={t("admin.eventSections")}
         current={tab}
-        tabs={tabs.map((key) => ({ key, label: t(`admin.tabs.${key}`), badge: key === "photos" ? pending : undefined }))}
+        tabs={tabs.map((key) => ({ key, label: t(`admin.tabs.${key}`), badge: key === "photos" ? pending : undefined, badgeLabel: key === "photos" ? t("admin.eventTabs.pending", { n: pending }) : undefined }))}
       />
 
       {tab === "photos" && <ModerationPanel eventId={event.id} pendingCount={pending} challenges={event.challenges} spots={spots} />}

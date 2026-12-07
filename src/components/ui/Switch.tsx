@@ -11,19 +11,28 @@ interface SwitchProps {
   disabled?: boolean;
 }
 
+/** Named by its label alone; the hint is its description, read after the name and the state. */
 export function Switch({ checked, onChange, label, hint, disabled }: SwitchProps) {
   const id = useId();
+  const hintId = hint ? `${id}-hint` : undefined;
   return (
     <div className="flex items-start justify-between gap-4">
-      <label htmlFor={id} className="text-sm">
-        <span className="block font-medium text-ink">{label}</span>
-        {hint && <span className="mt-0.5 block text-xs text-ink-muted">{hint}</span>}
-      </label>
+      <div className="text-sm">
+        <label htmlFor={id} className="block font-medium text-ink">
+          {label}
+        </label>
+        {hint && (
+          <p id={hintId} className="mt-0.5 text-xs text-ink-muted">
+            {hint}
+          </p>
+        )}
+      </div>
       <button
         id={id}
         type="button"
         role="switch"
         aria-checked={checked}
+        aria-describedby={hintId}
         disabled={disabled}
         onClick={() => onChange(!checked)}
         className={cn(

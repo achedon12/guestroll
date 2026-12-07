@@ -105,9 +105,18 @@ always run on their own at startup; take a backup first all the same
   account, mail, webhooks, cloud, backup schedule, team and gallery link forms,
   through another tab, the top bar, the settings menu or signing out. Only
   closing the browser tab was caught before, and only on event settings.
+- Admin: on a phone, an event's tabs bring the current one into view and fade
+  at an edge with more tabs behind it; tabs show the keyboard focus, and the
+  pending badge reads "405 pending" to screen readers instead of a bare
+  number. A switch is named by its label alone, its hint read as its
+  description. The settings menu's attention dot on phones is read out, counts
+  in the photos tab follow the admin's language instead of the browser's, and
+  the alert address placeholder is translated.
 
 ### Fixed
 
+- Admin: an event's settings tab no longer grows wider than a 320 px phone in
+  French or German: the delete button's long label now wraps.
 - Challenges are no longer cut off on phones: the row of challenges (and of
   filters, and the challenge picker of a shared album) now leaves room for the
   chips' outline and keyboard focus, which were clipped at the top, and fades

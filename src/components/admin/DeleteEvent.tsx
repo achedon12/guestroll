@@ -31,8 +31,10 @@ export function DeleteEvent({ eventId, name }: { eventId: string; name: string }
     router.refresh();
   }
 
+  // `!`: the base class sets nowrap and a fixed height, and cn() doesn't merge them away (a
+  // long label in French or German otherwise widened the page at 320 px).
   return (
-    <Button variant="danger" loading={pending} onClick={remove} className="h-auto max-w-full py-2 whitespace-normal">
+    <Button variant="danger" loading={pending} onClick={remove} className="h-auto! min-h-10 max-w-full py-2 whitespace-normal!">
       <Trash2 className="size-4" aria-hidden />
       {t("admin.form.deleteEvent")}
     </Button>

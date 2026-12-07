@@ -2,7 +2,7 @@
 
 import { ChevronDown, Download, Keyboard } from "lucide-react";
 import type { ReactNode } from "react";
-import { useT } from "@/components/I18nProvider";
+import { useLocale, useT } from "@/components/I18nProvider";
 import { buttonClass, SegmentedControl, Select, StatusMessage } from "@/components/ui";
 import type { Challenge } from "@/lib/challenges";
 import type { PhotoCounts } from "@/lib/photos";
@@ -31,6 +31,7 @@ interface ModerationToolbarProps {
 /** Filters (with their counts) on the left; import, selection and downloads on the right. */
 export function ModerationToolbar({ eventId, filter, counts, onFilter, challenges, challengeId, onChallenge, spots, spotId, onSpot, children }: ModerationToolbarProps) {
   const t = useT();
+  const locale = useLocale();
   const archive = `/api/admin/events/${eventId}/archive`;
   // The ZIP of a big event takes a moment to start: say so, and don't start it twice.
   const download = useDownload();
@@ -44,7 +45,7 @@ export function ModerationToolbar({ eventId, filter, counts, onFilter, challenge
           name={t("admin.tabs.photos")}
           value={filter}
           options={FILTERS}
-          label={(f) => (counts ? `${t(`admin.moderation.${f}`)} ${counts[f].toLocaleString()}` : t(`admin.moderation.${f}`))}
+          label={(f) => (counts ? `${t(`admin.moderation.${f}`)} ${counts[f].toLocaleString(locale)}` : t(`admin.moderation.${f}`))}
           onChange={onFilter}
           className="tabular-nums"
         />

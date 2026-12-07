@@ -99,7 +99,7 @@ export function SharePanel({
 
           <SpotsCard eventId={event.id} initial={spots} />
 
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className="grid gap-4 lg:grid-cols-2 [&>*]:min-w-0">
             <Card className="flex flex-col justify-between gap-4">
               <div className="space-y-1">
                 <CardTitle as="h3">{t("admin.share.poster")}</CardTitle>
@@ -121,7 +121,7 @@ export function SharePanel({
 
         <ShareSection {...section("after")}>
           <GalleryLinks eventId={event.id} baseUrl={url.slice(0, url.indexOf("/e/"))} locale={locale} initial={shares} />
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className="grid gap-4 lg:grid-cols-2 [&>*]:min-w-0">
             <ArchiveCard eventId={event.id} hasFavorites={hasFavorites} />
             <AlbumPdfCard eventId={event.id} hasFavorites={hasFavorites} />
           </div>

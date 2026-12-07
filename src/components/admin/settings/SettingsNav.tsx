@@ -55,7 +55,13 @@ export function SettingsNav({ owner, attention }: { owner: boolean; attention: P
                     </span>
                   )}
                 </span>
-                {note && <span className={cn("mt-1.5 size-2 shrink-0 rounded-full md:hidden", note.tone === "warn" ? "bg-danger" : "bg-accent")} aria-label={note.text} />}
+                {note && (
+                  <>
+                    <span className={cn("mt-1.5 size-2 shrink-0 rounded-full md:hidden", note.tone === "warn" ? "bg-danger" : "bg-accent")} aria-hidden />
+                    {/* A label on a bare span isn't reliably read: the note is text in the link. */}
+                    <span className="sr-only md:hidden">, {note.text}</span>
+                  </>
+                )}
               </Link>
             </li>
           );

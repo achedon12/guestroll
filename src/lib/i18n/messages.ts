@@ -100,6 +100,10 @@ const en = {
     spot: "Photos sent from here are tagged {spot}.",
   },
   admin: {
+    eventTabs: {
+      pending: "{n} pending",
+    },
+    emailPlaceholder: "you@example.com",
     fieldErrors: {
       name: "Between 2 and 80 characters.",
       description: "500 characters at most.",
@@ -142,8 +146,9 @@ const en = {
         scopes: {
           visible: "Visible",
           favorites: "Favorites",
-          all: "Everything, pending and hidden too",
+          all: "Everything",
         },
+        allHint: "Pending and hidden photos too.",
       },
       saveDesign: "Save design",
       designSaved: "Design saved",
@@ -1210,6 +1215,10 @@ const fr: DeepPartialStrings<Messages> = {
     spot: "Tes photos envoyées d'ici sont classées « {spot} ».",
   },
   admin: {
+    eventTabs: {
+      pending: "{n} en attente",
+    },
+    emailPlaceholder: "vous@exemple.fr",
     fieldErrors: {
       name: "Entre 2 et 80 caractères.",
       description: "500 caractères au plus.",
@@ -1252,8 +1261,9 @@ const fr: DeepPartialStrings<Messages> = {
         scopes: {
           visible: "Visibles",
           favorites: "Favorites",
-          all: "Tout, en attente et masquées comprises",
+          all: "Tout",
         },
+        allHint: "Photos en attente et masquées comprises.",
       },
       saveDesign: "Enregistrer le design",
       designSaved: "Design enregistré",
@@ -2316,6 +2326,10 @@ const it: DeepPartialStrings<Messages> = {
     spot: "Le foto inviate da qui sono etichettate «{spot}».",
   },
   admin: {
+    eventTabs: {
+      pending: "{n} in attesa",
+    },
+    emailPlaceholder: "tu@esempio.it",
     fieldErrors: {
       name: "Tra 2 e 80 caratteri.",
       description: "Al massimo 500 caratteri.",
@@ -2358,8 +2372,9 @@ const it: DeepPartialStrings<Messages> = {
         scopes: {
           visible: "Visibili",
           favorites: "Preferite",
-          all: "Tutto, anche in attesa e nascoste",
+          all: "Tutto",
         },
+        allHint: "Anche le foto in attesa e nascoste.",
       },
       saveDesign: "Salva il design",
       designSaved: "Design salvato",
@@ -3422,6 +3437,10 @@ const es: DeepPartialStrings<Messages> = {
     spot: "Las fotos enviadas desde aquí se etiquetan «{spot}».",
   },
   admin: {
+    eventTabs: {
+      pending: "{n} pendientes",
+    },
+    emailPlaceholder: "tu@ejemplo.es",
     fieldErrors: {
       name: "Entre 2 y 80 caracteres.",
       description: "500 caracteres como máximo.",
@@ -3464,8 +3483,9 @@ const es: DeepPartialStrings<Messages> = {
         scopes: {
           visible: "Visibles",
           favorites: "Favoritas",
-          all: "Todo, también pendientes y ocultas",
+          all: "Todo",
         },
+        allHint: "También las fotos pendientes y ocultas.",
       },
       saveDesign: "Guardar el diseño",
       designSaved: "Diseño guardado",
@@ -4528,6 +4548,10 @@ const de: DeepPartialStrings<Messages> = {
     spot: "Fotos, die von hier gesendet werden, bekommen die Markierung {spot}.",
   },
   admin: {
+    eventTabs: {
+      pending: "{n} ausstehend",
+    },
+    emailPlaceholder: "du@beispiel.de",
     fieldErrors: {
       name: "Zwischen 2 und 80 Zeichen.",
       description: "Höchstens 500 Zeichen.",
@@ -4570,8 +4594,9 @@ const de: DeepPartialStrings<Messages> = {
         scopes: {
           visible: "Sichtbare",
           favorites: "Favoriten",
-          all: "Alles, auch ausstehende und ausgeblendete",
+          all: "Alles",
         },
+        allHint: "Auch ausstehende und ausgeblendete Fotos.",
       },
       saveDesign: "Design speichern",
       designSaved: "Design gespeichert",

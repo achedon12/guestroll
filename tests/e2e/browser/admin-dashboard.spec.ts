@@ -21,6 +21,15 @@ test.describe("dashboard", () => {
     await expect(page).toHaveURL(new RegExp(`/admin/events/${event.id}\\?tab=photos`));
     await expect(page.getByRole("tab", { name: "Pending 7" })).toHaveAttribute("aria-selected", "true");
   });
+  test("a switch is named by its label, its hint read as a description", async ({ page, baseURL }) => {
+    const event = await createEvent(await admin(baseURL!));
+    await signInPage(page, baseURL!);
+    await page.goto(`/admin/events/${event.id}?tab=settings`);
+    const videos = page.getByRole("switch", { name: "Accept videos", exact: true });
+    await expect(videos).toBeVisible();
+    await expect(videos).toHaveAccessibleDescription(/.+/);
+  });
+
   test("names every control of the top bar on a phone, where only icons show", async ({ page, baseURL }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await signInPage(page, baseURL!);

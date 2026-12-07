@@ -154,7 +154,7 @@ export function MailSettings({ locale, initial }: { locale: string; initial: Mai
               value={state.adminEmail}
               disabled={state.adminEmailFromEnv}
               onChange={(e) => setState({ ...state, adminEmail: e.target.value })}
-              placeholder="you@example.com"
+              placeholder={t("admin.emailPlaceholder")}
             />
           )}
         </Field>
