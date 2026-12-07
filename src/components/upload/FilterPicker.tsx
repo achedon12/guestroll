@@ -1,7 +1,7 @@
 "use client";
 
 import { useT } from "@/components/I18nProvider";
-import { ChipRow, chipClass } from "@/components/ui";
+import { Chip, ChipLabel, ChipRow } from "@/components/ui";
 import { FILTERS, type Filter } from "@/lib/effects";
 
 // A gradient per filter, so the chip hints at the look without decoding a photo.
@@ -19,17 +19,10 @@ export function FilterPicker({ value, onChange }: { value: Filter; onChange: (fi
   return (
     <ChipRow aria-label={t("guest.filters")}>
       {FILTERS.map((f) => (
-        <button
-          key={f}
-          type="button"
-          role="radio"
-          aria-checked={value === f}
-          onClick={() => onChange(f)}
-          className={chipClass(value === f, "gap-2 pl-2.5")}
-        >
+        <Chip key={f} active={value === f} onClick={() => onChange(f)} className="gap-2 pl-2.5">
           <span className="size-6 shrink-0 rounded-full ring-1 ring-black/10" style={{ background: SWATCH[f] }} aria-hidden />
-          <span className="truncate">{t(`guest.filterNames.${f}`)}</span>
-        </button>
+          <ChipLabel>{t(`guest.filterNames.${f}`)}</ChipLabel>
+        </Chip>
       ))}
     </ChipRow>
   );

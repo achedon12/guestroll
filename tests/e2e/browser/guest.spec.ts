@@ -147,7 +147,8 @@ test.describe("challenges on a phone", () => {
   });
 
   test("no challenge is cut off, even long ones on a narrow phone", async ({ page, baseURL }) => {
-    const long = "A group photo with the whole family in front of the cake";
+    // The longest label an admin can save (60 characters), and one unbreakable word.
+    const long = "A group photo with all the family in front of the big cake!!";
     const word = "Supercalifragilisticexpialidociousanticonstitutionally";
     const challenges = ["The dance floor", "The couple with a stranger", "The cake", long, word, "A fit of laughter", "The best outfit"];
     const event = await createEvent(await admin(baseURL!), { askGuestName: false, challenges });
@@ -158,7 +159,7 @@ test.describe("challenges on a phone", () => {
       const group = page.getByRole("radiogroup", { name: "Challenges" });
       await expect(group.getByRole("radio")).toHaveCount(challenges.length + 1);
 
-      // Each chip, with its ring and a 4 px focus outline, fits the row's height and can be shown whole.
+      // Each chip, with its ring and a 4 px focus outline, fits the row's height, can be shown whole, and shows its whole label.
       const layout = await group.evaluate((row) => {
         const g = row.getBoundingClientRect();
         const style = getComputedStyle(row);
@@ -168,19 +169,23 @@ test.describe("challenges on a phone", () => {
           scrollable: style.overflowX === "auto" && row.scrollWidth > row.clientWidth,
           chips: [...row.querySelectorAll<HTMLElement>('[role="radio"]')].map((chip) => {
             const r = chip.getBoundingClientRect();
-            return { name: chip.textContent, fitsHeight: r.top - 4 >= g.top && r.bottom + 4 <= g.bottom, fitsWidth: r.width <= inner, ownOverflow: chip.scrollWidth - chip.clientWidth };
+            const label = chip.querySelector("span")!;
+            return {
+              name: chip.textContent,
+              fitsHeight: r.top - 4 >= g.top && r.bottom + 4 <= g.bottom,
+              fitsWidth: r.width <= inner,
+              labelClipped: label.scrollHeight > label.clientHeight + 1 || label.scrollWidth > label.clientWidth + 1,
+            };
           }),
         };
       });
       expect(layout.pageOverflow).toBeLessThanOrEqual(0);
       expect(layout.scrollable).toBe(true);
-      for (const chip of layout.chips) expect(chip, chip.name ?? "").toMatchObject({ fitsHeight: true, fitsWidth: true, ownOverflow: 0 });
+      for (const chip of layout.chips) expect(chip, chip.name ?? "").toMatchObject({ fitsHeight: true, fitsWidth: true, labelClipped: false });
 
-      // Tabbing through, every chip ends up whole inside the row, clear of its faded edges.
-      await group.getByRole("radio").first().focus();
-      for (let i = 0; i <= challenges.length; i++) {
-        if (i > 0) await page.keyboard.press("Tab");
-        const visible = await page.evaluate(() => {
+      // One Tab stop, on the picked chip; arrows move and pick; the focused chip is whole, clear of the faded edges.
+      const inView = () =>
+        page.evaluate(() => {
           const chip = document.activeElement!;
           const row = chip.closest('[role="radiogroup"]')!;
           const r = chip.getBoundingClientRect();
@@ -188,13 +193,38 @@ test.describe("challenges on a phone", () => {
           // 4 px of focus outline, 16 px of fade, 1 px for sub-pixel scroll positions.
           return r.left - 4 >= g.left + 15 && r.right + 4 <= g.right - 15;
         });
-        expect(visible, `chip ${i} in view`).toBe(true);
+      await expect(group.locator('[role="radio"][tabindex="0"]')).toHaveCount(1);
+      await expect(group.getByRole("radio", { checked: true })).toHaveAttribute("tabindex", "0");
+      await group.getByRole("radio", { name: "Free photo" }).focus();
+      for (const name of challenges) {
+        await page.keyboard.press("ArrowRight");
+        const chip = group.getByRole("radio", { name, exact: true });
+        await expect(chip).toBeFocused();
+        await expect(chip).toHaveAttribute("aria-checked", "true");
+        expect(await inView(), `${name} in view`).toBe(true);
       }
+      await page.keyboard.press("Home");
+      await expect(group.getByRole("radio", { name: "Free photo" })).toBeFocused();
+      expect(await inView()).toBe(true);
+      await page.keyboard.press("End");
+      await expect(group.getByRole("radio", { name: "The best outfit" })).toHaveAttribute("aria-checked", "true");
+      expect(await inView()).toBe(true);
+      await page.keyboard.press("Tab");
+      await expect(group.getByRole("radio", { name: "The best outfit" })).not.toBeFocused();
 
-      // A long label is shortened on purpose, and shown in full once picked.
+      // The long one, once picked, reads in full on the camera, above the shutter rather than under it.
       await group.getByRole("radio", { name: long }).click();
       await expect(group.getByRole("radio", { name: long })).toHaveAttribute("aria-checked", "true");
-      await expect(page.getByText(`Challenge: ${long}`)).toBeVisible();
+      const picked = page.getByText(`Challenge: ${long}`);
+      await expect(picked).toBeVisible();
+      // The text's own lines, not the paragraph's box (its bottom padding may sit under the shutter).
+      const textBottom = await picked.evaluate((p) => {
+        const range = document.createRange();
+        range.selectNodeContents(p);
+        return range.getBoundingClientRect().bottom;
+      });
+      const shutter = (await page.getByRole("button", { name: "Take a photo" }).boundingBox())!;
+      expect(textBottom, "label ends above the shutter").toBeLessThanOrEqual(shutter.y);
     }
   });
 });

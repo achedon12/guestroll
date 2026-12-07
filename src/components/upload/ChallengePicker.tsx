@@ -2,7 +2,7 @@
 
 import { Check } from "lucide-react";
 import { useT } from "@/components/I18nProvider";
-import { ChipRow, chipClass } from "@/components/ui";
+import { Chip, ChipLabel, ChipRow } from "@/components/ui";
 import type { Challenge } from "@/lib/challenges";
 
 interface ChallengePickerProps {
@@ -24,16 +24,15 @@ export function ChallengePicker({ challenges, value, onChange, done }: Challenge
         </h2>
         <span className="text-sm tabular-nums text-ink-muted">{t("guest.challengesDone", { done: done.size, total: challenges.length })}</span>
       </div>
-      {/* A long label is cut with an ellipsis here; the camera shows it in full once picked. */}
       <ChipRow aria-labelledby="challenges-title">
-        <button type="button" role="radio" aria-checked={value === null} onClick={() => onChange(null)} className={chipClass(value === null)}>
-          <span className="truncate">{t("guest.freePhoto")}</span>
-        </button>
+        <Chip active={value === null} onClick={() => onChange(null)}>
+          <ChipLabel>{t("guest.freePhoto")}</ChipLabel>
+        </Chip>
         {challenges.map((c) => (
-          <button key={c.id} type="button" role="radio" aria-checked={value === c.id} onClick={() => onChange(c.id)} title={c.label} className={chipClass(value === c.id)}>
+          <Chip key={c.id} active={value === c.id} onClick={() => onChange(c.id)}>
             {done.has(c.id) && <Check className="size-3.5 shrink-0" aria-label={t("guest.challengeDone")} />}
-            <span className="truncate">{c.label}</span>
-          </button>
+            <ChipLabel>{c.label}</ChipLabel>
+          </Chip>
         ))}
       </ChipRow>
     </section>

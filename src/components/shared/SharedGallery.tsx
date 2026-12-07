@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Lightbox } from "@/components/guest/Lightbox";
 import { PhotoGrid } from "@/components/guest/PhotoGrid";
 import { useT } from "@/components/I18nProvider";
-import { Button, buttonClass, ChipRow, chipClass, EmptyState } from "@/components/ui";
+import { Button, buttonClass, Chip, ChipLabel, ChipRow, EmptyState } from "@/components/ui";
 import type { Challenge } from "@/lib/challenges";
 import type { PhotoDto } from "@/lib/photos";
 
@@ -71,17 +71,9 @@ export function SharedGallery({ token, initialPhotos, initialCursor, total, allo
       {challenges.length > 0 && (
         <ChipRow aria-label={t("shared.byChallenge")}>
           {[{ id: "", label: t("shared.allPhotos") }, ...challenges].map((c) => (
-            <button
-              key={c.id || "all"}
-              type="button"
-              role="radio"
-              aria-checked={challengeId === c.id}
-              onClick={() => pick(c.id)}
-              title={c.label}
-              className={chipClass(challengeId === c.id)}
-            >
-              <span className="truncate">{c.label}</span>
-            </button>
+            <Chip key={c.id || "all"} active={challengeId === c.id} onClick={() => pick(c.id)}>
+              <ChipLabel>{c.label}</ChipLabel>
+            </Chip>
           ))}
         </ChipRow>
       )}
