@@ -1,11 +1,13 @@
 import { Plus } from "lucide-react";
 import Link from "next/link";
+import { AnonymousStatsCard } from "@/components/admin/AnonymousStatsCard";
 import { EventList } from "@/components/admin/EventList";
 import { NeedsAttention } from "@/components/admin/NeedsAttention";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { StatsPanel } from "@/components/admin/StatsPanel";
 import { SupportCard } from "@/components/support/SupportCard";
 import { buttonClass } from "@/components/ui";
+import { statsSuggestionAllowed } from "@/lib/anonymousStats/server";
 import { config } from "@/lib/config";
 import { latestVisiblePhotos } from "@/lib/covers";
 import { localDate, needsAttention, pageEvents } from "@/lib/events";
@@ -40,6 +42,8 @@ export default async function DashboardPage() {
     pending: stats.totals.pending,
     busy: attention.length > 0,
   });
+  // At most one card per page, never on a busy day, and only once there is an event: the first visit is for creating one.
+  const statsCard = !supportMoment && attention.length === 0 && recent.total > 0 && statsSuggestionAllowed(admin.role);
   const newEvent = admin.role === "owner" && (
     <Link href="/admin/events/new" className={buttonClass()}>
       <Plus className="size-4" aria-hidden />
@@ -73,6 +77,7 @@ export default async function DashboardPage() {
         <StatsPanel stats={stats} locale={locale} links={firstPending ? { pending: `/admin/events/${firstPending.id}?tab=photos` } : undefined} />
         {/* Last, so nothing moves when it appears: see lib/supportPrompt.ts for when. */}
         {supportMoment && <SupportCard links={support} moment={supportMoment} />}
+        {statsCard && <AnonymousStatsCard />}
       </div>
     </>
   );
