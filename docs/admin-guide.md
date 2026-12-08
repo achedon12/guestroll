@@ -126,6 +126,70 @@ not in the chart. **Show as a table** lists the same numbers. With hearts on,
 **Most loved** gives the guests' hearts on visible photos in all and the six
 photos with the most.
 
+### Souvenir
+
+A best of the event, ready when it ends, for the hosts to look over before any
+guest sees it.
+
+**How the photos are chosen.** Only visible photos count: never a pending or
+hidden one. Each photo gets a score:
+
+- a **favorite** of yours: +10, so your picks come first;
+- the guests' **hearts**: up to +4, the most loved photo getting the most (on a
+  log scale: the tenth heart adds less than the first);
+- **sharpness**, from the photo analysis: up to +2 for the sharpest photos of
+  the event, −3 for one under the blur threshold (*Settings → Photos*); a photo
+  without analysis counts as average;
+- a video, when videos are allowed: −0.5.
+
+A **burst** (photos the analysis found near-identical) gives one photo, its
+best. The photos are then picked one by one, the best first, each guest, place
+(QR code per table) and moment of the event already in the album making the
+next photo from them a little less likely, so the album isn't one table's
+night. No guest gives more than a quarter of the album, no place more than a
+third, unless there aren't enough photos otherwise. The same photos always give
+the same album. It reads in the order the photos were taken.
+
+**Your edits.** **Add photos** puts any visible photo in; the arrows move a
+photo; the pin keeps it in its place; the cross takes it out. Photos you add,
+move or pin keep their place when the selection is made again (**Make it
+again**), and photos you removed stay out until you add them. **Album
+settings**: a word for the guests (at the top of the album and in the email),
+how many photos to propose (10 to 100, 40 by default), and whether videos may
+be in it.
+
+**When it's made.** On its own when the event ends (the scheduled closing time
+or **End the event now**), or whenever you click **Make the selection**. Events
+that ended before the update don't get one on their own: make it from the tab.
+
+**Publishing.** Nothing reaches the guests before you click **Publish**. It
+creates a gallery link to these photos only (a password, yours or generated;
+downloads and expiry from *Settings → After the event*, which you can change in
+the dialog) and emails the guests who left their address (see below) one
+thank-you each, in their language: the event's name, your word, the link, its
+password if you choose, and a link to delete their address. No address gets it
+twice: publishing again only writes to guests who left their address since.
+The tab then shows the link and its password (you can read it again, unlike
+other gallery links), its views, and how many emails were sent, wait or failed:
+never the addresses. Without an email server, the emails wait and you share the
+link yourself. Revoking the link (*QR & sharing*) closes the album; **Make a new
+link** publishes a new one. A photo hidden after publishing leaves the album at
+once. Webhooks subscribed to *A souvenir album was published* hear of it, with
+the number of photos and emails, never an address or the link.
+
+**Send it on its own** (*Publish and send it on its own when the event ends*,
+off by default): at the end, the album is published as proposed, with the
+gallery-link settings of the event, and the emails go out. Turning it on also
+lets guests leave their email.
+
+**Guests' email.** With *Let guests leave their email to get the album* on
+(*Settings → After the event*), the guest page asks for an address, marked
+optional. The same address serves the end-of-event gallery email and the
+souvenir album; a guest gives it once. The souvenir page shows the guests'
+names and captions as the event does (visible captions only), the hearts
+while the event shows them, a slideshow, and **Download all photos** when the
+link allows downloads.
+
 ### QR & sharing
 
 The tab follows the event's life, in four sections: **Invite guests** (the
@@ -401,7 +465,10 @@ ends their access at once. The last owner can't be demoted or deleted.
 - **Recent emails** with their state. Failed ones can be retried.
 - **Webhooks**: the same alerts on your phone or in a chat, whatever
   the email settings. Up to 10, each with its own choice of alerts (event
-  ended, photos waiting, new guestbook message, failed sign-ins, storage).
+  ended, souvenir album published, photos waiting, new guestbook message,
+  failed sign-ins, storage). The JSON `kind` of a published souvenir album is
+  `souvenir_published`, with `data: { photos, emailed }`: never an address,
+  the link or its password.
 
   | Service | URL | What arrives |
   |---|---|---|

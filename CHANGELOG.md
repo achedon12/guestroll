@@ -27,6 +27,12 @@ always run on their own at startup; take a backup first all the same
   the update start with captions off, so their guests see nothing new; turn
   *Guests can add a caption* on in **Settings → Guests** if you want them. New
   events start with it on. Photos already stored have no caption.
+- A fifth migration (`0024_souvenir_album`) adds the souvenir album: a table
+  for its photos, its settings on events, and two columns on gallery links.
+  Nothing changes for existing events: no album is made for an event that
+  already ended, none is ever sent before the hosts publish it, and sending
+  it on its own at the end is off. Gallery links already made stay as they
+  were.
 - The number settings read by Guestroll (`MAX_UPLOAD_MB`,
   `MAX_IMAGE_MEGAPIXELS`, `IMAGE_QUEUE_CONCURRENCY`, `IMAGE_QUEUE_WAITING`,
   `MAX_VIDEO_MB`, `MAX_VIDEO_SECONDS`, `SMTP_PORT`,
@@ -47,6 +53,33 @@ always run on their own at startup; take a backup first all the same
   still restore.
 
 ### Added
+
+- **A souvenir album when the event ends.** A best of the event, made on its
+  own at the end (or on demand) in the new **Souvenir** tab: the hosts'
+  favorites first, then the guests' hearts and the sharpest shots, one photo
+  per burst, spread over guests, tables and the hours of the party; 40
+  photos by default (10 to 100). The same photos always give the same album.
+  Hosts add, remove, move and pin photos, make it again (their pins and
+  removals stay), write a word for the guests, and publish it. Nothing
+  reaches a guest before they do, unless they turn on *Publish and send it
+  on its own when the event ends* (off by default).
+- Publishing creates a password-protected link to these photos only, and
+  emails each guest who left their address one thank-you, in their
+  language: the event, the hosts' word, the link (and its password if the
+  hosts choose), and a link to delete the address. Never twice to one
+  address; publishing again only writes to newcomers. Without an email
+  server the emails wait and the hosts share the link themselves; the tab
+  shows the link, its password, its views and how many emails went, never
+  the addresses.
+- The souvenir page: the album in the hosts' order with visible captions, the
+  hearts while the event shows them, a full-screen **slideshow**, and
+  **Download all photos** when the link allows it. A photo hidden later leaves
+  it at once; revoking the link closes it.
+- Guests leave their address once (marked optional) for the gallery email and
+  the souvenir album, and can delete it from the email: the page asks first,
+  so a mail scanner opening the link deletes nothing.
+- Webhooks: *A souvenir album was published* (`souvenir_published`, with the
+  number of photos and emails; never an address, the link or its password).
 
 - **Optional web analytics for the people who run the instance**, with their
   own Matomo, Plausible or Umami. Off by default: nothing changes until it is
