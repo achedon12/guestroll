@@ -7,7 +7,8 @@ import { resolveShare } from "@/lib/shareAccess";
 export async function GET(request: Request, { params }: RouteContext<"/api/g/[token]/messages">) {
   const access = await resolveShare((await params).token);
   if (access.status === "missing") return apiError("not_found");
-  if (access.status === "locked" || !access.event.guestbookInGallery) return apiError("forbidden");
+  // The souvenir album is the hosts' best of: the guestbook stays with the full album's links.
+  if (access.status === "locked" || !access.event.guestbookInGallery || access.share.souvenir) return apiError("forbidden");
   const before = Number(new URL(request.url).searchParams.get("before")) || undefined;
   const rows = listMessages(access.event, "book", { status: "visible", before, limit: 50 });
   return NextResponse.json(

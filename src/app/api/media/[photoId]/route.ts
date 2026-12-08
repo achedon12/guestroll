@@ -4,7 +4,8 @@ import { getViewer } from "@/lib/auth/viewer";
 import { getEventById } from "@/lib/events";
 import { apiError } from "@/lib/http";
 import { getPhoto, incrementDownloads } from "@/lib/photos";
-import { canViewPhoto, type MediaAccess, type PhotoVariant } from "@/lib/policy";
+import { canViewPhoto, holdsSouvenirLink, type MediaAccess, type PhotoVariant } from "@/lib/policy";
+import { isInSouvenir } from "@/lib/souvenir";
 import { parseRange } from "@/lib/range";
 import { fileExt, fileMime, openPhotoStream } from "@/lib/storage/files";
 
@@ -28,7 +29,9 @@ export async function GET(request: Request, { params }: RouteContext<"/api/media
   if (!photo || !event) return apiError("not_found");
 
   const viewer = await getViewer();
-  if (!canViewPhoto(event, photo, viewer, asked as MediaAccess)) return apiError("not_found");
+  // Looked up only for a souvenir link: every other viewer's rule doesn't depend on it.
+  const inSouvenir = holdsSouvenirLink(event.id, viewer) && isInSouvenir(event.id, photo.id);
+  if (!canViewPhoto(event, { ...photo, inSouvenir }, viewer, asked as MediaAccess)) return apiError("not_found");
   const variant: PhotoVariant = asked === "play" ? "original" : (asked as PhotoVariant);
 
   // Only originals have a known size (`bytes`); the small copies are always sent whole.

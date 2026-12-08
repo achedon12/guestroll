@@ -56,3 +56,27 @@ export function HeartButton({ reacted, count, onToggle, variant, className }: He
     </button>
   );
 }
+
+/**
+ * How many hearts a photo has, for a visitor who can't give one (a gallery
+ * link): the same pill as the button, read, not pressed. Hidden at zero.
+ */
+export function HeartCount({ count, variant = "tile", className }: { count: number; variant?: "tile" | "viewer"; className?: string }) {
+  const t = useT();
+  const locale = useLocale();
+  const label = t(`guest.reactions.count${pluralSuffix(locale, count)}`, { n: formatNumber(count, locale) });
+  return (
+    <span
+      role="img"
+      aria-label={label}
+      className={cn(
+        "pointer-events-none flex items-center gap-1 rounded-full font-semibold text-white tabular-nums",
+        variant === "tile" ? "h-7 bg-black/60 px-2 text-xs" : "h-11 bg-white/10 px-4 text-base",
+        className,
+      )}
+    >
+      <Heart className={cn(variant === "tile" ? "size-4" : "size-5", "fill-current text-heart")} aria-hidden />
+      <span aria-hidden>{formatNumber(count, locale)}</span>
+    </span>
+  );
+}

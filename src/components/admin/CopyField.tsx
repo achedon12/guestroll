@@ -33,12 +33,12 @@ export function CopyButton({ value, label, size = "sm" }: { value: string; label
   );
 }
 
-export function CopyField({ value }: { value: string }) {
+export function CopyField({ value, label }: { value: string; label?: string }) {
   return (
     <div className="flex items-center gap-2 rounded-lg bg-canvas p-1.5 pl-3 ring-1 ring-line">
       {/* Selectable, so it can still be copied by hand when the clipboard is refused. */}
       <code className="min-w-0 flex-1 truncate font-sans text-sm text-ink-soft select-all">{value}</code>
-      <CopyButton value={value} />
+      <CopyButton value={value} label={label} />
     </div>
   );
 }

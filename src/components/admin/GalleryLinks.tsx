@@ -159,6 +159,7 @@ export function GalleryLinks({ eventId, baseUrl, locale, initial }: { eventId: s
                     {share.expiresAt ? t("admin.gallery.expires", { date: date(share.expiresAt) }) : t("admin.gallery.never")}
                   </p>
                 </div>
+                {share.souvenir && <Badge tone="accent">{t("admin.gallery.scopeSouvenir")}</Badge>}
                 {share.favoritesOnly && <Badge tone="accent">{t("admin.gallery.scopeFavorites")}</Badge>}
                 <Badge>{share.allowDownload ? t("admin.gallery.downloadsOn") : t("admin.gallery.downloadsOff")}</Badge>
                 {share.revokedAt ? (

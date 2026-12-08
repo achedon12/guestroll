@@ -15,6 +15,9 @@ import { countVisiblePhotos, listPhotos, toPhotoDto } from "@/lib/photos";
 import { listMessages, toMessageDto } from "@/lib/messages";
 import { SharedGuestbook } from "@/components/shared/SharedGuestbook";
 import { resolveShare } from "@/lib/shareAccess";
+import { SouvenirGallery } from "@/components/shared/SouvenirGallery";
+import { reactionsOpen } from "@/lib/policy";
+import { souvenirPhotoDtos } from "@/lib/souvenir/page";
 import { getTheme } from "@/lib/theme/server";
 
 export const dynamic = "force-dynamic";
@@ -36,6 +39,9 @@ export default async function SharedAlbumPage({ params }: Props) {
   let body: React.ReactNode;
   if (access.status === "locked") {
     body = <ShareUnlock token={token} />;
+  } else if (share.souvenir) {
+    // The hosts' best of: their order, their words, no guestbook (it stays with the full album's links).
+    body = <SouvenirGallery token={token} photos={souvenirPhotoDtos(event)} message={event.souvenirMessage} allowDownload={share.allowDownload} hearts={reactionsOpen(event)} />;
   } else {
     const rows = listPhotos(event, "album", { status: "visible", favorite: share.favoritesOnly, limit: 60 });
     const viewer = { admin: undefined, guestId: undefined };

@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useT } from "@/components/I18nProvider";
 import { buttonClass } from "@/components/ui";
 import type { PhotoDto } from "@/lib/photos";
-import { HeartButton } from "./HeartButton";
+import { HeartButton, HeartCount } from "./HeartButton";
 import { mediaUrl } from "./PhotoGrid";
 
 interface LightboxProps {
@@ -25,12 +25,14 @@ interface LightboxProps {
   reactError?: string | null;
   /** On the guest's own photos the server lets them caption: write, change or remove it. */
   onCaption?: (photo: PhotoDto) => void;
+  /** Without `onReact`: the hearts' count alone (the souvenir album's visitors can't give one). */
+  showHearts?: boolean;
 }
 
 /** Two taps closer than this are a double tap. */
 const DOUBLE_TAP_MS = 300;
 
-export function Lightbox({ photos, index, onIndex, canDownload, onDelete, onReact, reactError, onCaption }: LightboxProps) {
+export function Lightbox({ photos, index, onIndex, canDownload, onDelete, onReact, reactError, onCaption, showHearts }: LightboxProps) {
   const t = useT();
   const [confirming, setConfirming] = useState<string | null>(null);
   // A new key per double tap replays the big heart.
@@ -39,6 +41,7 @@ export function Lightbox({ photos, index, onIndex, canDownload, onDelete, onReac
   const photo = photos[index];
   const reactable = onReact !== undefined && photo?.reactions !== undefined;
   const captionable = onCaption !== undefined && photo?.mine === true && photo.captionEditable === true;
+  const hearts = !reactable && showHearts === true && (photo?.reactions ?? 0) > 0;
 
   // Instagram's way: a double tap only ever adds the heart; taking it back is the button's job.
   const onPhotoTap = () => {
@@ -123,7 +126,7 @@ export function Lightbox({ photos, index, onIndex, canDownload, onDelete, onReac
           </>
         )}
       </div>
-      {(reactable || captionable || photo.caption) && (
+      {(reactable || captionable || hearts || photo.caption) && (
         <div className="flex flex-col items-center gap-2 px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
           {/* Under the photo, as on a print: plain text (never a link), in its own direction. */}
           {photo.caption && (
@@ -132,6 +135,7 @@ export function Lightbox({ photos, index, onIndex, canDownload, onDelete, onReac
               {photo.captionStatus === "pending" && <span className="ml-2 text-sm whitespace-nowrap text-white/60">{t("guest.caption.pending")}</span>}
             </p>
           )}
+          {hearts && <HeartCount variant="viewer" count={photo.reactions!} />}
           {(reactable || captionable) && (
             <div className="flex flex-wrap items-center justify-center gap-2">
               {captionable && (

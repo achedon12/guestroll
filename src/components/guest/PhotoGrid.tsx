@@ -5,7 +5,7 @@ import { Clock, Copy, Focus, Play, Star } from "lucide-react";
 import { useT } from "@/components/I18nProvider";
 import { cn } from "@/components/ui";
 import type { PhotoDto } from "@/lib/photos";
-import { HeartButton } from "./HeartButton";
+import { HeartButton, HeartCount } from "./HeartButton";
 
 export const mediaUrl = (id: string, variant: "thumb" | "display" | "original" | "play", download = false) =>
   `/api/media/${id}?v=${variant}${download ? "&download=1" : ""}`;
@@ -27,10 +27,12 @@ interface PhotoGridProps {
   variant?: "prints" | "sheet";
   /** Guests, while the event takes hearts: a heart on each photo that carries a count. */
   onReact?: (photo: PhotoDto) => void;
+  /** Without `onReact`: the hearts' count alone, for visitors who can't give one (the souvenir album). */
+  showHearts?: boolean;
   className?: string;
 }
 
-export function PhotoGrid({ photos, onOpen, selected, onToggle, onPlay, variant = "prints", onReact, className }: PhotoGridProps) {
+export function PhotoGrid({ photos, onOpen, selected, onToggle, onPlay, variant = "prints", onReact, showHearts, className }: PhotoGridProps) {
   const t = useT();
   const sheet = variant === "sheet";
   return (
@@ -81,6 +83,7 @@ export function PhotoGrid({ photos, onOpen, selected, onToggle, onPlay, variant 
               {onReact && photo.reactions !== undefined && (
                 <HeartButton variant="tile" reacted={photo.reacted ?? false} count={photo.reactions} onToggle={() => onReact(photo)} className="absolute right-1.5 bottom-1.5" />
               )}
+              {!onReact && showHearts && photo.reactions !== undefined && photo.reactions > 0 && <HeartCount count={photo.reactions} className="absolute right-2.5 bottom-2.5" />}
               {isSelected && <span className="pointer-events-none absolute inset-0 ring-4 ring-accent ring-inset" />}
               {photo.favorite && (
                 <span className="pointer-events-none absolute top-1 right-1 grid size-6 place-items-center rounded-full bg-accent text-accent-ink shadow-sm" title={t("admin.moderation.favorite")}>

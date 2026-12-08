@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { apiError } from "@/lib/http";
 import { listPhotos, toPhotoDto } from "@/lib/photos";
 import { resolveShare } from "@/lib/shareAccess";
+import { souvenirPhotoDtos } from "@/lib/souvenir/page";
 
 const PAGE = 60;
 
@@ -10,6 +11,9 @@ export async function GET(request: Request, { params }: RouteContext<"/api/g/[to
   const access = await resolveShare((await params).token);
   if (access.status === "missing") return apiError("not_found");
   if (access.status === "locked") return apiError("forbidden");
+
+  // The souvenir album is short (100 photos at most) and in the hosts' order: one page.
+  if (access.share.souvenir) return NextResponse.json({ photos: souvenirPhotoDtos(access.event), nextCursor: null }, { headers: { "Cache-Control": "private, no-store" } });
 
   const search = new URL(request.url).searchParams;
   const before = Number(search.get("before")) || undefined;

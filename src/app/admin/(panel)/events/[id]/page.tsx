@@ -1,7 +1,7 @@
 import { ExternalLink } from "lucide-react";
 import { DeleteEvent } from "@/components/admin/DeleteEvent";
 import { DuplicateEvent } from "@/components/admin/DuplicateEvent";
-import { EventForm, GuestbookPanel, ModerationPanel, SharePanel, StatsPanel } from "@/components/admin/EventPanels";
+import { EventForm, GuestbookPanel, ModerationPanel, SharePanel, SouvenirPanel, StatsPanel } from "@/components/admin/EventPanels";
 import { EventTabs } from "@/components/admin/EventTabs";
 import { SettingsOutline } from "@/components/admin/event-form/SettingsOutline";
 import { SettingsSection } from "@/components/admin/settings/SettingsSection";
@@ -23,10 +23,11 @@ import { DateStamp } from "@/components/admin/DateStamp";
 import { acceptingUploads, toAdminEvent } from "@/lib/events";
 import { getLocale, getT } from "@/lib/i18n/server";
 import { getStats } from "@/lib/stats";
+import { souvenirState } from "@/lib/souvenir/page";
 import { eventUrl } from "@/lib/urls";
 import { requireEventAdminPage } from "@/lib/auth/guard";
 
-const TABS = ["photos", "guestbook", "stats", "share", "settings"] as const;
+const TABS = ["photos", "guestbook", "stats", "souvenir", "share", "settings"] as const;
 type Tab = (typeof TABS)[number];
 
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string }> };
@@ -93,6 +94,7 @@ export default async function EventPage({ params, searchParams }: Props) {
       {tab === "photos" && <ModerationPanel eventId={event.id} pendingCount={pending} challenges={event.challenges} spots={spots} unplaced={unplaced} />}
       {tab === "guestbook" && <GuestbookPanel eventId={event.id} locale={locale} />}
       {tab === "stats" && <StatsPanel stats={getStats(event.id)} locale={locale} challenges={event.challenges} spots={spots} unplaced={unplaced} hearts={event.sharedAlbum !== "off" && event.guestReactions} />}
+      {tab === "souvenir" && <SouvenirPanel eventId={event.id} baseUrl={url.slice(0, url.indexOf("/e/"))} initial={souvenirState(row, { admin: admin.scope })} />}
       {tab === "share" && (
         <SharePanel event={event} url={url} locale={locale} purgeAt={purgeDate(event)} favoriteCount={countFavorites(event.id)} spots={spots} owner={admin.role === "owner"}
           // Read with the tab, not fetched by its cards once loaded.
