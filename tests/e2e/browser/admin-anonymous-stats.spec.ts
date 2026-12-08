@@ -7,7 +7,7 @@ import { expect, test, type APIRequestContext, type Page } from "@playwright/tes
 import { messages } from "../../../src/lib/i18n/messages";
 import { importPhotos, signInPage, signInPageAt } from "../adminHelpers";
 import { startFakeStatsReceiver, type FakeStatsReceiver } from "../fakeStatsReceiver";
-import { admin, ADMIN_PASSWORD, client, createEvent, joinAndUpload, signIn } from "../helpers";
+import { admin, ADMIN_EMAIL, ADMIN_PASSWORD, client, createEvent, joinAndUpload, signIn } from "../helpers";
 
 const VERSION = (JSON.parse(fs.readFileSync("package.json", "utf8")) as { version: string }).version;
 const ARCH = process.arch === "x64" ? "amd64" : process.arch === "arm64" ? "arm64" : "other";
@@ -23,8 +23,8 @@ const en = messages.en.admin.anonymousStats;
 const fr = messages.fr.admin.anonymousStats;
 
 async function newOrganizer(host: APIRequestContext, baseURL: string) {
-  const { password, account } = await (await host.post("/api/admin/accounts", { data: { username: `st${Date.now()}`, role: "organizer" } })).json();
-  return { username: account.username as string, password: password as string, api: await signIn(baseURL, account.username, password) };
+  const { password, account } = await (await host.post("/api/admin/accounts", { data: { email: `st${Date.now()}@example.test`, role: "organizer" } })).json();
+  return { email: account.email as string, password: password as string, api: await signIn(baseURL, account.email, password) };
 }
 
 test.describe("anonymous statistics on the suite's server", () => {
@@ -97,7 +97,7 @@ async function spawnServer(env: Record<string, string>, dir = fs.mkdtempSync(pat
     probe.listen(port, "127.0.0.1", () => probe.close(() => resolve()));
   });
   const child = spawn(process.execPath, ["scripts/start.mjs"], {
-    env: { ...process.env, PORT: String(port), HOSTNAME: "127.0.0.1", DATA_DIR: dir, ADMIN_PASSWORD, SECURE_COOKIES: "false", UPDATE_CHECK: "false", DEFAULT_LOCALE: "en", SCHEDULER_INTERVAL_SECONDS: "1", ...env },
+    env: { ...process.env, PORT: String(port), HOSTNAME: "127.0.0.1", DATA_DIR: dir, ADMIN_PASSWORD, ADMIN_EMAIL, SECURE_COOKIES: "false", UPDATE_CHECK: "false", DEFAULT_LOCALE: "en", SCHEDULER_INTERVAL_SECONDS: "1", ...env },
     stdio: ["ignore", "pipe", "pipe"],
     // Its own process group: start.mjs runs the server as a child, and both must go on stop().
     detached: true,
@@ -193,7 +193,7 @@ test.describe("anonymous statistics sent to a receiver", () => {
 
     // An organizer never sees the notice.
     const organizer = await newOrganizer(host, server.url);
-    await signInPageAt(page, server.url, { username: organizer.username, password: organizer.password });
+    await signInPageAt(page, server.url, { email: organizer.email, password: organizer.password });
     await page.goto(`${server.url}/admin`);
     await expect(dashboardHeading(page)).toBeVisible();
     await expect(notice(page)).toHaveCount(0);
