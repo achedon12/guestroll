@@ -20,11 +20,11 @@ export function NeedsAttention({ items, t, locale }: { items: AttentionItem[]; t
       </h2>
       <ul className="divide-y divide-line overflow-hidden rounded-xl bg-surface ring-1 ring-line">
         {items.map((item) => (
-          <li key={item.id} style={accentStyle(item.accentColor)} className="relative flex flex-wrap items-center gap-x-4 gap-y-2 py-3 pr-3 pl-5 sm:pr-4">
+          <li key={item.id} style={accentStyle(item.accentColor)} className="relative flex flex-wrap items-center gap-x-4 gap-y-1 py-2 pr-3 pl-5 sm:py-3 sm:pr-4">
             {/* The event's color down the row's edge: which event, before reading its name. */}
             <span aria-hidden className="absolute inset-y-0 left-0 w-1.5 bg-accent" />
-            <div className="flex min-w-[min(100%,12rem)] flex-1 flex-col gap-1">
-              <Link href={`/admin/events/${item.id}`} className="self-start font-semibold [overflow-wrap:anywhere] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
+            <div className="flex min-w-[min(100%,12rem)] flex-1 flex-col">
+              <Link href={`/admin/events/${item.id}`} className="flex min-h-11 items-center font-semibold break-words underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink pointer-fine:min-h-8">
                 {item.name}
               </Link>
               {(item.closesAt !== null || item.today) && (
@@ -47,7 +47,7 @@ export function NeedsAttention({ items, t, locale }: { items: AttentionItem[]; t
             {item.pending > 0 && (
               <Link
                 href={`/admin/events/${item.id}?tab=photos`}
-                className="inline-flex h-11 items-center gap-2 rounded-lg bg-accent px-4 text-sm font-semibold text-accent-ink ring-1 ring-black/10 transition-[filter] hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink sm:h-10"
+                className="inline-flex h-11 items-center gap-2 rounded-lg bg-accent px-4 text-sm font-semibold text-accent-ink ring-1 ring-line ring-inset transition-[filter] hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink sm:h-10"
               >
                 <Images className="size-4" aria-hidden />
                 <span className="tabular-nums">{t("admin.attention.pending", { n: item.pending.toLocaleString(locale) })}</span>

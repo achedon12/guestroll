@@ -114,6 +114,11 @@ export interface EventSummary extends AdminEvent {
   acceptingUploads: boolean;
 }
 
+/** Guests can send photos now: uploads are on and their closing time, if any, hasn't passed. */
+export function acceptingUploads(event: { uploadsOpen: boolean; uploadsCloseAt: number | null }, now = Date.now()): boolean {
+  return event.uploadsOpen && (event.uploadsCloseAt === null || event.uploadsCloseAt > now);
+}
+
 export interface EventPage {
   events: EventSummary[];
   total: number;
@@ -160,7 +165,7 @@ function summarize(rows: EventRow[]): EventSummary[] {
       photoCount: s?.photoCount ?? 0,
       pendingCount: s?.pendingCount ?? 0,
       bytes: s?.bytes ?? 0,
-      acceptingUploads: event.uploadsOpen && (event.uploadsCloseAt === null || event.uploadsCloseAt > now),
+      acceptingUploads: acceptingUploads(event, now),
     };
   });
 }
@@ -198,6 +203,12 @@ export interface AttentionItem {
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
+/** Today's date as stored in `eventDate` (local time, `TZ`). */
+export function localDate(now = Date.now()): string {
+  const d = new Date(now);
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
 /**
  * What a host should look at first: events with photos to approve (most first),
  * then events whose uploads close within a day, then events happening today.
@@ -207,8 +218,7 @@ export function needsAttention(scope: AdminScope, limit = 5): AttentionItem[] {
   if (!scope.all && scope.eventIds.length === 0) return [];
   const db = getDb();
   const now = Date.now();
-  const d = new Date(now);
-  const today = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const today = localDate(now);
   const pending = new Map(
     db
       .select({ eventId: photos.eventId, n: count() })

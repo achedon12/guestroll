@@ -1,5 +1,5 @@
 /* eslint-disable @next/next/no-img-element -- photos come from an auth-checked route, not a static asset */
-import { CalendarPlus, Images, Lock } from "lucide-react";
+import { CalendarPlus, Lock } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { accentStyle } from "@/components/EventTheme";
@@ -15,7 +15,7 @@ interface EventListProps {
   t: Translate;
   locale: string;
   emptyHint?: string;
-  /** `cards` for the dashboard's few recent events, `table` for the full list. */
+  /** `cards` for the dashboard's active events (three at most), `table` for the others and the full list. */
   layout?: "cards" | "table";
   /** Newest approved photo ids per event, shown as prints on its card. */
   covers?: Record<string, string[]>;
@@ -49,6 +49,7 @@ export function EventList({ events, t, locale, emptyHint, layout = "table", cove
 
   if (layout === "cards") {
     return (
+      // One row from lg: the dashboard hands in three cards at most.
       <ul role="list" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {events.map((event) => {
           const prints = covers[event.id] ?? [];
@@ -58,46 +59,48 @@ export function EventList({ events, t, locale, emptyHint, layout = "table", cove
               style={accentStyle(event.accentColor)}
               className="group relative flex flex-col overflow-hidden rounded-xl bg-surface ring-1 ring-line transition-[box-shadow,transform] hover:shadow-lift motion-safe:hover:-translate-y-0.5"
             >
-              {/* The camera body in the event's color, with its newest prints on it. */}
-              <div aria-hidden className="flex h-20 items-center gap-2 bg-accent px-4 sm:h-28">
-                {prints.length > 0 ? (
-                  prints.map((id) => (
-                    <span key={id} className="print size-14 shrink-0 sm:size-20">
-                      <img src={`/api/media/${id}?v=thumb`} alt="" width={80} height={80} loading="lazy" decoding="async" className="size-full object-cover" />
+              {/* The event's color along the top, with an edge so a color as pale or as dark as the page still shows. */}
+              <span aria-hidden className="h-1.5 bg-accent shadow-[inset_0_-1px_0_var(--color-line)]" />
+              <div className="flex flex-1 flex-col gap-2.5 p-4">
+                {/* The date's row is kept on every card, so the names line up across a row. */}
+                <div className="flex h-6 items-center">{event.eventDate && <DateStamp date={event.eventDate} />}</div>
+                <h3 className="-mt-1.5 text-lg leading-snug font-bold tracking-tight break-words">
+                  <Link
+                    href={`/admin/events/${event.id}`}
+                    className="after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:rounded-xl focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-ink"
+                  >
+                    {event.name}
+                  </Link>
+                  {event.hasAccessCode && <Lock className="ml-1.5 inline size-3.5 align-baseline text-ink-muted" aria-label={t("admin.form.accessCode")} />}
+                </h3>
+                {/* Figures and state on one row when they fit: a phone scrolls past three cards, not three screens. */}
+                <div className="mt-auto flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
+                  <dl className="flex gap-6 text-sm">
+                    <div className="flex flex-col-reverse">
+                      <dt className="text-ink-muted">{t("admin.photos")}</dt>
+                      <dd className="font-display text-2xl tabular-nums">{formatNumber(event.photoCount, locale)}</dd>
+                    </div>
+                    <div className="flex flex-col-reverse">
+                      <dt className="text-ink-muted">{t("admin.storage")}</dt>
+                      <dd className="font-display text-2xl tabular-nums">{formatBytes(event.bytes, locale)}</dd>
+                    </div>
+                  </dl>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {status(event)}
+                    {pendingBadge(event)}
+                  </div>
+                </div>
+              </div>
+              {/* Its newest approved photos as prints on the camera body, when it has some: never an empty slab of color. */}
+              {prints.length > 0 && (
+                <div aria-hidden className="flex h-16 items-center gap-2 bg-accent px-4 ring-1 ring-line ring-inset sm:h-24">
+                  {prints.map((id) => (
+                    <span key={id} className="print size-11 shrink-0 sm:size-16">
+                      <img src={`/api/media/${id}?v=thumb`} alt="" width={64} height={64} loading="lazy" decoding="async" className="size-full object-cover" />
                     </span>
-                  ))
-                ) : (
-                  <Images className="size-8 text-accent-ink opacity-70" />
-                )}
-              </div>
-              <div className="flex flex-1 flex-col gap-3 p-4">
-                <div className="space-y-1.5">
-                  {event.eventDate && <DateStamp date={event.eventDate} />}
-                  <h3 className="text-lg leading-snug font-bold tracking-tight [overflow-wrap:anywhere]">
-                    <Link
-                      href={`/admin/events/${event.id}`}
-                      className="after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:rounded-xl focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-ink"
-                    >
-                      {event.name}
-                    </Link>
-                    {event.hasAccessCode && <Lock className="ml-1.5 inline size-3.5 align-baseline text-ink-muted" aria-label={t("admin.form.accessCode")} />}
-                  </h3>
+                  ))}
                 </div>
-                <dl className="mt-auto flex gap-6 text-sm">
-                  <div className="flex flex-col-reverse">
-                    <dt className="text-ink-muted">{t("admin.photos")}</dt>
-                    <dd className="font-display text-2xl tabular-nums">{formatNumber(event.photoCount, locale)}</dd>
-                  </div>
-                  <div className="flex flex-col-reverse">
-                    <dt className="text-ink-muted">{t("admin.storage")}</dt>
-                    <dd className="font-display text-2xl tabular-nums">{formatBytes(event.bytes, locale)}</dd>
-                  </div>
-                </dl>
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {status(event)}
-                  {pendingBadge(event)}
-                </div>
-              </div>
+              )}
             </li>
           );
         })}
@@ -123,8 +126,8 @@ export function EventList({ events, t, locale, emptyHint, layout = "table", cove
               <td className="py-3.5 pr-3 pl-4 sm:pl-5">
                 <Link href={`/admin/events/${event.id}`} className="flex min-h-8 items-center gap-3 font-semibold after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-ink">
                   {/* The event's color, as a strip of its camera body. */}
-                  <span className="h-8 w-1.5 shrink-0 rounded-full bg-accent ring-1 ring-black/10" aria-hidden />
-                  <span className="[overflow-wrap:anywhere]">{event.name}</span>
+                  <span className="h-8 w-1.5 shrink-0 rounded-full bg-accent ring-1 ring-line ring-inset" aria-hidden />
+                  <span className="min-w-0 break-words">{event.name}</span>
                   {event.hasAccessCode && <Lock className="size-3.5 shrink-0 text-ink-muted" aria-label={t("admin.form.accessCode")} />}
                 </Link>
               </td>

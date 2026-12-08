@@ -8,7 +8,7 @@ import { SupportCard } from "@/components/support/SupportCard";
 import { buttonClass } from "@/components/ui";
 import { config } from "@/lib/config";
 import { latestVisiblePhotos } from "@/lib/covers";
-import { needsAttention, pageEvents } from "@/lib/events";
+import { localDate, needsAttention, pageEvents } from "@/lib/events";
 import { countVisibleByEvent } from "@/lib/photos";
 import { supportLinks } from "@/lib/support";
 import { supportCardMoment } from "@/lib/supportPrompt";
@@ -17,6 +17,8 @@ import { getStats } from "@/lib/stats";
 import { requireAdminPage } from "@/lib/auth/guard";
 
 const RECENT = 5;
+/** Cards at most: one row on a wide screen. */
+const CARDS = 3;
 
 export default async function DashboardPage() {
   const admin = await requireAdminPage();
@@ -27,6 +29,10 @@ export default async function DashboardPage() {
   const stats = getStats(admin.scope);
   const support = supportLinks(config.support);
   const covers = Object.fromEntries(latestVisiblePhotos(recent.events.map((e) => e.id)));
+  // Cards for what's alive (approved photos to show, uploads open, or happening today); the rest in the table under them.
+  const today = localDate();
+  const cards = recent.events.filter((e) => (covers[e.id]?.length ?? 0) > 0 || e.acceptingUploads || e.eventDate === today).slice(0, CARDS);
+  const rows = recent.events.filter((e) => !cards.includes(e));
   const visible = countVisibleByEvent(recent.events.filter((e) => e.endedAt !== null).map((e) => e.id));
   const supportMoment = supportCardMoment({ enabled: support.length > 0, role: admin.role, demo: config.demo.enabled }, "dashboard", {
     events: recent.events.map((e) => ({ ended: e.endedAt !== null, visiblePhotos: visible.get(e.id) ?? 0 })),
@@ -55,7 +61,14 @@ export default async function DashboardPage() {
               </Link>
             )}
           </div>
-          <EventList t={t} layout="cards" covers={covers} events={recent.events} locale={locale} emptyHint={admin.role === "owner" ? undefined : t("admin.accounts.organizerEmpty")} emptyAction={newEvent} />
+          {recent.events.length === 0 ? (
+            <EventList t={t} events={[]} locale={locale} emptyHint={admin.role === "owner" ? undefined : t("admin.accounts.organizerEmpty")} emptyAction={newEvent} />
+          ) : (
+            <>
+              {cards.length > 0 && <EventList t={t} layout="cards" covers={covers} events={cards} locale={locale} />}
+              {rows.length > 0 && <EventList t={t} events={rows} locale={locale} />}
+            </>
+          )}
         </section>
         <div className="order-3 lg:order-2">
           <StatsPanel stats={stats} locale={locale} links={firstPending ? { pending: `/admin/events/${firstPending.id}?tab=photos` } : undefined} />
