@@ -52,6 +52,18 @@ always run on their own at startup; take a backup first all the same
 - A number setting with letters or decimals after its digits (`3abc`, `2.5`,
   `1e3`) is refused at startup instead of being cut to its first digits; one
   with only spaces keeps its default.
+- **An invalid setting now stops the server**, as the documentation says:
+  the process exits with code 1 and a `[config]` line naming the variable.
+  It used to keep running and answer `500` on every page, the health check
+  included. An update through the one-click updater that hits such a setting
+  is now rolled back as soon as the new container exits, instead of after the
+  3-minute health timeout.
+- A ZIP or backup download cancelled halfway (closed tab, lost connection)
+  no longer keeps a file open on the server for good; a cancelled backup also
+  removes its temporary copy of the database from the data folder.
+- Restoring a backup no longer logs `MaxListenersExceededWarning`.
+- `npm ci` no longer warns that better-sqlite3's install script isn't allowed:
+  `allowScripts` names the version in the lockfile.
 
 ## [0.7.0] - 2026-12-08
 
