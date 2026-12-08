@@ -275,8 +275,17 @@ formula (`=`, `+`, `-`, `@`) is kept as text.
 
 ## Authentication
 
+- People sign in with an **email address** and a password. Addresses are
+  stored trimmed and lowercase, one account per address (a unique index).
+  An account made before sign-in moved to the email keeps signing in with its
+  username only while it has no address; usernames can't contain `@`, so the
+  two never collide. Adding or changing your own address asks for your
+  current password (except for an account linked to single sign-on), so a
+  stolen session alone can't lock the account's owner out; the demo's shared
+  account can't change it at all.
 - The first owner account (`admin`, or `ADMIN_USERNAME`) gets its password
-  from `ADMIN_PASSWORD`, or one generated on first start and printed once.
+  from `ADMIN_PASSWORD`, or one generated on first start and printed once,
+  and its sign-in address from `ADMIN_EMAIL` while it has none.
   There is no public sign-up page that a stranger could reach first: other
   accounts are created by an owner, with a generated password shown once.
 - **Owners** manage every event, the accounts, email and instance settings.
@@ -291,8 +300,9 @@ formula (`=`, `+`, `-`, `@`) is kept as text.
   minutes. Ten single-use recovery codes (stored hashed) cover a lost phone;
   an owner can also reset another account's verification. Turning it off
   takes the password and a code.
-- A wrong username takes as long to refuse as a wrong password (a bcrypt
-  comparison runs either way), so usernames can't be probed by timing.
+- An unknown email gets the same answer as a wrong password (*Wrong email or
+  password*), and takes as long (a bcrypt comparison runs either way), so
+  addresses can't be probed by the answer or by timing.
 - Sessions are encrypted, `HttpOnly`, `SameSite=Lax`, `Secure` in production
   cookies (iron-session) that carry the account and its session version.
   Changing or resetting a password signs that account out everywhere;
@@ -305,7 +315,7 @@ formula (`=`, `+`, `-`, `@`) is kept as text.
 
 | Limit | Default |
 |---|---|
-| Admin login | 5 wrong passwords per minute per address and username, 30 wrong passwords per minute per address, 30 attempts per minute per address (behind `TRUST_PROXY`) |
+| Admin login | 5 wrong passwords per minute per address and email (or username; any case and spaces count as one), 30 wrong passwords per minute per address, 30 attempts per minute per address (behind `TRUST_PROXY`) |
 | Access code | 10 attempts per minute per guest, 30 wrong codes per minute per event, in-flight guesses included |
 | Uploads | 30 per minute per guest, 300 per event, 120 per address (behind `TRUST_PROXY`), plus the per-guest quota |
 | Guestbook | 10 messages per minute per guest, 60 per event, 30 per address (behind `TRUST_PROXY`) |
@@ -317,7 +327,7 @@ formula (`=`, `+`, `-`, `@`) is kept as text.
 Wrong codes and passwords are counted before they are checked, then given back
 when they turn out right: a burst of parallel guesses all counts. A successful
 sign-in only clears the limits of the account that signed in. There is no
-ceiling per username across addresses: anyone could then lock a known account
+ceiling per email across addresses: anyone could then lock a known account
 out from anywhere.
 
 Without `TRUST_PROXY`, every client looks like the same address to the app, so

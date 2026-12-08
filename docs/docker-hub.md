@@ -24,12 +24,13 @@ docker run -d --name guestroll \
   --restart unless-stopped \
   -p 3000:3000 \
   -v guestroll-data:/data \
+  -e ADMIN_EMAIL='you@example.com' \
   -e ADMIN_PASSWORD='choose-a-long-password' \
   -e PUBLIC_URL='https://photos.example.com' \
   achedon12/guestroll:latest
 ```
 
-Open `/admin`, sign in, create an event and print its QR code.
+Open `/admin`, sign in with that email and password, create an event and print its QR code.
 
 > **HTTPS is required on the day.** Phone browsers only open the camera on HTTPS
 > pages: put Guestroll behind a reverse proxy with a certificate (Caddy, Traefik,
@@ -50,6 +51,7 @@ services:
       - "127.0.0.1:3000:3000"   # reachable through your reverse proxy only
     environment:
       PUBLIC_URL: https://photos.example.com
+      ADMIN_EMAIL: you@example.com   # what you sign in with
       ADMIN_PASSWORD: change-me-please
       TRUST_PROXY: "true"       # only behind a proxy you control
       TZ: Europe/Paris
@@ -117,7 +119,7 @@ Everything is an environment variable; all are optional.
 | Variable | Default | |
 |---|---|---|
 | `PUBLIC_URL` | request host | Address encoded in QR codes, e.g. `https://photos.example.com` |
-| `ADMIN_PASSWORD` | generated | Password of the `admin` owner account (printed once in the logs when generated) |
+| `ADMIN_PASSWORD` | generated | Password of the first owner account (printed once in the logs when generated) |
 | `PORT` | `3000` | Listening port inside the container; the health check follows it |
 | `PUID` / `PGID` | `1001` | Owner of `/data`: match your host user for bind mounts |
 | `TZ` | `UTC` | Time zone of the stats, e.g. `Europe/Paris` |
@@ -133,7 +135,7 @@ Everything is an environment variable; all are optional.
 | `SESSION_SECRET` | generated | 32+ characters; stored in `/data` when generated |
 | `SMTP_HOST` / `SMTP_PORT` | none / `587` | Your SMTP server; turns email on (also settable in the admin) |
 | `SMTP_USER` / `SMTP_PASSWORD` / `SMTP_FROM` | none | Credentials and sender |
-| `ADMIN_EMAIL` | none | Where alerts and event summaries go |
+| `ADMIN_EMAIL` | none | The first owner's sign-in address (while it has none of its own), and where alerts and event summaries go. Must be a valid address |
 | `ANALYTICS_PROVIDER` / `ANALYTICS_URL` / `ANALYTICS_SITE_ID` | none | Your own Matomo, Plausible or Umami (also settable in the admin); off when unset |
 | `STORAGE_DRIVER` | `local` | `s3` to keep photos in an S3-compatible bucket (`S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`) |
 

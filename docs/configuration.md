@@ -102,8 +102,34 @@ Each visitor gets, in this order:
 
 | Variable | Default | Description |
 |---|---|---|
-| `ADMIN_USERNAME` | `admin` | Username of the owner account created on first start. |
+| `ADMIN_USERNAME` | `admin` | Internal name of the owner account created on first start: the one `ADMIN_PASSWORD` and `ADMIN_EMAIL` apply to. People sign in with an email; this account signs in with its username only while it has no email (see below). |
 | `ADMIN_PASSWORD` | *(generated)* | Password of that owner account. When set, it wins on every start (and the account stays an owner): it is the way back in if every other password is lost. When empty, a password is generated on first start and printed once in the logs; change it in **Admin → Settings**. Other accounts are created from the admin. |
+| `ADMIN_EMAIL` | *(none)* | Also the sign-in address of that owner account while it has none of its own (see below). Must be an email address: anything else stops the server at start. |
+
+### Signing in
+
+The admin signs in with an **email address and a password**. Every account
+has its own address, one account per address (compared without case), set
+when the account is created or invited, and changed from **Settings → Your
+account** (the current password is asked) or by an owner in **Team**.
+
+The owner account created on first start (`ADMIN_USERNAME`) gets `ADMIN_EMAIL`
+as its sign-in address: on first start, and on any later start while it has no
+address yet (an upgraded install). `ADMIN_EMAIL` never replaces an address the
+account already has, and is skipped, with a line in the logs, when another
+account already signs in with it. Without `ADMIN_EMAIL`, that owner signs in
+with its username until it adds an address, which the admin asks for.
+
+`ADMIN_EMAIL` keeps its other role, the address alerts and summaries go to.
+One variable on purpose: on almost every install the owner and the alerts
+recipient are the same person. To sign in with another address than the
+alerts one, set yours in **Settings → Your account**: the variable no longer
+touches it.
+
+Accounts made before sign-in moved to the email (Guestroll 0.8 and older) keep
+signing in with their **username**, typed in the same field, as long as they
+have no email: nobody is locked out by the upgrade. After signing in, they are
+asked to add one (it can wait); once added, the username no longer signs in.
 | `SESSION_SECRET` | *(generated)* | Key that signs and encrypts cookies, 32+ characters. When empty, one is generated and stored in `DATA_DIR/.session-secret`. Changing it signs everyone out. |
 | `TRUST_PROXY` | `false` | Read the client IP from `X-Forwarded-For` and the host from `X-Forwarded-Host`. Turn it on **only** behind a reverse proxy you control, or rate limits can be dodged with a forged header. |
 | `SECURE_COOKIES` | `true` in production | Cookies only travel over HTTPS. Set to `false` only to test over plain HTTP on a local network. |
@@ -299,7 +325,7 @@ stored encrypted (AES-256-GCM, key derived from `SESSION_SECRET`). When
 | `SMTP_USER` / `SMTP_PASSWORD` | *(none)* | Credentials, when the server asks for them. |
 | `SMTP_FROM` | `SMTP_USER` | Sender, e.g. `Guestroll <photos@example.com>`. |
 | `SMTP_ALLOW_PLAIN` | `false` | With a user set, the login is only sent once the connection is encrypted (implicit TLS or STARTTLS), so nobody on the path can strip STARTTLS and read it. `true` for a relay without TLS on the same machine or a trusted network. |
-| `ADMIN_EMAIL` | *(none)* | Where alerts and event summaries go. Settable in the admin when empty. |
+| `ADMIN_EMAIL` | *(none)* | Where alerts and event summaries go. Settable in the admin when empty. Also the first owner's sign-in address while it has none (see [Signing in](#signing-in)); an invalid address stops the server at start. |
 | `SCHEDULER_INTERVAL_SECONDS` | `60` | How often the background worker sends queued mail, closes scheduled events and checks alerts. `0` turns it off. |
 
 Emails wait in a queue in the database and are retried after 1, 5, 15 minutes,

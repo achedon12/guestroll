@@ -1,8 +1,10 @@
 # Admin guide
 
-Sign in at `/admin` with your account: `admin` and the password from
-`ADMIN_PASSWORD` on a fresh install, or the one an owner gave you. The admin
-works on a phone, but it's most comfortable on a laptop.
+Sign in at `/admin` with your email address and password: on a fresh
+install, `ADMIN_EMAIL` and the password from `ADMIN_PASSWORD` (without
+`ADMIN_EMAIL`, the username `admin`, until you add an address); otherwise the
+address you were invited with, or the one an owner set for you, and your
+password. The admin works on a phone, but it's most comfortable on a laptop.
 
 ## Dashboard
 
@@ -431,8 +433,14 @@ Organizers only see **Your account**.
 
 ### Your account
 
-- **Profile**: display name and the address where *your* events' summaries
-  and alerts go.
+- **Profile**: display name, and your email address: the one you sign in
+  with, where *your* events' summaries and alerts also go. Changing it asks
+  for your current password (not for an account linked to single sign-on).
+  An account made before sign-in moved to the email (0.8 and older) may have
+  none yet: it keeps signing in with its username, typed in the email field,
+  and is asked to add an address after signing in (*Later* puts it off until
+  the next visit, a line under the navigation stays). Once the address is
+  added, it is the only way in with a password.
 - **Password**: changing it signs out your other sessions. Not available for
   the account set by `ADMIN_PASSWORD`: change the variable and restart instead.
 - **Two-step verification**: scan the QR code with an authenticator app,
@@ -444,8 +452,9 @@ Organizers only see **Your account**.
 ### Team (owners)
 
 **Invite by email**: enter an address, a role and, for an organizer, their
-events. They get a link, valid once for 7 days, and pick their own username and
-password; they're signed in right away. Without email set up, the link is shown
+events. They get a link, valid once for 7 days, and pick their own password;
+they're signed in right away, and sign in with that address from then on. An
+address another account already uses can't be invited. Without email set up, the link is shown
 for you to send another way. Pending invitations are listed with their expiry,
 and can be revoked.
 
@@ -456,7 +465,10 @@ Or add people directly and pick their role.
 | Owner | Everything: every event, creating and deleting events, accounts, email, alerts |
 | Organizer | Only the events assigned to them: photos and moderation, settings, QR code, gallery links, live wall, ending the event. Not deleting it. |
 
-A new account gets a generated password, shown once for you to pass on.
+Each account needs its own email address, which it signs in with: an address
+another account uses is refused. An account still without one (made with
+0.8 or older) shows *no email yet, signs in as …* in the list; give it one by editing
+it. A new account gets a generated password, shown once for you to pass on.
 *New password* generates another one and signs the person out; *Delete*
 ends their access at once. The last owner can't be demoted or deleted.
 

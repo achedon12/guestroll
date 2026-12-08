@@ -89,7 +89,7 @@ checks, update history) and `src/lib/updater.ts` (the client).
 | `events` | Settings, access-code hash, QR style (JSON), logo version |
 | `photos` | One row per photo: event, guest id, optional name, size, status, download count |
 | `activity` | Append-only log behind every stat (view, upload, download, failed code…) |
-| `accounts` | Admin accounts: username, password hash, role (`owner` / `organizer`), session version |
+| `accounts` | Admin accounts: email (the sign-in address, unique; null only on an account from before), internal username, password hash, role (`owner` / `organizer`), session version |
 | `account_events` | Which events each organizer manages |
 | `settings` | Key/value: SMTP (password sealed), alert choices, instance email |
 | `share_links` | Gallery links: token, password hash, expiry, downloads switch, views, revocation; a souvenir link also keeps its password sealed (AES-GCM) for the hosts |

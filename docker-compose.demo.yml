@@ -1,4 +1,4 @@
-# A public demo: seeded events and photos, a shared `demo` / `guestroll-demo`
+# A public demo: seeded events and photos, a shared `demo@example.com` / `guestroll-demo`
 # admin account, everything reset every night at 4:00 UTC, and nothing sent out
 # (no email, no webhooks, no update checks, no backups).
 #   docker compose -f docker-compose.demo.yml up -d

@@ -28,6 +28,7 @@ services:
       - "127.0.0.1:3000:3000" # only reachable through the reverse proxy
     environment:
       PUBLIC_URL: https://photos.example.com
+      ADMIN_EMAIL: you@example.com # what you sign in with
       ADMIN_PASSWORD: ${GUESTROLL_ADMIN_PASSWORD}
       TRUST_PROXY: "true"
     volumes:
@@ -139,13 +140,13 @@ Run it under systemd or another supervisor, as an unprivileged user that owns `D
 - On first start it seeds three events (a wedding with challenges, a
   guestbook, favorites, frames and a mosaic wall; a birthday with moderation;
   a conference) with generated photos, messages and a gallery link.
-- A shared owner account, `demo` / `guestroll-demo`, is shown on the login
+- A shared owner account, `demo@example.com` / `guestroll-demo`, is shown on the login
   page and in a banner on every page, with the gallery link's password.
 - Everything is reset on `DEMO_RESET_CRON` (every night at 4:00 UTC): visitors'
   events, photos and accounts are gone, the seed runs again.
 - Nothing leaves the instance: emails and webhooks stay queued, the update
   check is off, and email, webhook, backup, update, password, two-step and
-  account settings answer `403`. `ADMIN_PASSWORD` remains the operator's own
+  account settings answer `403` (the demo account's email can't change either). `ADMIN_PASSWORD` remains the operator's own
   `admin` account.
 
 ## Backups

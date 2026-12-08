@@ -97,12 +97,13 @@ Three minutes: a guest taking photos, the hosts' admin, the QR code designer, th
 docker run -d --name guestroll \
   -p 3000:3000 \
   -v guestroll-data:/data \
+  -e ADMIN_EMAIL='you@example.com' \
   -e ADMIN_PASSWORD='choose-a-long-password' \
   -e PUBLIC_URL='https://photos.example.com' \
   ghcr.io/achedon12/guestroll:latest
 ```
 
-Open `http://localhost:3000/admin`, sign in, create an event and print its QR code.
+Open `http://localhost:3000/admin`, sign in with that email and password, create an event and print its QR code.
 
 > [!IMPORTANT]
 > Phone browsers only open the camera on **HTTPS** pages. Put Guestroll behind a
@@ -117,12 +118,13 @@ install kit, `guestroll-vX.Y.Z-compose.zip`: a `docker-compose.yml` pinned to
 that version and a commented `.env.example`. The same files are in this
 repository.
 
-1. Copy `.env.example` to `.env` and fill in at least `PUBLIC_URL` and `ADMIN_PASSWORD`.
+1. Copy `.env.example` to `.env` and fill in at least `PUBLIC_URL`, `ADMIN_EMAIL` and `ADMIN_PASSWORD`.
 2. Start it: `docker compose up -d`
-3. Open `PUBLIC_URL/admin`, sign in as `admin`, create an event and print its QR code.
+3. Open `PUBLIC_URL/admin`, sign in with your `ADMIN_EMAIL` and password, create an event and print its QR code.
 
 Every setting is described in [Configuration](docs/configuration.md).
-Sign in at `/admin` as `admin`. Forgot to set `ADMIN_PASSWORD`? A password is
+Sign in at `/admin` with your email and password (without `ADMIN_EMAIL`, the
+username `admin` until you add an address). Forgot to set `ADMIN_PASSWORD`? A password is
 generated on first start and printed once in `docker logs guestroll`.
 
 ## Screenshots

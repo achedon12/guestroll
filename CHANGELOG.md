@@ -11,6 +11,55 @@ always run on their own at startup; take a backup first all the same
 
 ## [Unreleased]
 
+### Upgrading
+
+- **The admin now signs in with an email address and a password.** Sign in
+  with your account's email (any case). Nobody is locked out by the update:
+  an account that has no email yet keeps signing in with its **username**,
+  typed in the same field, and is asked after signing in to add one (*Later*
+  puts it off for the visit, a line under the navigation stays). Once it has
+  one, the username no longer signs it in. Password managers that saved your
+  username need the email instead.
+- **`ADMIN_EMAIL` is now also the first owner's sign-in address.** The
+  account named by `ADMIN_USERNAME` (`admin` by default) gets it at startup
+  while it has no email of its own, and only if no other account uses it:
+  with `ADMIN_EMAIL` set, sign in with that address. It never replaces an
+  address the account already has. It still is where alerts go.
+- **`ADMIN_EMAIL` must be a valid email address**: anything else stops the
+  server at startup (code 1) with a `[config]` line, like the number settings.
+  Check it before updating.
+- **One migration runs on its own at startup** (`0025_account_email_login`):
+  account emails are trimmed and lowercased, and an address may belong to one
+  account only. When several accounts shared one (in any case), nothing is
+  deleted: the oldest account keeps it, the others lose it and sign in with
+  their username until they add another. The startup log names each of them
+  once (`[accounts] … lost it`). Take a backup first, as usual.
+- The `POST /api/admin/login` body is now `{ email, password }`; `username` is
+  still read, as the old name of the field. Signing in with the password
+  alone only works for the first owner while it has no email. Creating an
+  account through the API requires `email`; `username` is optional.
+
+### Changed
+
+- **Email sign-in.** The sign-in page asks for an *Email address* (an email
+  field that password managers fill as the username) and a password, in the
+  five languages. A wrong password and an unknown address get the same
+  answer, *Wrong email or password*, in the same time. Rate limits count per
+  address, whatever its case or spaces.
+- **Every account has its own email**, required to create, invite or edit an
+  account, and refused when another account already uses it. **Settings →
+  Team** shows each account's address as the one it signs in with (an account
+  still without one says so), and no longer asks for a username. An
+  invitation's address is the one the person signs in with: the invitation
+  page shows it (read-only, saved by password managers) and only asks for a
+  password. **Your account** shows the address you sign in with; changing it
+  asks for your current password, so a stolen session alone can't lock you
+  out (not for an account linked to single sign-on).
+- Two-step verification codes are labelled with the account's email in
+  authenticator apps (for codes set up from now on).
+- The demo signs in as `demo@example.com` / `guestroll-demo`; its address
+  can't be changed.
+
 ## [0.8.0] - 2026-12-08
 
 ### Upgrading
