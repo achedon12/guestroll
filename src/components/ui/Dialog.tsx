@@ -13,7 +13,11 @@ interface DialogProps {
   /** Buttons, laid out at the bottom right (stacked full width on narrow phones). */
   footer?: ReactNode;
   className?: string;
-  /** `xl` for content to look at (a photo under review). */
+  /**
+   * `xl` for content to look at (a photo under review): a column as tall as the
+   * window at most, where the content (one element, itself a flex column) takes
+   * the room left, so the part of it that may shrink does, not the buttons.
+   */
   size?: "md" | "xl";
 }
 
@@ -54,7 +58,7 @@ export function Dialog({ open, onClose, title, children, footer, className, size
       }}
       className={cn(
         "dialog-sheet",
-        size === "md" ? "max-w-md" : "max-w-5xl",
+        size === "md" ? "max-w-md" : "max-h-[calc(100dvh-2rem)] max-w-5xl flex-col open:flex",
         "motion-safe:open:animate-[dialog-in_120ms_ease-out]",
         className,
       )}
@@ -64,7 +68,7 @@ export function Dialog({ open, onClose, title, children, footer, className, size
       </h2>
       {/* Always rendered: a live region hidden while empty may miss its first announcement. */}
       <div ref={slot} className="[&>div:not(:empty)]:mt-3" />
-      {children && <div className="mt-3 space-y-3 text-[15px] text-pretty text-ink-soft">{children}</div>}
+      {children && <div className={cn("mt-3 space-y-3 text-[15px] text-pretty text-ink-soft", size === "xl" && "flex min-h-0 flex-1 flex-col")}>{children}</div>}
       {/* Wraps instead of overflowing with long labels: see .dialog-actions in globals.css. */}
       {footer && <div className="dialog-actions">{footer}</div>}
     </dialog>

@@ -105,6 +105,41 @@ test.describe("guests' captions in the admin", () => {
     await expect(page.getByRole("switch", { name: /Guests can add a caption/ })).toBeChecked();
   });
 
+  test("the review's buttons stay in the window, with or without a caption, at every size", async ({ page, baseURL }) => {
+    const host = await admin(baseURL!);
+    const event = await createEvent(host, { moderation: "pre" });
+    const guest = await client(baseURL!);
+    await guest.post(`/api/e/${event.slug}/join`);
+    const plain = await guest.post(`/api/e/${event.slug}/photos`, { multipart: { photo: { name: "p.jpg", mimeType: "image/jpeg", buffer: await photo() } } });
+    expect(plain.status()).toBe(201);
+    // The longest caption there is, waiting: the tallest caption panel, with its approve and hide buttons.
+    await uploadWithCaption(guest, event.slug, "A very long caption about the evening, ".repeat(4).slice(0, 140));
+
+    await signInPage(page, baseURL!);
+    for (const size of [{ width: 1024, height: 768 }, { width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+      await page.setViewportSize(size);
+      await page.goto(`/admin/events/${event.id}?tab=photos`);
+      await expect(page.locator("[data-tile]")).toHaveCount(2);
+      await page.locator("[data-tile]").first().dblclick();
+      const review = page.getByRole("dialog").first();
+      for (const label of ["with a caption", "without a caption"]) {
+        const caption = review.getByText(/^A very long caption/);
+        if (label === "with a caption") await expect(caption).toBeVisible();
+        else await expect(caption).toHaveCount(0);
+        // Fully inside the window, without scrolling anything.
+        for (const name of ["Approve", "Hide", "Delete"]) {
+          const button = review.getByRole("button", { name, exact: true });
+          const box = (await button.boundingBox())!;
+          expect(box.y, `${name} ${label} at ${size.width}`).toBeGreaterThanOrEqual(0);
+          expect(box.y + box.height, `${name} ${label} at ${size.width}`).toBeLessThanOrEqual(size.height);
+        }
+        expect(await review.evaluate((el) => el.scrollHeight <= el.clientHeight + 1), `no scrolling ${label} at ${size.width}`).toBe(true);
+        if (label === "with a caption") await page.keyboard.press("ArrowRight");
+      }
+      await page.keyboard.press("Escape");
+    }
+  });
+
   test("the live wall shows approved captions once the hosts ask for them", async ({ page, baseURL }) => {
     const host = await admin(baseURL!);
     const event = await createEvent(host, { sharedAlbum: "during" });

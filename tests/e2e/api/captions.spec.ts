@@ -298,6 +298,31 @@ test.describe("guest captions", () => {
     expect((await albumOf(host, event.id, "?captions=pending")).photos.map((p) => p.id)).toEqual([dto.id]);
     // Saving the same words again doesn't change that.
     expect((await (await edit(alice, event.slug, dto.id, { caption: "Weeks later" })).json()).photo.captionStatus).toBe("pending");
+
+    // Same once the hosts end the event.
+    const ended = await createEvent(host, { sharedAlbum: "during" });
+    const carol = await guestOf(baseURL!, ended.slug);
+    const { photo: shot } = await (await upload(carol, ended.slug, "Before the end")).json();
+    expect((await host.post(`/api/admin/events/${ended.id}/end`)).ok()).toBe(true);
+    const after = await edit(carol, ended.slug, shot.id, { caption: "After the end" });
+    expect(after.status()).toBe(200);
+    expect((await after.json()).photo.captionStatus).toBe("pending");
+    const dave = await guestOf(baseURL!, ended.slug);
+    expect((await (await dave.get(`/api/e/${ended.slug}/photos?scope=all`)).json()).photos.find((p: { id: string }) => p.id === shot.id)?.caption).toBeUndefined();
+  });
+
+  test("a hidden caption goes back to visible or to waiting (the review's Undo)", async ({ baseURL }) => {
+    const host = await admin(baseURL!);
+    const event = await createEvent(host, { sharedAlbum: "during" });
+    const alice = await guestOf(baseURL!, event.slug);
+    const { photo: dto } = await (await upload(alice, event.slug, "Visible text")).json();
+    expect(await (await hostEdit(host, event.id, dto.id, { captionStatus: "hidden" })).json()).toEqual({ caption: "Visible text", captionStatus: "hidden" });
+    expect(await (await hostEdit(host, event.id, dto.id, { captionStatus: "visible", seen: "Visible text" })).json()).toEqual({ caption: "Visible text", captionStatus: "visible" });
+    await hostEdit(host, event.id, dto.id, { captionStatus: "hidden" });
+    expect(await (await hostEdit(host, event.id, dto.id, { captionStatus: "pending" })).json()).toEqual({ caption: "Visible text", captionStatus: "pending" });
+    // Back to waiting, the guest's own words again: theirs to change.
+    const mine = (await (await alice.get(`/api/e/${event.slug}/photos`)).json()).photos[0];
+    expect(mine).toMatchObject({ caption: "Visible text", captionStatus: "pending", captionEditable: true });
   });
 
   test("hosts hide, edit and remove a caption without touching the photo; a removed one stays removed", async ({ baseURL }) => {
@@ -414,6 +439,33 @@ test.describe("guest captions", () => {
     await host.patch(`/api/admin/events/${event.id}`, { data: { guestCaptions: false } });
     expect(await linkZip()).not.toContain("captions.csv");
     expect((await (await visitor.get(`/api/g/${token}/photos`)).json()).photos.map((p: { caption?: string }) => p.caption)).toEqual([undefined, undefined]);
+  });
+
+  test("in a ZIP with a folder per place, captions.csv names each photo by its path", async ({ baseURL }) => {
+    const host = await admin(baseURL!);
+    const event = await createEvent(host);
+    const { spots } = await (await host.post(`/api/admin/events/${event.id}/spots`, { data: { labels: ["Table 1", "Bar & Co"] } })).json();
+    const guest = await guestOf(baseURL!, event.slug);
+    for (const [caption, at] of [['=HYPERLINK("http://x")', spots[0].id], ["@SUM(1)", spots[1].id], ["-2+3", undefined], ['plain "quoted"', spots[0].id]] as const) {
+      const res = await guest.post(`/api/e/${event.slug}/photos${at ? `?at=${at}` : ""}`, { multipart: { photo: { name: "p.jpg", mimeType: "image/jpeg", buffer: await photo() }, caption } });
+      expect(res.status()).toBe(201);
+    }
+    for (const query of ["", "?places=1"]) {
+      const entries = await unzip(await (await host.get(`/api/admin/events/${event.id}/archive${query}`)).body());
+      const names = entries.map((e) => e.name);
+      const csv = entries.find((e) => e.name === "captions.csv")!.body.toString("utf8");
+      const rows = csv.replace(/^\ufeff/, "").trimEnd().split("\r\n").slice(1);
+      expect(rows).toHaveLength(4);
+      const paths = rows.map((row) => row.slice(1, row.indexOf('",')));
+      for (const p of paths) expect(names).toContain(p);
+      if (query) expect(paths.every((p) => p.includes("/"))).toBe(true);
+      else expect(paths.some((p) => p.includes("/"))).toBe(false);
+      // Formulas stay text, quotes doubled.
+      expect(csv).toContain(`"'=HYPERLINK(""http://x"")"`);
+      expect(csv).toContain(`"'@SUM(1)"`);
+      expect(csv).toContain(`"'-2+3"`);
+      expect(csv).toContain(`"plain ""quoted"""`);
+    }
   });
 });
 
