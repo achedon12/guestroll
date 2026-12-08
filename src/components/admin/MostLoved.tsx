@@ -22,13 +22,13 @@ export function MostLoved({ reactions }: { reactions: ReactionStats }) {
       <ol className="grid grid-cols-3 gap-2 sm:grid-cols-6">
         {reactions.top.map((photo) => {
           const name = photo.guestName ?? t("admin.anonymous");
-          const hearts = t(`admin.moderation.tile.hearts${pluralSuffix(locale, photo.reactions)}`, { n: photo.reactions });
+          const hearts = t(`admin.moderation.tile.hearts${pluralSuffix(locale, photo.reactions)}`, { n: formatNumber(photo.reactions, locale) });
           return (
             <li key={photo.id} className="relative">
               <img src={mediaUrl(photo.id, "thumb")} alt={`${name}, ${hearts}`} loading="lazy" decoding="async" className="aspect-square w-full bg-sunken object-cover" />
               <span className="pointer-events-none absolute top-1 left-1 flex h-6 items-center gap-1 rounded-full bg-surface px-1.5 text-xs font-semibold text-ink tabular-nums shadow-sm" aria-hidden>
                 <Heart className="size-3.5 fill-current text-heart" />
-                {photo.reactions}
+                {formatNumber(photo.reactions, locale)}
               </span>
             </li>
           );

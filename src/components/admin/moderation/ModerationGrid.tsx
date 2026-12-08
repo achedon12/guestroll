@@ -6,6 +6,7 @@ import { useImperativeHandle, useRef, useState, type KeyboardEvent, type MouseEv
 import { formatDuration, mediaUrl } from "@/components/guest/PhotoGrid";
 import { useLocale, useT } from "@/components/I18nProvider";
 import { cn } from "@/components/ui";
+import { formatNumber } from "@/lib/format";
 import { pluralSuffix } from "@/lib/i18n/plural";
 import type { PhotoDto } from "@/lib/photos";
 
@@ -45,7 +46,7 @@ export function ModerationGrid({ photos, selected, onToggle, onOpen, onPlay, onK
       t(`admin.moderation.tile.${p.status}`),
       p.video && t("admin.moderation.tile.video"),
       p.favorite && t("admin.moderation.tile.favorite"),
-      (p.reactions ?? 0) > 0 && t(`admin.moderation.tile.hearts${pluralSuffix(locale, p.reactions!)}`, { n: p.reactions! }),
+      (p.reactions ?? 0) > 0 && t(`admin.moderation.tile.hearts${pluralSuffix(locale, p.reactions!)}`, { n: formatNumber(p.reactions!, locale) }),
       p.blurry && t("admin.moderation.tile.blurry"),
       p.duplicateOf && t("admin.moderation.tile.duplicate"),
     ]
@@ -166,7 +167,7 @@ export function ModerationGrid({ photos, selected, onToggle, onOpen, onPlay, onK
             {(photo.reactions ?? 0) > 0 && !isSelected && (
               <span className="pointer-events-none absolute top-1 left-1 flex h-6 items-center gap-1 rounded-full bg-surface px-1.5 text-xs font-semibold text-ink tabular-nums shadow-sm" aria-hidden>
                 <Heart className="size-3.5 fill-current text-heart" />
-                {photo.reactions}
+                {formatNumber(photo.reactions!, locale)}
               </span>
             )}
             {photo.status === "pending" && !isSelected && (

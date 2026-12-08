@@ -23,7 +23,7 @@ test.describe("hearts on the shared album", () => {
     await joinAndUpload(await client(baseURL!), event.slug, 1);
 
     const bob = await guestOnAlbum(browser, event.slug);
-    await expect(bob.getByText("Tap ♥ or double-tap a photo to love it.", { exact: false })).toBeVisible();
+    await expect(bob.getByText("Tap ♥, or double-tap a photo in full screen, to love it.", { exact: false })).toBeVisible();
     await expect(heart(bob)).toHaveAttribute("aria-pressed", "false");
     await expect(heart(bob)).toHaveAccessibleName("Love this photo, 0 hearts");
     // A real touch target on a phone.

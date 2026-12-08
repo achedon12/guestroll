@@ -4,6 +4,7 @@ import { Heart } from "lucide-react";
 import { useState } from "react";
 import { useLocale, useT } from "@/components/I18nProvider";
 import { cn } from "@/components/ui";
+import { formatNumber } from "@/lib/format";
 import { pluralSuffix } from "@/lib/i18n/plural";
 
 interface HeartButtonProps {
@@ -35,7 +36,7 @@ export function HeartButton({ reacted, count, onToggle, variant, className }: He
         onToggle();
       }}
       aria-pressed={reacted}
-      aria-label={t(`guest.reactions.toggle${pluralSuffix(locale, count)}`, { n: count })}
+      aria-label={t(`guest.reactions.toggle${pluralSuffix(locale, count)}`, { n: formatNumber(count, locale) })}
       className={cn(
         "group flex focus-visible:outline-none",
         // The tile's pill sits in the photo's corner; the button around it stays 44 px on touch, growing with the count.
@@ -49,8 +50,8 @@ export function HeartButton({ reacted, count, onToggle, variant, className }: He
           tile ? "h-7 bg-black/60 px-2 text-xs group-hover:bg-black/75" : "h-11 bg-white/10 px-4 text-base group-hover:bg-white/20",
         )}
       >
-        <Heart className={cn(tile ? "size-4" : "size-5", reacted && "fill-current text-[#ff4d6d]", reacted && popped && "heart-pop")} aria-hidden />
-        {count > 0 && <span>{count.toLocaleString(locale)}</span>}
+        <Heart className={cn(tile ? "size-4" : "size-5", reacted && "fill-current text-heart", reacted && popped && "heart-pop")} aria-hidden />
+        {count > 0 && <span>{formatNumber(count, locale)}</span>}
       </span>
     </button>
   );

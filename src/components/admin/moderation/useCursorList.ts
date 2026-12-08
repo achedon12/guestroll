@@ -20,7 +20,7 @@ function appendNew<T>(items: T[], more: T[]): T[] {
   return [...items, ...more.filter((item) => idOf(item) === undefined || !shown.has(idOf(item)))];
 }
 
-type State<T> ={ key: string; items: T[]; next: Cursor | null; error?: string; failed: boolean; loadingMore: boolean };
+type State<T> = { key: string; items: T[]; next: Cursor | null; error?: string; failed: boolean; loadingMore: boolean };
 
 /**
  * A cursor-paginated list that only ever shows the answer to the latest request:

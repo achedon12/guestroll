@@ -6,6 +6,7 @@ import { useEffect } from "react";
 import { mediaUrl } from "@/components/guest/PhotoGrid";
 import { useLocale, useT } from "@/components/I18nProvider";
 import { Badge, Button, Dialog } from "@/components/ui";
+import { formatNumber } from "@/lib/format";
 import { pluralSuffix } from "@/lib/i18n/plural";
 import type { PhotoDto } from "@/lib/photos";
 import type { BulkAction } from "./SelectionBar";
@@ -84,7 +85,7 @@ export function ReviewLightbox({ photos, index, total, busy, onIndex, onClose, o
             {(photo.reactions ?? 0) > 0 && (
               <Badge>
                 <Heart className="size-3.5 fill-current text-heart" aria-hidden />
-                {t(`admin.moderation.tile.hearts${pluralSuffix(locale, photo.reactions!)}`, { n: photo.reactions! })}
+                {t(`admin.moderation.tile.hearts${pluralSuffix(locale, photo.reactions!)}`, { n: formatNumber(photo.reactions!, locale) })}
               </Badge>
             )}
             {photo.blurry && <Badge>{t("admin.moderation.blurryBadge")}</Badge>}

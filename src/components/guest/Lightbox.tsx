@@ -103,7 +103,7 @@ export function Lightbox({ photos, index, onIndex, canDownload, onDelete, onReac
           <Heart
             key={burst.key}
             onAnimationEnd={() => setBurst(null)}
-            className="heart-burst pointer-events-none absolute size-28 fill-[#ff4d6d] text-[#ff4d6d] drop-shadow-lg"
+            className="heart-burst pointer-events-none absolute size-28 fill-current text-heart drop-shadow-lg"
             aria-hidden
           />
         )}

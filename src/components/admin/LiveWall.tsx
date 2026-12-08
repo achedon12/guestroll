@@ -4,9 +4,10 @@
 import { Heart } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { mediaUrl } from "@/components/guest/PhotoGrid";
-import { useT } from "@/components/I18nProvider";
+import { useLocale, useT } from "@/components/I18nProvider";
 import { cn } from "@/components/ui";
 import type { AdminEvent } from "@/lib/events";
+import { formatNumber } from "@/lib/format";
 import type { MessageDto } from "@/lib/messages";
 import type { PhotoDto } from "@/lib/photos";
 import type { WallStyle } from "@/lib/wall";
@@ -188,11 +189,12 @@ type Hearts = (p: PhotoDto) => number | null;
 /** The guests' hearts on a print: a small count, never who. */
 function HeartCount({ n, className }: { n: number; className?: string }) {
   const t = useT();
+  const shown = formatNumber(n, useLocale());
   return (
     <span className={cn("flex items-center gap-[0.3em] font-semibold tabular-nums", className)}>
       <Heart className="size-[1em] fill-current" aria-hidden />
-      {n}
-      <span className="sr-only">{t("admin.wall.hearts", { n })}</span>
+      {shown}
+      <span className="sr-only">{t("admin.wall.hearts", { n: shown })}</span>
     </span>
   );
 }
