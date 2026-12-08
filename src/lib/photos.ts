@@ -57,7 +57,8 @@ export function getPhoto(id: string): PhotoRow | undefined {
   return getDb().select().from(photos).where(eq(photos.id, id)).get();
 }
 
-type NewPhoto = Omit<PhotoRow, "downloads" | "createdAt" | "favorite" | "challengeId" | "spotId" | "sharpness" | "hash" | "duplicateOf" | "mediaType" | "durationMs"> & {
+type NewPhoto = Omit<PhotoRow, "downloads" | "createdAt" | "favorite" | "challengeId" | "spotId" | "sharpness" | "hash" | "duplicateOf" | "mediaType" | "durationMs" | "uploadKey"> & {
+  uploadKey?: string | null;
   mediaType?: PhotoRow["mediaType"];
   durationMs?: number | null;
   challengeId?: string | null;
@@ -73,6 +74,40 @@ export function insertPhoto({ analysis, ...photo }: NewPhoto): PhotoRow {
     .values({ ...photo, sharpness: analysis?.sharpness ?? null, hash: analysis?.hash ?? null, duplicateOf })
     .returning()
     .get();
+}
+
+/** The photo this guest already sent with this key (see lib/uploadKey.ts), if any. */
+export function findPhotoByUploadKey(eventId: string, guestId: string, uploadKey: string): PhotoRow | undefined {
+  return getDb()
+    .select()
+    .from(photos)
+    .where(and(eq(photos.eventId, eventId), eq(photos.guestId, guestId), eq(photos.uploadKey, uploadKey)))
+    .get();
+}
+
+/**
+ * `insertPhoto` for an upload that may be a resend. When the guest's key is
+ * already taken (a request that got in first, between the caller's lookup and
+ * this insert), the row already there is returned with `created: false`: the
+ * caller then drops the files it wrote for nothing.
+ */
+export function insertPhotoOnce(photo: NewPhoto): { photo: PhotoRow; created: boolean } {
+  try {
+    return { photo: insertPhoto(photo), created: true };
+  } catch (error) {
+    if (!photo.uploadKey || !isUniqueViolation(error)) throw error;
+    const existing = findPhotoByUploadKey(photo.eventId, photo.guestId, photo.uploadKey);
+    if (!existing) throw error;
+    return { photo: existing, created: false };
+  }
+}
+
+/** better-sqlite3's error, whether drizzle passes it through or wraps it (`cause`). */
+function isUniqueViolation(error: unknown): boolean {
+  for (let e: unknown = error; e instanceof Error; e = e.cause) {
+    if ((e as { code?: unknown }).code === "SQLITE_CONSTRAINT_UNIQUE") return true;
+  }
+  return false;
 }
 
 /** The event's analysed photos, oldest first: a duplicate points at the first of its kind. */
