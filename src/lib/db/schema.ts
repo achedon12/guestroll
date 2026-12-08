@@ -62,6 +62,11 @@ export const events = sqliteTable("events", {
    * event has ended). Never pending or hidden ones, never others' originals.
    */
   sharedAlbum: text("shared_album", { enum: ["off", "during", "after"] }).notNull().default("off"),
+  /**
+   * Guests can put a heart on the visible photos of the shared album (see
+   * `reactionsOpen`). Only applies while the album is shared; on by default.
+   */
+  guestReactions: integer("guest_reactions", { mode: "boolean" }).notNull().default(true),
   /** Secret of the photo booth link (`/e/<slug>/booth?key=`); null when the booth is off. A new one revokes the old link. */
   boothKey: text("booth_key"),
   /** Set once the end-of-event automation ran: it never runs twice for the same event. */
@@ -117,6 +122,28 @@ export const photos = sqliteTable(
     // Null keys never collide (SQLite unique indexes let NULLs repeat).
     uniqueIndex("photos_upload_key_idx").on(t.eventId, t.guestId, t.uploadKey),
   ],
+);
+
+/**
+ * One guest's heart on one photo: at most one per guest and photo (the unique
+ * index settles two taps racing each other). Guests see how many, never who.
+ * Goes with the photo and with the event; only visible photos count.
+ */
+export const photoReactions = sqliteTable(
+  "photo_reactions",
+  {
+    photoId: text("photo_id")
+      .notNull()
+      .references(() => photos.id, { onDelete: "cascade" }),
+    // Copied from the photo: an event's totals and one guest's hearts read one index range.
+    eventId: text("event_id")
+      .notNull()
+      .references(() => events.id, { onDelete: "cascade" }),
+    /** The guest session's id (`gr_guest` cookie), as on photos. */
+    guestId: text("guest_id").notNull(),
+    createdAt: integer("created_at").notNull().default(now),
+  },
+  (t) => [uniqueIndex("photo_reactions_photo_guest_idx").on(t.photoId, t.guestId), index("photo_reactions_event_idx").on(t.eventId, t.guestId)],
 );
 
 /**
@@ -351,6 +378,7 @@ export const cloudExports = sqliteTable(
 export type EventRow = typeof events.$inferSelect;
 export type PhotoRow = typeof photos.$inferSelect;
 export type SpotRow = typeof spots.$inferSelect;
+export type PhotoReactionRow = typeof photoReactions.$inferSelect;
 export type ActivityType = (typeof activity.$inferInsert)["type"];
 export type ShareLinkRow = typeof shareLinks.$inferSelect;
 export type MessageRow = typeof messages.$inferSelect;

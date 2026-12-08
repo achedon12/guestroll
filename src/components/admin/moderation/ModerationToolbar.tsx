@@ -10,7 +10,7 @@ import { useDownload } from "../DownloadButton";
 import { Menu } from "./Menu";
 import type { PhotoFilter } from "./useAdminPhotos";
 
-const FILTERS: PhotoFilter[] = ["all", "pending", "visible", "hidden", "favorites", "blurry", "duplicates"];
+const FILTERS: PhotoFilter[] = ["all", "pending", "visible", "hidden", "favorites", "loved", "blurry", "duplicates"];
 const SHORTCUTS = ["arrows", "select", "range", "open", "approve", "hide", "favorite", "delete", "clear"] as const;
 
 interface ModerationToolbarProps {
@@ -44,7 +44,7 @@ export function ModerationToolbar({ eventId, filter, counts, onFilter, challenge
           role="tabs"
           name={t("admin.tabs.photos")}
           value={filter}
-          options={FILTERS}
+          options={FILTERS.filter((f) => f !== "loved" || filter === "loved" || (counts?.loved ?? 0) > 0)}
           label={(f) => (counts ? `${t(`admin.moderation.${f}`)} ${counts[f].toLocaleString(locale)}` : t(`admin.moderation.${f}`))}
           onChange={onFilter}
           className="tabular-nums"

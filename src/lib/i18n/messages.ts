@@ -38,6 +38,7 @@ const en = {
     offline: "You're offline. Photos will retry when you reconnect.",
     invalidField: "This value isn't valid.",
     storage_full: "The album is full for now. Tell the hosts, then try again later.",
+    reactions_off: "Hearts are off for this album.",
   },
   guest: {
     unlockTitle: "This album is private",
@@ -89,6 +90,13 @@ const en = {
     emptyMine: "Your photos will appear here.",
     download: "Download",
     privateNotice: "Only you and the hosts can see your photos. Other guests can't.",
+    reactions: {
+      toggleOne: "Love this photo, {n} heart",
+      toggleOther: "Love this photo, {n} hearts",
+      added: "Heart added",
+      removed: "Heart removed",
+      hint: "Tap ♥ or double-tap a photo to love it. Everyone sees how many hearts, never who.",
+    },
     contactTitle: "Get the album by email",
     contactHint: "When the event ends, the hosts can send you a private link to everyone's photos.",
     contactPlaceholder: "you@example.com",
@@ -198,6 +206,12 @@ const en = {
       today: "Today",
     },
     eventSections: "Event sections",
+    reactions: {
+      title: "Most loved",
+      none: "No hearts yet. Guests put them on the photos of the shared album.",
+      totalOne: "heart from guests",
+      totalOther: "hearts from guests",
+    },
     stats: {
       noUploads: "No uploads yet.",
       table: "Show as a table",
@@ -300,6 +314,8 @@ const en = {
       guestbookInGalleryHint: "Only approved messages. Off by default: they were written for you.",
       sharedAlbum: "Guests see each other's photos",
       sharedAlbumHint: "Only approved photos, never pending or hidden ones. Guests can't download the others' originals.",
+      guestReactions: "Guests can react with a heart",
+      guestReactionsHint: "On the photos of the shared album. Guests see how many hearts a photo has, never who gave them. Your favorites stay separate.",
       sharedAlbumModes: {
         off: "No: each guest sees only their own",
         during: "Yes, during and after the event",
@@ -424,6 +440,8 @@ const en = {
         favorite: "favorite",
         blurry: "probably blurry",
         duplicate: "duplicate",
+        heartsOne: "{n} heart",
+        heartsOther: "{n} hearts",
       },
       review: {
         position: "{n} of {total}",
@@ -497,6 +515,8 @@ const en = {
       flagHint: "Found automatically from the pixels, to help you sort: nothing is hidden or deleted without you. The first photo of a series isn't marked as a duplicate.",
       noBlurry: "No blurry photos spotted.",
       noDuplicates: "No duplicates spotted.",
+      loved: "Most loved",
+      noLoved: "No hearts yet. Guests put them on the photos of the shared album.",
     },
     settingsPage: {
       demoNotifications: "Email and webhooks are turned off in this public demo, so their settings aren't shown.",
@@ -541,6 +561,7 @@ const en = {
     },
     poster: { print: "Print", scan: "Scan to share your photos", noApp: "No app, no account: just your camera." },
     wall: {
+      hearts: "Hearts: {n}",
       waiting: "Waiting for the first photo…",
       by: "by {name}",
       challengeBy: "{challenge}, by {name}",
@@ -633,6 +654,7 @@ const en = {
       favoritesOnly: "Favorites only",
       showChallenges: "Show the challenge of each photo",
       showMessages: "Show guestbook messages",
+      showHearts: "Show the guests' hearts",
     },
     duplicate: {
       title: "Duplicate this event",
@@ -1182,6 +1204,7 @@ const fr: DeepPartialStrings<Messages> = {
     offline: "Tu es hors ligne. Les photos repartiront à la reconnexion.",
     invalidField: "Cette valeur n'est pas valide.",
     storage_full: "L'album est plein pour l'instant. Préviens les organisateurs, puis réessaie plus tard.",
+    reactions_off: "Les cœurs sont désactivés pour cet album.",
   },
   guest: {
     unlockTitle: "Cet album est privé",
@@ -1233,6 +1256,13 @@ const fr: DeepPartialStrings<Messages> = {
     emptyMine: "Tes photos apparaîtront ici.",
     download: "Télécharger",
     privateNotice: "Seuls toi et les organisateurs voyez tes photos. Les autres invités, non.",
+    reactions: {
+      toggleOne: "J'aime cette photo, {n} cœur",
+      toggleOther: "J'aime cette photo, {n} cœurs",
+      added: "Cœur ajouté",
+      removed: "Cœur retiré",
+      hint: "Touche ♥ ou touche deux fois une photo pour l'aimer. Tout le monde voit combien de cœurs, jamais qui.",
+    },
     contactTitle: "Recevoir l'album par e-mail",
     contactHint: "À la fin de l'évènement, les organisateurs pourront t'envoyer un lien privé vers les photos de tout le monde.",
     contactPlaceholder: "toi@exemple.fr",
@@ -1342,6 +1372,12 @@ const fr: DeepPartialStrings<Messages> = {
       today: "Aujourd'hui",
     },
     eventSections: "Sections de l'événement",
+    reactions: {
+      title: "Les plus aimées",
+      none: "Pas encore de cœurs. Les invités en mettent sur les photos de l'album partagé.",
+      totalOne: "cœur des invités",
+      totalOther: "cœurs des invités",
+    },
     stats: {
       noUploads: "Aucun envoi pour l'instant.",
       table: "Voir sous forme de tableau",
@@ -1444,6 +1480,8 @@ const fr: DeepPartialStrings<Messages> = {
       guestbookInGalleryHint: "Seulement les messages validés. Désactivé par défaut : ils vous étaient adressés.",
       sharedAlbum: "Les invités voient les photos des autres",
       sharedAlbumHint: "Uniquement les photos validées, jamais celles en attente ou masquées. Les invités ne peuvent pas télécharger les originaux des autres.",
+      guestReactions: "Les invités peuvent mettre un cœur",
+      guestReactionsHint: "Sur les photos de l'album partagé. Les invités voient combien de cœurs a une photo, jamais qui les a donnés. Vos favoris restent à part.",
       sharedAlbumModes: {
         off: "Non : chacun ne voit que les siennes",
         during: "Oui, pendant et après l'évènement",
@@ -1568,6 +1606,8 @@ const fr: DeepPartialStrings<Messages> = {
         favorite: "favorite",
         blurry: "probablement floue",
         duplicate: "doublon",
+        heartsOne: "{n} cœur",
+        heartsOther: "{n} cœurs",
       },
       review: {
         position: "{n} sur {total}",
@@ -1641,6 +1681,8 @@ const fr: DeepPartialStrings<Messages> = {
       flagHint: "Repérées automatiquement à partir des pixels, pour vous aider à trier : rien n'est masqué ni supprimé sans vous. La première photo d'une série n'est pas marquée comme doublon.",
       noBlurry: "Aucune photo floue repérée.",
       noDuplicates: "Aucun doublon repéré.",
+      loved: "Les plus aimées",
+      noLoved: "Pas encore de cœurs. Les invités en mettent sur les photos de l'album partagé.",
     },
     settingsPage: {
       demoNotifications: "Les e-mails et webhooks sont désactivés dans cette démo publique : leurs réglages ne sont pas affichés.",
@@ -1685,6 +1727,7 @@ const fr: DeepPartialStrings<Messages> = {
     },
     poster: { print: "Imprimer", scan: "Scanne pour partager tes photos", noApp: "Sans appli, sans compte : juste ton appareil photo." },
     wall: {
+      hearts: "Cœurs : {n}",
       waiting: "En attente de la première photo…",
       by: "par {name}",
       challengeBy: "{challenge}, par {name}",
@@ -1777,6 +1820,7 @@ const fr: DeepPartialStrings<Messages> = {
       favoritesOnly: "Les favorites seulement",
       showChallenges: "Afficher le défi de chaque photo",
       showMessages: "Afficher les messages du livre d'or",
+      showHearts: "Afficher les cœurs des invités",
     },
     duplicate: {
       title: "Dupliquer cet évènement",
@@ -2322,6 +2366,7 @@ const it: DeepPartialStrings<Messages> = {
     offline: "Sei offline. Le foto ripartiranno appena torni in linea.",
     invalidField: "Questo valore non è valido.",
     storage_full: "L'album è pieno per ora. Avvisa gli organizzatori, poi riprova più tardi.",
+    reactions_off: "I cuori sono disattivati per questo album.",
   },
   guest: {
     unlockTitle: "Questo album è privato",
@@ -2373,6 +2418,13 @@ const it: DeepPartialStrings<Messages> = {
     emptyMine: "Le tue foto appariranno qui.",
     download: "Scarica",
     privateNotice: "Solo tu e gli organizzatori vedete le tue foto. Gli altri ospiti no.",
+    reactions: {
+      toggleOne: "Adoro questa foto, {n} cuore",
+      toggleOther: "Adoro questa foto, {n} cuori",
+      added: "Cuore aggiunto",
+      removed: "Cuore tolto",
+      hint: "Tocca ♥ o tocca due volte una foto per metterle un cuore. Tutti vedono quanti cuori, mai chi.",
+    },
     contactTitle: "Ricevi l'album via e-mail",
     contactHint: "A fine evento, gli organizzatori potranno inviarti un link privato alle foto di tutti.",
     contactPlaceholder: "tu@esempio.it",
@@ -2482,6 +2534,12 @@ const it: DeepPartialStrings<Messages> = {
       today: "Oggi",
     },
     eventSections: "Sezioni dell'evento",
+    reactions: {
+      title: "Le più amate",
+      none: "Ancora nessun cuore. Gli invitati li mettono sulle foto dell'album condiviso.",
+      totalOne: "cuore dagli invitati",
+      totalOther: "cuori dagli invitati",
+    },
     stats: {
       noUploads: "Ancora nessun caricamento.",
       table: "Mostra come tabella",
@@ -2584,6 +2642,8 @@ const it: DeepPartialStrings<Messages> = {
       guestbookInGalleryHint: "Solo i messaggi approvati. Disattivato di default: erano scritti per voi.",
       sharedAlbum: "Gli invitati vedono le foto degli altri",
       sharedAlbumHint: "Solo le foto approvate, mai quelle in attesa o nascoste. Gli invitati non possono scaricare gli originali degli altri.",
+      guestReactions: "Gli invitati possono mettere un cuore",
+      guestReactionsHint: "Sulle foto dell'album condiviso. Gli invitati vedono quanti cuori ha una foto, mai chi li ha messi. I vostri preferiti restano a parte.",
       sharedAlbumModes: {
         off: "No: ognuno vede solo le proprie",
         during: "Sì, durante e dopo l'evento",
@@ -2708,6 +2768,8 @@ const it: DeepPartialStrings<Messages> = {
         favorite: "preferita",
         blurry: "probabilmente sfocata",
         duplicate: "doppione",
+        heartsOne: "{n} cuore",
+        heartsOther: "{n} cuori",
       },
       review: {
         position: "{n} di {total}",
@@ -2781,6 +2843,8 @@ const it: DeepPartialStrings<Messages> = {
       flagHint: "Individuate automaticamente dai pixel, per aiutarti a fare ordine: niente viene nascosto o eliminato senza di te. La prima foto di una serie non è segnata come doppione.",
       noBlurry: "Nessuna foto sfocata individuata.",
       noDuplicates: "Nessun doppione individuato.",
+      loved: "Le più amate",
+      noLoved: "Ancora nessun cuore. Gli invitati li mettono sulle foto dell'album condiviso.",
     },
     settingsPage: {
       demoNotifications: "Email e webhook sono disattivati in questa demo pubblica: le loro impostazioni non sono mostrate.",
@@ -2825,6 +2889,7 @@ const it: DeepPartialStrings<Messages> = {
     },
     poster: { print: "Stampa", scan: "Scansiona per condividere le tue foto", noApp: "Niente app, niente account: solo la tua fotocamera." },
     wall: {
+      hearts: "Cuori: {n}",
       waiting: "In attesa della prima foto…",
       by: "di {name}",
       challengeBy: "{challenge}, di {name}",
@@ -2917,6 +2982,7 @@ const it: DeepPartialStrings<Messages> = {
       favoritesOnly: "Solo le preferite",
       showChallenges: "Mostra la sfida di ogni foto",
       showMessages: "Mostra i messaggi del libro degli ospiti",
+      showHearts: "Mostra i cuori degli invitati",
     },
     duplicate: {
       title: "Duplica questo evento",
@@ -3462,6 +3528,7 @@ const es: DeepPartialStrings<Messages> = {
     offline: "Estás sin conexión. Las fotos se reenviarán al reconectar.",
     invalidField: "Este valor no es válido.",
     storage_full: "El álbum está lleno por ahora. Avisa a los anfitriones y vuelve a intentarlo más tarde.",
+    reactions_off: "Los corazones están desactivados en este álbum.",
   },
   guest: {
     unlockTitle: "Este álbum es privado",
@@ -3513,6 +3580,13 @@ const es: DeepPartialStrings<Messages> = {
     emptyMine: "Tus fotos aparecerán aquí.",
     download: "Descargar",
     privateNotice: "Solo tú y los anfitriones veis tus fotos. Los demás invitados, no.",
+    reactions: {
+      toggleOne: "Me encanta esta foto, {n} corazón",
+      toggleOther: "Me encanta esta foto, {n} corazones",
+      added: "Corazón añadido",
+      removed: "Corazón quitado",
+      hint: "Toca ♥ o toca dos veces una foto para darle un corazón. Todos ven cuántos corazones, nunca quién.",
+    },
     contactTitle: "Recibir el álbum por correo",
     contactHint: "Al final del evento, los anfitriones podrán enviarte un enlace privado a las fotos de todos.",
     contactPlaceholder: "tu@ejemplo.es",
@@ -3622,6 +3696,12 @@ const es: DeepPartialStrings<Messages> = {
       today: "Hoy",
     },
     eventSections: "Secciones del evento",
+    reactions: {
+      title: "Las más queridas",
+      none: "Todavía no hay corazones. Los invitados los ponen en las fotos del álbum compartido.",
+      totalOne: "corazón de los invitados",
+      totalOther: "corazones de los invitados",
+    },
     stats: {
       noUploads: "Todavía no hay envíos.",
       table: "Ver como tabla",
@@ -3724,6 +3804,8 @@ const es: DeepPartialStrings<Messages> = {
       guestbookInGalleryHint: "Solo los mensajes aprobados. Desactivado por defecto: iban dirigidos a ustedes.",
       sharedAlbum: "Los invitados ven las fotos de los demás",
       sharedAlbumHint: "Solo las fotos aprobadas, nunca las pendientes ni las ocultas. Los invitados no pueden descargar los originales de los demás.",
+      guestReactions: "Los invitados pueden dar un corazón",
+      guestReactionsHint: "En las fotos del álbum compartido. Los invitados ven cuántos corazones tiene una foto, nunca quién los dio. Sus favoritos siguen aparte.",
       sharedAlbumModes: {
         off: "No: cada uno ve solo las suyas",
         during: "Sí, durante y después del evento",
@@ -3848,6 +3930,8 @@ const es: DeepPartialStrings<Messages> = {
         favorite: "favorita",
         blurry: "probablemente borrosa",
         duplicate: "duplicada",
+        heartsOne: "{n} corazón",
+        heartsOther: "{n} corazones",
       },
       review: {
         position: "{n} de {total}",
@@ -3921,6 +4005,8 @@ const es: DeepPartialStrings<Messages> = {
       flagHint: "Detectadas automáticamente a partir de los píxeles, para ayudarte a ordenar: nada se oculta ni se elimina sin ti. La primera foto de una serie no se marca como duplicada.",
       noBlurry: "No se ha detectado ninguna foto borrosa.",
       noDuplicates: "No se ha detectado ningún duplicado.",
+      loved: "Las más queridas",
+      noLoved: "Todavía no hay corazones. Los invitados los ponen en las fotos del álbum compartido.",
     },
     settingsPage: {
       demoNotifications: "El correo y los webhooks están desactivados en esta demo pública, así que sus ajustes no se muestran.",
@@ -3965,6 +4051,7 @@ const es: DeepPartialStrings<Messages> = {
     },
     poster: { print: "Imprimir", scan: "Escanea para compartir tus fotos", noApp: "Sin app, sin cuenta: solo tu cámara." },
     wall: {
+      hearts: "Corazones: {n}",
       waiting: "Esperando la primera foto…",
       by: "de {name}",
       challengeBy: "{challenge}, por {name}",
@@ -4057,6 +4144,7 @@ const es: DeepPartialStrings<Messages> = {
       favoritesOnly: "Solo las favoritas",
       showChallenges: "Mostrar el reto de cada foto",
       showMessages: "Mostrar los mensajes del libro de visitas",
+      showHearts: "Mostrar los corazones de los invitados",
     },
     duplicate: {
       title: "Duplicar este evento",
@@ -4602,6 +4690,7 @@ const de: DeepPartialStrings<Messages> = {
     offline: "Du bist offline. Die Fotos werden erneut gesendet, sobald du wieder verbunden bist.",
     invalidField: "Dieser Wert ist ungültig.",
     storage_full: "Das Album ist vorerst voll. Sag den Veranstaltern Bescheid und versuche es später noch einmal.",
+    reactions_off: "Herzen sind für dieses Album ausgeschaltet.",
   },
   guest: {
     unlockTitle: "Dieses Album ist privat",
@@ -4653,6 +4742,13 @@ const de: DeepPartialStrings<Messages> = {
     emptyMine: "Deine Fotos erscheinen hier.",
     download: "Herunterladen",
     privateNotice: "Nur du und die Veranstalter sehen deine Fotos. Andere Gäste nicht.",
+    reactions: {
+      toggleOne: "Dieses Foto lieben, {n} Herz",
+      toggleOther: "Dieses Foto lieben, {n} Herzen",
+      added: "Herz vergeben",
+      removed: "Herz entfernt",
+      hint: "Tippe auf ♥ oder doppelt auf ein Foto, um ihm ein Herz zu geben. Alle sehen, wie viele Herzen, nie von wem.",
+    },
     contactTitle: "Das Album per E-Mail bekommen",
     contactHint: "Wenn die Veranstaltung vorbei ist, können dir die Veranstalter einen privaten Link zu allen Fotos schicken.",
     contactPlaceholder: "du@beispiel.at",
@@ -4762,6 +4858,12 @@ const de: DeepPartialStrings<Messages> = {
       today: "Heute",
     },
     eventSections: "Bereiche der Veranstaltung",
+    reactions: {
+      title: "Am beliebtesten",
+      none: "Noch keine Herzen. Gäste vergeben sie auf den Fotos des geteilten Albums.",
+      totalOne: "Herz von Gästen",
+      totalOther: "Herzen von Gästen",
+    },
     stats: {
       noUploads: "Noch keine Uploads.",
       table: "Als Tabelle anzeigen",
@@ -4864,6 +4966,8 @@ const de: DeepPartialStrings<Messages> = {
       guestbookInGalleryHint: "Nur freigegebene Nachrichten. Standardmäßig aus: Sie wurden für dich geschrieben.",
       sharedAlbum: "Gäste sehen die Fotos der anderen",
       sharedAlbumHint: "Nur freigegebene Fotos, nie ausstehende oder ausgeblendete. Gäste können die Originale der anderen nicht herunterladen.",
+      guestReactions: "Gäste können Herzen vergeben",
+      guestReactionsHint: "Auf den Fotos des geteilten Albums. Gäste sehen, wie viele Herzen ein Foto hat, nie von wem. Deine Favoriten bleiben getrennt.",
       sharedAlbumModes: {
         off: "Nein: Jeder Gast sieht nur seine eigenen",
         during: "Ja, während und nach der Veranstaltung",
@@ -4988,6 +5092,8 @@ const de: DeepPartialStrings<Messages> = {
         favorite: "Favorit",
         blurry: "wohl unscharf",
         duplicate: "Duplikat",
+        heartsOne: "{n} Herz",
+        heartsOther: "{n} Herzen",
       },
       review: {
         position: "{n} von {total}",
@@ -5061,6 +5167,8 @@ const de: DeepPartialStrings<Messages> = {
       flagHint: "Automatisch anhand der Pixel erkannt, als Hilfe beim Sortieren: Ohne dich wird nichts ausgeblendet oder gelöscht. Das erste Foto einer Serie wird nicht als Duplikat markiert.",
       noBlurry: "Keine unscharfen Fotos gefunden.",
       noDuplicates: "Keine Duplikate gefunden.",
+      loved: "Am beliebtesten",
+      noLoved: "Noch keine Herzen. Gäste vergeben sie auf den Fotos des geteilten Albums.",
     },
     settingsPage: {
       demoNotifications: "E-Mail und Webhooks sind in dieser öffentlichen Demo ausgeschaltet, daher werden ihre Einstellungen nicht angezeigt.",
@@ -5105,6 +5213,7 @@ const de: DeepPartialStrings<Messages> = {
     },
     poster: { print: "Drucken", scan: "Scannen und eigene Fotos teilen", noApp: "Keine App, kein Konto: nur deine Kamera." },
     wall: {
+      hearts: "Herzen: {n}",
       waiting: "Warte auf das erste Foto…",
       by: "von {name}",
       challengeBy: "{challenge}, von {name}",
@@ -5197,6 +5306,7 @@ const de: DeepPartialStrings<Messages> = {
       favoritesOnly: "Nur Favoriten",
       showChallenges: "Die Aufgabe jedes Fotos anzeigen",
       showMessages: "Gästebuch-Nachrichten anzeigen",
+      showHearts: "Herzen der Gäste anzeigen",
     },
     duplicate: {
       title: "Diese Veranstaltung duplizieren",

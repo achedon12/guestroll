@@ -153,7 +153,7 @@ export function ModerationPanel({ eventId, pendingCount, challenges = [], spots 
         <ListError message={t("admin.moderation.loadFailed")} code={list.error} onRetry={list.reload} />
       ) : list.status === "ready" && photos.length === 0 ? (
         <EmptyPanel icon={Images}>
-          {t(filter === "favorites" ? "admin.moderation.noFavorites" : filter === "blurry" ? "admin.moderation.noBlurry" : filter === "duplicates" ? "admin.moderation.noDuplicates" : "admin.moderation.empty")}
+          {t(filter === "favorites" ? "admin.moderation.noFavorites" : filter === "loved" ? "admin.moderation.noLoved" : filter === "blurry" ? "admin.moderation.noBlurry" : filter === "duplicates" ? "admin.moderation.noDuplicates" : "admin.moderation.empty")}
         </EmptyPanel>
       ) : (
         <ModerationGrid

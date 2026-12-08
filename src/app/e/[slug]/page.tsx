@@ -19,7 +19,8 @@ import { LanguagePicker } from "@/components/LanguagePicker";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { countGuestPhotos, listPhotos, toPhotoDto } from "@/lib/photos";
 import { listMessages, toMessageDto } from "@/lib/messages";
-import { canEnterEvent, canJoinFreely, uploadState } from "@/lib/policy";
+import { canEnterEvent, canJoinFreely, reactionsOpen, uploadState } from "@/lib/policy";
+import { withReactions } from "@/lib/reactions";
 import { SLUG_PATTERN } from "@/lib/security/ids";
 import { getSpot } from "@/lib/spots";
 
@@ -63,7 +64,7 @@ export default async function GuestPage({ params, searchParams }: Props) {
       <GuestApp
         event={publicEvent}
         guestName={guest.name ?? null}
-        initialPhotos={rows.map((p) => toPhotoDto(p, asGuest))}
+        initialPhotos={reactionsOpen(event) ? withReactions(rows.map((p) => toPhotoDto(p, asGuest)), asGuest.guestId) : rows.map((p) => toPhotoDto(p, asGuest))}
         initialCursor={rows.length === 48 ? rows[rows.length - 1].createdAt : null}
         closedReason={state.open ? null : state.reason === "locked" ? "closed" : state.reason}
         remaining={event.maxPhotosPerGuest > 0 ? Math.max(event.maxPhotosPerGuest - uploaded, 0) : null}

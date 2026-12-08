@@ -8,7 +8,7 @@ import { api } from "@/lib/client/api";
 import { WALL_LAYOUTS, type WallStyle } from "@/lib/wall";
 
 /** The live wall's look, saved on the event; an open wall picks changes up within 20 seconds. */
-export function WallSettings({ eventId, initial, hasChallenges, guestbook }: { eventId: string; initial: WallStyle; hasChallenges: boolean; guestbook: boolean }) {
+export function WallSettings({ eventId, initial, hasChallenges, guestbook, hearts }: { eventId: string; initial: WallStyle; hasChallenges: boolean; guestbook: boolean; hearts: boolean }) {
   const t = useT();
   const [style, setStyle] = useState(initial);
   const [message, setMessage] = useState<{ ok: boolean; text: string }>();
@@ -55,6 +55,7 @@ export function WallSettings({ eventId, initial, hasChallenges, guestbook }: { e
         <Switch label={t("admin.wallSettings.favoritesOnly")} checked={style.favoritesOnly} onChange={(v) => set("favoritesOnly", v)} />
         {hasChallenges && <Switch label={t("admin.wallSettings.showChallenges")} checked={style.showChallenges} onChange={(v) => set("showChallenges", v)} />}
         {guestbook && <Switch label={t("admin.wallSettings.showMessages")} checked={style.showMessages} onChange={(v) => set("showMessages", v)} />}
+        {(hearts || style.showHearts) && <Switch label={t("admin.wallSettings.showHearts")} checked={style.showHearts} onChange={(v) => set("showHearts", v)} />}
       </div>
       <StatusMessage message={message} />
     </Card>

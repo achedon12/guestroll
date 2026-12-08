@@ -69,6 +69,12 @@ function create() {
     message: new RateLimiter(10, MINUTE),
     messagePerEvent: new RateLimiter(60, MINUTE),
     messagePerIp: new RateLimiter(30, MINUTE),
+    // Hearts: a guest scrolling the album taps fast, but not a hundred a minute.
+    // The event and address ceilings stop a script that joins again and again
+    // (a fresh guest id each time) from inflating the counts.
+    reaction: new RateLimiter(60, MINUTE),
+    reactionPerEvent: new RateLimiter(1_200, MINUTE),
+    reactionPerIp: new RateLimiter(240, MINUTE),
     // A test email per click is plenty; this stops a stuck button from spamming.
     mailTest: new RateLimiter(5, MINUTE),
   };

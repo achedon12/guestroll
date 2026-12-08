@@ -1,6 +1,6 @@
 "use client";
 
-import { EyeOff, MapPin, Users } from "lucide-react";
+import { EyeOff, Heart, MapPin, Users } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useT } from "@/components/I18nProvider";
 import { CaptureHost } from "@/components/upload/CaptureHost";
@@ -13,6 +13,7 @@ import { GuestContactCard } from "./GuestContactCard";
 import { Lightbox } from "./Lightbox";
 import { NamePrompt } from "./NamePrompt";
 import { PhotoGrid } from "./PhotoGrid";
+import { useHearts } from "./useHearts";
 
 interface GuestAppProps {
   event: PublicEvent;
@@ -80,16 +81,26 @@ export function GuestApp({ event, guestName, initialPhotos, initialCursor, close
   }, [photos]);
   const added = useRef(new Set<string>());
 
-  const onUploaded = useCallback((photo: PhotoDto) => {
+  const onUploaded = useCallback((uploaded: PhotoDto) => {
     // Hidden since (the hosts moderated it before the resend): not the guest's to see, nor counted.
-    if (photo.status === "hidden") return;
-    if (added.current.has(photo.id) || listed.current.some((p) => p.id === photo.id)) return;
-    added.current.add(photo.id);
+    if (uploaded.status === "hidden") return;
+    if (added.current.has(uploaded.id) || listed.current.some((p) => p.id === uploaded.id)) return;
+    added.current.add(uploaded.id);
+    // A new visible photo can take hearts at once (a resend's real count comes with the next page).
+    const photo = event.reactions && uploaded.status === "visible" && uploaded.reactions === undefined ? { ...uploaded, reactions: 0, reacted: false } : uploaded;
     setPhotos((list) => [photo, ...list]);
     setAlbum((a) => (a && photo.status === "visible" ? { ...a, photos: [photo, ...a.photos] } : a));
     setRemaining((n) => (n === null ? null : Math.max(n - 1, 0)));
     setSent((n) => n + 1);
+  }, [event.reactions]);
+
+  // A photo can be in both lists (the guest's own, in the shared album too): its heart changes in both.
+  const patchPhoto = useCallback((id: string, change: Partial<PhotoDto>) => {
+    const apply = (list: PhotoDto[]) => list.map((p) => (p.id === id ? { ...p, ...change } : p));
+    setPhotos(apply);
+    setAlbum((a) => (a ? { ...a, photos: apply(a.photos) } : a));
   }, []);
+  const hearts = useHearts(event.slug, patchPhoto, t);
 
   async function fetchPage(scope: "mine" | "all", before: number | null) {
     const query = new URLSearchParams(scope === "all" ? { scope: "all" } : {});
@@ -163,6 +174,12 @@ export function GuestApp({ event, guestName, initialPhotos, initialCursor, close
             {event.sharedAlbum === "off" ? <EyeOff className="size-3.5 shrink-0" aria-hidden /> : <Users className="size-3.5 shrink-0" aria-hidden />}
             {event.sharedAlbum === "off" ? t("guest.privateNotice") : event.albumShared ? t("guest.sharedNotice") : t("guest.sharedLaterNotice")}
           </p>
+          {event.reactions && (
+            <p className="flex items-center gap-1.5 text-sm text-ink-muted">
+              <Heart className="size-3.5 shrink-0" aria-hidden />
+              {t("guest.reactions.hint")}
+            </p>
+          )}
         </div>
 
         {event.albumShared && (
@@ -180,9 +197,19 @@ export function GuestApp({ event, guestName, initialPhotos, initialCursor, close
           <EmptyState>{view === "all" ? (loadingMore ? t("common.loading") : t("guest.emptyAlbum")) : t("guest.emptyMine")}</EmptyState>
         ) : (
           <>
-            <PhotoGrid photos={shown} onOpen={setOpen} />
+            <PhotoGrid photos={shown} onOpen={setOpen} onReact={event.reactions ? (photo) => hearts.react(photo) : undefined} />
             {view === "mine" && <p className="text-sm text-ink-muted">{t("guest.deleteHint")}</p>}
           </>
+        )}
+
+        {/* Said after each heart; the button's name carries the count. */}
+        <p role="status" className="sr-only">
+          {hearts.said}
+        </p>
+        {hearts.error && open === null && (
+          <p role="alert" className="text-sm font-medium text-danger">
+            {hearts.error}
+          </p>
         )}
 
         {shownCursor !== null && (
@@ -215,6 +242,8 @@ export function GuestApp({ event, guestName, initialPhotos, initialCursor, close
           index={open}
           onIndex={setOpen}
           canDownload={(p) => p.mine}
+          onReact={event.reactions ? hearts.react : undefined}
+          reactError={hearts.error}
           onDelete={async (photo) => {
             const res = await fetch(`/api/e/${event.slug}/photos/${photo.id}`, { method: "DELETE" }).catch(() => null);
             if (!res?.ok) return;

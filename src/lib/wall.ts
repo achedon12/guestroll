@@ -10,6 +10,8 @@ export interface WallStyle {
   favoritesOnly: boolean;
   /** Approved guestbook text messages, between photos or along the bottom. */
   showMessages: boolean;
+  /** A small heart and the count on photos guests put hearts on. Off by default. */
+  showHearts: boolean;
 }
 
 export const WALL_LAYOUTS = ["single", "mosaic", "grid"] as const;
@@ -22,6 +24,7 @@ export const DEFAULT_WALL: WallStyle = {
   showQr: false,
   favoritesOnly: false,
   showMessages: false,
+  showHearts: false,
 };
 
 /** Never throws: unknown or missing values fall back to the defaults. */
@@ -37,6 +40,7 @@ export function parseWallStyle(value: unknown): WallStyle {
     showQr: bool("showQr"),
     favoritesOnly: bool("favoritesOnly"),
     showMessages: bool("showMessages"),
+    showHearts: bool("showHearts"),
   };
 }
 

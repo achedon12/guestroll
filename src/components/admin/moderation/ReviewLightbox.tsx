@@ -1,11 +1,12 @@
 "use client";
 
 /* eslint-disable @next/next/no-img-element -- photos come from an auth-checked route, not a static asset */
-import { Check, ChevronLeft, ChevronRight, EyeOff, Star, StarOff, Trash2, X } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, EyeOff, Heart, Star, StarOff, Trash2, X } from "lucide-react";
 import { useEffect } from "react";
 import { mediaUrl } from "@/components/guest/PhotoGrid";
 import { useLocale, useT } from "@/components/I18nProvider";
 import { Badge, Button, Dialog } from "@/components/ui";
+import { pluralSuffix } from "@/lib/i18n/plural";
 import type { PhotoDto } from "@/lib/photos";
 import type { BulkAction } from "./SelectionBar";
 
@@ -80,6 +81,12 @@ export function ReviewLightbox({ photos, index, total, busy, onIndex, onClose, o
             </time>
             <Badge tone={photo.status === "visible" ? "ok" : photo.status === "hidden" ? "danger" : "neutral"}>{t(`admin.moderation.tile.${photo.status}`)}</Badge>
             {photo.favorite && <Badge tone="accent">{t("admin.moderation.tile.favorite")}</Badge>}
+            {(photo.reactions ?? 0) > 0 && (
+              <Badge>
+                <Heart className="size-3.5 fill-current text-heart" aria-hidden />
+                {t(`admin.moderation.tile.hearts${pluralSuffix(locale, photo.reactions!)}`, { n: photo.reactions! })}
+              </Badge>
+            )}
             {photo.blurry && <Badge>{t("admin.moderation.blurryBadge")}</Badge>}
           </div>
           <div className="relative grid min-h-48 place-items-center bg-sunken">

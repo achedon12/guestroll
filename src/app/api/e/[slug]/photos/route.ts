@@ -14,7 +14,8 @@ import {
   listPhotos,
   toPhotoDto,
 } from "@/lib/photos";
-import { albumShared, canEnterEvent, uploadState, type Viewer } from "@/lib/policy";
+import { albumShared, canEnterEvent, reactionsOpen, uploadState, type Viewer } from "@/lib/policy";
+import { withReactions } from "@/lib/reactions";
 import { readChallenges } from "@/lib/challenges";
 import type { EventRow, PhotoRow } from "@/lib/db/schema";
 import { newId } from "@/lib/security/ids";
@@ -54,9 +55,11 @@ export async function GET(
   // `scope=all`: the whole shared album, when the hosts share it; otherwise the guest's own photos.
   const shared = new URL(request.url).searchParams.get("scope") === "all" && albumShared(event);
   const rows = listPhotos(event, { ...asGuest, shared }, { before, limit: 48 });
+  const dtos = rows.map((p) => toPhotoDto(p, asGuest));
   return NextResponse.json(
     {
-      photos: rows.map((p) => toPhotoDto(p, asGuest)),
+      // Hearts only while the event takes them: with them off, the page shows none.
+      photos: reactionsOpen(event) ? withReactions(dtos, asGuest.guestId) : dtos,
       nextCursor: rows.length === 48 ? rows[rows.length - 1].createdAt : null,
     },
     { headers: { "Cache-Control": "private, no-store" } },

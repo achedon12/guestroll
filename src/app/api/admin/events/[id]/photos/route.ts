@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { BULK_CHUNK, SELECT_MAX } from "@/lib/constants";
 import { apiError, readJson, requireEventAdmin } from "@/lib/http";
 import { countPhotosByFilter, deletePhotos, listPhotoIds, listPhotos, setFavorite, setPhotoStatus, toPhotoDto, eventBlurThreshold } from "@/lib/photos";
+import { withReactions } from "@/lib/reactions";
 
 type Context = RouteContext<"/api/admin/events/[id]/photos">;
 const STATUSES = new Set(["visible", "pending", "hidden"] as const);
@@ -20,9 +21,11 @@ export async function GET(request: Request, { params }: Context) {
   const flag = search.get("flag");
   const challengeId = search.get("challenge") ?? undefined;
   const spotId = search.get("spot") ?? undefined;
+  const loved = search.get("loved") === "1";
   const filters = {
     blurryBelow: flag === "blurry" ? blurryBelow : undefined,
     duplicates: flag === "duplicates",
+    loved,
     favorite: search.get("favorites") === "1",
     challengeId,
     spotId,
@@ -36,13 +39,18 @@ export async function GET(request: Request, { params }: Context) {
   }
   if (search.get("counts") === "1") return NextResponse.json({ counts: countPhotosByFilter(event.id, blurryBelow, { challengeId, spotId }) });
 
-  const rows = listPhotos(event, "album", { ...filters, before, beforeId, limit: 100 });
-  const last = rows.length === 100 ? rows[rows.length - 1] : undefined;
+  // "Most loved" pages by hearts first: the next page starts under the last photo's count.
+  const beforeLoves = loved && search.has("beforeLoves") ? Number(search.get("beforeLoves")) : undefined;
+  if (beforeLoves !== undefined && !(Number.isInteger(beforeLoves) && beforeLoves >= 0)) return apiError("bad_request", { beforeLoves: "Expected a whole number" });
+  const rows = listPhotos(event, "album", { ...filters, before, beforeId, beforeLoves, limit: 100 });
+  const photos = withReactions(rows.map((p) => toPhotoDto(p, { admin: admin.scope }, blurryBelow)));
+  const last = rows.length === 100 ? photos[photos.length - 1] : undefined;
   return NextResponse.json({
-    photos: rows.map((p) => toPhotoDto(p, { admin: admin.scope }, blurryBelow)),
+    photos,
     // Send both back as `before` and `beforeId`: the time alone skips photos sharing that millisecond.
     nextCursor: last?.createdAt ?? null,
     nextCursorId: last?.id ?? null,
+    ...(loved ? { nextCursorLoves: last ? (last.reactions ?? 0) : null } : {}),
     // With the first page only: how many photos each filter shows, saving a request.
     ...(before ? {} : { counts: countPhotosByFilter(event.id, blurryBelow, { challengeId, spotId }) }),
   });

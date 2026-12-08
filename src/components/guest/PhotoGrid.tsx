@@ -5,6 +5,7 @@ import { Clock, Copy, Focus, Play, Star } from "lucide-react";
 import { useT } from "@/components/I18nProvider";
 import { cn } from "@/components/ui";
 import type { PhotoDto } from "@/lib/photos";
+import { HeartButton } from "./HeartButton";
 
 export const mediaUrl = (id: string, variant: "thumb" | "display" | "original" | "play", download = false) =>
   `/api/media/${id}?v=${variant}${download ? "&download=1" : ""}`;
@@ -24,10 +25,12 @@ interface PhotoGridProps {
   onPlay?: (index: number) => void;
   /** `prints`: white-bordered prints for guests. `sheet`: a tight contact sheet for admins. */
   variant?: "prints" | "sheet";
+  /** Guests, while the event takes hearts: a heart on each photo that carries a count. */
+  onReact?: (photo: PhotoDto) => void;
   className?: string;
 }
 
-export function PhotoGrid({ photos, onOpen, selected, onToggle, onPlay, variant = "prints", className }: PhotoGridProps) {
+export function PhotoGrid({ photos, onOpen, selected, onToggle, onPlay, variant = "prints", onReact, className }: PhotoGridProps) {
   const t = useT();
   const sheet = variant === "sheet";
   return (
@@ -71,6 +74,9 @@ export function PhotoGrid({ photos, onOpen, selected, onToggle, onPlay, variant 
                   {formatDuration(photo.video.durationMs)}
                 </span>
               ))}
+            {onReact && photo.reactions !== undefined && (
+              <HeartButton variant="tile" reacted={photo.reacted ?? false} count={photo.reactions} onToggle={() => onReact(photo)} className="absolute right-1.5 bottom-1.5" />
+            )}
             {isSelected && <span className="pointer-events-none absolute inset-0 ring-4 ring-accent ring-inset" />}
             {photo.favorite && (
               <span className="pointer-events-none absolute top-1 right-1 grid size-6 place-items-center rounded-full bg-accent text-accent-ink shadow-sm" title={t("admin.moderation.favorite")}>

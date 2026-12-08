@@ -8,6 +8,12 @@ describe("wall style", () => {
     expect(readWallStyle("{broken")).toEqual(DEFAULT_WALL);
   });
 
+  it("keeps the hearts off the wall unless asked", () => {
+    expect(DEFAULT_WALL.showHearts).toBe(false);
+    expect(parseWallStyle({ showHearts: true }).showHearts).toBe(true);
+    expect(parseWallStyle({ showHearts: "yes" }).showHearts).toBe(false);
+  });
+
   it("keeps valid choices and clamps the pace", () => {
     expect(parseWallStyle({ layout: "mosaic", showQr: true, slideSeconds: 1 })).toMatchObject({ layout: "mosaic", showQr: true, slideSeconds: 3 });
     expect(parseWallStyle({ slideSeconds: 999 }).slideSeconds).toBe(30);
