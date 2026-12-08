@@ -28,8 +28,9 @@ always run on their own at startup; take a backup first all the same
   approved photos, open uploads or happening today get a card (three at most,
   one row on a wide screen) with its date, photo count, storage, state and,
   when it has some, its three newest approved photos as prints. The other
-  recent events are listed in a table under the cards. The figures sit on one
-  ruled sheet with larger numbers.
+  recent events are listed in a table under the cards (on a phone, each
+  event's state sits under its name). The figures follow, on one ruled sheet
+  with larger numbers, in the same order on every screen.
 - Event page: the header shows the event's color and whether uploads are
   open, beside its date; the tabs are taller; a selected photo gets a check
   mark as well as the outline, so it reads even when the event's color is
@@ -38,14 +39,17 @@ always run on their own at startup; take a backup first all the same
   button to create one sits right in it.
 - A pale or very dark event color keeps a visible edge on buttons, badges and
   cards.
-- On a touch screen, the admin's buttons, fields, filters and theme switch
-  are at least 44 px tall.
+- On a touch screen, the admin's buttons, fields, filters, pickers and theme
+  switch are at least 44 px tall. Top-bar links shown as an icon only have a
+  tooltip.
 - Settings, sign-in and invitation pages, dialogs and notices share the same
   look. Dialogs with a long confirm label (French, German) no longer push
   **Cancel** out of the dialog, and the dark theme dims the page behind a
   dialog instead of lightening it.
-- On a phone, the team page and the photos tab with photos selected no longer
-  scroll sideways.
+- On a phone, the team page, the event list and the photos tab with photos
+  selected no longer scroll sideways, and a long event name fits the event
+  page's title. On a tablet, settings sections put their title above their
+  fields, so the settings pages no longer scroll sideways either.
 - The admin's pages load no more script than before, and the dashboard and
   events list a little less.
 
