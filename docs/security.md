@@ -263,6 +263,18 @@ out from anywhere.
 Without `TRUST_PROXY`, every client looks like the same address to the app, so
 per-address limits are shared by everyone; behind a reverse proxy, turn it on.
 
+Hearts are a trade-off too. A guest is a cookie, and an event without an access
+code hands one to anyone who asks, so a script that throws its cookie away and
+joins again gets a fresh per-guest allowance each time. Without `TRUST_PROXY`
+the per-address limit is skipped (the app can't tell clients apart), and such a
+script can add hearts up to the per-event ceiling, 1,200 a minute: counts can be
+inflated, nothing else (no photo is shown, hidden or exposed). With
+`TRUST_PROXY`, a venue where every phone goes out through one address (one Wi-Fi
+behind NAT) shares the 240 a minute of that address, which a real crowd tapping
+hearts stays well under. Joining has no limit of its own: it would not lower
+that ceiling, and could hold up real guests arriving together. An access code
+keeps strangers from joining at all.
+
 The per-event ceiling on wrong codes is a deliberate trade-off: someone flooding
 wrong codes can make real guests wait up to a minute, but can't brute-force a
 code of 6+ characters (enforced) in any useful time.
