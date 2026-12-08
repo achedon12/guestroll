@@ -30,6 +30,10 @@ interface Block {
   /** A value the reader must copy (the gallery password): shown in its own box. */
   secret?: { label: string; value: string };
   notes?: string[];
+  /** Someone's own words (the hosts' message), set apart under a label, line breaks kept. */
+  quote?: { label: string; text: string };
+  /** A small link after the notes (delete my address), with the sentence that explains it. */
+  footerLink?: { note: string; label: string; url: string };
 }
 
 function layout(block: Block, opts: { app: string; accent: string; footer: string }): { html: string; text: string } {
@@ -53,6 +57,12 @@ function layout(block: Block, opts: { app: string; accent: string; footer: strin
     ? `<p style="margin:0 0 6px;font-size:14px;color:#63676b">${esc(block.secret.label)}</p><p style="margin:0 0 18px;padding:12px 14px;border-radius:10px;background:#f2f3f0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:20px;letter-spacing:1px;color:#1a1b1d">${esc(block.secret.value)}</p>`
     : "";
   const notes = (block.notes ?? []).map((n) => `<p style="margin:0 0 8px;font-size:14px;line-height:1.5;color:#63676b">${esc(n)}</p>`).join("");
+  const quote = block.quote
+    ? `<p style="margin:0 0 6px;font-size:14px;color:#63676b">${esc(block.quote.label)}</p><p style="margin:0 0 18px;padding:2px 0 2px 14px;border-left:4px solid ${accent};font-size:16px;line-height:1.55;color:#1a1b1d;white-space:pre-line">${esc(block.quote.text)}</p>`
+    : "";
+  const footerLink = block.footerLink
+    ? `<p style="margin:16px 0 0;padding-top:14px;border-top:1px solid #dadcd6;font-size:13px;line-height:1.5;color:#63676b">${esc(block.footerLink.note)} <a href="${esc(block.footerLink.url)}" style="color:#45484c">${esc(block.footerLink.label)}</a></p>`
+    : "";
 
   const html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(block.title)}</title></head>
 <body style="margin:0;padding:0;background:#f2f3f0;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">
@@ -61,7 +71,7 @@ function layout(block: Block, opts: { app: string; accent: string; footer: strin
 <tr><td style="padding:28px 28px 8px;font-size:15px;font-weight:700;color:#1a1b1d">${esc(opts.app)}</td></tr>
 <tr><td style="padding:8px 28px 24px">
 <h1 style="margin:0 0 16px;font-size:26px;line-height:1.15;color:#1a1b1d">${esc(block.title)}</h1>
-${block.paragraphs.map(p).join("")}${rows}${list}${cta}${secret}${notes}
+${block.paragraphs.map(p).join("")}${quote}${rows}${list}${cta}${secret}${notes}${footerLink}
 </td></tr></table>
 <p style="margin:18px 0 0;font-size:12px;color:#9a9ea2">${esc(opts.footer)}</p>
 </td></tr></table></body></html>`;
@@ -70,11 +80,13 @@ ${block.paragraphs.map(p).join("")}${rows}${list}${cta}${secret}${notes}
     block.title,
     "",
     ...block.paragraphs,
+    ...(block.quote ? ["", block.quote.label, block.quote.text] : []),
     ...(block.rows?.length ? ["", ...block.rows.map(([k, v]) => `${k}: ${v}`)] : []),
     ...(block.list?.length ? ["", ...block.list.map((li) => `- ${li}`)] : []),
     ...(block.cta ? ["", `${block.cta.label}: ${block.cta.url}`] : []),
     ...(block.secret ? ["", `${block.secret.label} ${block.secret.value}`] : []),
     ...(block.notes?.length ? ["", ...block.notes] : []),
+    ...(block.footerLink ? ["", `${block.footerLink.note} ${block.footerLink.label}: ${block.footerLink.url}`] : []),
     "",
     "--",
     opts.footer,
@@ -121,6 +133,37 @@ export function galleryMail(
   );
 }
 
+/**
+ * The thank-you of the souvenir album, to a guest who left their address:
+ * the hosts' message, the link (with its password when the hosts allow it)
+ * and the link that deletes the address.
+ */
+export function souvenirMail(
+  c: Common & { event: string; accent: string; url: string; message: string; password: string | null; expiresAt: number | null; downloads: boolean; unsubscribeUrl: string },
+): RenderedMail {
+  const m = mailMessages[c.locale];
+  const date = c.expiresAt ? new Intl.DateTimeFormat(c.locale, { dateStyle: "long" }).format(new Date(c.expiresAt)) : null;
+  return make(
+    m,
+    c,
+    fill(m.souvenir.subject, { event: c.event }),
+    {
+      title: fill(m.souvenir.title, { event: c.event }),
+      paragraphs: [m.souvenir.body],
+      quote: c.message.trim() ? { label: m.souvenir.fromHosts, text: c.message.trim() } : undefined,
+      cta: { label: m.souvenir.cta, url: c.url },
+      secret: c.password ? { label: m.gallery.password, value: c.password } : undefined,
+      notes: [
+        ...(c.password ? [] : [m.gallery.passwordFromHosts]),
+        ...(date ? [fill(m.gallery.expires, { date })] : []),
+        ...(c.downloads ? [m.gallery.downloads] : []),
+      ],
+      footerLink: { note: m.souvenir.unsubscribeNote, label: m.souvenir.unsubscribe, url: c.unsubscribeUrl },
+    },
+    c.accent,
+  );
+}
+
 export function summaryMail(
   c: Common & {
     event: string;
@@ -134,6 +177,8 @@ export function summaryMail(
     galleryRecipients: number;
     gallery?: { url: string; password: string };
     messages?: number;
+    /** The souvenir album made at the end: waiting for the hosts, or already sent on its own. */
+    souvenir?: { photos: number; published: boolean };
   },
 ): RenderedMail {
   const m = mailMessages[c.locale];
@@ -155,7 +200,10 @@ export function summaryMail(
       list: top.length ? top.map((g) => `${g.name}: ${g.photos}`) : undefined,
       cta: { label: m.summary.cta, url: c.url },
       secret: c.gallery ? { label: fill(m.summary.galleryPassword, { url: c.gallery.url }), value: c.gallery.password } : undefined,
-      notes: c.galleryRecipients ? [fill(m.summary.galleryLink, { count: c.galleryRecipients })] : [],
+      notes: [
+        ...(c.galleryRecipients ? [fill(m.summary.galleryLink, { count: c.galleryRecipients })] : []),
+        ...(c.souvenir && c.souvenir.photos > 0 ? [fill(c.souvenir.published ? m.summary.souvenirSent : m.summary.souvenirReady, { count: c.souvenir.photos })] : []),
+      ],
     },
     c.accent,
   );

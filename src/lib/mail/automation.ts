@@ -11,6 +11,7 @@ import { createShareLink, generateSharePassword } from "@/lib/shares";
 import { readSetting, writeSetting } from "@/lib/settings";
 import { getStats } from "@/lib/stats";
 import { countMessages } from "@/lib/messages";
+import { souvenirAtEnd } from "@/lib/souvenir";
 import { storage } from "@/lib/storage";
 import { backgroundBaseUrl } from "@/lib/urls";
 import { mailMessages } from "./messages";
@@ -32,6 +33,8 @@ export interface EndResult {
    * database, so this answer and the admin summary are the only places it exists.
    */
   galleryPassword: string | null;
+  /** The souvenir album made as the event ended: how many photos, and whether it went out on its own. */
+  souvenir: { photos: number; published: boolean };
 }
 
 /**
@@ -50,7 +53,7 @@ export function endEvent(event: EventRow, now = Date.now()): EndResult | null {
   if (getCloudSettings()?.autoExport) startExport(event.id, "visible");
 
   const base = backgroundBaseUrl();
-  const result: EndResult = { summaryQueued: false, galleryRecipients: 0, shareId: null, galleryPassword: null };
+  const result: EndResult = { summaryQueued: false, galleryRecipients: 0, shareId: null, galleryPassword: null, souvenir: { photos: 0, published: false } };
   let gallery: { url: string; password: string } | undefined;
 
   const recipients = event.emailGuestsGallery ? uniqueRecipients(listGuestContacts(event.id)) : [];
@@ -87,6 +90,14 @@ export function endEvent(event: EventRow, now = Date.now()): EndResult | null {
     }
   }
 
+  // The hosts' "best of": proposed for them to review, published right away if they asked for it.
+  // A failure there must not cost the hosts their summary: the album can be made by hand later.
+  try {
+    result.souvenir = souvenirAtEnd(event, base, now);
+  } catch (error) {
+    console.error("[souvenir]", error);
+  }
+
   const hosts = eventRecipients(event.id);
   // Guests were told to ask the hosts for the password: the summary carrying it
   // goes out even if the host turned summaries off.
@@ -106,6 +117,7 @@ export function endEvent(event: EventRow, now = Date.now()): EndResult | null {
       galleryRecipients: result.galleryRecipients,
       gallery,
       messages: countMessages(event.id),
+      souvenir: result.souvenir,
     });
     for (const to of hosts) {
       if (enqueueMail({ to, mail, kind: "summary", eventId: event.id, dedupeKey: `summary:${event.id}:${to}` })) result.summaryQueued = true;

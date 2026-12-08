@@ -22,6 +22,16 @@ const en = {
     downloads: "You can download the photos.",
     linkLabel: "Sent to guests at the end of the event",
   },
+  souvenir: {
+    subject: "Thank you for {event}: your souvenir album",
+    title: "Thank you for {event}.",
+    body: "The hosts picked the best photos of the day and put them in one album for you.",
+    fromHosts: "A word from the hosts:",
+    cta: "Open the souvenir album",
+    unsubscribe: "Delete my email address",
+    unsubscribeNote: "Your address was kept only to send you this album. It is deleted with the event, or now with this link:",
+    linkLabel: "Souvenir album",
+  },
   summary: {
     subject: "{event}: the event is over",
     title: "{event} is over.",
@@ -34,6 +44,8 @@ const en = {
     topGuests: "Most photos",
     galleryLink: "Guests who received a gallery link: {count}.",
     galleryPassword: "Guests got {url} without its password. Give them this one:",
+    souvenirReady: "A souvenir album of {count} photos is ready: look it over and publish it for the guests.",
+    souvenirSent: "The souvenir album ({count} photos) was published and sent to the guests who left their email.",
     cta: "Open the event",
   },
   pending: {
@@ -54,6 +66,8 @@ const en = {
     voiceNote: "(voice note)",
     testTitle: "{app}: test notification",
     testBody: "If you can read this, the webhook works.",
+    souvenirPublished: "{event}: the souvenir album is published",
+    souvenirBody: "{photos} photos, emailed to {recipients} guests.",
   },
   purge: {
     subject: "{event} will be deleted on {date}",
@@ -111,6 +125,16 @@ const fr: Strings<MailMessages> = {
     downloads: "Vous pouvez télécharger les photos.",
     linkLabel: "Envoyé aux invités à la fin de l'évènement",
   },
+  souvenir: {
+    subject: "Merci pour « {event} » : ton album souvenir",
+    title: "Merci pour « {event} ».",
+    body: "Les organisateurs ont choisi les plus belles photos de la journée et les ont réunies pour toi dans un album.",
+    fromHosts: "Un mot des organisateurs :",
+    cta: "Ouvrir l'album souvenir",
+    unsubscribe: "Supprimer mon adresse e-mail",
+    unsubscribeNote: "Ton adresse n'a été gardée que pour t'envoyer cet album. Elle est supprimée avec l'évènement, ou dès maintenant avec ce lien :",
+    linkLabel: "Album souvenir",
+  },
   summary: {
     subject: "{event} : l'évènement est terminé",
     title: "{event} est terminé.",
@@ -123,6 +147,8 @@ const fr: Strings<MailMessages> = {
     topGuests: "Le plus de photos",
     galleryLink: "Invités ayant reçu un lien de galerie : {count}.",
     galleryPassword: "Les invités ont reçu {url} sans son mot de passe. Donnez-leur celui-ci :",
+    souvenirReady: "Un album souvenir de {count} photos est prêt : relisez-le et publiez-le pour les invités.",
+    souvenirSent: "L'album souvenir ({count} photos) a été publié et envoyé aux invités qui ont laissé leur e-mail.",
     cta: "Ouvrir l'évènement",
   },
   pending: {
@@ -143,6 +169,8 @@ const fr: Strings<MailMessages> = {
     voiceNote: "(message vocal)",
     testTitle: "{app} : notification de test",
     testBody: "Si vous lisez ceci, le webhook fonctionne.",
+    souvenirPublished: "{event} : l'album souvenir est publié",
+    souvenirBody: "{photos} photos, envoyées par e-mail à {recipients} invités.",
   },
   purge: {
     subject: "« {event} » sera supprimé le {date}",
@@ -197,6 +225,16 @@ const it: Strings<MailMessages> = {
     downloads: "Puoi scaricare le foto.",
     linkLabel: "Inviato agli ospiti a fine evento",
   },
+  souvenir: {
+    subject: "Grazie per «{event}»: il tuo album ricordo",
+    title: "Grazie per «{event}».",
+    body: "Gli organizzatori hanno scelto le foto più belle della giornata e le hanno raccolte per te in un album.",
+    fromHosts: "Due parole dagli organizzatori:",
+    cta: "Apri l'album ricordo",
+    unsubscribe: "Elimina il mio indirizzo e-mail",
+    unsubscribeNote: "Il tuo indirizzo è stato conservato solo per inviarti questo album. Viene eliminato con l'evento, oppure subito con questo link:",
+    linkLabel: "Album ricordo",
+  },
   summary: {
     subject: "{event}: l'evento è finito",
     title: "{event} è finito.",
@@ -209,6 +247,8 @@ const it: Strings<MailMessages> = {
     topGuests: "Più foto",
     galleryLink: "Ospiti che hanno ricevuto un link alla galleria: {count}.",
     galleryPassword: "Gli ospiti hanno ricevuto {url} senza password. Comunicagli questa:",
+    souvenirReady: "Un album ricordo di {count} foto è pronto: rivedilo e pubblicalo per gli ospiti.",
+    souvenirSent: "L'album ricordo ({count} foto) è stato pubblicato e inviato agli ospiti che hanno lasciato la loro e-mail.",
     cta: "Apri l'evento",
   },
   pending: {
@@ -229,6 +269,8 @@ const it: Strings<MailMessages> = {
     voiceNote: "(messaggio vocale)",
     testTitle: "{app}: notifica di prova",
     testBody: "Se leggi questo messaggio, il webhook funziona.",
+    souvenirPublished: "{event}: l'album ricordo è pubblicato",
+    souvenirBody: "{photos} foto, inviate via e-mail a {recipients} ospiti.",
   },
   purge: {
     subject: "«{event}» sarà eliminato il {date}",
@@ -283,6 +325,16 @@ const es: Strings<MailMessages> = {
     downloads: "Puedes descargar las fotos.",
     linkLabel: "Enviado a los invitados al final del evento",
   },
+  souvenir: {
+    subject: "Gracias por «{event}»: tu álbum de recuerdo",
+    title: "Gracias por «{event}».",
+    body: "Los anfitriones han elegido las mejores fotos del día y las han reunido para ti en un álbum.",
+    fromHosts: "Unas palabras de los anfitriones:",
+    cta: "Abrir el álbum de recuerdo",
+    unsubscribe: "Borrar mi dirección de correo",
+    unsubscribeNote: "Tu dirección solo se guardó para enviarte este álbum. Se borra con el evento, o ahora mismo con este enlace:",
+    linkLabel: "Álbum de recuerdo",
+  },
   summary: {
     subject: "{event}: el evento ha terminado",
     title: "{event} ha terminado.",
@@ -295,6 +347,8 @@ const es: Strings<MailMessages> = {
     topGuests: "Más fotos",
     galleryLink: "Invitados que han recibido un enlace a la galería: {count}.",
     galleryPassword: "Los invitados han recibido {url} sin su contraseña. Dales esta:",
+    souvenirReady: "Hay un álbum de recuerdo de {count} fotos listo: revísalo y publícalo para los invitados.",
+    souvenirSent: "El álbum de recuerdo ({count} fotos) se ha publicado y enviado a los invitados que dejaron su correo.",
     cta: "Abrir el evento",
   },
   pending: {
@@ -315,6 +369,8 @@ const es: Strings<MailMessages> = {
     voiceNote: "(nota de voz)",
     testTitle: "{app}: notificación de prueba",
     testBody: "Si puedes leer esto, el webhook funciona.",
+    souvenirPublished: "{event}: el álbum de recuerdo está publicado",
+    souvenirBody: "{photos} fotos, enviadas por correo a {recipients} invitados.",
   },
   purge: {
     subject: "«{event}» se eliminará el {date}",
@@ -369,6 +425,16 @@ const de: Strings<MailMessages> = {
     downloads: "Du kannst die Fotos herunterladen.",
     linkLabel: "Am Ende der Veranstaltung an die Gäste gesendet",
   },
+  souvenir: {
+    subject: "Danke für {event}: dein Erinnerungsalbum",
+    title: "Danke für {event}.",
+    body: "Die Veranstalter haben die schönsten Fotos des Tages ausgesucht und für dich in einem Album gesammelt.",
+    fromHosts: "Ein paar Worte der Veranstalter:",
+    cta: "Erinnerungsalbum öffnen",
+    unsubscribe: "Meine E-Mail-Adresse löschen",
+    unsubscribeNote: "Deine Adresse wurde nur gespeichert, um dir dieses Album zu schicken. Sie wird mit der Veranstaltung gelöscht, oder sofort über diesen Link:",
+    linkLabel: "Erinnerungsalbum",
+  },
   summary: {
     subject: "{event}: Die Veranstaltung ist vorbei",
     title: "{event} ist vorbei.",
@@ -381,6 +447,8 @@ const de: Strings<MailMessages> = {
     topGuests: "Die meisten Fotos",
     galleryLink: "Gäste, die einen Galerie-Link bekommen haben: {count}.",
     galleryPassword: "Die Gäste haben {url} ohne das Passwort bekommen. Gib ihnen dieses:",
+    souvenirReady: "Ein Erinnerungsalbum mit {count} Fotos ist bereit: sieh es dir an und veröffentliche es für die Gäste.",
+    souvenirSent: "Das Erinnerungsalbum ({count} Fotos) wurde veröffentlicht und an die Gäste geschickt, die ihre E-Mail-Adresse hinterlassen haben.",
     cta: "Veranstaltung öffnen",
   },
   pending: {
@@ -401,6 +469,8 @@ const de: Strings<MailMessages> = {
     voiceNote: "(Sprachnachricht)",
     testTitle: "{app}: Test-Benachrichtigung",
     testBody: "Wenn du das lesen kannst, funktioniert der Webhook.",
+    souvenirPublished: "{event}: das Erinnerungsalbum ist veröffentlicht",
+    souvenirBody: "{photos} Fotos, per E-Mail an {recipients} Gäste geschickt.",
   },
   purge: {
     subject: "{event} wird am {date} gelöscht",

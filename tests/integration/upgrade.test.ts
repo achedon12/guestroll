@@ -98,6 +98,12 @@ describe.each(Object.keys(SHIPPED_MIGRATIONS) as Release[])("upgrading from %s",
     expect(await events.checkAccessCode(event, "secret-code")).toBe(true);
     // Features added later start switched off, never changing what guests see.
     expect(event).toMatchObject({ guestbookEnabled: false, captureFilters: false, liveCamera: false, frame: "none", challenges: "[]", collectGuestEmails: false, guestCaptions: false });
+    // The souvenir album: nothing made, nothing published, never sent on its own.
+    expect(event).toMatchObject({ souvenirAutoSend: false, souvenirGeneratedAt: null, souvenirPublishedAt: null, souvenirMessage: "", souvenirVideos: false });
+    const { souvenirSelection } = await import("@/lib/souvenir");
+    expect(souvenirSelection(ids.event)).toEqual([]);
+    // An event that ended before the upgrade never makes one on its own.
+    expect(events.getEventById(ids.closed)!.souvenirGeneratedAt).toBeNull();
     expect(events.toAdminEvent(event).qrStyle).toBeTruthy();
 
     const rows = photos.listPhotos(event, "album");
@@ -116,6 +122,8 @@ describe.each(Object.keys(SHIPPED_MIGRATIONS) as Release[])("upgrading from %s",
       const link = shares.getShareByToken("a".repeat(32))!;
       expect(await shares.checkSharePassword(link, "link-password")).toBe(true);
       expect(link.favoritesOnly).toBe(false);
+      // An older gallery link stays a full-album link, its password hashed only.
+      expect(link).toMatchObject({ souvenir: false, passwordSealed: null });
     }
   });
 });

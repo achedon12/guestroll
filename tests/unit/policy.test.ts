@@ -7,6 +7,7 @@ import {
   canEnterEvent,
   canJoinFreely,
   canViewPhoto,
+  holdsSouvenirLink,
   canReact,
   reactionsOpen,
   uploadState,
@@ -167,6 +168,34 @@ describe("favorites-only links", () => {
     expect(canViewPhoto(event(), photo({ favorite: false }), both, "display")).toBe(true);
     expect(canViewPhoto(event(), photo({ favorite: false }), both, "original")).toBe(false);
     expect(canViewPhoto(event(), photo({ favorite: true }), both, "original")).toBe(true);
+  });
+});
+
+describe("souvenir links", () => {
+  const souvenir = (allowDownload: boolean): Viewer => ({ unlocked: [], shares: [{ shareId: "s", eventId: "event-1", allowDownload, favoritesOnly: false, souvenir: true }] });
+
+  it("show the album's visible photos only, never a pending or hidden one, nor another event's", () => {
+    expect(canViewPhoto(event(), photo({ inSouvenir: true }), souvenir(false), "display")).toBe(true);
+    expect(canViewPhoto(event(), photo({ inSouvenir: false }), souvenir(false), "thumb")).toBe(false);
+    // Not looked up (the caller only does for a souvenir link): no.
+    expect(canViewPhoto(event(), photo(), souvenir(true), "thumb")).toBe(false);
+    expect(canViewPhoto(event(), photo({ inSouvenir: true, status: "hidden" }), souvenir(true), "thumb")).toBe(false);
+    expect(canViewPhoto(event(), photo({ inSouvenir: true, status: "pending" }), souvenir(true), "thumb")).toBe(false);
+    expect(canViewPhoto(event(), photo({ inSouvenir: true, favorite: true }), souvenir(true), "original")).toBe(true);
+    expect(canViewPhoto(event({ id: "event-2" }), photo({ eventId: "event-2", inSouvenir: true }), souvenir(true), "thumb")).toBe(false);
+  });
+
+  it("give the originals only when downloads are allowed, and never let anyone in the event", () => {
+    expect(canViewPhoto(event(), photo({ inSouvenir: true }), souvenir(false), "original")).toBe(false);
+    expect(canEnterEvent(event(), souvenir(true))).toBe(false);
+    expect(canReact(event({ sharedAlbum: "during" }), photo({ inSouvenir: true }), souvenir(true))).toBe(false);
+  });
+
+  it("say when the caller must look the album up", () => {
+    expect(holdsSouvenirLink("event-1", souvenir(true))).toBe(true);
+    expect(holdsSouvenirLink("event-2", souvenir(true))).toBe(false);
+    expect(holdsSouvenirLink("event-1", { shares: [{ shareId: "a", eventId: "event-1", allowDownload: true, favoritesOnly: false }] })).toBe(false);
+    expect(holdsSouvenirLink("event-1", stranger)).toBe(false);
   });
 });
 

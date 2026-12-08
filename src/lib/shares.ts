@@ -1,6 +1,7 @@
 import "server-only";
 import bcrypt from "bcryptjs";
 import { and, desc, eq, isNull, sql } from "drizzle-orm";
+import { seal } from "@/lib/crypto/secretBox";
 import { getDb } from "@/lib/db/client";
 import { shareLinks, type ShareLinkRow } from "@/lib/db/schema";
 import { newId, randomToken } from "@/lib/security/ids";
@@ -11,6 +12,8 @@ export interface ShareInput {
   label?: string;
   allowDownload: boolean;
   favoritesOnly?: boolean;
+  /** The souvenir album's link: its password is also kept sealed, for the hosts to read again. */
+  souvenir?: boolean;
   /** Epoch ms, or null for a link that never expires. */
   expiresAt: number | null;
 }
@@ -29,6 +32,8 @@ export function createShareLink(input: ShareInput): ShareLinkRow {
       label: input.label?.trim().slice(0, 80) ?? "",
       allowDownload: input.allowDownload,
       favoritesOnly: input.favoritesOnly ?? false,
+      souvenir: input.souvenir ?? false,
+      passwordSealed: input.souvenir ? seal(input.password) : null,
       expiresAt: input.expiresAt,
     })
     .returning()
@@ -79,6 +84,7 @@ export function toShareDto(share: ShareLinkRow) {
     label: share.label,
     allowDownload: share.allowDownload,
     favoritesOnly: share.favoritesOnly,
+    souvenir: share.souvenir,
     expiresAt: share.expiresAt,
     revokedAt: share.revokedAt,
     views: share.views,

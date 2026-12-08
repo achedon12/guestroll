@@ -38,6 +38,11 @@ export interface PolicyPhoto {
   favorite?: boolean;
   /** Set for a video; only videos can be played. */
   mediaType?: string | null;
+  /**
+   * In the event's souvenir album (not taken out by the hosts). Read by the
+   * caller only for a viewer holding a souvenir link; absent means no.
+   */
+  inSouvenir?: boolean;
 }
 
 export interface CaptionPhoto extends PolicyPhoto {
@@ -54,11 +59,23 @@ export interface ShareGrant {
   allowDownload: boolean;
   /** Limited to the photos the hosts marked as favorites. */
   favoritesOnly: boolean;
+  /** The souvenir album's link: limited to the hosts' selection. Absent means a plain gallery link. */
+  souvenir?: boolean;
 }
 
-/** What one gallery link shows: visible photos, only the favorites if it says so. */
-export function shareShows(grant: Pick<ShareGrant, "favoritesOnly">, photo: Pick<PolicyPhoto, "status" | "favorite">): boolean {
-  return photo.status === "visible" && (!grant.favoritesOnly || photo.favorite === true);
+/**
+ * What one gallery link shows: visible photos, only the favorites if it says
+ * so, only the souvenir album's photos for the souvenir link.
+ */
+export function shareShows(grant: Pick<ShareGrant, "favoritesOnly" | "souvenir">, photo: Pick<PolicyPhoto, "status" | "favorite" | "inSouvenir">): boolean {
+  if (photo.status !== "visible") return false;
+  if (grant.souvenir) return photo.inSouvenir === true;
+  return !grant.favoritesOnly || photo.favorite === true;
+}
+
+/** Whether one of the viewer's links to this event is a souvenir link: the caller then looks up `inSouvenir`. */
+export function holdsSouvenirLink(eventId: string, viewer: Pick<Viewer, "shares">): boolean {
+  return viewer.shares?.some((s) => s.eventId === eventId && s.souvenir === true) ?? false;
 }
 
 /** Which events a signed-in admin manages: owners all of them, organizers their own. */

@@ -76,6 +76,19 @@ export const events = sqliteTable("events", {
   boothKey: text("booth_key"),
   /** Set once the end-of-event automation ran: it never runs twice for the same event. */
   endedAt: integer("ended_at"),
+  // ---- Souvenir album: the hosts' "best of", published to guests (see lib/souvenir) ----
+  /** Last time the selection was computed (by hand or when the event ended); null before. */
+  souvenirGeneratedAt: integer("souvenir_generated_at"),
+  /** Set once the hosts (or the automatic sending) published it: guests were told once, never again. */
+  souvenirPublishedAt: integer("souvenir_published_at"),
+  /** The hosts' few words at the top of the souvenir page and of the thank-you email. Plain text. */
+  souvenirMessage: text("souvenir_message").notNull().default(""),
+  /** Publish and email it on its own when the event ends. Off: it waits for the hosts. */
+  souvenirAutoSend: integer("souvenir_auto_send", { mode: "boolean" }).notNull().default(false),
+  /** How many photos the selection proposes (see SOUVENIR_SIZE in lib/souvenir/select.ts). */
+  souvenirSize: integer("souvenir_size").notNull().default(40),
+  /** The selection may take videos too. Off: photos only. */
+  souvenirVideos: integer("souvenir_videos", { mode: "boolean" }).notNull().default(false),
   createdAt: integer("created_at").notNull().default(now),
 });
 
@@ -162,6 +175,30 @@ export const photoReactions = sqliteTable(
 );
 
 /**
+ * The souvenir album of an event: its photos in order. `source` says how a row
+ * got there: `auto` (picked by the selection), `host` (added by the hosts) or
+ * `removed` (taken out by the hosts: kept so regenerating never brings it back).
+ * Pinned rows keep their place when the selection is computed again.
+ */
+export const souvenirPhotos = sqliteTable(
+  "souvenir_photos",
+  {
+    eventId: text("event_id")
+      .notNull()
+      .references(() => events.id, { onDelete: "cascade" }),
+    photoId: text("photo_id")
+      .notNull()
+      .references(() => photos.id, { onDelete: "cascade" }),
+    /** Order on the souvenir page, 0 first; -1 for a removed row. */
+    position: integer("position").notNull(),
+    pinned: integer("pinned", { mode: "boolean" }).notNull().default(false),
+    source: text("source", { enum: ["auto", "host", "removed"] }).notNull(),
+    createdAt: integer("created_at").notNull().default(now),
+  },
+  (t) => [primaryKey({ columns: [t.eventId, t.photoId] }), index("souvenir_photos_event_idx").on(t.eventId, t.position), index("souvenir_photos_photo_idx").on(t.photoId)],
+);
+
+/**
  * A place of the event with its own QR code ("Table 5", "Dance floor"): photos
  * sent after scanning it are tagged with it. Deleting one keeps its photos.
  */
@@ -239,6 +276,14 @@ export const shareLinks = sqliteTable(
     allowDownload: integer("allow_download", { mode: "boolean" }).notNull().default(true),
     /** Only the photos the hosts marked as favorites, instead of every visible one. */
     favoritesOnly: integer("favorites_only", { mode: "boolean" }).notNull().default(false),
+    /** The souvenir album's link: it shows the hosts' selection only (see `souvenirPhotos`). */
+    souvenir: integer("souvenir", { mode: "boolean" }).notNull().default(false),
+    /**
+     * Souvenir links only: the password, sealed (lib/crypto/secretBox), so the
+     * hosts can read it again to pass it on. Null for every other link: their
+     * password exists only as `passwordHash`.
+     */
+    passwordSealed: text("password_sealed"),
     expiresAt: integer("expires_at"),
     revokedAt: integer("revoked_at"),
     views: integer("views").notNull().default(0),
@@ -397,6 +442,7 @@ export const cloudExports = sqliteTable(
 export type EventRow = typeof events.$inferSelect;
 export type PhotoRow = typeof photos.$inferSelect;
 export type SpotRow = typeof spots.$inferSelect;
+export type SouvenirPhotoRow = typeof souvenirPhotos.$inferSelect;
 export type PhotoReactionRow = typeof photoReactions.$inferSelect;
 export type ActivityType = (typeof activity.$inferInsert)["type"];
 export type ShareLinkRow = typeof shareLinks.$inferSelect;

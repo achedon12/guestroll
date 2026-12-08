@@ -127,7 +127,7 @@ describe("end of event", () => {
     const { event } = await setup({ emailGuestsGallery: false, notifyAdminSummary: false });
     const { endEvent } = await import("@/lib/mail/automation");
     const { outboxSummary } = await import("@/lib/mail/outbox");
-    expect(endEvent(event)).toEqual({ summaryQueued: false, galleryRecipients: 0, shareId: null, galleryPassword: null });
+    expect(endEvent(event)).toEqual({ summaryQueued: false, galleryRecipients: 0, shareId: null, galleryPassword: null, souvenir: { photos: 0, published: false } });
     expect(outboxSummary().pending).toBe(0);
   });
 

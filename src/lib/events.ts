@@ -325,7 +325,7 @@ export function checkAccessCode(event: EventRow, code: string): Promise<boolean>
  * old QR code keeps pointing at the old event; uploads open, no closing time.
  */
 export async function duplicateEvent(source: EventRow, name: string): Promise<EventRow> {
-  const { id: _id, slug: _slug, createdAt: _createdAt, endedAt: _endedAt, uploadsCloseAt: _close, logoVersion, ...settings } = source;
+  const { id: _id, slug: _slug, createdAt: _createdAt, endedAt: _endedAt, uploadsCloseAt: _close, logoVersion, souvenirGeneratedAt: _generated, souvenirPublishedAt: _published, ...settings } = source;
   const copy = getDb().transaction(() => {
     const row = getDb()
       .insert(events)
