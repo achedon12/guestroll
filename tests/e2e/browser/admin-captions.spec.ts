@@ -122,8 +122,12 @@ test.describe("guests' captions in the admin", () => {
       await expect(page.locator("[data-tile]")).toHaveCount(2);
       await page.locator("[data-tile]").first().dblclick();
       const review = page.getByRole("dialog").first();
-      for (const label of ["with a caption", "without a caption"]) {
-        const caption = review.getByText(/^A very long caption/);
+      const caption = review.getByText(/^A very long caption/);
+      // Both photos were sent within the same second: which one comes first is
+      // up to their ids, so the review starts on either.
+      await expect(review.getByRole("button", { name: "Approve", exact: true })).toBeVisible();
+      const labels = (await caption.count()) ? ["with a caption", "without a caption"] : ["without a caption", "with a caption"];
+      for (const [i, label] of labels.entries()) {
         if (label === "with a caption") await expect(caption).toBeVisible();
         else await expect(caption).toHaveCount(0);
         // Fully inside the window, without scrolling anything.
@@ -134,7 +138,7 @@ test.describe("guests' captions in the admin", () => {
           expect(box.y + box.height, `${name} ${label} at ${size.width}`).toBeLessThanOrEqual(size.height);
         }
         expect(await review.evaluate((el) => el.scrollHeight <= el.clientHeight + 1), `no scrolling ${label} at ${size.width}`).toBe(true);
-        if (label === "with a caption") await page.keyboard.press("ArrowRight");
+        if (i === 0) await page.keyboard.press("ArrowRight");
       }
       await page.keyboard.press("Escape");
     }
