@@ -11,6 +11,22 @@ always run on their own at startup; take a backup first all the same
 
 ## [Unreleased]
 
+### Changed
+
+- **The admin uses the whole screen.** The top bar and the pages are no
+  longer held to a 72rem column: on a large screen they reach both edges with
+  gutters that grow with the screen, and the photo grid, the souvenir album and
+  the guestbook show more columns (up to 12 photos a row at 1920 px). Forms and
+  settings keep a readable width. On a phone, the side margins are narrower.
+
+### Fixed
+
+- **The admin's top bar no longer scrolls on a phone.** The bar was a
+  scrolling strip, which a phone could drag sideways or by a few pixels up
+  and down. It now always fits: the three links share the width between the
+  logo and the sign-out button, each a full 44 px touch target, in every
+  language.
+
 ## [0.8.0] - 2026-12-08
 
 ### Upgrading

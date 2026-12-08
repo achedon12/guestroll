@@ -259,9 +259,34 @@ h3 {
  * page's script.
  */
 
-/* The top bar's links and its sign-out button: 44 px on a phone, icon only below lg (labels from lg, sign-out's from xl). */
+/*
+ * The admin's side gutters, shared by the top bar, the page and what reaches
+ * the edge of the screen from inside it (the "Jump to" bar, the form's save
+ * bar): narrow on a phone, wider as the screen grows. No maximum width: the
+ * panel fills the screen, and the pages keep a measure where reading needs one.
+ * Never under a phone's notch held sideways (the viewport covers it).
+ */
+[data-admin] {
+  --admin-safe: max(env(safe-area-inset-left), env(safe-area-inset-right));
+  --admin-gutter: max(0.75rem, var(--admin-safe));
+  @variant sm {
+    --admin-gutter: max(1.5rem, var(--admin-safe));
+  }
+  @variant lg {
+    --admin-gutter: max(2rem, var(--admin-safe));
+  }
+  @variant 2xl {
+    --admin-gutter: max(3rem, var(--admin-safe));
+  }
+}
+
+/*
+ * The top bar's links and its sign-out button: 44 px on a phone or a touch
+ * screen, icon only below lg (labels from lg, sign-out's from xl). Relative, so
+ * a hidden label (sr-only, absolutely placed) stays inside its pill.
+ */
 .nav-pill {
-  @apply flex h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-full px-3 text-[15px] transition-colors sm:h-10 sm:px-4;
+  @apply relative flex h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-full px-3 text-[15px] whitespace-nowrap transition-colors sm:h-10 sm:px-4 pointer-coarse:h-11;
   @apply focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink;
 }
 

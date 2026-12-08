@@ -37,7 +37,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
               </>
             }
             account={
-              <span className="ml-2 hidden max-w-44 items-center gap-2 text-sm text-ink-soft xl:flex" title={t(`admin.accounts.roles.${admin.role}`)}>
+              <span className="ml-2 hidden max-w-44 shrink-0 items-center gap-2 text-sm text-ink-soft xl:flex" title={t(`admin.accounts.roles.${admin.role}`)}>
                 {/* The account's initial beside its name: the first letter, whatever the script. */}
                 <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-full bg-accent text-sm font-bold text-accent-ink ring-1 ring-line ring-inset">
                   {[...name.trim()][0]?.toLocaleUpperCase() ?? "?"}
@@ -47,7 +47,8 @@ export default async function PanelLayout({ children }: { children: React.ReactN
             }
           />
           {admin.role === "owner" && update && <UpdateBanner version={update.version} />}
-          <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-8 pb-16 sm:px-8 sm:pt-10">{children}</main>
+          {/* The whole width, on the bar's gutters (globals.css): each page keeps a measure where reading needs one. */}
+          <main className="w-full flex-1 px-(--admin-gutter) pt-6 pb-16 sm:pt-10">{children}</main>
           <AdminFooter links={supportLinks(config.support)} t={t} />
         </div>
       </AdminProviders>

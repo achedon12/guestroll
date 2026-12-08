@@ -129,7 +129,7 @@ export function SouvenirPanel({ eventId, baseUrl, initial }: { eventId: string; 
               {t(`admin.souvenir.count${pluralSuffix(locale, visible)}`, { n: formatNumber(visible, locale) })}
               {state.generatedAt !== null && <> {t("admin.souvenir.generatedAt", { date: date(state.generatedAt) })}</>}
             </p>
-            <ol aria-label={t("admin.souvenir.title")} className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+            <ol aria-label={t("admin.souvenir.title")} className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5 2xl:grid-cols-7 min-[120rem]:grid-cols-8">
               {state.photos.map((photo, index) => (
                 <Tile key={photo.id} photo={photo} index={index} last={index === state.photos.length - 1} busy={pending} onMove={move} onPin={pin} onRemove={remove} />
               ))}
