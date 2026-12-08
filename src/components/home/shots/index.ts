@@ -113,5 +113,5 @@ export const shots = {
   galleryLight: { width: 2880, height: 1800, avif: [[url(i64), 640], [url(i66), 960], [url(i68), 1280], [url(i70), 1920]], webp: [[url(i65), 640], [url(i67), 960], [url(i69), 1280], [url(i71), 1920]] },
   galleryDark: { width: 2880, height: 1800, avif: [[url(i72), 640], [url(i74), 960], [url(i76), 1280], [url(i78), 1920]], webp: [[url(i73), 640], [url(i75), 960], [url(i77), 1280], [url(i79), 1920]] },
   wall: { width: 3200, height: 1800, avif: [[url(i80), 640], [url(i82), 960], [url(i84), 1280], [url(i86), 1920]], webp: [[url(i81), 640], [url(i83), 960], [url(i85), 1280], [url(i87), 1920]] },
-  poster: { width: 1325, height: 1506, avif: [[url(i88), 360], [url(i90), 540], [url(i92), 720], [url(i94), 1080]], webp: [[url(i89), 360], [url(i91), 540], [url(i93), 720], [url(i95), 1080]] },
+  poster: { width: 1325, height: 1134, avif: [[url(i88), 360], [url(i90), 540], [url(i92), 720], [url(i94), 1080]], webp: [[url(i89), 360], [url(i91), 540], [url(i93), 720], [url(i95), 1080]] },
 } satisfies Record<string, Shot>;
