@@ -26,7 +26,7 @@ export async function tick(now = Date.now()): Promise<void> {
   if (mailEnabled()) await processOutbox(undefined, now);
   await maybeCheckForUpdate(now);
   // Opt-in, at most once a day; not awaited: a slow receiver never holds the tick.
-  void maybeSendStats(now);
+  void maybeSendStats(now).catch(() => {});
   void runExports();
   await processWebhooks(undefined, now);
 }

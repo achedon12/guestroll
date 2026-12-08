@@ -183,8 +183,9 @@ as sent, with the instance's real identifier once there is one.
 
 **When**: at a random moment of each UTC day (the first one within half a
 minute of turning it on), from the scheduler. The request gives up after 5
-seconds and doesn't follow redirects; a failure is logged at debug level only
-and not retried before the next day. Nothing waits for it.
+seconds and doesn't follow redirects; a failure only writes one `[stats]` line
+at debug level (`console.debug`, at most once a day) and is not retried before
+the next day. Nothing waits for it.
 
 **What the receiving service stores**: it is run by Guestroll's maintainer
 and keeps the identifier, the version, the processor type and the day of each
