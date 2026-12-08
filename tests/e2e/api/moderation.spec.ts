@@ -57,9 +57,9 @@ test.describe("moderation API", () => {
     expect((await (await host.get(`/api/admin/events/${other.id}/photos?ids=1`)).json()).ids).toEqual([]);
 
     // An organizer of the other event can neither count nor list this one.
-    const username = `org${Date.now()}`;
-    const { password } = await (await host.post("/api/admin/accounts", { data: { username, role: "organizer", eventIds: [other.id] } })).json();
-    const org = await signIn(baseURL!, username, password);
+    const email = `org${Date.now()}@example.test`;
+    const { password } = await (await host.post("/api/admin/accounts", { data: { email, role: "organizer", eventIds: [other.id] } })).json();
+    const org = await signIn(baseURL!, email, password);
     for (const q of ["counts=1", "ids=1", ""]) expect((await org.get(`/api/admin/events/${event.id}/photos?${q}`)).status()).toBe(404);
     expect((await org.get(`/api/admin/events/${other.id}/photos?counts=1`)).status()).toBe(200);
     // Signed out: refused.

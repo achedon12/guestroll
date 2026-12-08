@@ -1,22 +1,39 @@
 import fs from "node:fs";
 import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
-import { ADMIN_PASSWORD, admin, client, createEvent, joinAndUpload, photo, signIn as signInApi, uniqueSuffix } from "../helpers";
+import { ADMIN_EMAIL, ADMIN_PASSWORD, admin, client, createEvent, joinAndUpload, photo, signIn as signInApi, uniqueSuffix } from "../helpers";
 
 async function signIn(page: Page) {
   await page.goto("/admin");
   await expect(page).toHaveURL(/\/admin\/login$/);
+  await page.getByLabel("Email address").fill(ADMIN_EMAIL);
   await page.getByLabel("Password", { exact: true }).fill(ADMIN_PASSWORD);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
 }
 
 test.describe("admin in a browser", () => {
-  test("a wrong password is refused with a clear message", async ({ page }) => {
+  test("a wrong password or an unknown email get the same message", async ({ page }) => {
     await page.goto("/admin/login");
+    await page.getByLabel("Email address").fill(ADMIN_EMAIL);
     await page.getByLabel("Password", { exact: true }).fill("not-the-password");
     await page.getByRole("button", { name: "Sign in" }).click();
-    await expect(page.getByText("Wrong password.")).toBeVisible();
+    await expect(page.getByText("Wrong email or password.")).toBeVisible();
+    await page.getByLabel("Email address").fill(`nobody.${uniqueSuffix()}@example.test`);
+    await page.getByLabel("Password", { exact: true }).fill(ADMIN_PASSWORD);
+    await page.getByRole("button", { name: "Sign in" }).click();
+    await expect(page.getByText("Wrong email or password.")).toBeVisible();
+  });
+
+  test("an empty field is pointed out before anything is sent", async ({ page }) => {
+    await page.goto("/admin/login");
+    await page.getByRole("button", { name: "Sign in" }).click();
+    await expect(page.getByText("Enter your email address.")).toBeVisible();
+    await expect(page.getByLabel("Email address")).toBeFocused();
+    await page.getByLabel("Email address").fill(ADMIN_EMAIL);
+    await page.getByRole("button", { name: "Sign in" }).click();
+    await expect(page.getByText("Enter your password.")).toBeVisible();
+    await expect(page.getByLabel("Password", { exact: true })).toBeFocused();
   });
 
   test("the eye button shows and hides the password, and sending hides it again", async ({ page }) => {
@@ -34,8 +51,9 @@ test.describe("admin in a browser", () => {
     await expect(field).toHaveAttribute("type", "password");
 
     await page.getByRole("button", { name: "Show password" }).click();
+    await page.getByLabel("Email address").fill(ADMIN_EMAIL);
     await page.getByRole("button", { name: "Sign in" }).click();
-    await expect(page.getByText("Wrong password.")).toBeVisible();
+    await expect(page.getByText("Wrong email or password.")).toBeVisible();
     await expect(field).toHaveAttribute("type", "password");
   });
 
@@ -228,14 +246,14 @@ test.describe("two-step sign-in", () => {
   test("asks for the code after the password", async ({ page, baseURL }) => {
     const { hotp, base32Decode } = await import("../../../src/lib/auth/totp");
     const owner = await admin(baseURL!);
-    const username = `ui${Date.now()}`;
-    const { password } = await (await owner.post("/api/admin/accounts", { data: { username, role: "owner" } })).json();
-    const api = await signInApi(baseURL!, username, password);
+    const email = `ui${Date.now()}@example.test`;
+    const { password } = await (await owner.post("/api/admin/accounts", { data: { email, role: "owner" } })).json();
+    const api = await signInApi(baseURL!, email, password);
     const { secret } = await (await api.post("/api/admin/me/two-factor", { data: { action: "start", password } })).json();
     await api.post("/api/admin/me/two-factor", { data: { action: "confirm", code: hotp(base32Decode(secret), Math.floor(Date.now() / 30_000)) } });
 
     await page.goto("/admin/login");
-    await page.getByLabel("Username").fill(username);
+    await page.getByLabel("Email address").fill(email);
     await page.getByLabel("Password", { exact: true }).fill(password);
     await page.getByRole("button", { name: "Sign in" }).click();
     await page.getByLabel("Code").fill("000000");

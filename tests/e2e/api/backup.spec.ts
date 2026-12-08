@@ -34,8 +34,8 @@ test.describe("backup", () => {
     expect((await host.put("/api/admin/backup/retention", { data: { days: 3 } })).status()).toBe(400);
     expect((await host.put("/api/admin/backup/retention", { data: { days: 0 } })).status()).toBe(200);
 
-    const { password, account } = await (await host.post("/api/admin/accounts", { data: { username: `org${Date.now()}`, role: "organizer" } })).json();
-    const organizer = await signIn(baseURL!, account.username, password);
+    const { password, account } = await (await host.post("/api/admin/accounts", { data: { email: `org${Date.now()}@example.test`, role: "organizer" } })).json();
+    const organizer = await signIn(baseURL!, account.email, password);
     expect((await organizer.get("/api/admin/backup?download=1")).status()).toBe(403);
     expect((await organizer.get("/api/admin/backup")).status()).toBe(403);
     expect((await organizer.get("/api/admin/backup?light=1")).status()).toBe(403);

@@ -4,7 +4,7 @@ import net from "node:net";
 import os from "node:os";
 import path from "node:path";
 import { expect, type APIRequestContext, type Page } from "@playwright/test";
-import { ADMIN_PASSWORD, photo } from "./helpers";
+import { ADMIN_EMAIL, ADMIN_PASSWORD, photo } from "./helpers";
 
 /**
  * A server of its own, from the same build, on `E2E_PORT + offset` with an
@@ -20,7 +20,7 @@ export async function startServer(offset: number, env: Record<string, string> = 
   });
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "guestroll-server-"));
   const child = spawn(process.execPath, ["scripts/start.mjs"], {
-    env: { ...process.env, PORT: String(port), HOSTNAME: "127.0.0.1", DATA_DIR: dir, ADMIN_PASSWORD, SECURE_COOKIES: "false", UPDATE_CHECK: "false", DEFAULT_LOCALE: "en", ...env },
+    env: { ...process.env, PORT: String(port), HOSTNAME: "127.0.0.1", DATA_DIR: dir, ADMIN_PASSWORD, ADMIN_EMAIL, SECURE_COOKIES: "false", UPDATE_CHECK: "false", DEFAULT_LOCALE: "en", ...env },
     stdio: ["ignore", "ignore", "ignore"],
   });
   const url = `http://127.0.0.1:${port}`;
@@ -38,8 +38,8 @@ export async function startServer(offset: number, env: Record<string, string> = 
 }
 
 /** Signs the page in on another server than the suite's (`startServer`). */
-export async function signInPageAt(page: Page, url: string, credentials: { username?: string; password?: string } = {}) {
-  const res = await page.request.post(`${url}/api/admin/login`, { data: { password: ADMIN_PASSWORD, ...credentials }, headers: { Origin: url } });
+export async function signInPageAt(page: Page, url: string, credentials: { email?: string; password?: string } = {}) {
+  const res = await page.request.post(`${url}/api/admin/login`, { data: { email: ADMIN_EMAIL, password: ADMIN_PASSWORD, ...credentials }, headers: { Origin: url } });
   expect(res.ok()).toBe(true);
 }
 
@@ -68,6 +68,6 @@ export async function signInPage(page: Page, baseURL: string, cookies: { locale?
     ...(cookies.theme ? [{ name: "gr_theme", value: cookies.theme, domain: host, path: "/" }] : []),
   ];
   if (extra.length) await page.context().addCookies(extra);
-  const res = await page.request.post("/api/admin/login", { data: { password: ADMIN_PASSWORD }, headers: { Origin: baseURL } });
+  const res = await page.request.post("/api/admin/login", { data: { email: ADMIN_EMAIL, password: ADMIN_PASSWORD }, headers: { Origin: baseURL } });
   expect(res.ok()).toBe(true);
 }

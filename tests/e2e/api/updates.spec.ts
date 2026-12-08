@@ -10,8 +10,8 @@ test.describe("updates", () => {
     // Nothing to install, and no updater anyway.
     expect((await host.post("/api/admin/updates/apply", { data: { version: "99.0.0" } })).status()).toBe(400);
 
-    const { password, account } = await (await host.post("/api/admin/accounts", { data: { username: `up${Date.now()}`, role: "organizer" } })).json();
-    const organizer = await signIn(baseURL!, account.username, password);
+    const { password, account } = await (await host.post("/api/admin/accounts", { data: { email: `up${Date.now()}@example.test`, role: "organizer" } })).json();
+    const organizer = await signIn(baseURL!, account.email, password);
     expect((await organizer.get("/api/admin/updates")).status()).toBe(403);
   });
 });

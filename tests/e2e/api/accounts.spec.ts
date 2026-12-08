@@ -1,19 +1,27 @@
 import { expect, test } from "@playwright/test";
-import { admin, client, createEvent, joinAndUpload, signIn, uniqueSuffix } from "../helpers";
+import { ADMIN_EMAIL, ADMIN_PASSWORD, admin, client, createEvent, joinAndUpload, signIn, uniqueSuffix } from "../helpers";
 
 async function organizerOf(baseURL: string, eventIds: string[]) {
   const owner = await admin(baseURL);
-  const username = `org${uniqueSuffix(6)}`;
-  const res = await owner.post("/api/admin/accounts", { data: { username, name: "Org", role: "organizer", eventIds } });
+  const email = `org.${uniqueSuffix(6)}@example.test`;
+  const res = await owner.post("/api/admin/accounts", { data: { email, name: "Org", role: "organizer", eventIds } });
   expect(res.status()).toBe(201);
   const { account, password } = await res.json();
-  return { owner, account, password: password as string, api: await signIn(baseURL, username, password) };
+  return { owner, account, email, password: password as string, api: await signIn(baseURL, email, password) };
 }
 
 test.describe("accounts", () => {
-  test("an older install keeps signing in with the password alone", async ({ baseURL }) => {
+  test("people sign in with their email, in any case; an unknown one gets the same answer as a wrong password", async ({ baseURL }) => {
+    const { email, password } = await organizerOf(baseURL!, []);
     const api = await client(baseURL!);
-    expect((await api.post("/api/admin/login", { data: { password: "e2e-admin-password" } })).status()).toBe(200);
+    expect((await api.post("/api/admin/login", { data: { email: ` ${email.toUpperCase()} `, password } })).status()).toBe(200);
+    const unknown = await (await client(baseURL!)).post("/api/admin/login", { data: { email: `nobody.${uniqueSuffix()}@example.test`, password } });
+    const wrong = await (await client(baseURL!)).post("/api/admin/login", { data: { email, password: "not-the-password" } });
+    expect(unknown.status()).toBe(401);
+    expect(await unknown.json()).toEqual(await wrong.json());
+    // The owner has an email (ADMIN_EMAIL): neither its username nor the password alone sign it in.
+    expect((await (await client(baseURL!)).post("/api/admin/login", { data: { email: "admin", password: ADMIN_PASSWORD } })).status()).toBe(401);
+    expect((await (await client(baseURL!)).post("/api/admin/login", { data: { password: ADMIN_PASSWORD } })).status()).toBe(401);
   });
 
   test("an organizer sees and runs only the events given to them", async ({ baseURL }) => {
@@ -83,7 +91,7 @@ test.describe("accounts", () => {
     expect(reset.password).toMatch(/^[a-z0-9]{16}$/);
     expect((await api.get("/api/admin/events")).status()).toBe(401);
 
-    const again = await signIn(baseURL!, account.username, reset.password);
+    const again = await signIn(baseURL!, account.email, reset.password);
     expect((await owner.delete(`/api/admin/accounts/${account.id}`)).status()).toBe(200);
     expect((await again.get("/api/admin/events")).status()).toBe(401);
   });
@@ -100,9 +108,9 @@ test.describe("accounts", () => {
 
   test("an owner's own password only changes with the current one", async ({ baseURL }) => {
     const owner = await admin(baseURL!);
-    const username = `own${uniqueSuffix(6)}`;
-    const { account, password } = await (await owner.post("/api/admin/accounts", { data: { username, name: "Second", role: "owner" } })).json();
-    const second = await signIn(baseURL!, username, password);
+    const email = `own.${uniqueSuffix(6)}@example.test`;
+    const { account, password } = await (await owner.post("/api/admin/accounts", { data: { email, name: "Second", role: "owner" } })).json();
+    const second = await signIn(baseURL!, email, password);
     for (const data of [{ resetPassword: true }, { password: "a-brand-new-password" }]) {
       const res = await second.patch(`/api/admin/accounts/${account.id}`, { data });
       expect(res.status()).toBe(400);
@@ -112,18 +120,46 @@ test.describe("accounts", () => {
     expect((await second.get("/api/admin/events")).status()).toBe(200);
   });
 
-  test("usernames are checked and unique", async ({ baseURL }) => {
+  test("every account needs an email no other account uses", async ({ baseURL }) => {
     const owner = await admin(baseURL!);
-    const bad = await owner.post("/api/admin/accounts", { data: { username: "No Spaces!", role: "boss" } });
-    expect(Object.keys((await bad.json()).details).sort()).toEqual(["role", "username"]);
-    expect((await owner.post("/api/admin/accounts", { data: { username: "admin", role: "organizer" } })).status()).toBe(400);
-    const set = await owner.post("/api/admin/accounts", { data: { username: `own${Date.now()}`, role: "owner", password: "chosen-password-1" } });
+    const bad = await owner.post("/api/admin/accounts", { data: { role: "boss" } });
+    expect((await bad.json()).details).toEqual({ email: "required", role: "invalid" });
+    const invalid = await owner.post("/api/admin/accounts", { data: { email: "not-an-email", role: "organizer" } });
+    expect((await invalid.json()).details).toEqual({ email: "invalid" });
+    // ADMIN_EMAIL is the owner's: taken, whatever the case.
+    const taken = await owner.post("/api/admin/accounts", { data: { email: "HOST@example.test", role: "organizer" } });
+    expect(taken.status()).toBe(400);
+    expect((await taken.json()).details).toEqual({ email: "taken" });
+    const set = await owner.post("/api/admin/accounts", { data: { email: `own.${uniqueSuffix()}@example.test`, role: "owner", password: "chosen-password-1" } });
+    expect(set.status()).toBe(201);
     expect((await set.json()).password).toBeNull();
+
+    // Editing: can't empty it, can't take another account's.
+    const { account } = await organizerOf(baseURL!, []);
+    for (const [email, detail] of [[null, "required"], ["", "required"], [ADMIN_EMAIL, "taken"]] as const) {
+      const res = await owner.patch(`/api/admin/accounts/${account.id}`, { data: { email } });
+      expect(res.status()).toBe(400);
+      expect((await res.json()).details).toEqual({ email: detail });
+    }
+    const moved = await owner.patch(`/api/admin/accounts/${account.id}`, { data: { email: `Moved.${uniqueSuffix()}@Example.test` } });
+    expect((await moved.json()).account.email).toMatch(/^moved\.[a-z0-9]+@example\.test$/);
   });
 
-  test("everyone edits their own name and alert address", async ({ baseURL }) => {
-    const { api } = await organizerOf(baseURL!, []);
-    const res = await api.patch("/api/admin/me", { data: { name: "Léa", email: "Lea@Example.test", role: "owner" } });
-    expect((await res.json()).account).toMatchObject({ name: "Léa", email: "lea@example.test", role: "organizer" });
+  test("everyone edits their own name; changing the email they sign in with asks for their password", async ({ baseURL }) => {
+    const { api, password } = await organizerOf(baseURL!, []);
+    const named = await api.patch("/api/admin/me", { data: { name: "Léa", role: "owner" } });
+    expect((await named.json()).account).toMatchObject({ name: "Léa", role: "organizer" });
+
+    const next = `Lea.${uniqueSuffix()}@Example.test`;
+    const noPassword = await api.patch("/api/admin/me", { data: { email: next } });
+    expect(noPassword.status()).toBe(400);
+    expect((await noPassword.json()).details).toEqual({ currentPassword: "required" });
+    expect((await api.patch("/api/admin/me", { data: { email: next, currentPassword: "not-my-password" } })).status()).toBe(401);
+    expect((await api.patch("/api/admin/me", { data: { email: ADMIN_EMAIL, currentPassword: password } })).status()).toBe(400);
+    const changed = await api.patch("/api/admin/me", { data: { email: next, currentPassword: password } });
+    expect((await changed.json()).account.email).toBe(next.toLowerCase());
+    // The new address signs in; the session that changed it stays.
+    await signIn(baseURL!, next, password);
+    expect((await api.get("/api/admin/me")).status()).toBe(200);
   });
 });

@@ -1,5 +1,25 @@
 import { describe, expect, it } from "vitest";
-import { parseEventInput, parseGuestName } from "@/lib/validation";
+import { parseAccountInput, parseEventInput, parseGuestName } from "@/lib/validation";
+
+describe("parseAccountInput", () => {
+  it("requires a valid email on create, the sign-in address, stored lowercase", () => {
+    expect(parseAccountInput({ role: "organizer" }, false)).toEqual({ ok: false, errors: { email: "required" } });
+    expect(parseAccountInput({ email: "  ", role: "organizer" }, false)).toEqual({ ok: false, errors: { email: "required" } });
+    expect(parseAccountInput({ email: "not-an-email", role: "organizer" }, false)).toEqual({ ok: false, errors: { email: "invalid" } });
+    expect(parseAccountInput({ email: " Lea@Example.COM ", role: "organizer" }, false)).toEqual({ ok: true, value: { email: "lea@example.com", role: "organizer" } });
+  });
+
+  it("never lets an update empty the email, but leaves it alone when absent", () => {
+    expect(parseAccountInput({ email: null }, true)).toEqual({ ok: false, errors: { email: "required" } });
+    expect(parseAccountInput({ email: "" }, true)).toEqual({ ok: false, errors: { email: "required" } });
+    expect(parseAccountInput({ name: "Léa" }, true)).toEqual({ ok: true, value: { name: "Léa" } });
+  });
+
+  it("makes the username optional, still checked when given", () => {
+    expect(parseAccountInput({ email: "a@b.test", role: "owner", username: "No Spaces!" }, false)).toEqual({ ok: false, errors: { username: "invalid" } });
+    expect(parseAccountInput({ email: "a@b.test", role: "owner", username: "Lea" }, false)).toMatchObject({ ok: true, value: { username: "lea" } });
+  });
+});
 
 describe("parseEventInput", () => {
   it("requires a name on create but not on patch", () => {

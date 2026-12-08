@@ -63,3 +63,22 @@ describe("int (integer settings)", () => {
     expect((await import("@/lib/config")).config.maxUploadBytes).toBe(30 * 1024 * 1024);
   });
 });
+
+describe("ADMIN_EMAIL", () => {
+  it("is trimmed and lowercased: the owner may sign in with it", async () => {
+    vi.resetModules();
+    vi.stubEnv("ADMIN_EMAIL", "  Host@Example.COM ");
+    expect((await import("@/lib/config")).config.adminEmail).toBe("host@example.com");
+    vi.resetModules();
+    vi.stubEnv("ADMIN_EMAIL", "   ");
+    expect((await import("@/lib/config")).config.adminEmail).toBe("");
+  });
+
+  it("stops the configuration from loading when it isn't an email address", async () => {
+    for (const raw of ["host", "host@", "host@example", "a b@example.com"]) {
+      vi.resetModules();
+      vi.stubEnv("ADMIN_EMAIL", raw);
+      await expect(import("@/lib/config")).rejects.toThrow(`ADMIN_EMAIL must be an email address (got "${raw}")`);
+    }
+  });
+});

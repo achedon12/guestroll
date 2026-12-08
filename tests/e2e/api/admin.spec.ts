@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import sharp from "sharp";
-import { ADMIN_PASSWORD, admin, client, createEvent, joinAndUpload } from "../helpers";
+import { ADMIN_EMAIL, ADMIN_PASSWORD, admin, client, createEvent, joinAndUpload } from "../helpers";
 
 test.describe("admin API", () => {
   test("every admin route refuses an anonymous visitor", async ({ baseURL }) => {
@@ -48,10 +48,10 @@ test.describe("admin API", () => {
     }
   });
 
-  test("login checks the password and logout ends the session", async ({ baseURL }) => {
+  test("login checks the email and password, and logout ends the session", async ({ baseURL }) => {
     const api = await client(baseURL!);
-    expect((await api.post("/api/admin/login", { data: { password: "wrong" } })).status()).toBe(401);
-    expect((await api.post("/api/admin/login", { data: { password: ADMIN_PASSWORD } })).status()).toBe(200);
+    expect((await api.post("/api/admin/login", { data: { email: ADMIN_EMAIL, password: "wrong" } })).status()).toBe(401);
+    expect((await api.post("/api/admin/login", { data: { email: ADMIN_EMAIL, password: ADMIN_PASSWORD } })).status()).toBe(200);
     expect((await api.get("/api/admin/events")).status()).toBe(200);
     await api.post("/api/admin/logout");
     expect((await api.get("/api/admin/events")).status()).toBe(401);

@@ -3,6 +3,8 @@ import { request, type APIRequestContext } from "@playwright/test";
 import sharp from "sharp";
 
 export const ADMIN_PASSWORD = "e2e-admin-password";
+/** ADMIN_EMAIL of every server the suite starts: the owner signs in with it. */
+export const ADMIN_EMAIL = "host@example.test";
 
 /** Keeps names of accounts and events from colliding between tests. */
 export const uniqueSuffix = (length = 6) => randomBytes(length).toString("hex").slice(0, length);
@@ -13,12 +15,13 @@ export async function client(baseURL: string): Promise<APIRequestContext> {
 }
 
 export async function admin(baseURL: string): Promise<APIRequestContext> {
-  return signIn(baseURL, "admin", ADMIN_PASSWORD);
+  return signIn(baseURL, ADMIN_EMAIL, ADMIN_PASSWORD);
 }
 
-export async function signIn(baseURL: string, username: string, password: string): Promise<APIRequestContext> {
+/** `email`: the account's email, or the username of one that has none yet. */
+export async function signIn(baseURL: string, email: string, password: string): Promise<APIRequestContext> {
   const api = await client(baseURL);
-  const res = await api.post("/api/admin/login", { data: { username, password } });
+  const res = await api.post("/api/admin/login", { data: { email, password } });
   if (!res.ok()) throw new Error(`admin login failed: ${res.status()}`);
   return api;
 }

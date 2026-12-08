@@ -216,7 +216,7 @@ async function spawnServer(offset: number, env: Record<string, string>) {
   });
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "guestroll-analytics-"));
   const child: ChildProcess = spawn(process.execPath, ["scripts/start.mjs"], {
-    env: { ...process.env, PORT: String(port), HOSTNAME: "127.0.0.1", DATA_DIR: dir, ADMIN_PASSWORD: "e2e-admin-password", SECURE_COOKIES: "false", UPDATE_CHECK: "false", DEFAULT_LOCALE: "en", ...env },
+    env: { ...process.env, PORT: String(port), HOSTNAME: "127.0.0.1", DATA_DIR: dir, ADMIN_PASSWORD: "e2e-admin-password", ADMIN_EMAIL: "host@example.test", SECURE_COOKIES: "false", UPDATE_CHECK: "false", DEFAULT_LOCALE: "en", ...env },
     stdio: ["ignore", "ignore", "pipe"],
   });
   let stderr = "";

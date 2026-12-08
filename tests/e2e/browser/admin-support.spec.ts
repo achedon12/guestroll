@@ -150,11 +150,11 @@ test.describe("the support card", () => {
 
   test("never for an organizer, who keeps the footer", async ({ page }) => {
     const host = await admin(server.url);
-    const username = `org${uniqueSuffix()}`;
-    const res = await host.post("/api/admin/accounts", { data: { username, name: "Org", role: "organizer", eventIds: [ended.id] } });
+    const email = `org.${uniqueSuffix()}@example.test`;
+    const res = await host.post("/api/admin/accounts", { data: { email, name: "Org", role: "organizer", eventIds: [ended.id] } });
     expect(res.status()).toBe(201);
     const { password } = await res.json();
-    await signInPageAt(page, server.url, { username, password });
+    await signInPageAt(page, server.url, { email, password });
     for (const url of ["/admin", `/admin/events/${ended.id}?tab=share`]) {
       await page.goto(server.url + url);
       await expect(page.getByRole("contentinfo").locator("a[data-support]")).toHaveCount(3);

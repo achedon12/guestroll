@@ -22,6 +22,20 @@ describe("server start", () => {
     expect(error).toHaveBeenCalledWith('[config] MAX_UPLOAD_MB must be an integer >= 1 (got "25.0")');
   });
 
+  it("exits with code 1 on an ADMIN_EMAIL that isn't an email address", async () => {
+    vi.resetModules();
+    vi.stubEnv("NEXT_RUNTIME", "nodejs");
+    vi.stubEnv("ADMIN_EMAIL", "admin");
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const exit = vi.spyOn(process, "exit").mockImplementation(((code?: number) => {
+      throw new Error(`exit ${code}`);
+    }) as typeof process.exit);
+    const { register } = await import("@/instrumentation");
+    await expect(register()).rejects.toThrow("exit 1");
+    expect(exit).toHaveBeenCalledWith(1);
+    expect(error).toHaveBeenCalledWith('[config] ADMIN_EMAIL must be an email address (got "admin")');
+  });
+
   it("exits with code 1 on an analytics tracker that isn't https", async () => {
     vi.resetModules();
     vi.stubEnv("NEXT_RUNTIME", "nodejs");
