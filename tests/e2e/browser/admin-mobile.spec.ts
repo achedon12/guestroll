@@ -127,6 +127,9 @@ test.describe("admin on a phone", () => {
     await expect(page.getByRole("radiogroup", { name: "Dots" })).toBeVisible();
 
     expect((await host.post(`/api/admin/events/${event.id}/end`)).ok()).toBe(true);
+    // Back at the top first: the click above scrolled down to the designer, and a reload puts the
+    // page back where it was, where the section on screen (rightly) is the invitation one.
+    await page.evaluate(() => window.scrollTo(0, 0));
     await page.reload();
     await expect(page.locator("[data-jump]")).toHaveValue("share-after");
     await expect(page.getByRole("heading", { level: 2 }).first()).toHaveText("After the event");

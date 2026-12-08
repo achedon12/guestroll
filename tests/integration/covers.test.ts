@@ -33,11 +33,19 @@ describe("dashboard card prints", () => {
     const events = await import("@/lib/events");
     const photos = await import("@/lib/photos");
     const { latestVisiblePhotos } = await import("@/lib/covers");
+    const { getDb } = await import("@/lib/db/client");
+    const { photos: table } = await import("@/lib/db/schema");
+    const { eq } = await import("drizzle-orm");
     const event = events.createEvent({ name: "Busy" });
-    for (let i = 1; i <= 5; i++) {
-      photos.insertPhoto({ id: crypto.randomUUID(), eventId: event.id, guestId: "g", guestName: null, width: 1, height: 1, bytes: 1, status: "visible" });
+    // Sent out of order: the newest come first whatever order they were stored in.
+    const byAge = new Map<number, string>();
+    for (const minute of [3, 1, 5, 2, 4]) {
+      const id = crypto.randomUUID();
+      byAge.set(minute, id);
+      photos.insertPhoto({ id, eventId: event.id, guestId: "g", guestName: null, width: 1, height: 1, bytes: 1, status: "visible" });
+      getDb().update(table).set({ createdAt: minute * 60_000 }).where(eq(table.id, id)).run();
     }
-    expect(latestVisiblePhotos([event.id]).get(event.id)).toHaveLength(3);
-    expect(latestVisiblePhotos([event.id], 2).get(event.id)).toHaveLength(2);
+    expect(latestVisiblePhotos([event.id]).get(event.id)).toEqual([byAge.get(5), byAge.get(4), byAge.get(3)]);
+    expect(latestVisiblePhotos([event.id], 2).get(event.id)).toEqual([byAge.get(5), byAge.get(4)]);
   });
 });
