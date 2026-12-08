@@ -54,18 +54,19 @@ export function AdminNav({ appName, brand, tools, account }: { appName: string; 
 
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-surface">
-      <div className="mx-auto flex h-16 max-w-6xl items-center gap-1 px-3 sm:gap-2 sm:px-8">
-        <Link href="/admin" aria-label={appName} className="mr-1 flex min-h-11 items-center rounded-md px-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink sm:mr-4">
+      {/* Edge to edge, on the page's gutters. Nothing in it scrolls: below lg the links share the room left by the brand and sign-out. */}
+      <div className="flex h-16 items-center gap-1 px-(--admin-gutter) sm:gap-2">
+        <Link href="/admin" aria-label={appName} className="flex min-h-11 shrink-0 items-center rounded-md px-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink sm:mr-2 lg:mr-4">
           {brand}
         </Link>
-        <nav className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto py-1">
+        <nav className="flex min-w-0 flex-1 items-center gap-1">
           {links.map(({ href, label, icon: Icon, active }) => (
             <Link
               key={href}
               href={href}
               aria-current={active ? "page" : undefined}
               title={labelsShown ? undefined : label}
-              className={cn("nav-pill", active ? "bg-ink font-semibold text-canvas" : "text-ink-soft hover:bg-sunken hover:text-ink")}
+              className={cn("nav-pill flex-1 lg:flex-none", active ? "bg-ink font-semibold text-canvas" : "text-ink-soft hover:bg-sunken hover:text-ink")}
             >
               <Icon className="size-4.5 shrink-0" aria-hidden />
               {/* Icon only below lg (German and French labels don't fit beside the pickers), still the link's name for screen readers. */}
@@ -74,7 +75,7 @@ export function AdminNav({ appName, brand, tools, account }: { appName: string; 
           ))}
         </nav>
         {/* On phones these live in Settings: the bar keeps its room for navigation. */}
-        <div className="hidden items-center gap-2 md:flex">{tools}</div>
+        <div className="hidden shrink-0 items-center gap-2 md:flex">{tools}</div>
         {account}
         <button
           type="button"

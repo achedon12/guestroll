@@ -156,7 +156,8 @@ export function SharePanel({
     <div className="grid gap-x-10 lg:grid-cols-[11rem_minmax(0,1fr)]">
       <SettingsOutline wide sections={order.map((id) => ({ id: `share-${id}`, label: t(`admin.shareTab.sections.${id}`), danger: id === "careful" }))} />
       {/* One primary button per section at most: Save design, the wall, a gallery link. */}
-      <div className="min-w-0 space-y-8 md:space-y-10">{order.map((id) => content[id])}</div>
+      {/* A readable width on a wide screen: controls stay near their labels. */}
+      <div className="min-w-0 max-w-6xl space-y-8 md:space-y-10">{order.map((id) => content[id])}</div>
     </div>
   );
 }

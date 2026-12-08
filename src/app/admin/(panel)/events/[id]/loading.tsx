@@ -16,7 +16,7 @@ export default function Loading() {
           <Skeleton key={w} className={`h-5 ${w}`} />
         ))}
       </div>
-      <div className="grid grid-cols-3 gap-1 sm:grid-cols-5 lg:grid-cols-8">
+      <div className="grid grid-cols-3 gap-1 sm:grid-cols-5 lg:grid-cols-8 2xl:grid-cols-10 min-[120rem]:grid-cols-12">
         {Array.from({ length: 16 }, (_, i) => (
           <Skeleton key={i} className="aspect-square rounded-none" />
         ))}

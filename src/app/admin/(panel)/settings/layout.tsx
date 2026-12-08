@@ -27,7 +27,8 @@ export default async function SettingsLayout({ children }: { children: React.Rea
         <aside className="min-w-0 md:sticky md:top-24 md:self-start">
           <SettingsNav owner={owner} attention={attention} />
         </aside>
-        <div className="min-w-0">{children}</div>
+        {/* Forms keep a readable width on a wide screen; the page around them takes the rest. */}
+        <div className="min-w-0 max-w-5xl">{children}</div>
       </div>
     </>
   );

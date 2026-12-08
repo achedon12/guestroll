@@ -124,7 +124,8 @@ export default async function EventPage({ params, searchParams }: Props) {
                 : []),
             ]}
           />
-          <div className="min-w-0">
+          {/* A readable width for the form on a wide screen, as the settings pages. */}
+          <div className="min-w-0 max-w-5xl">
             <EventForm event={event} />
             {admin.role === "owner" && (
               <>

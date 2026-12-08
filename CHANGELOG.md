@@ -19,12 +19,11 @@ always run on their own at startup; take a backup first all the same
   nothing else: no events, photos, guests, addresses or emails. The first one
   goes out on the scheduler's first run at or after a random moment within 30
   seconds of start, so within about a minute, and the log says so with a
-  `[stats]` line. To turn them off: the **Share anonymous
-  statistics** switch in **Admin → Settings → System** (remembered across
-  restarts and upgrades), or `ANONYMOUS_STATS=false`, set before upgrading to
-  send nothing at all. Like any setting, an invalid `ANONYMOUS_STATS` or
-  `STATS_URL` stops the server at startup with a `[config]` line naming it. No
-  database migration.
+  `[stats]` line. To turn them off: the **Share anonymous statistics** switch
+  in **Admin → Settings → System** (remembered across restarts and upgrades),
+  or `ANONYMOUS_STATS=false`, set before upgrading to send nothing at all.
+  Like any setting, an invalid `ANONYMOUS_STATS` or `STATS_URL` stops the
+  server at startup with a `[config]` line naming it. No database migration.
 
 ### Added
 
@@ -40,6 +39,22 @@ always run on their own at startup; take a backup first all the same
   points them elsewhere. Never in a public demo; off by default under
   `npm run dev`, in tests and scripts. See
   `docs/security.md#anonymous-statistics`.
+
+### Changed
+
+- **The admin uses the whole screen.** The top bar and the pages are no
+  longer held to a 72rem column: on a large screen they reach both edges with
+  gutters that grow with the screen, and the photo grid, the souvenir album and
+  the guestbook show more columns (up to 12 photos a row at 1920 px). Forms and
+  settings keep a readable width. On a phone, the side margins are narrower.
+
+### Fixed
+
+- **The admin's top bar no longer scrolls on a phone.** The bar was a
+  scrolling strip, which a phone could drag sideways or by a few pixels up
+  and down. It now always fits: the three links share the width between the
+  logo and the sign-out button, each a full 44 px touch target, in every
+  language.
 
 ## [0.8.0] - 2026-12-08
 

@@ -86,7 +86,7 @@ export function SettingsOutline({ sections, wide = false }: { sections: OutlineS
 
   return (
     <>
-      <div className={cn("sticky top-16 z-20 -mx-4 mb-2 flex items-center gap-3 border-b border-line bg-canvas px-4 py-2 sm:-mx-8 sm:px-8", wide ? "lg:hidden" : "md:hidden")}>
+      <div className={cn("sticky top-16 z-20 -mx-(--admin-gutter) mb-2 flex items-center gap-3 border-b border-line bg-canvas px-(--admin-gutter) py-2", wide ? "lg:hidden" : "md:hidden")}>
         <label htmlFor={pickerId} className="shrink-0 text-sm font-medium text-ink-muted">
           {t("admin.outline.jump")}
         </label>
