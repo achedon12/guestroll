@@ -1,0 +1,65 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { int } from "@/lib/config";
+
+const NAME = "GUESTROLL_TEST_INT";
+
+/** int() on NAME set to `raw` (undefined: unset). */
+function read(raw: string | undefined, fallback = 7, min?: number, max?: number): number {
+  vi.stubEnv(NAME, raw);
+  return int(NAME, fallback, min, max);
+}
+
+afterEach(() => vi.unstubAllEnvs());
+
+describe("int (integer settings)", () => {
+  it("reads whole numbers, with spaces around and an optional sign", () => {
+    expect(read("25")).toBe(25);
+    expect(read("0")).toBe(0);
+    expect(read(" 42 ")).toBe(42);
+    expect(read("\t12\n")).toBe(12);
+    expect(read("+5")).toBe(5);
+    expect(read("007")).toBe(7);
+    expect(Object.is(read("-0"), 0)).toBe(true);
+    expect(read("-3", 7, -10)).toBe(-3);
+  });
+
+  it("keeps the default when unset, empty or blank", () => {
+    expect(read(undefined)).toBe(7);
+    expect(read("")).toBe(7);
+    expect(read("   ")).toBe(7);
+  });
+
+  it.each(["1e3", "3abc", "25MB", "2.5", "1.0", "0x10", "1_000", "1 000", "- 5", "--5", "abc", "Infinity", "NaN", "１２"])(
+    'refuses "%s" instead of reading part of it',
+    (raw) => {
+      expect(() => read(raw)).toThrow(`${NAME} must be an integer >= 0 (got "${raw}")`);
+    },
+  );
+
+  it("refuses negative values below the minimum", () => {
+    expect(() => read("-1")).toThrow(`${NAME} must be an integer >= 0 (got "-1")`);
+    expect(() => read("0", 7, 1)).toThrow(`${NAME} must be an integer >= 1 (got "0")`);
+  });
+
+  it("accepts both bounds and refuses values out of range", () => {
+    expect(read("1", 3, 1, 8)).toBe(1);
+    expect(read("8", 3, 1, 8)).toBe(8);
+    expect(() => read("9", 3, 1, 8)).toThrow(`${NAME} must be an integer between 1 and 8 (got "9")`);
+    expect(() => read("0", 3, 1, 8)).toThrow(`${NAME} must be an integer between 1 and 8 (got "0")`);
+  });
+
+  it("refuses numbers too large to be exact", () => {
+    expect(read(String(Number.MAX_SAFE_INTEGER))).toBe(Number.MAX_SAFE_INTEGER);
+    expect(() => read("9007199254740993")).toThrow(NAME);
+    expect(() => read("1".repeat(400))).toThrow(NAME);
+  });
+
+  it("stops the configuration from loading on an invalid value", async () => {
+    vi.resetModules();
+    vi.stubEnv("MAX_UPLOAD_MB", "25MB");
+    await expect(import("@/lib/config")).rejects.toThrow('MAX_UPLOAD_MB must be an integer >= 1 (got "25MB")');
+    vi.resetModules();
+    vi.stubEnv("MAX_UPLOAD_MB", " 30 ");
+    expect((await import("@/lib/config")).config.maxUploadBytes).toBe(30 * 1024 * 1024);
+  });
+});

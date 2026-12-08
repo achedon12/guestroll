@@ -11,6 +11,14 @@ always run on their own at startup; take a backup first all the same
 
 ## [Unreleased]
 
+### Upgrading
+
+- Number settings (`MAX_UPLOAD_MB`, `SMTP_PORT`, `RATE_LIMIT_*`…) must now be
+  whole numbers written in digits. A value such as `25MB`, `2.5` or `1e3` was
+  read as 25, 2 or 1 without a word; it now stops the server at startup with
+  a message naming the variable, like a value out of range already did. Check
+  these variables before updating.
+
 ### Security
 
 - The ZIP library (archiver) moves to version 8, which no longer pulls in
@@ -23,6 +31,9 @@ always run on their own at startup; take a backup first all the same
 - `npm ci` on Node.js 22, the version Guestroll runs on, no longer warns that
   a package requires Node.js 24 (`EBADENGINE`): the QR decoder used only by the
   test suite stays on its last release that supports Node.js 22.
+- A number setting with letters or decimals after its digits (`3abc`, `2.5`,
+  `1e3`) is refused at startup instead of being cut to its first digits; one
+  with only spaces keeps its default.
 
 ## [0.7.0] - 2026-12-08
 
