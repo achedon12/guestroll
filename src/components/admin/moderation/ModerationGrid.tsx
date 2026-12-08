@@ -1,11 +1,13 @@
 "use client";
 
 /* eslint-disable @next/next/no-img-element -- photos come from an auth-checked route, not a static asset */
-import { Clock, Copy, Focus, Maximize2, Play, Star } from "lucide-react";
+import { Clock, Copy, Focus, Heart, Maximize2, Play, Star } from "lucide-react";
 import { useImperativeHandle, useRef, useState, type KeyboardEvent, type MouseEvent, type Ref } from "react";
 import { formatDuration, mediaUrl } from "@/components/guest/PhotoGrid";
 import { useLocale, useT } from "@/components/I18nProvider";
 import { cn } from "@/components/ui";
+import { formatNumber } from "@/lib/format";
+import { pluralSuffix } from "@/lib/i18n/plural";
 import type { PhotoDto } from "@/lib/photos";
 
 export type GridKey = "approve" | "hide" | "favorite" | "delete" | "clear";
@@ -44,6 +46,7 @@ export function ModerationGrid({ photos, selected, onToggle, onOpen, onPlay, onK
       t(`admin.moderation.tile.${p.status}`),
       p.video && t("admin.moderation.tile.video"),
       p.favorite && t("admin.moderation.tile.favorite"),
+      (p.reactions ?? 0) > 0 && t(`admin.moderation.tile.hearts${pluralSuffix(locale, p.reactions!)}`, { n: formatNumber(p.reactions!, locale) }),
       p.blurry && t("admin.moderation.tile.blurry"),
       p.duplicateOf && t("admin.moderation.tile.duplicate"),
     ]
@@ -158,6 +161,13 @@ export function ModerationGrid({ photos, selected, onToggle, onOpen, onPlay, onK
                     <Copy className="size-3.5" />
                   </span>
                 )}
+              </span>
+            )}
+            {/* Guests' hearts, visible photos only; top left is free there (no pending clock), and a selection's check covers it. */}
+            {(photo.reactions ?? 0) > 0 && !isSelected && (
+              <span className="pointer-events-none absolute top-1 left-1 flex h-6 items-center gap-1 rounded-full bg-surface px-1.5 text-xs font-semibold text-ink tabular-nums shadow-sm" aria-hidden>
+                <Heart className="size-3.5 fill-current text-heart" />
+                {formatNumber(photo.reactions!, locale)}
               </span>
             )}
             {photo.status === "pending" && !isSelected && (

@@ -3,6 +3,7 @@ import { and, count, countDistinct, desc, eq, gte, inArray, isNotNull, lt, ne, s
 import { getDb } from "@/lib/db/client";
 import { activity, events, photos } from "@/lib/db/schema";
 import type { AdminScope } from "@/lib/policy";
+import { reactionStats, type ReactionStats } from "@/lib/reactions";
 
 export interface Totals {
   events: number;
@@ -29,6 +30,8 @@ export interface Stats {
   topGuests: { name: string; photos: number }[];
   /** One event only: photos per challenge id (visible and pending). */
   challenges: { id: string; photos: number }[];
+  /** One event only: guests' hearts on its visible photos, and the most loved ones. */
+  reactions: ReactionStats | null;
 }
 
 const QUARTER = 15 * 60 * 1000;
@@ -205,5 +208,5 @@ export function getStats(target: string | AdminScope = { all: true }): Stats {
         .all()
     : [];
 
-  return { totals, series: rows, topGuests, challenges };
+  return { totals, series: rows, topGuests, challenges, reactions: eventId ? reactionStats(eventId) : null };
 }

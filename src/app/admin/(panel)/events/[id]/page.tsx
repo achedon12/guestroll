@@ -90,7 +90,7 @@ export default async function EventPage({ params, searchParams }: Props) {
 
       {tab === "photos" && <ModerationPanel eventId={event.id} pendingCount={pending} challenges={event.challenges} spots={spots} />}
       {tab === "guestbook" && <GuestbookPanel eventId={event.id} locale={locale} />}
-      {tab === "stats" && <StatsPanel stats={getStats(event.id)} locale={locale} challenges={event.challenges} spots={spots} />}
+      {tab === "stats" && <StatsPanel stats={getStats(event.id)} locale={locale} challenges={event.challenges} spots={spots} hearts={event.sharedAlbum !== "off" && event.guestReactions} />}
       {tab === "share" && (
         <SharePanel event={event} url={url} locale={locale} purgeAt={purgeDate(event)} favoriteCount={countFavorites(event.id)} spots={spots} owner={admin.role === "owner"}
           // Read with the tab, not fetched by its cards once loaded.

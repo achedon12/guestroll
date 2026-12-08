@@ -77,5 +77,8 @@ in the **Photos** tab.
 
 - **Photos → Download ZIP** gets everything at full resolution.
 - Close uploads (**Settings → Accept uploads**) if you didn't schedule it.
-- Guests never see each other's photos in Guestroll. To share the album, send
-  the ZIP, or the photos you picked, through whatever channel you like.
+- By default, guests never see each other's photos. To show them the album,
+  choose *Guests see each other's photos* in **Settings → Guests** (from the
+  start, or once the event has ended): they then browse the approved photos
+  and can put a heart on the ones they love (**Photos → Most loved** lists
+  them for you). Or send a gallery link, the ZIP, or the photos you picked.

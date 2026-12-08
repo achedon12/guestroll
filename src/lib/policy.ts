@@ -25,6 +25,8 @@ export interface PolicyEvent {
   /** Absent means `off`: callers that predate the shared album keep the private one. */
   sharedAlbum?: "off" | "during" | "after";
   endedAt?: number | null;
+  /** Absent means on: hearts follow the shared album unless the hosts turn them off. */
+  guestReactions?: boolean;
 }
 
 export interface PolicyPhoto {
@@ -121,6 +123,27 @@ export function canViewPhoto(event: PolicyEvent, photo: PolicyPhoto, viewer: Vie
   // A shared album shows the others' visible photos, never their originals: downloading
   // full-size copies of everyone's photos stays the hosts' and gallery links' business.
   return albumShared(event) && photo.status === "visible" && variant !== "original";
+}
+
+/**
+ * Whether guests can put hearts on photos right now: only while the album is
+ * shared (hearts are about the others' photos), and unless the hosts turned them
+ * off. Closed uploads don't close them: people browse the album afterwards.
+ */
+export function reactionsOpen(event: PolicyEvent, now = Date.now()): boolean {
+  return event.guestReactions !== false && albumShared(event, now);
+}
+
+/**
+ * A heart, set or taken back, by a guest of the event: their own guest session
+ * with the event joined, on a visible photo of that event (their own photos
+ * included). Never through a gallery link (read-only visitors), never as an
+ * admin (the hosts have favorites), never on a pending or hidden photo.
+ */
+export function canReact(event: PolicyEvent, photo: PolicyPhoto, viewer: Viewer, now = Date.now()): boolean {
+  if (photo.eventId !== event.id || photo.status !== "visible") return false;
+  if (viewer.guestId === undefined || !viewer.unlocked.includes(event.id)) return false;
+  return reactionsOpen(event, now);
 }
 
 /** Album ZIP: the admin, or a gallery link that allows downloads (its ZIP holds what the link shows). */

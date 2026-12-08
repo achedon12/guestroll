@@ -1,11 +1,12 @@
 "use client";
 
 /* eslint-disable @next/next/no-img-element -- photos come from an auth-checked route */
-import { ChevronLeft, ChevronRight, Download, Trash2, X } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { ChevronLeft, ChevronRight, Download, Heart, Trash2, X } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useT } from "@/components/I18nProvider";
 import { buttonClass } from "@/components/ui";
 import type { PhotoDto } from "@/lib/photos";
+import { HeartButton } from "./HeartButton";
 import { mediaUrl } from "./PhotoGrid";
 
 interface LightboxProps {
@@ -15,12 +16,37 @@ interface LightboxProps {
   canDownload: (photo: PhotoDto) => boolean;
   /** Shown on the guest's own photos: they can take them back. */
   onDelete?: (photo: PhotoDto) => Promise<void>;
+  /**
+   * While the event takes hearts: the heart button sets or takes back the guest's
+   * heart (`on` omitted: the other way round), a double tap on a photo sets it.
+   */
+  onReact?: (photo: PhotoDto, on?: boolean) => void;
+  /** Why the last heart didn't go through, shown under the button. */
+  reactError?: string | null;
 }
 
-export function Lightbox({ photos, index, onIndex, canDownload, onDelete }: LightboxProps) {
+/** Two taps closer than this are a double tap. */
+const DOUBLE_TAP_MS = 300;
+
+export function Lightbox({ photos, index, onIndex, canDownload, onDelete, onReact, reactError }: LightboxProps) {
   const t = useT();
   const [confirming, setConfirming] = useState<string | null>(null);
+  // A new key per double tap replays the big heart.
+  const [burst, setBurst] = useState<{ id: string; key: number } | null>(null);
+  const lastTap = useRef<{ at: number; id: string } | null>(null);
   const photo = photos[index];
+  const reactable = onReact !== undefined && photo?.reactions !== undefined;
+
+  // Instagram's way: a double tap only ever adds the heart; taking it back is the button's job.
+  const onPhotoTap = () => {
+    if (!reactable || !photo) return;
+    const now = Date.now();
+    if (lastTap.current?.id === photo.id && now - lastTap.current.at < DOUBLE_TAP_MS) {
+      lastTap.current = null;
+      setBurst({ id: photo.id, key: now });
+      onReact?.(photo, true);
+    } else lastTap.current = { at: now, id: photo.id };
+  };
   const go = useCallback((delta: number) => onIndex((index + delta + photos.length) % photos.length), [index, onIndex, photos.length]);
 
   useEffect(() => {
@@ -70,7 +96,16 @@ export function Lightbox({ photos, index, onIndex, canDownload, onDelete }: Ligh
           // No autoplay: the sound of a toast in a quiet room is the guest's call.
           <video key={photo.id} src={mediaUrl(photo.id, "play")} poster={mediaUrl(photo.id, "display")} controls playsInline preload="metadata" className="max-h-full max-w-full" />
         ) : (
-          <img key={photo.id} src={mediaUrl(photo.id, "display")} alt="" className="max-h-full max-w-full object-contain" />
+          // `touch-manipulation`: no double-tap zoom, so a double tap reaches the page, at once.
+          <img key={photo.id} src={mediaUrl(photo.id, "display")} alt="" onClick={onPhotoTap} className="max-h-full max-w-full touch-manipulation object-contain select-none" />
+        )}
+        {burst?.id === photo.id && (
+          <Heart
+            key={burst.key}
+            onAnimationEnd={() => setBurst(null)}
+            className="heart-burst pointer-events-none absolute size-28 fill-current text-heart drop-shadow-lg"
+            aria-hidden
+          />
         )}
         {photos.length > 1 && (
           <>
@@ -83,6 +118,16 @@ export function Lightbox({ photos, index, onIndex, canDownload, onDelete }: Ligh
           </>
         )}
       </div>
+      {reactable && (
+        <div className="flex flex-col items-center gap-1 px-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+          <HeartButton variant="viewer" reacted={photo.reacted ?? false} count={photo.reactions!} onToggle={() => onReact?.(photo)} />
+          {reactError && (
+            <p role="alert" className="text-sm text-[#ff8a7a]">
+              {reactError}
+            </p>
+          )}
+        </div>
+      )}
     </div>
   );
 }

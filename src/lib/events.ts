@@ -7,7 +7,7 @@ import { config } from "@/lib/config";
 import { eventSlug, newId } from "@/lib/security/ids";
 import { deleteEventFiles, readLogo, writeLogo } from "@/lib/storage/files";
 import type { EventInput } from "@/lib/validation";
-import { albumShared, type AdminScope } from "@/lib/policy";
+import { albumShared, reactionsOpen, type AdminScope } from "@/lib/policy";
 import { parseQrStyle, type QrStyle } from "@/lib/qr/style";
 import { readChallenges, type Challenge } from "@/lib/challenges";
 import { readWallStyle, type WallStyle } from "@/lib/wall";
@@ -39,6 +39,8 @@ export interface PublicEvent {
   sharedAlbum: EventRow["sharedAlbum"];
   /** The setting applied now: with `after`, false until the event has ended. */
   albumShared: boolean;
+  /** Guests can put hearts on photos now (the album is shared and the hosts allow it). */
+  reactions: boolean;
   /** Null when the event takes photos only. */
   videos: { maxSeconds: number; maxBytes: number } | null;
 }
@@ -67,6 +69,7 @@ export function toPublicEvent(event: EventRow): PublicEvent {
     frame: event.frame,
     sharedAlbum: event.sharedAlbum,
     albumShared: albumShared(event),
+    reactions: reactionsOpen(event),
     videos: event.allowVideos ? { maxSeconds: config.maxVideoSeconds, maxBytes: config.maxVideoBytes } : null,
   };
 }

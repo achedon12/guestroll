@@ -26,6 +26,8 @@
   /* Text on a filled danger button: white in both themes, as both dangers are saturated. */
   --color-on-danger: #ffffff;
   --color-ok: #1e7f48;
+  /* Guests' hearts on photos. */
+  --color-heart: #d01f4b;
 
   --font-sans: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
 
@@ -66,6 +68,7 @@
     --color-danger: #ff7362;
     --color-danger-on-ink: #b3261e;
     --color-ok: #4cc38a;
+    --color-heart: #ff6286;
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
@@ -84,6 +87,7 @@
       --color-danger: #ff7362;
       --color-danger-on-ink: #b3261e;
       --color-ok: #4cc38a;
+      --color-heart: #ff6286;
     }
   }
 }
@@ -194,12 +198,51 @@ h3 {
   animation: booth-count 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
+/* A guest's heart filling: a short pop. */
+@keyframes heart-pop {
+  40% {
+    transform: scale(1.35);
+  }
+}
+
+.heart-pop {
+  animation: heart-pop 0.3s ease-out;
+}
+
+/* A double tap in the viewer: a big heart over the photo that swells, then fades. */
+@keyframes heart-burst {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  20% {
+    opacity: 0.95;
+    transform: scale(1.1);
+  }
+  70% {
+    opacity: 0.95;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1);
+  }
+}
+
+.heart-burst {
+  animation: heart-burst 0.8s ease-out forwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     animation-duration: 1ms !important;
     transition-duration: 1ms !important;
+  }
+  /* No burst at all: the heart button's own state says it. */
+  .heart-burst {
+    display: none;
   }
 }
 

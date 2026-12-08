@@ -121,7 +121,7 @@ export function SharePanel({
     ),
     during: (
       <ShareSection key="during" {...section("during")}>
-        <WallSettings eventId={event.id} initial={event.wallStyle} hasChallenges={event.challenges.length > 0} guestbook={event.guestbookEnabled} />
+        <WallSettings eventId={event.id} initial={event.wallStyle} hasChallenges={event.challenges.length > 0} guestbook={event.guestbookEnabled} hearts={event.sharedAlbum !== "off" && event.guestReactions} />
         <EndEventCard eventId={event.id} endedAt={event.endedAt} purgeAt={purgeAt} locale={locale} />
       </ShareSection>
     ),

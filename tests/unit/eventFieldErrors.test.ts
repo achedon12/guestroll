@@ -25,6 +25,7 @@ const ALL_INVALID = {
   guestbookEnabled: 1,
   guestbookVoice: 1,
   guestbookInGallery: 1,
+  guestReactions: "yes",
   captureFilters: 1,
   liveCamera: 1,
   allowVideos: 1,

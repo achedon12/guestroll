@@ -1,11 +1,13 @@
 "use client";
 
 /* eslint-disable @next/next/no-img-element -- photos come from an auth-checked route */
+import { Heart } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { mediaUrl } from "@/components/guest/PhotoGrid";
-import { useT } from "@/components/I18nProvider";
+import { useLocale, useT } from "@/components/I18nProvider";
 import { cn } from "@/components/ui";
 import type { AdminEvent } from "@/lib/events";
+import { formatNumber } from "@/lib/format";
 import type { MessageDto } from "@/lib/messages";
 import type { PhotoDto } from "@/lib/photos";
 import type { WallStyle } from "@/lib/wall";
@@ -137,6 +139,14 @@ export function LiveWall({ eventId, eventName, joinUrl, initialStyle, challenges
     return lead ? [lead, ...rotated.filter((p) => p.id !== lead.id)] : rotated;
   }, [photos, offset, lead]);
 
+  // The latest count from the last poll (a slide may hold an older copy of the photo); null hides the heart.
+  const counts = useMemo(() => new Map(photos.map((p) => [p.id, p.reactions ?? 0])), [photos]);
+  const hearts = (photo: PhotoDto): number | null => {
+    if (!style.showHearts) return null;
+    const n = counts.get(photo.id) ?? photo.reactions ?? 0;
+    return n > 0 ? n : null;
+  };
+
   const message = messages.length ? messages[Math.floor(tick / 2) % messages.length] : null;
   const empty = photos.length === 0 && !(current?.kind === "message");
 
@@ -151,9 +161,9 @@ export function LiveWall({ eventId, eventName, joinUrl, initialStyle, challenges
         {empty ? (
           <p className="grid h-full place-items-center text-4xl font-semibold text-white/60">{t("admin.wall.waiting")}</p>
         ) : style.layout === "single" ? (
-          <SingleSlide slide={current ?? (photos[0] ? { kind: "photo", photo: photos[0] } : null)} caption={caption} />
+          <SingleSlide slide={current ?? (photos[0] ? { kind: "photo", photo: photos[0] } : null)} caption={caption} hearts={hearts} />
         ) : (
-          <TileWall layout={style.layout} photos={ordered} caption={caption} />
+          <TileWall layout={style.layout} photos={ordered} caption={caption} hearts={hearts} />
         )}
       </main>
 
@@ -174,7 +184,22 @@ export function LiveWall({ eventId, eventName, joinUrl, initialStyle, challenges
   );
 }
 
-function SingleSlide({ slide, caption }: { slide: Slide | null; caption: (p: PhotoDto) => string }) {
+type Hearts = (p: PhotoDto) => number | null;
+
+/** The guests' hearts on a print: a small count, never who. */
+function HeartCount({ n, className }: { n: number; className?: string }) {
+  const t = useT();
+  const shown = formatNumber(n, useLocale());
+  return (
+    <span className={cn("flex items-center gap-[0.3em] font-semibold tabular-nums", className)}>
+      <Heart className="size-[1em] fill-current" aria-hidden />
+      {shown}
+      <span className="sr-only">{t("admin.wall.hearts", { n: shown })}</span>
+    </span>
+  );
+}
+
+function SingleSlide({ slide, caption, hearts }: { slide: Slide | null; caption: (p: PhotoDto) => string; hearts: Hearts }) {
   if (!slide) return null;
   if (slide.kind === "message") {
     return (
@@ -187,6 +212,7 @@ function SingleSlide({ slide, caption }: { slide: Slide | null; caption: (p: Pho
     );
   }
   const photo = slide.photo;
+  const n = hearts(photo);
   return (
     <div className="relative grid h-full place-items-center">
       <img key={`bg-${photo.id}`} src={mediaUrl(photo.id, "display")} alt="" className="absolute inset-0 size-full scale-110 object-cover opacity-25 blur-3xl" />
@@ -198,7 +224,10 @@ function SingleSlide({ slide, caption }: { slide: Slide | null; caption: (p: Pho
         ) : (
           <img src={mediaUrl(photo.id, "display")} alt="" className="max-h-[calc(100dvh-14rem)] max-w-[80vw] object-contain" />
         )}
-        <figcaption className="flex h-[7vh] min-h-12 items-center justify-center px-4 text-[clamp(1rem,2.4vh,1.75rem)] font-semibold text-[#1a1b1d]">{caption(photo)}</figcaption>
+        <figcaption className="relative flex h-[7vh] min-h-12 items-center justify-center px-4 text-[clamp(1rem,2.4vh,1.75rem)] font-semibold text-[#1a1b1d]">
+          {caption(photo)}
+          {n !== null && <HeartCount n={n} className="absolute right-[1.2vh] text-[#d6264f]" />}
+        </figcaption>
       </figure>
     </div>
   );
@@ -206,12 +235,13 @@ function SingleSlide({ slide, caption }: { slide: Slide | null; caption: (p: Pho
 
 const TILE_COUNT = { mosaic: 5, grid: 15 } as const;
 
-function TileWall({ layout, photos, caption }: { layout: "mosaic" | "grid"; photos: PhotoDto[]; caption: (p: PhotoDto) => string }) {
+function TileWall({ layout, photos, caption, hearts }: { layout: "mosaic" | "grid"; photos: PhotoDto[]; caption: (p: PhotoDto) => string; hearts: Hearts }) {
   const tiles = photos.slice(0, TILE_COUNT[layout]);
   return (
     <ul role="list" className={cn("grid h-full gap-3", layout === "mosaic" ? "grid-cols-4 grid-rows-2" : "grid-cols-5 grid-rows-3")}>
       {tiles.map((photo, i) => {
         const text = caption(photo);
+        const n = hearts(photo);
         return (
           <li key={photo.id} className={cn("relative min-h-0 animate-[wall-in_700ms_ease-out] overflow-hidden rounded-lg bg-white/5", layout === "mosaic" && i === 0 && "col-span-2 row-span-2")}>
             {/* The whole photo, never cropped: the thumbnail is a square crop, so the display
@@ -223,6 +253,7 @@ function TileWall({ layout, photos, caption }: { layout: "mosaic" | "grid"; phot
                 {text}
               </span>
             )}
+            {n !== null && <HeartCount n={n} className="absolute top-2 right-2 rounded-full bg-black/60 px-2.5 py-1 text-[clamp(0.9rem,1.8vh,1.4rem)]" />}
           </li>
         );
       })}

@@ -5,6 +5,7 @@ import { Card, CardTitle } from "@/components/ui";
 import type { Stats } from "@/lib/stats";
 import type { Challenge } from "@/lib/challenges";
 import { ChallengeStats } from "./ChallengeStats";
+import { MostLoved } from "./MostLoved";
 import { StatGrid } from "./StatGrid";
 import { TopGuests } from "./TopGuests";
 import { UploadsChart } from "./UploadsChart";
@@ -15,7 +16,10 @@ export function StatsPanel({
   challenges = [],
   spots = [],
   links,
+  hearts = false,
 }: {
+  /** The event takes guests' hearts: their card shows even before the first one. */
+  hearts?: boolean;
   stats: Stats;
   locale: string;
   challenges?: Challenge[];
@@ -36,6 +40,12 @@ export function StatsPanel({
           <CardTitle className="mb-4">{t("admin.topGuests")}</CardTitle>
           <TopGuests guests={stats.topGuests} />
         </Card>
+        {stats.reactions && (hearts || stats.reactions.total > 0) && (
+          <Card className="lg:col-span-3">
+            <CardTitle className="mb-4">{t("admin.reactions.title")}</CardTitle>
+            <MostLoved reactions={stats.reactions} />
+          </Card>
+        )}
         {challenges.length > 0 && (
           <Card className="lg:col-span-3">
             <CardTitle className="mb-4">{t("admin.challenges.statsTitle")}</CardTitle>

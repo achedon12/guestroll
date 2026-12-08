@@ -2,7 +2,7 @@ import "server-only";
 import { and, count, desc, eq, inArray, isNotNull, lt, lte, ne, or, sql, type SQL } from "drizzle-orm";
 import { blurryThreshold, findDuplicate, type Analysis } from "@/lib/images/analysis";
 import { getDb } from "@/lib/db/client";
-import { photos, type EventRow, type PhotoRow } from "@/lib/db/schema";
+import { photoReactions, photos, type EventRow, type PhotoRow } from "@/lib/db/schema";
 import { isEventAdmin, type AdminScope, type Viewer } from "@/lib/policy";
 import { deletePhotoFiles } from "@/lib/storage/files";
 
@@ -24,6 +24,13 @@ export interface PhotoDto {
   blurry?: boolean;
   /** Admins only: the earlier photo of the event this one repeats. */
   duplicateOf?: string | null;
+  /**
+   * Hearts from guests, on visible photos only (see `withReactions`): for the
+   * admins always, for guests while the event takes hearts. Never who.
+   */
+  reactions?: number;
+  /** Guests only: whether this guest put a heart on it. */
+  reacted?: boolean;
 }
 
 /**
@@ -147,6 +154,21 @@ export interface ListOptions {
   blurryBelow?: number;
   /** Album only: the photos that repeat an earlier one. */
   duplicates?: boolean;
+  /**
+   * Album only: the visible photos with at least one heart, most hearts first
+   * (then newest first). Paged with `beforeLoves`, the count of the last photo
+   * shown, along with `before` and `beforeId`.
+   */
+  loved?: boolean;
+  beforeLoves?: number;
+}
+
+/** A photo's hearts, as a subquery on its row: "most loved" filters and sorts on it. */
+const loves = sql<number>`(select count(*) from ${photoReactions} where ${photoReactions.photoId} = ${photos.id})`;
+
+/** Matches `orderBy(desc(loves), desc(createdAt), desc(id))`: what comes after the row `(beforeLoves, before, beforeId)`. */
+function lovedCursor(beforeLoves: number, before: number, beforeId?: string): SQL {
+  return or(sql`${loves} < ${beforeLoves}`, and(sql`${loves} = ${beforeLoves}`, beforeCursor(before, beforeId)))!;
 }
 
 /**
@@ -166,6 +188,7 @@ export function listPhotos(event: EventRow, who: "album" | { guestId?: string; s
     if (options.favorite) filters.push(eq(photos.favorite, true));
     if (options.blurryBelow !== undefined) filters.push(lt(photos.sharpness, options.blurryBelow));
     if (options.duplicates) filters.push(isNotNull(photos.duplicateOf));
+    if (options.loved) filters.push(eq(photos.status, "visible"), sql`${loves} > 0`);
   } else if (who.shared) {
     const own = who.guestId ? and(eq(photos.guestId, who.guestId), ne(photos.status, "hidden")) : undefined;
     filters.push(or(eq(photos.status, "visible"), own)!);
@@ -173,13 +196,16 @@ export function listPhotos(event: EventRow, who: "album" | { guestId?: string; s
     if (!who.guestId) return [];
     filters.push(eq(photos.guestId, who.guestId), ne(photos.status, "hidden"));
   }
-  if (options.before) filters.push(beforeCursor(options.before, options.beforeId));
+  const loved = who === "album" && options.loved === true;
+  if (options.before) {
+    filters.push(loved && options.beforeLoves !== undefined ? lovedCursor(options.beforeLoves, options.before, options.beforeId) : beforeCursor(options.before, options.beforeId));
+  }
 
   return getDb()
     .select()
     .from(photos)
     .where(and(...filters))
-    .orderBy(desc(photos.createdAt), desc(photos.id))
+    .orderBy(...(loved ? [desc(loves)] : []), desc(photos.createdAt), desc(photos.id))
     .limit(limit)
     .all();
 }
@@ -192,6 +218,8 @@ export interface PhotoCounts {
   favorites: number;
   blurry: number;
   duplicates: number;
+  /** Visible photos with at least one heart. */
+  loved: number;
 }
 
 /**
@@ -212,12 +240,13 @@ export function countPhotosByFilter(eventId: string, blurryBelow: number, option
       favorites: when(sql`${photos.favorite} = 1`),
       blurry: when(sql`${photos.sharpness} < ${blurryBelow}`),
       duplicates: when(sql`${photos.duplicateOf} is not null`),
+      loved: when(sql`${photos.status} = 'visible' and exists (select 1 from ${photoReactions} where ${photoReactions.photoId} = ${photos.id})`),
     })
     .from(photos)
     .where(and(...filters))
     .get();
   const n = (v: unknown) => Number(v ?? 0);
-  return { all: n(row?.all), pending: n(row?.pending), visible: n(row?.visible), hidden: n(row?.hidden), favorites: n(row?.favorites), blurry: n(row?.blurry), duplicates: n(row?.duplicates) };
+  return { all: n(row?.all), pending: n(row?.pending), visible: n(row?.visible), hidden: n(row?.hidden), favorites: n(row?.favorites), blurry: n(row?.blurry), duplicates: n(row?.duplicates), loved: n(row?.loved) };
 }
 
 /** Pending photos of one event: the tab badge, without the whole statistics. */
@@ -258,7 +287,7 @@ export function countVisibleByEvent(eventIds: readonly string[]): Map<string, nu
 }
 
 /** The ids `listPhotos` would page through for an admin, newest first, at most `cap`: "select all" across pages. */
-export function listPhotoIds(event: EventRow, options: Omit<ListOptions, "before" | "beforeId" | "limit">, cap: number): { id: string; pendingVideo: boolean }[] {
+export function listPhotoIds(event: EventRow, options: Omit<ListOptions, "before" | "beforeId" | "beforeLoves" | "limit">, cap: number): { id: string; pendingVideo: boolean }[] {
   const filters: SQL[] = [eq(photos.eventId, event.id)];
   if (options.challengeId) filters.push(eq(photos.challengeId, options.challengeId));
   if (options.spotId) filters.push(eq(photos.spotId, options.spotId));
@@ -266,11 +295,12 @@ export function listPhotoIds(event: EventRow, options: Omit<ListOptions, "before
   if (options.favorite) filters.push(eq(photos.favorite, true));
   if (options.blurryBelow !== undefined) filters.push(lt(photos.sharpness, options.blurryBelow));
   if (options.duplicates) filters.push(isNotNull(photos.duplicateOf));
+  if (options.loved) filters.push(eq(photos.status, "visible"), sql`${loves} > 0`);
   return getDb()
     .select({ id: photos.id, mediaType: photos.mediaType, status: photos.status })
     .from(photos)
     .where(and(...filters))
-    .orderBy(desc(photos.createdAt), desc(photos.id))
+    .orderBy(...(options.loved ? [desc(loves)] : []), desc(photos.createdAt), desc(photos.id))
     .limit(cap)
     .all()
     .map((r) => ({ id: r.id, pendingVideo: r.mediaType !== null && r.status === "pending" }));

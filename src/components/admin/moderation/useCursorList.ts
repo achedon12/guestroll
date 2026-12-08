@@ -4,9 +4,21 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError, isAbort } from "@/lib/client/api";
 
 /** Newest-first position: the `createdAt` and id of the last item already shown. */
-export type Cursor = { before: number; beforeId: string | null };
+/** `loves`: with "most loved", the hearts of that item too (the list is ordered by them first). */
+export type Cursor = { before: number; beforeId: string | null; loves?: number | null };
 export type CursorPage<T> = { items: T[]; next: Cursor | null };
 export type LoadPage<T> = (cursor: Cursor | null, signal: AbortSignal) => Promise<CursorPage<T>>;
+
+/**
+ * The next page, without the items already shown. A list ordered by something
+ * that moves (hearts given between two pages) can send one again; twice in the
+ * list would mean two tiles with one key.
+ */
+function appendNew<T>(items: T[], more: T[]): T[] {
+  const idOf = (item: T) => (item as { id?: unknown }).id;
+  const shown = new Set(items.map(idOf));
+  return [...items, ...more.filter((item) => idOf(item) === undefined || !shown.has(idOf(item)))];
+}
 
 type State<T> = { key: string; items: T[]; next: Cursor | null; error?: string; failed: boolean; loadingMore: boolean };
 
@@ -31,7 +43,7 @@ export function useCursorList<T>(load: LoadPage<T>, key: string) {
     try {
       const page = await loadRef.current(cursor, request.signal);
       if (request.signal.aborted) return;
-      setState((s) => ({ key: requestKey, items: cursor ? [...s.items, ...page.items] : page.items, next: page.next, failed: false, loadingMore: false }));
+      setState((s) => ({ key: requestKey, items: cursor ? appendNew(s.items, page.items) : page.items, next: page.next, failed: false, loadingMore: false }));
     } catch (error) {
       if (isAbort(error) || request.signal.aborted) return;
       const code = error instanceof ApiError ? error.code : "generic";

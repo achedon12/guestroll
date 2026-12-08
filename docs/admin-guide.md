@@ -27,7 +27,8 @@ default you can change later. Each event has its tabs: Photos, Guestbook
 
 The contact sheet of everything guests sent, newest first.
 
-- Filter by **All**, **Pending**, **Visible**, **Hidden** or **Favorites**, by
+- Filter by **All**, **Pending**, **Visible**, **Hidden**, **Favorites** or
+  **Most loved** (see *Hearts* below), by
   challenge when the event has some, and by place when it has QR codes per table.
   Each filter shows how many photos it holds.
 - **Blurry** and **Duplicates** list what the server spotted from the pixels:
@@ -62,6 +63,16 @@ The contact sheet of everything guests sent, newest first.
 - **Favorites** are your picks, marked with a star. Under the Favorites filter,
   **Download the favorites** gets a "best of" ZIP, and a gallery link can show
   the favorites only. Guests never see which photos you picked.
+- **Hearts** are the guests' picks: with the album shared (and *Guests can
+  react with a heart* left on in **Settings → Guests**), guests tap ♥ on a
+  photo, or double-tap it full size, to love it. Each photo shows its count
+  in a corner, and the review says it too. **Most loved** (once a photo has a
+  heart) lists the visible photos with hearts, most first. Hearts and
+  favorites are separate: a heart never makes a favorite. A hidden photo's
+  hearts stop counting (they come back if you approve it again); a deleted
+  photo's go with it. Guests see how many hearts a photo has, never who gave
+  them, and neither do you. The counts on the sheet are those of when the page
+  loaded.
 
 ### Guestbook
 
@@ -84,7 +95,9 @@ photographers, and photos per challenge. The chart runs from the first upload
 to the last: per hour when that fits in 72 hours (a party lasts a night, so
 hours are the useful unit), per day otherwise, over the last 90 days of
 uploads at most. Views that keep coming after the event count in the totals,
-not in the chart. **Show as a table** lists the same numbers.
+not in the chart. **Show as a table** lists the same numbers. With hearts on,
+**Most loved** gives the guests' hearts on visible photos in all and the six
+photos with the most.
 
 ### QR & sharing
 
@@ -156,6 +169,7 @@ again.
   | Show the QR code in a corner | So the room keeps joining |
   | Favorites only | Only the photos you starred |
   | Show guestbook messages | Approved text messages: between photos in *One print*, along the bottom otherwise |
+  | Show the guests' hearts | Off by default. A small ♥ and the count on photos with hearts (on the print's border in *One print*, in a corner otherwise), updated with each refresh. Nothing else changes: the order stays the same |
 
   An open wall picks up setting changes within 20 seconds, no reload needed.
 - **Generate a new link**: changes the address. The old QR code stops working
@@ -189,6 +203,7 @@ caught: save before using it.
 | | Moderation | Publish immediately and hide later, or approve each photo first. |
 | Guests | Album language | Automatic (each guest's phone) or one fixed language. Guests can still switch. |
 | | Guests see each other's photos | No (the default: each guest sees only their own), yes during and after the event, or yes once it is over. Guests then get a *The whole album* tab with the approved photos, in screen size: pending and hidden photos and the originals stay yours. |
+| | Guests can react with a heart | On by default; shown once the album is shared. Guests tap ♥ on a photo (or double-tap it full size) and see how many hearts each photo has, never who gave them. Only approved photos take hearts, and closing uploads doesn't stop them: guests keep browsing the album afterwards. See *Hearts* under [Photos](#photos). |
 | | Ask guests for their name | Shown next to their photos in the admin and on the live wall. |
 | Look | Frame | **Instant print** (white border, event name and date below, logo), **Event color** (a border in the accent color with the name), or **Logo stamp** in a corner. Drawn on the phone before sending. |
 | | Let guests pick a filter | Black & white, warm, vintage or vivid, chosen above the shutter. Frames and filters are part of the photo sent: the original isn't kept. Phones that can't decode a format in the browser (rare) send it plain. |

@@ -7,6 +7,8 @@ import {
   canEnterEvent,
   canJoinFreely,
   canViewPhoto,
+  canReact,
+  reactionsOpen,
   uploadState,
   type PolicyEvent,
   type PolicyPhoto,
@@ -201,5 +203,36 @@ describe("shared album", () => {
     expect(albumShared(event({ sharedAlbum: "after", endedAt: now - 1 }), now)).toBe(true);
     expect(albumShared(event({ sharedAlbum: "after", uploadsCloseAt: now - 1 }), now)).toBe(true);
     expect(albumShared(event({ sharedAlbum: "after", uploadsCloseAt: now + 1 }), now)).toBe(false);
+  });
+});
+
+describe("hearts", () => {
+  const during = event({ sharedAlbum: "during" });
+  const link: Viewer = { unlocked: [], shares: [{ shareId: "s", eventId: "event-1", allowDownload: true, favoritesOnly: false }] };
+
+  it("follow the shared album, on by default, unless the hosts turn them off", () => {
+    expect(reactionsOpen(event())).toBe(false);
+    expect(reactionsOpen(during)).toBe(true);
+    expect(reactionsOpen({ ...during, guestReactions: false })).toBe(false);
+    const now = 1_000_000;
+    expect(reactionsOpen(event({ sharedAlbum: "after" }), now)).toBe(false);
+    expect(reactionsOpen(event({ sharedAlbum: "after", endedAt: now - 1 }), now)).toBe(true);
+  });
+
+  it("stay open once uploads close", () => {
+    expect(reactionsOpen({ ...during, uploadsOpen: false, uploadsCloseAt: 1 })).toBe(true);
+  });
+
+  it("go on visible photos of the event, by its joined guests only", () => {
+    expect(canReact(during, photo(), guest())).toBe(true);
+    expect(canReact(during, photo({ guestId: "guest-1" }), guest())).toBe(true);
+    expect(canReact(during, photo({ status: "pending" }), guest())).toBe(false);
+    expect(canReact(during, photo({ status: "hidden" }), guest())).toBe(false);
+    expect(canReact(during, photo({ eventId: "event-2" }), guest())).toBe(false);
+    expect(canReact(during, photo(), stranger)).toBe(false);
+    expect(canReact(during, photo(), { guestId: "guest-1", unlocked: [] })).toBe(false);
+    expect(canReact(during, photo(), link)).toBe(false);
+    expect(canReact(during, photo(), admin)).toBe(false);
+    expect(canReact({ ...during, guestReactions: false }, photo(), guest())).toBe(false);
   });
 });
