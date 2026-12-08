@@ -11,6 +11,29 @@ always run on their own at startup; take a backup first all the same
 
 ## [Unreleased]
 
+### Changed
+
+- **The admin now looks like the home page.** Page and section titles use
+  the home page's heavy, narrow lettering; the top bar is taller, with the
+  current section as a dark pill and your initial beside your name; pages get
+  more room on wide screens. Nothing moved: every page, tab, button and
+  shortcut is where it was.
+- Dashboard: what needs attention comes first, each event marked down its
+  edge in its own color, with **N to approve** as a button. Recent events are
+  cards in the event's color, showing its three newest approved photos as
+  prints, its date stamp, photo count, storage and state. The figures sit on
+  one ruled sheet with larger numbers. The full events list keeps its table.
+- Event page: the header shows the event's color and whether uploads are
+  open, beside its date; the tabs are taller and easier to hit on a phone; a
+  selected photo gets a check mark as well as the outline, so it reads even
+  when the event's color is pale. Empty lists (no photos, no messages, no
+  event, no search result) show what will appear there and what to do.
+- Settings, sign-in and invitation pages, dialogs and notices share the same
+  look. Dialogs with a long confirm label (French, German) no longer push
+  **Cancel** out of the dialog.
+- The admin's pages load no more script than before, and the dashboard and
+  events list a little less.
+
 ## [0.7.0] - 2026-12-08
 
 ### Upgrading
