@@ -62,6 +62,9 @@ always run on their own at startup; take a backup first all the same
   no longer keeps a file open on the server for good; a cancelled backup also
   removes its temporary copy of the database from the data folder.
 - Restoring a backup no longer logs `MaxListenersExceededWarning`.
+- A backup leaves out files that Guestroll didn't store itself (dropped in the
+  uploads folder or the bucket by hand) and logs each one: the restore refused
+  any archive holding one.
 - `npm ci` no longer warns that better-sqlite3's install script isn't allowed:
   `allowScripts` names the version in the lockfile.
 

@@ -122,6 +122,22 @@ describe("backup downloads", () => {
     expect(snapshots()).toEqual([]);
   });
 
+  it("leaves out files Guestroll doesn't store, so the backup still restores", async () => {
+    const events = await import("@/lib/events");
+    const files = await import("@/lib/storage/files");
+    const event = events.createEvent({ name: "Stray" });
+    await files.writeLogo(event.id, Buffer.from("logo"));
+    // Dropped in the uploads folder by hand: a restore would refuse an archive holding it.
+    fs.writeFileSync(path.join(env.dir, "uploads", "notes about the party.txt"), "x");
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const backup = await download(env.dir);
+    expect(warn).toHaveBeenCalledWith('[backup] skipped "notes about the party.txt": not a file Guestroll stores');
+    warn.mockRestore();
+    const { restoreBackup } = await import("@/lib/backup");
+    expect(await restoreBackup(backup)).toMatchObject({ files: 1 });
+    expect((await files.readLogo(event.id))?.toString()).toBe("logo");
+  });
+
   it("restores many files without piling up listeners", async () => {
     const events = await import("@/lib/events");
     const files = await import("@/lib/storage/files");

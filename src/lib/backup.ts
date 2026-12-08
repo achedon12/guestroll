@@ -33,6 +33,10 @@ export interface Manifest {
 
 export class BackupError extends Error {}
 
+// The shapes of key this app writes: the only ones a backup holds, and the
+// only ones a restore accepts from an archive.
+const SAFE_KEY = /^[0-9a-f-]{36}\/(?:messages\/)?[0-9a-z.-]+$/;
+
 const tmpPath = (name: string) => path.join(/*turbopackIgnore: true*/ config.dataDir, `.${name}-${newId()}.tmp`);
 
 /**
@@ -43,7 +47,12 @@ async function createArchive(): Promise<{ zip: ZipArchive; manifest: Manifest; d
   const dbCopy = tmpPath("backup-db");
   await snapshotDb(dbCopy);
   const files: { key: string; size: number }[] = [];
-  for await (const item of storage().list()) if (!item.key.startsWith(".")) files.push(item);
+  for await (const item of storage().list()) {
+    if (item.key.startsWith(".")) continue;
+    // Something else in the bucket or folder: a restore would refuse the whole archive.
+    if (SAFE_KEY.test(item.key)) files.push(item);
+    else console.warn(`[backup] skipped ${JSON.stringify(item.key)}: not a file Guestroll stores`);
+  }
   const manifest: Manifest = {
     app: "guestroll",
     version: pkg.version,
@@ -137,8 +146,6 @@ async function streamToBuffer(stream: Readable): Promise<Buffer> {
   return Buffer.concat(chunks);
 }
 
-// Keys come from the archive: only accept the shapes this app writes.
-const SAFE_KEY = /^[0-9a-f-]{36}\/(?:messages\/)?[0-9a-z.-]+$/;
 
 /** Saves the uploaded body to a temporary file first: a backup can be several GB. */
 export async function saveUpload(body: ReadableStream<Uint8Array>): Promise<string> {
