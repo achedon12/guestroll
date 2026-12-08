@@ -216,6 +216,15 @@ describe("page addresses sent to the tracker", () => {
     },
   );
 
+  it("a place's link and its printed cards never send the place code", () => {
+    // A table's QR code opens `/e/<slug>?at=<code>`: the same page as the event link.
+    expect(classifyPath("/e/marie-et-paul-2026?at=he9febzg4n")).toEqual({ scope: "guest", path: "/e/:event", title: "Guestroll – event" });
+    expect(JSON.stringify(trackedPage("/e/marie-et-paul-2026?at=he9febzg4n", ["guest"]))).not.toContain("he9febzg4n");
+    // The cards of one place or of all of them: the poster page, never tracked.
+    expect(classifyPath("/admin/events/01JABC/poster?spot=he9febzg4n")).toBe("never");
+    expect(classifyPath("/admin/events/01JABC/poster?spot=all")).toBe("never");
+  });
+
   it.each([
     "/e",
     "/g",
