@@ -18,6 +18,10 @@ always run on their own at startup; take a backup first all the same
 - Another migration adds a table for the guests' hearts and the event setting
   that allows them (on for every event: it only shows where the album is
   shared). Nothing to do.
+- A third migration gives the places of QR codes per table an order (the
+  existing ones keep the order they were listed in) and lets guestbook
+  messages record their place. Nothing to do; printed table codes keep
+  working.
 - The number settings read by Guestroll (`MAX_UPLOAD_MB`,
   `MAX_IMAGE_MEGAPIXELS`, `IMAGE_QUEUE_CONCURRENCY`, `IMAGE_QUEUE_WAITING`,
   `MAX_VIDEO_MB`, `MAX_VIDEO_SECONDS`, `SMTP_PORT`,
@@ -53,6 +57,22 @@ always run on their own at startup; take a backup first all the same
   your own picks, separate from hearts.
 - The live wall can show a small heart and the count on loved photos
   (**Show the guests' hearts**, off by default).
+- **QR codes per table, ready for a wedding's tables.** Under *QR codes per
+  table*, add "Table 1" to "Table N" in one go, put the places in order,
+  rename or delete them, and print each place's card (the event's name, the
+  place's name and its own code), all of them one per page, or every code in
+  one ZIP for a print shop. See *Setting up tables* in the admin guide.
+- The place a guest scanned is remembered with their session on that phone,
+  even reopened from the plain link, and recorded on their photos, videos and
+  now guestbook messages; scanning another table's code moves them there. An
+  unknown or deleted code opens the album as the plain link does. The photo
+  booth's photos have no place.
+- For the hosts: the *Place* filter of the photos shows how many each place
+  has and a **No place** choice, each photo's place shows on its tile and in
+  the review, the guestbook shows where each message was written, the stats
+  add a *No place* line, the ZIP can put each place in its own folder, and
+  the live wall can add the place to its caption (**Show the place (table)
+  under each photo**, off by default).
 
 ### Changed
 

@@ -127,11 +127,9 @@ again.
   button then reads *Design saved* until the next change. On a phone or a
   tablet the controls fold behind **Customize the design**.
 - **QR codes per table**: one code per table or place ("Table 5", "Dance
-  floor"), with the same design and the place's name as its caption. Photos sent
-  after scanning one are tagged with it: the *Photos* tab filters by place and
-  *Stats* counts the photos of each. The guest's phone remembers the last place
-  scanned for that event. Renaming a place keeps its code; deleting it keeps
-  its photos, untagged. A duplicated event gets the same places with new codes.
+  floor", "Town hall"), with the same design and the place's name as its
+  caption, to know where the photos come from. See
+  [Setting up tables](#setting-up-tables) below.
 - **Photo booth**: a link to open on a tablet on a stand. It shows the live
   front camera full screen, one big button and a 3-2-1 countdown; the photo
   goes into the album with the event's frame, is shown for five seconds, and
@@ -170,10 +168,52 @@ again.
   | Favorites only | Only the photos you starred |
   | Show guestbook messages | Approved text messages: between photos in *One print*, along the bottom otherwise |
   | Show the guests' hearts | Off by default. A small ♥ and the count on photos with hearts (on the print's border in *One print*, in a corner otherwise), updated with each refresh. Nothing else changes: the order stays the same |
+  | Show the place (table) under each photo | Off by default, shown once the event has places: the place after the caption |
 
   An open wall picks up setting changes within 20 seconds, no reload needed.
 - **Generate a new link**: changes the address. The old QR code stops working
-  at once, for everyone. Use it if the code leaked.
+  at once, for everyone. Use it if the code leaked. The places keep their
+  codes, but their printed cards carry the old address too: print them again.
+
+#### Setting up tables
+
+Under **QR codes per table**:
+
+1. Type how many tables you have in **Numbered tables** and press **Add
+   tables 1 to N**: it adds "Table 1", "Table 2"… at the end of the list,
+   skipping names already there. Add other places by name ("Terrace",
+   "Photo corner", "After-party"), up to 100 per event.
+2. Put them in order with the arrows (the photo filter, the stats and the
+   printed cards follow it), rename one with the pencil (its code stays the
+   same, so a card already printed keeps working), or delete it.
+3. **Print card** opens that place's A4 card: the event's name, the place's
+   name, its own QR code and the address to type. **Print all the cards**
+   opens one per page, to print in one go (or save as PDF from the print
+   dialog); **All the QR codes (ZIP)** gets every code as a PNG, named
+   `01-table-1.png`… for a print shop, and the arrow next to each place gets
+   one code alone, as PNG or SVG.
+
+A place's code is the guest link plus a short random code (`?at=…`); the
+place's name is never in the address. What follows:
+
+- A guest who scans a table's code is at that table: the page says so, and
+  every photo, video and guestbook message they send from that phone carries
+  it, even after reopening the page from the plain link. Scanning another
+  table's code moves them there. An unknown or deleted code opens the album
+  as the plain link does, never an error.
+- The photo booth's photos have no place: the booth serves the whole room.
+- **Photos**: the *Place* filter lists every place with its number of photos
+  (hidden ones aside), and **No place** for photos sent from the main code or
+  a deleted place. Each photo's place shows on its tile and in the review.
+- **Guestbook**: each message shows the place it was written from.
+- **Stats**: **Photos per place**, hidden photos aside like the other counts,
+  with a *No place* line.
+- **All the photos**: *One folder per place* puts each place's photos in its
+  own folder of the ZIP, and the rest in *No place*.
+- **Live wall**: *Show the place (table) under each photo* adds it to the
+  caption ("Camille · Table 4"). Off by default.
+- Deleting a place keeps its photos and messages, under *No place*. A
+  duplicated event gets the same places, in the same order, with new codes.
 
 ### Settings
 
