@@ -8,12 +8,24 @@ import { getDb } from "@/lib/db/client";
 import { guestContacts, outbox, type GuestContactRow } from "@/lib/db/schema";
 import { newId } from "@/lib/security/ids";
 
+/**
+ * A guest's address for the event, the only one they have there. A changed
+ * address is a new contact (a new id): the delete link sent to the old one
+ * must not reach the new one, and the emails still waiting for the old one
+ * are dropped with it.
+ */
 export function saveGuestContact(eventId: string, guestId: string, email: string, locale: Locale): void {
-  getDb()
-    .insert(guestContacts)
-    .values({ id: newId(), eventId, guestId, email, locale })
-    .onConflictDoUpdate({ target: [guestContacts.eventId, guestContacts.guestId], set: { email, locale } })
-    .run();
+  const db = getDb();
+  const previous = getGuestContact(eventId, guestId);
+  if (previous?.email === email) {
+    db.update(guestContacts).set({ locale }).where(eq(guestContacts.id, previous.id)).run();
+    return;
+  }
+  db.transaction((tx) => {
+    if (previous) tx.delete(guestContacts).where(eq(guestContacts.id, previous.id)).run();
+    tx.insert(guestContacts).values({ id: newId(), eventId, guestId, email, locale }).run();
+  });
+  if (previous) forgetMailsTo(eventId, previous.email);
 }
 
 /** The emails guests get, and only those: the hosts' own mails about the event stay. */

@@ -36,6 +36,9 @@ describe("guestbook access", () => {
     const shared = await setup(true);
     expect(shared.m.canViewMessage(shared.event, shared.add("x", "visible"), link(shared.event.id))).toBe(true);
     expect(shared.m.canViewMessage(shared.event, shared.add("x", "pending"), link(shared.event.id))).toBe(false);
+    // A souvenir link shows the album, never the guestbook or its voice notes.
+    const souvenir = { unlocked: [], shares: [{ shareId: "s", eventId: shared.event.id, allowDownload: true, favoritesOnly: false, souvenir: true }] };
+    expect(shared.m.canViewMessage(shared.event, shared.add("x", "visible"), souvenir)).toBe(false);
   });
 
   it("stores voice notes under the event, and deleting removes the file", async () => {

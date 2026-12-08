@@ -105,9 +105,16 @@ export function outboxSummary(): OutboxSummary {
     .from(outbox)
     .orderBy(desc(outbox.createdAt))
     .limit(10)
-    .all();
+    .all()
+    .map((row) => (GUEST_KINDS.has(row.kind) ? { ...row, to: MASK, lastError: row.lastError?.replace(EMAIL_IN_TEXT, MASK) ?? null } : row));
   return { pending: n("pending"), failed: n("failed"), recent };
 }
+
+/** Guests' emails (end-of-event gallery, souvenir album): their addresses are theirs, never shown in the admin. */
+const GUEST_KINDS = new Set(["gallery", "souvenir"]);
+const MASK = "•••";
+// An SMTP error often quotes the recipient ("550 <lea@x.test>: mailbox unavailable").
+const EMAIL_IN_TEXT = /[^\s<>"'(),;:]+@[^\s<>"'(),;:]+/g;
 
 /** Puts failed mails back in the queue, for after the admin fixed the SMTP settings. */
 export function retryFailedMails(): number {

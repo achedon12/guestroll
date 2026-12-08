@@ -128,7 +128,8 @@ export async function deleteMessages(ids: string[], eventId: string, guestId?: s
 export function canViewMessage(event: Pick<EventRow, "id" | "guestbookInGallery">, message: MessageRow, viewer: Viewer): boolean {
   if (message.eventId !== event.id) return false;
   if (isEventAdmin(event.id, viewer)) return true;
-  if (message.status === "visible" && event.guestbookInGallery && viewer.shares?.some((s) => s.eventId === event.id)) return true;
+  // Never through a souvenir link: it shows the album, not the guestbook.
+  if (message.status === "visible" && event.guestbookInGallery && viewer.shares?.some((s) => s.eventId === event.id && !s.souvenir)) return true;
   if (message.status === "hidden" || !viewer.unlocked.includes(event.id)) return false;
   return viewer.guestId !== undefined && message.guestId === viewer.guestId;
 }

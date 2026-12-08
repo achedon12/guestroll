@@ -105,9 +105,20 @@ describe("end of event", () => {
 
     const result = endEvent(event, Date.UTC(2026, 9, 18))!;
     expect(result).toMatchObject({ summaryQueued: true, galleryRecipients: 2 });
-    const queued = outboxSummary().recent;
+    const { getDb } = await import("@/lib/db/client");
+    const { outbox } = await import("@/lib/db/schema");
+    const queued = getDb().select().from(outbox).all();
     expect(queued.map((m) => m.to).sort()).toEqual(["admin@example.com", "lea@x.test", "nora@x.test"]);
     expect(queued.find((m) => m.to === "lea@x.test")?.subject).toBe("Les photos de « Party » sont là");
+    // The admin's list of recent emails never shows a guest's address, even in an SMTP error.
+    const listed = outboxSummary().recent;
+    expect(listed.map((m) => m.to).sort()).toEqual(["admin@example.com", "•••", "•••"]);
+    const { processOutbox } = await import("@/lib/mail/outbox");
+    await processOutbox(async ({ to }) => {
+      throw new Error(`550 <${to}>: mailbox unavailable`);
+    });
+    expect(JSON.stringify(outboxSummary())).not.toMatch(/lea@x\.test|nora@x\.test/);
+    expect(outboxSummary().recent.find((m) => m.kind === "gallery")?.lastError).toBe("550 <•••>: mailbox unavailable");
 
     const share = shares.getShareById(result.shareId!)!;
     expect(share.expiresAt).toBe(Date.UTC(2026, 9, 18) + 14 * 86_400_000);
