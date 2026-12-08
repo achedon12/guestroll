@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque } from "next/font/google";
 import { headers } from "next/headers";
-import { AnalyticsLoader } from "@/components/AnalyticsLoader";
+import { Analytics } from "@/components/Analytics";
 import { ANALYTICS_HEADER, analyticsForRequest } from "@/lib/analytics/server";
 import { I18nProvider } from "@/components/I18nProvider";
 import { config } from "@/lib/config";
@@ -56,7 +56,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body className="min-h-dvh">
         {config.demo.enabled && <DemoBanner nextReset={nextDemoReset()} />}
         <I18nProvider locale={locale} messages={messages[locale]}>{children}</I18nProvider>
-        {analytics && <AnalyticsLoader settings={analytics} />}
+        {analytics && <Analytics settings={analytics} />}
       </body>
     </html>
   );

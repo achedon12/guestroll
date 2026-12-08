@@ -452,3 +452,45 @@ describe("what the browser sends", () => {
     expect(requests.map((r) => r.url)).toEqual(["https://plausible.example.com/api/event"]);
   });
 });
+
+describe("page views from the layout's component", () => {
+  const settings = { provider: "plausible" as const, url: "https://plausible.example.com", siteId: "photos.example.com", scope: ["home" as const, "guest" as const] };
+
+  /** Loads the module fresh in a page opened at `opened`, with fetch recorded. */
+  async function openedAt(opened: string, nav: Record<string, unknown> = {}) {
+    const sent: string[] = [];
+    vi.stubGlobal("window", { location: { pathname: opened, origin: "https://photos.example.com" } });
+    vi.stubGlobal("location", { origin: "https://photos.example.com" });
+    vi.stubGlobal("navigator", nav);
+    vi.stubGlobal("document", { referrer: "" });
+    vi.stubGlobal("fetch", (_: string, init: RequestInit) => {
+      sent.push(JSON.parse(init.body as string).url);
+      return Promise.resolve(new Response(null, { status: 202 }));
+    });
+    vi.resetModules();
+    const { pageView } = await import("@/lib/analytics/browser");
+    return { pageView, sent };
+  }
+
+  it("sends one view per address, client-side navigations included", async () => {
+    const { pageView, sent } = await openedAt("/");
+    pageView(settings, "/");
+    pageView(settings, "/");
+    pageView(settings, "/admin");
+    pageView(settings, "/e/marie");
+    expect(sent).toEqual(["https://photos.example.com/", "https://photos.example.com/e/:event"]);
+  });
+
+  it("sends nothing for a page opened on the booth, even after a navigation", async () => {
+    const { pageView, sent } = await openedAt("/e/marie/booth");
+    pageView(settings, "/e/marie/booth");
+    pageView(settings, "/e/marie");
+    expect(sent).toEqual([]);
+  });
+
+  it("sends nothing when the browser asks not to be tracked", async () => {
+    const { pageView, sent } = await openedAt("/", { globalPrivacyControl: true });
+    pageView(settings, "/");
+    expect(sent).toEqual([]);
+  });
+});
