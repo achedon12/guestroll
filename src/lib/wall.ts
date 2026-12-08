@@ -14,6 +14,8 @@ export interface WallStyle {
   showHearts: boolean;
   /** The guests' approved captions on the prints, when the event takes captions. Off by default. */
   showCaptions: boolean;
+  /** The place (table) a photo was sent from, after the caption. Off by default. */
+  showPlaces: boolean;
 }
 
 export const WALL_LAYOUTS = ["single", "mosaic", "grid"] as const;
@@ -28,6 +30,7 @@ export const DEFAULT_WALL: WallStyle = {
   showMessages: false,
   showHearts: false,
   showCaptions: false,
+  showPlaces: false,
 };
 
 /** Never throws: unknown or missing values fall back to the defaults. */
@@ -45,6 +48,7 @@ export function parseWallStyle(value: unknown): WallStyle {
     showMessages: bool("showMessages"),
     showHearts: bool("showHearts"),
     showCaptions: bool("showCaptions"),
+    showPlaces: bool("showPlaces"),
   };
 }
 

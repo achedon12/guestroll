@@ -35,8 +35,9 @@ Authenticated by the `gr_guest` cookie.
 | `POST /api/e/:slug/join` | none | `{ ok }`. Events without an access code only. |
 | `POST /api/e/:slug/unlock` | `{ code }` | `{ ok }` |
 | `POST /api/e/:slug/guest` | `{ name }` | `{ name }`. Stored in the cookie. |
+| `POST /api/e/:slug/spot` | `{ at }` (a place's code) | `{ spot: { id, label } }`: remembered in the cookie (one place per event, for the 10 most recent events; a cookie too full skips it), so later photos, videos and messages from this browser carry it; `{ spot: null }` for a code that isn't one of the event's places, which changes nothing. Needs access to the event |
 | `POST /api/e/:slug/booth` | `{ key }` | `{ ok }`: sets this device up as the event's booth; `403` for a wrong or replaced key |
-| `POST /api/e/:slug/photos?at=<spot id>` | multipart, field `photo`, optional `challenge` (a challenge id) and `caption` (see *Captions* below) | `201 { photo: PhotoDto }`; an unknown challenge, or a place of another event, is ignored |
+| `POST /api/e/:slug/photos?at=<spot id>` | multipart, field `photo`, optional `challenge` (a challenge id) and `caption` (see *Captions* below) | `201 { photo: PhotoDto }`; an unknown challenge, or a place of another event, is ignored, and so is an `at` that is no longer a place (no place, not the remembered one). Without `at`, the place remembered by `POST /api/e/:slug/spot`, if it still exists; never for the photo booth |
 | `POST /api/e/:slug/photos?at=&challenge=` (video) | `Content-Type: application/vnd.guestroll.video`, `X-Poster-Bytes: <n>`, optional `X-Caption: <percent-encoded UTF-8>`; the body is the poster frame (a JPEG, `n` bytes), then the video | `201 { photo: PhotoDto }` with `video: { durationMs }`. The event must accept videos. Not multipart, so the video streams to disk instead of memory. |
 | `POST /api/e/:slug/photos` with `Idempotency-Key: <key>` (photo or video) | as above | The first time, `201` as above. Sent again by the same guest to the same event with the same key: `200 { photo }`, the photo stored the first time, with `Idempotent-Replayed: true`; nothing is stored or counted again (see below) |
 | `DELETE /api/e/:slug/photos/:id` | | `{ ok }`: the guest's own photo, files included; `404` otherwise |
@@ -51,7 +52,7 @@ Authenticated by the `gr_guest` cookie.
 | `DELETE /api/e/:slug/contact` | | `{ ok }`, the address is deleted |
 
 | `GET /api/e/:slug/messages` | | `{ messages: MessageDto[] }`, the guest's own |
-| `POST /api/e/:slug/messages` | multipart: `text` and/or `audio`, `seconds` | `201 { message }` |
+| `POST /api/e/:slug/messages?at=<spot id>` | multipart: `text` and/or `audio`, `seconds` | `201 { message }`; the place as for photos |
 | `DELETE /api/e/:slug/messages/:id` | | `{ ok }`, the guest's own only |
 | `GET /api/messages/:id/audio[?download=1]` | | The voice note, if the viewer may hear it |
 
@@ -210,20 +211,22 @@ deletion, accounts and email settings are for owners (`403` otherwise).
 | `POST /api/admin/cloud/test` | same body | `{ ok, message? }` |
 | `POST /api/admin/events/:id/booth` | | `{ boothKey }`: turns the photo booth on, or replaces its link |
 | `DELETE /api/admin/events/:id/booth` | | `{ ok }`: turns it off |
-| `GET /api/admin/events/:id/spots` | | `{ spots: [{ id, label, photos }] }` |
-| `POST /api/admin/events/:id/spots` | `{ label }` (1 to 40 characters, up to 100 places) | `201 { spot }` |
+| `GET /api/admin/events/:id/spots` | | `{ spots: [{ id, label, photos }] }` in the hosts' order; `photos` leaves hidden ones out |
+| `POST /api/admin/events/:id/spots` | `{ label }` (1 to 40 characters, up to 100 places), or `{ labels: [...] }` for several | `201 { spot }`, or `201 { spots }` in the order given, at the end of the list |
+| `PUT /api/admin/events/:id/spots` | `{ ids: [...] }` | `{ spots }` in this order; unknown ids are ignored, places left out go after the others |
+| `GET /api/admin/events/:id/spots/qr?format=svg\|png&size=512..4096` | | ZIP of every place's QR code (`01-table-1.png`…), PNG 2048 px wide by default; `404` without places |
 | `PATCH /api/admin/events/:id/spots/:spotId` | `{ label }` | `{ spot }` |
-| `DELETE /api/admin/events/:id/spots/:spotId` | | `{ ok }`; its photos stay, untagged |
-| `GET /api/admin/events/:id/photos?status=&favorites=1&challenge=&before=&beforeId=` | | `{ photos, nextCursor, nextCursorId }`: send both back as `before` and `beforeId` for the next page (`before` alone skips photos sharing that millisecond) |
+| `DELETE /api/admin/events/:id/spots/:spotId` | | `{ ok }`; its photos and messages stay, with no place |
+| `GET /api/admin/events/:id/photos?status=&favorites=1&challenge=&spot=&before=&beforeId=` | | `spot`: a place id, or `none` for photos sent from no place. Each photo carries `spotId` (null for none). `{ photos, nextCursor, nextCursorId }`: send both back as `before` and `beforeId` for the next page (`before` alone skips photos sharing that millisecond) |
 | `GET /api/admin/events/:id/photos?loved=1&before=&beforeId=&beforeLoves=` | | "Most loved": the visible photos with at least one heart, most hearts first, then newest first; `nextCursorLoves` too, to send back as `beforeLoves` with the other two. Every photo of every list carries `reactions` (visible ones) |
-| `GET /api/admin/events/:id/photos?captions=pending&before=&beforeId=` | | The photos whose caption waits for approval, newest first |
-| `GET /api/admin/events/:id/photos?…&counts=1` | | `{ counts: { all, pending, visible, hidden, favorites, loved, blurry, duplicates, captions } }` (`captions`: captions waiting for approval) for the challenge and spot given. The first page (no `before`) carries `counts` too |
+| `GET /api/admin/events/:id/photos?captions=pending&before=&beforeId=` | | The photos whose caption waits for approval (hidden photos left out), newest first |
+| `GET /api/admin/events/:id/photos?…&counts=1` | | `{ counts: { all, pending, visible, hidden, favorites, loved, blurry, duplicates, captions } }` (`captions`: captions waiting for approval, hidden photos left out) for the challenge and spot given, and `places: { <spot id> | none: n }`: the photos of each place under every filter but the place. The first page (no `before`) carries `counts` and `places` too |
 | `GET /api/admin/events/:id/photos?…&ids=1` | | `{ ids, pendingVideos }`: every id the filter matches (5000 at most), and those of pending videos among them, for selecting a whole filter |
 | `POST /api/admin/events/:id/photos` | `{ action: "approve"\|"hide"\|"favorite"\|"unfavorite"\|"delete", ids, captions? }` | `{ changed }`. With `approve`, `captions` is `{ [photoId]: caption }`, the waiting captions the hosts were shown: a pending photo's caption is approved with it only if it still reads the same; the answer is then `{ changed, captionsApproved }`, the ids whose caption went along |
 | `PATCH /api/admin/events/:id/photos/:photoId` | `{ caption: string }` (the hosts' text, visible at once; blank removes), `{ caption: null }` (removes it and locks it), `{ captionStatus: "hidden" }`, `{ captionStatus: "pending" }` (back to waiting, the undo of a hide), or `{ captionStatus: "visible", seen }` (`seen`: the words the hosts read). Text the hosts write is theirs: the guest can't change it | `{ caption, captionStatus }`; `409 caption_changed` when the caption no longer reads `seen`; `404` for a photo of another event, or showing a caption that was removed |
 | `POST /api/admin/events/:id/photos/import` | multipart: `photo`, optional `credit` | `201 { photo }`, visible at once |
 | `POST /api/admin/events/:id/duplicate` | `{ name? }` | Owners: `201 { event }`, settings without photos |
-| `GET /api/admin/events/:id/archive[?all=1\|?favorites=1]` | | Streamed ZIP; `all=1` includes pending and hidden, `favorites=1` is the visible favorites. With visible captions among them, a `captions.csv` (UTF-8 with BOM: `file`, `name`, `caption`; a cell starting with `=`, `+`, `-` or `@` is prefixed with `'`) |
+| `GET /api/admin/events/:id/archive[?all=1\|?favorites=1][&places=1]` | | Streamed ZIP; `all=1` includes pending and hidden, `favorites=1` is the visible favorites; `places=1` puts each place's photos in a folder (`01-table-1/`…) and the rest in `no-place/` (named in the admin's language). With visible captions among them, a `captions.csv` (UTF-8 with BOM: `file`, the photo's path in the ZIP, folder included, `name`, `caption`; a cell starting with `=`, `+`, `-` or `@` is prefixed with `'`) |
 | `GET /api/admin/webhooks` | | Owners: `{ webhooks, deliveries }` |
 | `POST /api/admin/webhooks` | `{ name, type: "ntfy"\|"discord"\|"slack"\|"json", url, kinds, secret?, enabled? }` | `201 { webhook }` |
 | `PATCH /api/admin/webhooks/:id` / `DELETE` | same fields; empty `url` keeps it | `{ webhook }` / `{ ok }` |
@@ -235,7 +238,7 @@ deletion, accounts and email settings are for owners (`403` otherwise).
 | `POST /api/admin/updates/check` | | `{ available }`, or `502` when GitHub can't be reached |
 | `POST /api/admin/updates/apply` | `{ version, skipBackup? }` (the available version only) | `202 { job, backup }`; `409/502` if the backup or the updater fails |
 | `GET /api/admin/stats[?eventId=]` | | Totals, time series, top guests; with `eventId`, `reactions: { total, top: [{ id, reactions, guestName }] }` (hearts on visible photos, the six most loved), `null` otherwise |
-| `GET /api/admin/events/:id/messages?status=&before=&beforeId=` | | `{ messages, nextCursor, nextCursorId }`, paged like photos |
+| `GET /api/admin/events/:id/messages?status=&before=&beforeId=` | | `{ messages, nextCursor, nextCursorId }`, paged like photos; each message carries `place`, the name of its place or null |
 | `POST /api/admin/events/:id/messages` | `{ action: "approve"\|"hide"\|"delete", ids }` | `{ changed }` |
 | `GET /api/admin/events/:id/messages/archive` | | ZIP: `guestbook.txt` and the voice notes |
 | `GET /api/admin/events/:id/shares` | | `{ shares }` |
@@ -256,7 +259,7 @@ Event fields: `name`, `description`, `eventDate` (`YYYY-MM-DD`), `accentColor`
 `galleryLinkDownload`, `galleryMailIncludesPassword`, `galleryLinkFavorites`, `guestbookEnabled`, `guestbookVoice`, `guestbookInGallery`, `sharedAlbum` (`off`\|`during`\|`after`), `guestReactions` (on by default, applies while the album is shared), `guestCaptions` (on by default for new events), `challenges` (list of `{ id?, label }` or strings; ids are kept, new ones assigned), `wallStyle` (object, see `src/lib/wall.ts`), `frame` (`none`\|`print`\|`border`\|`stamp`), `captureFilters`, `allowVideos`, `liveCamera`, `qrStyle` (object, see
 `src/lib/qr/style.ts`).
 
-Downloads: `archive`, `album` and `backup?download=1` take an optional
+Downloads: `archive`, `spots/qr`, `album` and `backup?download=1` take an optional
 `dl=<token>` (8 to 40 letters or digits). The response then sets the cookie
 `gr_dl_<token>`, readable by scripts: `ok` when the file starts, or the error
 code (`unauthorized`, `not_found`, `rate_limited`…) when it is refused. A

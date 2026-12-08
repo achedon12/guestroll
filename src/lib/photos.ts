@@ -4,6 +4,8 @@ import { blurryThreshold, findDuplicate, type Analysis } from "@/lib/images/anal
 import { getDb } from "@/lib/db/client";
 import { photoReactions, photos, type EventRow, type PhotoRow } from "@/lib/db/schema";
 import { canReadCaption, captionWrite, isEventAdmin, type AdminScope, type Viewer } from "@/lib/policy";
+import { NO_SPOT } from "@/lib/constants";
+import { spotCondition } from "@/lib/spots";
 import { deletePhotoFiles } from "@/lib/storage/files";
 
 /** The client only ever receives ids and URLs that go back through `/api/media`. */
@@ -24,6 +26,8 @@ export interface PhotoDto {
   blurry?: boolean;
   /** Admins only: the earlier photo of the event this one repeats. */
   duplicateOf?: string | null;
+  /** Admins only: the place (table) it was sent from, null for none. */
+  spotId?: string | null;
   /**
    * Hearts from guests, on visible photos only (see `withReactions`): for the
    * admins always, for guests while the event takes hearts. Never who.
@@ -70,6 +74,7 @@ export function toPhotoDto(photo: PhotoRow, viewer: Pick<Viewer, "admin" | "gues
           favorite: photo.favorite,
           blurry: blurryBelow !== undefined && photo.sharpness !== null && photo.sharpness < blurryBelow,
           duplicateOf: photo.duplicateOf,
+          spotId: photo.spotId,
         }
       : {}),
     createdAt: photo.createdAt,
@@ -202,7 +207,8 @@ export function listPhotos(event: EventRow, who: "album" | { guestId?: string; s
   const filters: SQL[] = [eq(photos.eventId, event.id)];
 
   if (options.challengeId) filters.push(eq(photos.challengeId, options.challengeId));
-  if (options.spotId) filters.push(eq(photos.spotId, options.spotId));
+  const spot = spotCondition(photos.spotId, options.spotId);
+  if (spot) filters.push(spot);
   if (who === "album") {
     if (options.status) filters.push(eq(photos.status, options.status));
     if (options.favorite) filters.push(eq(photos.favorite, true));
@@ -210,7 +216,7 @@ export function listPhotos(event: EventRow, who: "album" | { guestId?: string; s
     if (options.duplicates) filters.push(isNotNull(photos.duplicateOf));
     if (options.loved) filters.push(eq(photos.status, "visible"), sql`${loves} > 0`);
     // A hidden photo's caption shows nowhere: nothing to approve there.
-  if (options.captions) filters.push(eq(photos.captionStatus, "pending"), ne(photos.status, "hidden"));
+    if (options.captions) filters.push(eq(photos.captionStatus, "pending"), ne(photos.status, "hidden"));
   } else if (who.shared) {
     const own = who.guestId ? and(eq(photos.guestId, who.guestId), ne(photos.status, "hidden")) : undefined;
     filters.push(or(eq(photos.status, "visible"), own)!);
@@ -253,7 +259,8 @@ export interface PhotoCounts {
 export function countPhotosByFilter(eventId: string, blurryBelow: number, options: { challengeId?: string; spotId?: string } = {}): PhotoCounts {
   const filters: SQL[] = [eq(photos.eventId, eventId)];
   if (options.challengeId) filters.push(eq(photos.challengeId, options.challengeId));
-  if (options.spotId) filters.push(eq(photos.spotId, options.spotId));
+  const spot = spotCondition(photos.spotId, options.spotId);
+  if (spot) filters.push(spot);
   const when = (condition: SQL) => sql<number>`coalesce(sum(case when ${condition} then 1 else 0 end), 0)`;
   const row = getDb()
     .select({
@@ -312,10 +319,14 @@ export function countVisibleByEvent(eventIds: readonly string[]): Map<string, nu
 }
 
 /** The ids `listPhotos` would page through for an admin, newest first, at most `cap`: "select all" across pages. */
-export function listPhotoIds(event: EventRow, options: Omit<ListOptions, "before" | "beforeId" | "beforeLoves" | "limit">, cap: number): { id: string; pendingVideo: boolean }[] {
-  const filters: SQL[] = [eq(photos.eventId, event.id)];
+type AdminFilters = Omit<ListOptions, "before" | "beforeId" | "beforeLoves" | "limit">;
+
+/** The photos of one event under the admin's filters, as the list shows them. */
+function adminFilters(eventId: string, options: AdminFilters): SQL[] {
+  const filters: SQL[] = [eq(photos.eventId, eventId)];
   if (options.challengeId) filters.push(eq(photos.challengeId, options.challengeId));
-  if (options.spotId) filters.push(eq(photos.spotId, options.spotId));
+  const spot = spotCondition(photos.spotId, options.spotId);
+  if (spot) filters.push(spot);
   if (options.status) filters.push(eq(photos.status, options.status));
   if (options.favorite) filters.push(eq(photos.favorite, true));
   if (options.blurryBelow !== undefined) filters.push(lt(photos.sharpness, options.blurryBelow));
@@ -323,6 +334,25 @@ export function listPhotoIds(event: EventRow, options: Omit<ListOptions, "before
   if (options.loved) filters.push(eq(photos.status, "visible"), sql`${loves} > 0`);
   // A hidden photo's caption shows nowhere: nothing to approve there.
   if (options.captions) filters.push(eq(photos.captionStatus, "pending"), ne(photos.status, "hidden"));
+  return filters;
+}
+
+/**
+ * How many photos each place holds under the other filters (the status tab, the
+ * challenge): the counts of the place filter, by place id, `none` for no place.
+ */
+export function countPhotosBySpot(eventId: string, options: AdminFilters): Record<string, number> {
+  const rows = getDb()
+    .select({ spotId: photos.spotId, n: count() })
+    .from(photos)
+    .where(and(...adminFilters(eventId, { ...options, spotId: undefined })))
+    .groupBy(photos.spotId)
+    .all();
+  return Object.fromEntries(rows.map((r) => [r.spotId ?? NO_SPOT, r.n]));
+}
+
+export function listPhotoIds(event: EventRow, options: AdminFilters, cap: number): { id: string; pendingVideo: boolean }[] {
+  const filters = adminFilters(event.id, options);
   return getDb()
     .select({ id: photos.id, mediaType: photos.mediaType, status: photos.status })
     .from(photos)

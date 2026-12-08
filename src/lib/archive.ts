@@ -91,14 +91,20 @@ export function csvCell(value: string): string {
   return `"${safe.replace(/"/g, '""')}"`;
 }
 
+/** A photo's path in the ZIP: its file name, in its place's folder when the ZIP has them. */
+function entryName(index: number, photo: PhotoRow, folders?: PlaceFolders): string {
+  const folder = folders ? `${folders.get(photo.spotId) ?? folders.get(null)}/` : "";
+  return `${folder}${photoFileName(index, photo)}`;
+}
+
 /**
- * `captions.csv` beside the photos: the file name each one has in the ZIP, who
- * took it, and its caption, for the approved captions only (what guests could
- * read). Null when none of these photos has one. UTF-8 with a byte order mark,
- * so spreadsheets open accents and emoji right.
+ * `captions.csv` beside the photos: the path each one has in the ZIP (folder
+ * included), who took it, and its caption, for the approved captions only
+ * (what guests could read). Null when none of these photos has one. UTF-8 with
+ * a byte order mark, so spreadsheets open accents and emoji right.
  */
-export function captionsCsv(rows: PhotoRow[]): string | null {
-  const lines = rows.flatMap((photo, i) => (photo.caption && photo.captionStatus === "visible" ? [[photoFileName(i, photo), photo.guestName ?? "", photo.caption].map(csvCell).join(",")] : []));
+export function captionsCsv(rows: PhotoRow[], folders?: PlaceFolders): string | null {
+  const lines = rows.flatMap((photo, i) => (photo.caption && photo.captionStatus === "visible" ? [[entryName(i, photo, folders), photo.guestName ?? "", photo.caption].map(csvCell).join(",")] : []));
   if (lines.length === 0) return null;
   return `\ufeff${["file", "name", "caption"].map(csvCell).join(",")}\r\n${lines.join("\r\n")}\r\n`;
 }
@@ -106,12 +112,13 @@ export function captionsCsv(rows: PhotoRow[]): string | null {
 /**
  * Streams the ZIP as it is built: a 2 GB album never sits in memory, and the
  * download starts immediately. JPEGs and videos are already compressed, so `store` skips
- * a pointless deflate pass. `captions`: add `captions.csv` (see `captionsCsv`).
+ * a pointless deflate pass. `captions`: add `captions.csv` (see `captionsCsv`);
+ * `folders`: one folder per place (see `placeFolders`).
  */
-export function archiveResponse(event: EventRow, rows: PhotoRow[], suffix?: string, captions = false): Response {
+export function archiveResponse(event: EventRow, rows: PhotoRow[], suffix?: string, options: { captions?: boolean; folders?: PlaceFolders } = {}): Response {
   const zip = new ZipArchive({ store: true });
   zip.on("warning", (error: Error) => console.warn("[archive]", error));
-  const csv = captions ? captionsCsv(rows) : null;
+  const csv = options.captions ? captionsCsv(rows, options.folders) : null;
   // First, so it's there however the photos go: a few kilobytes of text.
   if (csv) zip.append(csv, { name: "captions.csv" });
   // Files are opened one after the other, as the ZIP consumes them: with S3,
@@ -121,12 +128,16 @@ export function archiveResponse(event: EventRow, rows: PhotoRow[], suffix?: stri
       if (zip.destroyed) throw new ArchiveCancelled();
       const opened = await openPhotoStream(event.id, photo.id, "original", photo.mediaType).catch(() => null);
       if (!opened) continue;
-      await appendStream(zip, opened.stream, { name: photoFileName(i, photo) });
+      await appendStream(zip, opened.stream, { name: entryName(i, photo, options.folders) });
     }
     await finalizeArchive(zip);
   })().catch((error) => stopArchive(zip, error));
 
   const filename = `${slugify(event.name) || "photos"}${suffix ? `-${suffix}` : ""}.zip`;
+  return zipResponse(zip, filename);
+}
+
+function zipResponse(zip: ZipArchive, filename: string): Response {
   return new Response(Readable.toWeb(zip) as ReadableStream, {
     headers: {
       "Content-Type": "application/zip",
@@ -134,6 +145,41 @@ export function archiveResponse(event: EventRow, rows: PhotoRow[], suffix?: stri
       "Cache-Control": "private, no-store",
     },
   });
+}
+
+/** Place id → folder name in the ZIP; `null` is the folder of the photos sent from no place. */
+export type PlaceFolders = Map<string | null, string>;
+
+/**
+ * One folder per place, named after it in the hosts' order (`01-table-1`), and
+ * `no-place` (in the album's language) for the rest. Two places with the same
+ * name still get their own folder: the number in front tells them apart.
+ */
+export function placeFolders(places: { id: string; label: string }[], noPlace: string): PlaceFolders {
+  const width = String(places.length).length;
+  const folders: PlaceFolders = new Map(places.map((p, i) => [p.id, `${String(i + 1).padStart(Math.max(width, 2), "0")}-${slugify(p.label) || "place"}`]));
+  folders.set(null, slugify(noPlace) || "no-place");
+  return folders;
+}
+
+/**
+ * Every place's QR code in one ZIP, named like the folders of `placeFolders`
+ * (`01-table-1.png`): what a print shop needs for the table cards. Rendered
+ * one after the other as the ZIP is read.
+ */
+export function placeCodesResponse(event: EventRow, places: { id: string; label: string }[], render: (place: { id: string; label: string }) => Promise<Buffer | string>, ext: "png" | "svg"): Response {
+  const zip = new ZipArchive({ store: ext === "png", zlib: { level: 6 } });
+  zip.on("warning", (error: Error) => console.warn("[archive]", error));
+  const names = placeFolders(places, "");
+  void (async () => {
+    for (const place of places) {
+      if (zip.destroyed) throw new ArchiveCancelled();
+      const file = await render(place);
+      await appendStream(zip, Readable.from([Buffer.from(file)]), { name: `${names.get(place.id)}.${ext}` });
+    }
+    await finalizeArchive(zip);
+  })().catch((error) => stopArchive(zip, error));
+  return zipResponse(zip, `qr-${slugify(event.name) || "event"}-places.zip`);
 }
 
 /**

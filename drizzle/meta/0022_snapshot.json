@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "d88e3bb9-c3c8-47fe-aefd-4527371f786f",
+  "id": "b7373c92-d009-4818-9ded-4806a56a1ecb",
   "prevId": "d51ee7f9-5229-43dd-8f2f-e1355f158ded",
   "tables": {
     "account_events": {
@@ -640,14 +640,6 @@
           "autoincrement": false,
           "default": true
         },
-        "guest_captions": {
-          "name": "guest_captions",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": true
-        },
         "booth_key": {
           "name": "booth_key",
           "type": "text",
@@ -925,6 +917,13 @@
           "notNull": true,
           "autoincrement": false
         },
+        "spot_id": {
+          "name": "spot_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
         "created_at": {
           "name": "created_at",
           "type": "integer",
@@ -950,6 +949,13 @@
             "guest_id"
           ],
           "isUnique": false
+        },
+        "messages_spot_idx": {
+          "name": "messages_spot_idx",
+          "columns": [
+            "spot_id"
+          ],
+          "isUnique": false
         }
       },
       "foreignKeys": {
@@ -964,6 +970,19 @@
             "id"
           ],
           "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "messages_spot_id_spots_id_fk": {
+          "name": "messages_spot_id_spots_id_fk",
+          "tableFrom": "messages",
+          "tableTo": "spots",
+          "columnsFrom": [
+            "spot_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
           "onUpdate": "no action"
         }
       },
@@ -1327,28 +1346,6 @@
           "notNull": false,
           "autoincrement": false
         },
-        "caption": {
-          "name": "caption",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "caption_status": {
-          "name": "caption_status",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "caption_by_host": {
-          "name": "caption_by_host",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": false
-        },
         "created_at": {
           "name": "created_at",
           "type": "integer",
@@ -1613,6 +1610,14 @@
           "notNull": true,
           "autoincrement": false
         },
+        "position": {
+          "name": "position",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
         "created_at": {
           "name": "created_at",
           "type": "integer",
@@ -1626,7 +1631,8 @@
         "spots_event_idx": {
           "name": "spots_event_idx",
           "columns": [
-            "event_id"
+            "event_id",
+            "position"
           ],
           "isUnique": false
         }

@@ -37,3 +37,19 @@ export function isBooth(event: Pick<EventRow, "id" | "boothKey">, session: Guest
 export function boothDevice(event: Pick<EventRow, "id">, session: GuestSession): boolean {
   return session.booths?.[event.id] !== undefined;
 }
+
+/**
+ * Booths a device's cookie remembers: the most recent ones, of events whose
+ * access it still holds. With the 50 events of access and the places it may
+ * also hold, the cookie stays under the 4 KB browsers accept (see the guest
+ * session test). A booth dropped from the cookie is set up again the next
+ * time its link is opened: the booth page sends its key on every load.
+ */
+export const REMEMBERED_BOOTHS = 5;
+
+/** Records this device as the event's booth (the caller saves the session); `unlocked` must already hold the event. */
+export function rememberBooth(session: GuestSession, eventId: string, key: string): void {
+  const unlocked = new Set(session.unlocked);
+  const others = Object.entries(session.booths ?? {}).filter(([id, value]) => id !== eventId && typeof value === "string" && unlocked.has(id));
+  session.booths = Object.fromEntries([...others.slice(-(REMEMBERED_BOOTHS - 1)), [eventId, key]]);
+}

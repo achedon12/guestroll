@@ -106,4 +106,17 @@ test.describe("videos", () => {
     expect(zip.status()).toBe(200);
     expect((await zip.body()).toString("latin1")).toMatch(/0001-guest-[0-9a-f]{8}\.webm/);
   });
+
+  test("a video sent after scanning a table's code carries the place", async ({ baseURL }) => {
+    const host = await admin(baseURL!);
+    const event = await createEvent(host, { allowVideos: true });
+    const { spot } = await (await host.post(`/api/admin/events/${event.id}/spots`, { data: { label: "Terrace" } })).json();
+    const guest = await client(baseURL!);
+    await guest.post(`/api/e/${event.slug}/join`);
+    const res = await sendVideo(guest, event.slug, fixture("clip.webm"), undefined, `?at=${spot.id}`);
+    expect(res.status()).toBe(201);
+    const { photo: dto } = await res.json();
+    const list = (await (await host.get(`/api/admin/events/${event.id}/photos?spot=${spot.id}`)).json()).photos;
+    expect(list.map((p: { id: string; spotId: string }) => [p.id, p.spotId])).toEqual([[dto.id, spot.id]]);
+  });
 });

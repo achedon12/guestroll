@@ -54,6 +54,21 @@ describe("parseGuestName", () => {
     expect(parseGuestName("   ")).toBeNull();
     expect(parseGuestName(42)).toBeNull();
   });
+
+  it("replaces unpaired surrogates, keeps emoji and accents whole", () => {
+    expect(parseGuestName("Zoé 🎉👋🏽")).toBe("Zoé 🎉👋🏽");
+    expect(parseGuestName("A\ud800B")).toBe("A�B");
+    expect(parseGuestName("A\udc00B")).toBe("A�B");
+    expect(parseGuestName("\udc00\ud800")).toBe("��");
+    expect(parseGuestName("\ud800".repeat(60))).toBe("�".repeat(40));
+    // A pair cut by the 40-unit limit is dropped, not left half.
+    expect(parseGuestName("x".repeat(39) + "🎉")).toBe("x".repeat(39));
+    expect(parseGuestName("x".repeat(38) + "🎉")).toBe("x".repeat(38) + "🎉");
+    for (const name of ["\ud800".repeat(40), "a\udbff", "🎉".repeat(30), "\udfff🎉\ud800"]) {
+      // encodeURIComponent throws on an unpaired surrogate.
+      expect(() => encodeURIComponent(parseGuestName(name)!)).not.toThrow();
+    }
+  });
 });
 
 describe("parseShareLinkInput", () => {

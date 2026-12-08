@@ -121,7 +121,7 @@ export function SharePanel({
     ),
     during: (
       <ShareSection key="during" {...section("during")}>
-        <WallSettings eventId={event.id} initial={event.wallStyle} hasChallenges={event.challenges.length > 0} guestbook={event.guestbookEnabled} hearts={event.sharedAlbum !== "off" && event.guestReactions} />
+        <WallSettings eventId={event.id} initial={event.wallStyle} hasChallenges={event.challenges.length > 0} guestbook={event.guestbookEnabled} hearts={event.sharedAlbum !== "off" && event.guestReactions} hasPlaces={spots.length > 0} />
         <EndEventCard eventId={event.id} endedAt={event.endedAt} purgeAt={purgeAt} locale={locale} />
       </ShareSection>
     ),
@@ -129,7 +129,7 @@ export function SharePanel({
       <ShareSection key="after" {...section("after")}>
         <GalleryLinks eventId={event.id} baseUrl={url.slice(0, url.indexOf("/e/"))} locale={locale} initial={shares} />
         <div className="grid gap-4 lg:grid-cols-2 [&>*]:min-w-0">
-          <ArchiveCard eventId={event.id} hasFavorites={hasFavorites} />
+          <ArchiveCard eventId={event.id} hasFavorites={hasFavorites} hasPlaces={spots.length > 0} />
           <AlbumPdfCard eventId={event.id} hasFavorites={hasFavorites} />
         </div>
         <SlideshowExport eventId={event.id} eventName={event.name} eventDate={event.eventDate} accent={event.accentColor} hasFavorites={hasFavorites} />

@@ -15,6 +15,7 @@ export function StatsPanel({
   locale,
   challenges = [],
   spots = [],
+  unplaced = 0,
   links,
   hearts = false,
 }: {
@@ -24,6 +25,8 @@ export function StatsPanel({
   locale: string;
   challenges?: Challenge[];
   spots?: { id: string; label: string; photos: number }[];
+  /** Photos sent from no place (the main code, a deleted place), hidden ones left out. */
+  unplaced?: number;
   /** Figures that lead somewhere (the dashboard's pending count). */
   links?: Partial<Record<keyof Stats["totals"], string>>;
 }) {
@@ -55,7 +58,10 @@ export function StatsPanel({
         {spots.length > 0 && (
           <Card className="lg:col-span-3">
             <CardTitle className="mb-4">{t("admin.spots.statsTitle")}</CardTitle>
-            <ChallengeStats challenges={spots} counts={spots.map((s) => ({ id: s.id, photos: s.photos }))} />
+            <ChallengeStats
+              challenges={unplaced > 0 ? [...spots, { id: "", label: t("admin.spots.noSpot") }] : spots}
+              counts={[...spots.map((s) => ({ id: s.id, photos: s.photos })), { id: "", photos: unplaced }]}
+            />
           </Card>
         )}
       </div>

@@ -30,7 +30,7 @@ import {
   type MemoryHold,
 } from "@/lib/security/request";
 import { storageFull } from "@/lib/storage";
-import { getSpot } from "@/lib/spots";
+import { getSpot, uploadSpotId } from "@/lib/spots";
 import { boothDevice, isBooth } from "@/lib/booth";
 import { deletePhotoFiles, writePhotoFiles, writeVideoFiles } from "@/lib/storage/files";
 import { isUploadKey, UPLOAD_KEY_HEADER } from "@/lib/uploadKey";
@@ -202,7 +202,7 @@ async function receive(
     throw error;
   }
 
-  return await store(event, guestId, session, viewer, processed, challengeId, getSpot(event.id, new URL(request.url).searchParams.get("at"))?.id ?? null, uploadKey, caption.caption);
+  return await store(event, guestId, session, viewer, processed, challengeId, uploadSpotId(event, new URL(request.url).searchParams.get("at"), session), uploadKey, caption.caption);
 }
 
 async function receiveVideo(
@@ -266,7 +266,7 @@ async function receiveVideo(
         durationMs: video.durationMs,
         status: event.moderation === "pre" ? "pending" : "visible",
         challengeId,
-        spotId: getSpot(event.id, url.searchParams.get("at"))?.id ?? null,
+        spotId: uploadSpotId(event, url.searchParams.get("at"), session),
         uploadKey,
         ...captionFields(event, session, caption.caption),
       });
@@ -305,7 +305,8 @@ async function store(
       bytes: processed.files.original.length,
       status: event.moderation === "pre" ? "pending" : "visible",
       challengeId,
-      spotId,
+      // Checked again after the files are written: the place may have been deleted meanwhile.
+      spotId: spotId && getSpot(event.id, spotId) ? spotId : null,
       uploadKey,
       ...captionFields(event, session, caption),
       analysis: processed.analysis,

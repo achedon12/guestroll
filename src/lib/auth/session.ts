@@ -20,6 +20,8 @@ export interface GuestSession {
   unlocked?: string[];
   /** Event id → booth key this device was set up with; only valid while it is still the event's key. */
   booths?: Record<string, string>;
+  /** Ids of the places (tables) whose QR code this phone scanned last, one per event, most recent last; see `rememberSpot`. */
+  spots?: string[];
 }
 
 export interface ShareSession {

@@ -262,7 +262,7 @@ describe("captions in the ZIP", () => {
   it("go in captions.csv: approved ones only, named as in the ZIP, formulas kept as text", async () => {
     const { events, photos, add } = await setup();
     const { writePhotoFiles } = await import("@/lib/storage/files");
-    const { archiveResponse, captionsCsv } = await import("@/lib/archive");
+    const { archiveResponse, captionsCsv, placeFolders } = await import("@/lib/archive");
     const event = events.createEvent({ name: "Party" });
     const rows = [
       add(event.id, "a", { guestName: "Léa", caption: 'Tonton "Tom" 🥂, speech', captionStatus: "visible" }),
@@ -284,10 +284,18 @@ describe("captions in the ZIP", () => {
     ]);
     expect(captionsCsv(listed.filter((p) => p.captionStatus !== "visible"))).toBeNull();
 
-    const entries = await unzip(Buffer.from(await archiveResponse(event, listed, undefined, true).arrayBuffer()));
+    const entries = await unzip(Buffer.from(await archiveResponse(event, listed, undefined, { captions: true }).arrayBuffer()));
     expect(entries.map((e) => e.name)[0]).toBe("captions.csv");
     expect(entries.filter((e) => e.name.endsWith(".jpg"))).toHaveLength(5);
     expect(entries[0].body.toString("utf8")).toBe(csv);
+    // In a ZIP with a folder per place, the file column is the path in the ZIP.
+    const folders = placeFolders([], "no-place");
+    const foldered = await unzip(Buffer.from(await archiveResponse(event, listed, undefined, { captions: true, folders }).arrayBuffer()));
+    const paths = foldered.filter((e) => e.name.endsWith(".jpg")).map((e) => e.name);
+    const csvPaths = foldered[0].body.toString("utf8").slice(1).trimEnd().split("\r\n").slice(1).map((line) => JSON.parse(line.split(",")[0]) as string);
+    expect(csvPaths).toHaveLength(2);
+    for (const path of csvPaths) expect(paths).toContain(path);
+    expect(csvPaths[0]).toMatch(/^no-place\//);
     // Without captions asked for (a link to an event with captions off), no file.
     const plain = await unzip(Buffer.from(await archiveResponse(event, listed).arrayBuffer()));
     expect(plain.map((e) => e.name)).not.toContain("captions.csv");

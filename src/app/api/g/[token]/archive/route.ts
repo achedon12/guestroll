@@ -14,5 +14,5 @@ export async function GET(_request: Request, { params }: RouteContext<"/api/g/[t
   incrementDownloads(rows.map((p) => p.id));
   track("zip", access.event.id);
   // Captions as the link shows them: only while the event shows captions.
-  return archiveResponse(access.event, rows, undefined, captionsOpen(access.event));
+  return archiveResponse(access.event, rows, undefined, { captions: captionsOpen(access.event) });
 }

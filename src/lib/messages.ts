@@ -20,6 +20,8 @@ export interface MessageDto {
   status: MessageRow["status"];
   mine: boolean;
   createdAt: number;
+  /** Admins only: the name of the place it was written from, null for none. */
+  place?: string | null;
 }
 
 export function toMessageDto(message: MessageRow, viewer: Pick<Viewer, "guestId">): MessageDto {
@@ -70,7 +72,7 @@ export function audioKey(message: Pick<MessageRow, "id" | "eventId" | "audioExt"
   return `${message.eventId}/messages/${message.id}.${message.audioExt}`;
 }
 
-export function insertMessage(message: Omit<MessageRow, "createdAt">): MessageRow {
+export function insertMessage(message: Omit<MessageRow, "createdAt" | "spotId"> & { spotId?: string | null }): MessageRow {
   return getDb().insert(messages).values(message).returning().get();
 }
 

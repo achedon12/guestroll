@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { ensureGuestId, getGuestSession } from "@/lib/auth/session";
-import { boothKeyMatches } from "@/lib/booth";
+import { boothKeyMatches, rememberBooth } from "@/lib/booth";
 import { getEventBySlug } from "@/lib/events";
 import { apiError, rateLimited, readJson } from "@/lib/http";
 import { limiters } from "@/lib/security/limiters";
@@ -21,7 +21,7 @@ export async function POST(request: Request, { params }: RouteContext<"/api/e/[s
   const session = await getGuestSession();
   ensureGuestId(session);
   session.unlocked = [...new Set([...(session.unlocked ?? []), event.id])].slice(-50);
-  session.booths = { ...session.booths, [event.id]: key as string };
+  rememberBooth(session, event.id, key as string);
   await session.save();
   return NextResponse.json({ ok: true });
 }

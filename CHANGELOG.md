@@ -18,7 +18,11 @@ always run on their own at startup; take a backup first all the same
 - Another migration adds a table for the guests' hearts and the event setting
   that allows them (on for every event: it only shows where the album is
   shared). Nothing to do.
-- Another migration (`0022_photo_captions`) adds the guests' captions to the
+- A third migration gives the places of QR codes per table an order (the
+  existing ones keep the order they were listed in) and lets guestbook
+  messages record their place. Nothing to do; printed table codes keep
+  working.
+- A fourth migration (`0023_photo_captions`) adds the guests' captions to the
   photos table and the event setting that allows them. Events created before
   the update start with captions off, so their guests see nothing new; turn
   *Guests can add a caption* on in **Settings → Guests** if you want them. New
@@ -71,6 +75,22 @@ always run on their own at startup; take a backup first all the same
   your own picks, separate from hearts.
 - The live wall can show a small heart and the count on loved photos
   (**Show the guests' hearts**, off by default).
+- **QR codes per table, ready for a wedding's tables.** Under *QR codes per
+  table*, add "Table 1" to "Table N" in one go, put the places in order,
+  rename or delete them, and print each place's card (the event's name, the
+  place's name and its own code), all of them one per page, or every code in
+  one ZIP for a print shop. See *Setting up tables* in the admin guide.
+- The place a guest scanned is remembered with their session on that phone,
+  even reopened from the plain link, and recorded on their photos, videos and
+  now guestbook messages; scanning another table's code moves them there. An
+  unknown or deleted code opens the album as the plain link does. The photo
+  booth's photos have no place.
+- For the hosts: the *Place* filter of the photos shows how many each place
+  has and a **No place** choice, each photo's place shows on its tile and in
+  the review, the guestbook shows where each message was written, the stats
+  add a *No place* line, the ZIP can put each place in its own folder, and
+  the live wall can add the place to its caption (**Show the place (table)
+  under each photo**, off by default).
 - **Guests can add a caption to their photos.** A tap on the print that comes
   out of the camera, even while it waits for the network, or on their photo
   full size later, to write a line under it ("Uncle Tom's speech"): 140
@@ -128,6 +148,14 @@ always run on their own at startup; take a backup first all the same
 
 ### Fixed
 
+- **A device set up as the photo booth of many events no longer breaks its
+  guest cookie.** The cookie kept every booth the device was ever set up as;
+  with enough of them, and the 50 events it keeps the access of, it grew past
+  the 4 KB browsers accept and every join, unlock or name change failed. It now
+  keeps the booths of the 5 most recent events it still has access to. A booth
+  dropped from it is set up again the next time its link is opened. A guest
+  name's broken characters (unpaired surrogates) are replaced with `�`, and a
+  name cut at 40 characters no longer ends with half an emoji.
 - **A photo sent again is no longer stored twice.** When a phone locked or lost
   its network just after sending, the server could have the photo while the
   phone never heard back; the phone then sent it again (on its own, on the next
