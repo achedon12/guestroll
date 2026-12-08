@@ -2,7 +2,7 @@
 
 import { ArrowDown, ArrowUp, Check, ChevronDown, Download, ListPlus, MapPin, Pencil, Plus, Printer, Trash2, X } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useLocale, useT } from "@/components/I18nProvider";
 import { useUnsavedChanges } from "./UnsavedChanges";
 import { Button, buttonClass, Card, CardTitle, Input, useConfirm } from "@/components/ui";
@@ -35,6 +35,22 @@ export function SpotsCard({ eventId, initial }: { eventId: string; initial: Spot
   useUnsavedChanges(label.trim() !== "" || (editing !== null && editing.label !== spots.find((s) => s.id === editing.id)?.label));
   const { run, pending: busy } = useAction();
   const room = MAX_SPOTS - spots.length;
+  // Focus to put back once the row is rendered again (after a rename) or gone (after a delete).
+  const refocus = useRef<string | null>(null);
+  const focusLater = (id: string) => {
+    refocus.current = id;
+  };
+  useEffect(() => {
+    const target = refocus.current && document.getElementById(refocus.current);
+    if (!target) return;
+    refocus.current = null;
+    target.focus();
+  });
+  const renameId = (spot: string) => `${eventId}-rename-${spot}`;
+  const closeEditing = () => {
+    if (editing) focusLater(renameId(editing.id));
+    setEditing(null);
+  };
 
   async function add(e: FormEvent) {
     e.preventDefault();
@@ -71,7 +87,7 @@ export function SpotsCard({ eventId, initial }: { eventId: string; initial: Spot
     const res = await run(() => api<{ spot: { id: string; label: string } }>(`/api/admin/events/${eventId}/spots/${editing.id}`, { method: "PATCH", body: { label: editing.label } }));
     if (!res.ok) return;
     setSpots((list) => list.map((s) => (s.id === res.value.spot.id ? { ...s, label: res.value.spot.label } : s)));
-    setEditing(null);
+    closeEditing();
     router.refresh();
   }
 
@@ -93,6 +109,10 @@ export function SpotsCard({ eventId, initial }: { eventId: string; initial: Spot
     if (!(await confirm({ title: t("admin.spots.deleteTitle", { spot: spot.label }), body: t("admin.spots.deleteBody"), confirmLabel: t("admin.spots.deleteButton"), tone: "danger" }))) return;
     const res = await run(() => api(`/api/admin/events/${eventId}/spots/${spot.id}`, { method: "DELETE" }));
     if (!res.ok) return;
+    // The next place's delete button (or the previous one's, or the name field when none is left) takes the focus.
+    const index = spots.findIndex((s) => s.id === spot.id);
+    const next = spots[index + 1] ?? spots[index - 1];
+    focusLater(next ? `${eventId}-delete-${next.id}` : `${eventId}-spot`);
     setSpots((list) => list.filter((s) => s.id !== spot.id));
     router.refresh();
   }
@@ -122,7 +142,7 @@ export function SpotsCard({ eventId, initial }: { eventId: string; initial: Spot
                   <Button type="submit" size="sm" variant="ghost" aria-label={t("common.save")} disabled={busy}>
                     <Check className="size-4" aria-hidden />
                   </Button>
-                  <Button size="sm" variant="ghost" onClick={() => setEditing(null)} aria-label={t("common.cancel")}>
+                  <Button size="sm" variant="ghost" onClick={closeEditing} aria-label={t("common.cancel")}>
                     <X className="size-4" aria-hidden />
                   </Button>
                 </form>
@@ -163,10 +183,10 @@ export function SpotsCard({ eventId, initial }: { eventId: string; initial: Spot
                       <Button size="sm" variant="ghost" onClick={() => move(index, 1)} disabled={busy || index === spots.length - 1} aria-label={t("admin.spots.moveDown", { spot: spot.label })}>
                         <ArrowDown className="size-4" aria-hidden />
                       </Button>
-                      <Button size="sm" variant="ghost" onClick={() => setEditing({ id: spot.id, label: spot.label })} aria-label={t("admin.spots.rename", { spot: spot.label })}>
+                      <Button id={renameId(spot.id)} size="sm" variant="ghost" onClick={() => setEditing({ id: spot.id, label: spot.label })} aria-label={t("admin.spots.rename", { spot: spot.label })}>
                         <Pencil className="size-4" aria-hidden />
                       </Button>
-                      <Button size="sm" variant="ghost" onClick={() => remove(spot)} disabled={busy} aria-label={t("admin.spots.delete", { spot: spot.label })}>
+                      <Button id={`${eventId}-delete-${spot.id}`} size="sm" variant="ghost" onClick={() => remove(spot)} disabled={busy} aria-label={t("admin.spots.delete", { spot: spot.label })}>
                         <Trash2 className="size-4" aria-hidden />
                       </Button>
                     </span>

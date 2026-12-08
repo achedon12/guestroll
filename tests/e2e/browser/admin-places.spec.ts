@@ -104,6 +104,16 @@ test.describe("QR codes per table", () => {
       const box = (await button.boundingBox())!;
       expect(box.height, await button.getAttribute("aria-label") ?? "").toBeGreaterThanOrEqual(44);
     }
+
+    // The keyboard keeps its place: back on "Rename" after a rename, on the next row after a delete.
+    await list.getByRole("button", { name: "Rename Table 1" }).click();
+    await list.getByRole("textbox", { name: "Name of the place" }).fill("Table 9");
+    await list.getByRole("button", { name: "Save" }).click();
+    await expect(list.getByRole("button", { name: "Rename Table 9" })).toBeFocused();
+    await list.getByRole("button", { name: "Delete Table 9" }).click();
+    await page.getByRole("button", { name: "Delete the place" }).click();
+    await expect(list.getByRole("listitem")).toHaveCount(1);
+    await expect(list.getByRole("button", { name: "Delete The very long name of the garden terrace" })).toBeFocused();
     await phone.close();
   });
 });
