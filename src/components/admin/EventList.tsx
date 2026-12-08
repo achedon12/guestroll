@@ -1,57 +1,143 @@
-"use client";
-
-import { Lock } from "lucide-react";
+/* eslint-disable @next/next/no-img-element -- photos come from an auth-checked route, not a static asset */
+import { CalendarPlus, Images, Lock } from "lucide-react";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { accentStyle } from "@/components/EventTheme";
-import { useT } from "@/components/I18nProvider";
-import { Badge, EmptyState } from "@/components/ui";
+import type { Translate } from "@/lib/i18n/translate";
+import { Badge } from "@/components/ui";
+import { EmptyPanel } from "./EmptyPanel";
+import { DateStamp } from "./DateStamp";
 import type { EventSummary } from "@/lib/events";
 import { formatBytes, formatNumber } from "@/lib/format";
 
-export function EventList({ events, locale, emptyHint }: { events: EventSummary[]; locale: string; emptyHint?: string }) {
-  const t = useT();
+interface EventListProps {
+  events: EventSummary[];
+  t: Translate;
+  locale: string;
+  emptyHint?: string;
+  /** `cards` for the dashboard's few recent events, `table` for the full list. */
+  layout?: "cards" | "table";
+  /** Newest approved photo ids per event, shown as prints on its card. */
+  covers?: Record<string, string[]>;
+  /** What fills the space when there is no event at all (the owner's "New event"). */
+  emptyAction?: ReactNode;
+}
+
+/**
+ * Rendered on the server: the list ships no script of its own, only the links.
+ */
+export function EventList({ events, t, locale, emptyHint, layout = "table", covers = {}, emptyAction }: EventListProps) {
   if (events.length === 0) {
-    return <EmptyState className="py-12">{emptyHint ?? t("admin.noEvents")}</EmptyState>;
+    return (
+      <EmptyPanel icon={CalendarPlus} action={emptyAction}>
+        {emptyHint ?? t("admin.noEvents")}
+      </EmptyPanel>
+    );
   }
+
+  // Above the card's or the row's link: the badge goes straight to the photos waiting.
+  const pendingBadge = (event: EventSummary) =>
+    event.pendingCount > 0 && (
+      <Link
+        href={`/admin/events/${event.id}?tab=photos`}
+        className="relative z-10 inline-flex min-h-11 items-center rounded-full tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink hover:underline sm:min-h-0"
+      >
+        <Badge tone="accent">{t("admin.attention.pending", { n: event.pendingCount })}</Badge>
+      </Link>
+    );
+  const status = (event: EventSummary) => <Badge tone={event.acceptingUploads ? "ok" : "neutral"}>{event.acceptingUploads ? t("admin.open") : t("admin.closed")}</Badge>;
+
+  if (layout === "cards") {
+    return (
+      <ul role="list" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {events.map((event) => {
+          const prints = covers[event.id] ?? [];
+          return (
+            <li
+              key={event.id}
+              style={accentStyle(event.accentColor)}
+              className="group relative flex flex-col overflow-hidden rounded-xl bg-surface ring-1 ring-line transition-[box-shadow,transform] hover:shadow-lift motion-safe:hover:-translate-y-0.5"
+            >
+              {/* The camera body in the event's color, with its newest prints on it. */}
+              <div aria-hidden className="flex h-20 items-center gap-2 bg-accent px-4 sm:h-28">
+                {prints.length > 0 ? (
+                  prints.map((id) => (
+                    <span key={id} className="print size-14 shrink-0 sm:size-20">
+                      <img src={`/api/media/${id}?v=thumb`} alt="" width={80} height={80} loading="lazy" decoding="async" className="size-full object-cover" />
+                    </span>
+                  ))
+                ) : (
+                  <Images className="size-8 text-accent-ink opacity-70" />
+                )}
+              </div>
+              <div className="flex flex-1 flex-col gap-3 p-4">
+                <div className="space-y-1.5">
+                  {event.eventDate && <DateStamp date={event.eventDate} />}
+                  <h3 className="text-lg leading-snug font-bold tracking-tight [overflow-wrap:anywhere]">
+                    <Link
+                      href={`/admin/events/${event.id}`}
+                      className="after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:rounded-xl focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-ink"
+                    >
+                      {event.name}
+                    </Link>
+                    {event.hasAccessCode && <Lock className="ml-1.5 inline size-3.5 align-baseline text-ink-muted" aria-label={t("admin.form.accessCode")} />}
+                  </h3>
+                </div>
+                <dl className="mt-auto flex gap-6 text-sm">
+                  <div className="flex flex-col-reverse">
+                    <dt className="text-ink-muted">{t("admin.photos")}</dt>
+                    <dd className="font-display text-2xl tabular-nums">{formatNumber(event.photoCount, locale)}</dd>
+                  </div>
+                  <div className="flex flex-col-reverse">
+                    <dt className="text-ink-muted">{t("admin.storage")}</dt>
+                    <dd className="font-display text-2xl tabular-nums">{formatBytes(event.bytes, locale)}</dd>
+                  </div>
+                </dl>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {status(event)}
+                  {pendingBadge(event)}
+                </div>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    );
+  }
+
   return (
     <div className="overflow-x-auto rounded-xl bg-surface ring-1 ring-line">
       <table className="w-full text-left text-[15px]">
-        <thead className="border-b border-line text-sm text-ink-muted">
+        <thead className="border-b border-line bg-sunken/50 text-sm text-ink-muted">
           <tr>
-            <th scope="col" className="py-2.5 pr-3 pl-4 font-medium">{t("admin.form.name")}</th>
-            <th scope="col" className="hidden px-3 py-2.5 font-medium sm:table-cell">{t("admin.form.date")}</th>
-            <th scope="col" className="px-3 py-2.5 text-right font-medium">{t("admin.photos")}</th>
-            <th scope="col" className="hidden px-3 py-2.5 text-right font-medium md:table-cell">{t("admin.storage")}</th>
-            <th scope="col" className="py-2.5 pr-4 pl-3 font-medium"><span className="sr-only">{t("admin.eventList.status")}</span></th>
+            <th scope="col" className="py-3 pr-3 pl-4 font-medium sm:pl-5">{t("admin.form.name")}</th>
+            <th scope="col" className="hidden px-3 py-3 font-medium sm:table-cell">{t("admin.form.date")}</th>
+            <th scope="col" className="px-3 py-3 text-right font-medium">{t("admin.photos")}</th>
+            <th scope="col" className="hidden px-3 py-3 text-right font-medium md:table-cell">{t("admin.storage")}</th>
+            <th scope="col" className="py-3 pr-4 pl-3 font-medium sm:pr-5"><span className="sr-only">{t("admin.eventList.status")}</span></th>
           </tr>
         </thead>
         <tbody className="divide-y divide-line">
           {events.map((event) => (
-              <tr key={event.id} style={accentStyle(event.accentColor)} className="relative transition-colors hover:bg-sunken/60">
-                <td className="py-3 pr-3 pl-4">
-                  <Link href={`/admin/events/${event.id}`} className="flex items-center gap-3 font-semibold after:absolute after:inset-0">
-                    <span className="size-3 shrink-0 rounded-full bg-accent ring-1 ring-black/10" aria-hidden />
-                    {event.name}
-                    {event.hasAccessCode && <Lock className="size-3.5 text-ink-muted" aria-label={t("admin.form.accessCode")} />}
-                  </Link>
-                </td>
-                <td className="hidden px-3 py-3 tabular-nums text-ink-soft sm:table-cell">{event.eventDate ?? ""}</td>
-                <td className="px-3 py-3 text-right tabular-nums">{formatNumber(event.photoCount, locale)}</td>
-                <td className="hidden px-3 py-3 text-right tabular-nums text-ink-soft md:table-cell">{formatBytes(event.bytes, locale)}</td>
-                <td className="py-3 pr-4 pl-3">
-                  <span className="flex flex-wrap justify-end gap-1.5">
-                    {event.pendingCount > 0 && (
-                      // Above the row's link: the badge goes straight to the photos waiting.
-                      <Link href={`/admin/events/${event.id}?tab=photos`} className="relative z-10 rounded tabular-nums hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
-                        <Badge tone="accent">
-                          {t("admin.attention.pending", { n: event.pendingCount })}
-                        </Badge>
-                      </Link>
-                    )}
-                    <Badge tone={event.acceptingUploads ? "ok" : "neutral"}>{event.acceptingUploads ? t("admin.open") : t("admin.closed")}</Badge>
-                  </span>
-                </td>
-              </tr>
+            <tr key={event.id} style={accentStyle(event.accentColor)} className="relative transition-colors hover:bg-sunken/60">
+              <td className="py-3.5 pr-3 pl-4 sm:pl-5">
+                <Link href={`/admin/events/${event.id}`} className="flex min-h-8 items-center gap-3 font-semibold after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-ink">
+                  {/* The event's color, as a strip of its camera body. */}
+                  <span className="h-8 w-1.5 shrink-0 rounded-full bg-accent ring-1 ring-black/10" aria-hidden />
+                  <span className="[overflow-wrap:anywhere]">{event.name}</span>
+                  {event.hasAccessCode && <Lock className="size-3.5 shrink-0 text-ink-muted" aria-label={t("admin.form.accessCode")} />}
+                </Link>
+              </td>
+              <td className="hidden px-3 py-3.5 sm:table-cell">{event.eventDate && <DateStamp date={event.eventDate} />}</td>
+              <td className="px-3 py-3.5 text-right font-semibold tabular-nums">{formatNumber(event.photoCount, locale)}</td>
+              <td className="hidden px-3 py-3.5 text-right tabular-nums text-ink-soft md:table-cell">{formatBytes(event.bytes, locale)}</td>
+              <td className="py-3.5 pr-4 pl-3 sm:pr-5">
+                <span className="flex flex-wrap justify-end gap-1.5">
+                  {pendingBadge(event)}
+                  {status(event)}
+                </span>
+              </td>
+            </tr>
           ))}
         </tbody>
       </table>

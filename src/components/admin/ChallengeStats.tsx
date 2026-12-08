@@ -16,8 +16,8 @@ export function ChallengeStats({ challenges, counts }: { challenges: Challenge[]
               <span className="truncate text-ink">{c.label}</span>
               <span className="font-medium tabular-nums text-ink-soft">{n}</span>
             </div>
-            <div className="h-1.5 rounded-sm bg-sunken">
-              <div className="h-full rounded-sm bg-ink" style={{ width: `${(n / max) * 100}%` }} />
+            <div className="h-2 rounded-full bg-sunken">
+              <div className="h-full rounded-full bg-ink" style={{ width: `${(n / max) * 100}%` }} />
             </div>
           </li>
         );

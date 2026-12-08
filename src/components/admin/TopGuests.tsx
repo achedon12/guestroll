@@ -14,8 +14,8 @@ export function TopGuests({ guests }: { guests: { name: string; photos: number }
             <span className="truncate text-ink">{g.name || t("admin.anonymous")}</span>
             <span className="font-medium tabular-nums text-ink-soft">{g.photos}</span>
           </div>
-          <div className="h-1.5 rounded-sm bg-sunken">
-            <div className="h-full rounded-sm bg-ink" style={{ width: `${(g.photos / max) * 100}%` }} />
+          <div className="h-2 rounded-full bg-sunken">
+            <div className="h-full rounded-full bg-ink" style={{ width: `${(g.photos / max) * 100}%` }} />
           </div>
         </li>
       ))}
