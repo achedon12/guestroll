@@ -19,23 +19,33 @@ always run on their own at startup; take a backup first all the same
 ### Changed
 
 - **The admin now looks like the home page.** Page and section titles use
-  the home page's heavy, narrow lettering; the top bar is taller, with the
-  current section as a dark pill and your initial beside your name; pages get
-  more room on wide screens. Nothing moved: every page, tab, button and
-  shortcut is where it was.
+  the home page's heavy, narrow lettering; the top bar shows the current
+  section as a dark pill, with icons only on a tablet and your initial beside
+  your name on a wide screen; filters and other segmented choices are a row
+  of pills; pages get more room on wide screens.
 - Dashboard: what needs attention comes first, each event marked down its
-  edge in its own color, with **N to approve** as a button. Recent events are
-  cards in the event's color, showing its three newest approved photos as
-  prints, its date stamp, photo count, storage and state. The figures sit on
-  one ruled sheet with larger numbers. The full events list keeps its table.
+  edge in its own color, with **N to approve** as a button. Events with
+  approved photos, open uploads or happening today get a card (three at most,
+  one row on a wide screen) with its date, photo count, storage, state and,
+  when it has some, its three newest approved photos as prints. The other
+  recent events are listed in a table under the cards. The figures sit on one
+  ruled sheet with larger numbers.
 - Event page: the header shows the event's color and whether uploads are
-  open, beside its date; the tabs are taller and easier to hit on a phone; a
-  selected photo gets a check mark as well as the outline, so it reads even
-  when the event's color is pale. Empty lists (no photos, no messages, no
-  event, no search result) show what will appear there and what to do.
+  open, beside its date; the tabs are taller; a selected photo gets a check
+  mark as well as the outline, so it reads even when the event's color is
+  pale. An empty event list, search, photo grid, guestbook or gallery-links
+  list shows an icon of what will appear there; with no event yet, the
+  button to create one sits right in it.
+- A pale or very dark event color keeps a visible edge on buttons, badges and
+  cards.
+- On a touch screen, the admin's buttons, fields, filters and theme switch
+  are at least 44 px tall.
 - Settings, sign-in and invitation pages, dialogs and notices share the same
   look. Dialogs with a long confirm label (French, German) no longer push
-  **Cancel** out of the dialog.
+  **Cancel** out of the dialog, and the dark theme dims the page behind a
+  dialog instead of lightening it.
+- On a phone, the team page and the photos tab with photos selected no longer
+  scroll sideways.
 - The admin's pages load no more script than before, and the dashboard and
   events list a little less.
 
