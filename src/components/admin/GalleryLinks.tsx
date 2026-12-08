@@ -137,7 +137,7 @@ export function GalleryLinks({ eventId, baseUrl, locale, initial }: { eventId: s
           {loadError}
         </p>
       )}
-      {shares.length === 0 && !created && <EmptyState className="py-6">{t("admin.gallery.empty")}</EmptyState>}
+      {shares.length === 0 && !created && <EmptyState className="rounded-lg py-6">{t("admin.gallery.empty")}</EmptyState>}
       {shares.length > 0 && (
         <ul role="list" className="divide-y divide-line rounded-lg ring-1 ring-line">
           {shares.map((share) => {

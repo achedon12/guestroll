@@ -18,7 +18,8 @@ import { supportLinks } from "@/lib/support";
 import { supportCardMoment } from "@/lib/supportPrompt";
 import { listSpots } from "@/lib/spots";
 import { EventTheme } from "@/components/EventTheme";
-import { buttonClass } from "@/components/ui";
+import { Badge, buttonClass } from "@/components/ui";
+import { DateStamp } from "@/components/admin/DateStamp";
 import { toAdminEvent } from "@/lib/events";
 import { getLocale, getT } from "@/lib/i18n/server";
 import { getStats } from "@/lib/stats";
@@ -27,6 +28,11 @@ import { requireEventAdminPage } from "@/lib/auth/guard";
 
 const TABS = ["photos", "guestbook", "stats", "share", "settings"] as const;
 type Tab = (typeof TABS)[number];
+
+/** Open while uploads are on and their closing time hasn't passed, as on the event list. */
+function acceptingUploads(event: { uploadsOpen: boolean; uploadsCloseAt: number | null }, now = Date.now()): boolean {
+  return event.uploadsOpen && (event.uploadsCloseAt === null || event.uploadsCloseAt > now);
+}
 
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string }> };
 
@@ -55,10 +61,23 @@ export default async function EventPage({ params, searchParams }: Props) {
         })
       : null;
 
+  const open = acceptingUploads(event);
+
   return (
     <EventTheme color={event.accentColor}>
       <PageHeader
-        context={event.eventDate ? <time dateTime={event.eventDate} className="font-medium tabular-nums text-stamp">{event.eventDate}</time> : undefined}
+        identity={
+          // The event's camera body: its color, its shutter. The one place the page shows whose event this is before reading.
+          <span aria-hidden className="mt-1 hidden size-14 shrink-0 place-items-center rounded-2xl bg-accent ring-1 ring-black/10 sm:grid">
+            <span className="size-7 rounded-full border-[3px] border-accent-ink/80" />
+          </span>
+        }
+        context={
+          <>
+            {event.eventDate && <DateStamp date={event.eventDate} />}
+            <Badge tone={open ? "ok" : "neutral"}>{open ? t("admin.open") : t("admin.closed")}</Badge>
+          </>
+        }
         title={event.name}
         actions={
           <a href={url} target="_blank" rel="noreferrer" className={buttonClass("secondary", "md", "max-w-full")}>

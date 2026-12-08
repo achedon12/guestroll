@@ -203,7 +203,7 @@ export function AccountsPanel({ selfId, events, locale, initial }: { selfId: str
 
       {editing === "new" && form}
 
-      {accounts.length === 0 && <EmptyState className="py-6">{t("admin.accounts.empty")}</EmptyState>}
+      {accounts.length === 0 && <EmptyState className="rounded-lg py-6">{t("admin.accounts.empty")}</EmptyState>}
       {accounts.length > 0 && (
         <ul role="list" className="divide-y divide-line rounded-lg ring-1 ring-line">
           {accounts.map((account) =>

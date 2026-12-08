@@ -39,9 +39,9 @@ type Section = (typeof SECTIONS)[number];
 
 function ShareSection({ id, title, hint, children }: { id: Section; title: string; hint: string; children: ReactNode }) {
   return (
-    <section id={`share-${id}`} aria-labelledby={`share-${id}-title`} className="scroll-mt-32 space-y-4 border-t border-line pt-6 first:border-t-0 first:pt-0 focus:outline-none md:pt-8 lg:scroll-mt-24">
+    <section id={`share-${id}`} aria-labelledby={`share-${id}-title`} className="scroll-mt-32 space-y-5 border-t border-line pt-8 first:border-t-0 first:pt-0 focus:outline-none md:pt-10 lg:scroll-mt-24">
       <div className="space-y-1">
-        <h2 id={`share-${id}-title`} className="text-xl font-bold tracking-tight">
+        <h2 id={`share-${id}-title`} className="font-display text-2xl">
           {title}
         </h2>
         <p className="max-w-prose text-sm text-ink-muted">{hint}</p>

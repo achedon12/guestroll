@@ -1,10 +1,11 @@
 "use client";
 
-import { Download } from "lucide-react";
+import { Download, Feather } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 import { MessageCard } from "@/components/guestbook/MessageCard";
+import { EmptyPanel } from "./EmptyPanel";
 import { useLocale, useT } from "@/components/I18nProvider";
-import { Button, buttonClass, cn, EmptyState, SegmentedControl, useConfirm, useNotice } from "@/components/ui";
+import { Button, buttonClass, cn, SegmentedControl, useConfirm, useNotice } from "@/components/ui";
 import { api } from "@/lib/client/api";
 import { BulkError, runBulk } from "@/lib/client/bulk";
 import { errorText } from "@/lib/i18n/errors";
@@ -103,7 +104,7 @@ export function GuestbookPanel({ eventId, locale }: { eventId: string; locale: s
       </div>
 
       {list.status === "error" && <ListError message={t("admin.moderation.messagesLoadFailed")} code={list.error} onRetry={list.reload} />}
-      {list.status === "ready" && messages.length === 0 && <EmptyState className="py-16">{t("guestbook.empty")}</EmptyState>}
+      {list.status === "ready" && messages.length === 0 && <EmptyPanel icon={Feather}>{t("guestbook.empty")}</EmptyPanel>}
       {messages.length > 0 && (
         <ul role="list" className="grid items-start gap-3 md:grid-cols-2">
           {messages.map((m) => (

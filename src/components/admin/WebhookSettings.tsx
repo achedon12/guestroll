@@ -184,7 +184,7 @@ export function WebhookSettings({ locale, initial }: { locale: string; initial: 
       )}
 
       {editing === "new" && form}
-      {hooks.length === 0 && editing !== "new" && <EmptyState className="py-6">{t("admin.webhooks.empty")}</EmptyState>}
+      {hooks.length === 0 && editing !== "new" && <EmptyState className="rounded-lg py-6">{t("admin.webhooks.empty")}</EmptyState>}
       {hooks.length > 0 && (
         <ul role="list" className="divide-y divide-line rounded-lg ring-1 ring-line">
           {hooks.map((hook) =>

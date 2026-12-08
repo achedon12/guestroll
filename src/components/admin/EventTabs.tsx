@@ -59,7 +59,7 @@ export function EventTabs({ tabs, current, label }: { tabs: EventTab[]; current:
       aria-label={label}
       data-fade-start={edges.start || undefined}
       data-fade-end={edges.end || undefined}
-      className="relative mb-6 flex gap-6 overflow-x-auto overflow-y-hidden border-b border-line"
+      className="relative mb-6 flex gap-5 overflow-x-auto overflow-y-hidden border-b border-line sm:mb-8 sm:gap-7"
       style={edges.start || edges.end ? { maskImage: mask, WebkitMaskImage: mask } : undefined}
     >
       {tabs.map(({ key, label, badge, badgeLabel }) => (
@@ -69,14 +69,14 @@ export function EventTabs({ tabs, current, label }: { tabs: EventTab[]; current:
           scroll={false}
           aria-current={current === key ? "page" : undefined}
           className={cn(
-            "-mb-px shrink-0 rounded-t-sm border-b-2 pb-3 text-sm transition focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink",
-            current === key ? "border-accent text-ink" : "border-transparent text-ink-muted hover:text-ink",
+            "-mb-px flex h-12 shrink-0 items-center rounded-t-sm border-b-[3px] pt-0.5 text-[15px] transition focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink",
+            current === key ? "border-accent font-semibold text-ink" : "border-transparent text-ink-muted hover:border-line-2 hover:text-ink",
           )}
         >
           {label}
           {badge !== undefined && badge > 0 && (
             <>
-              <span aria-hidden className="ml-2 rounded-full bg-accent px-1.5 text-xs text-accent-ink tabular-nums">
+              <span aria-hidden className="ml-2 rounded-full bg-accent px-2 py-0.5 text-xs font-semibold text-accent-ink tabular-nums ring-1 ring-black/10">
                 {badge}
               </span>
               {badgeLabel && <span className="sr-only">, {badgeLabel}</span>}

@@ -1,9 +1,11 @@
 "use client";
 
+import { Images } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useMemo, useRef, useState } from "react";
 import { useLocale, useT } from "@/components/I18nProvider";
-import { Button, EmptyState, useNotice } from "@/components/ui";
+import { Button, useNotice } from "@/components/ui";
+import { EmptyPanel } from "../EmptyPanel";
 import type { Challenge } from "@/lib/challenges";
 import { ApiError } from "@/lib/client/api";
 import { SELECT_MAX } from "@/lib/constants";
@@ -150,9 +152,9 @@ export function ModerationPanel({ eventId, pendingCount, challenges = [], spots 
       {list.status === "error" ? (
         <ListError message={t("admin.moderation.loadFailed")} code={list.error} onRetry={list.reload} />
       ) : list.status === "ready" && photos.length === 0 ? (
-        <EmptyState className="py-16">
+        <EmptyPanel icon={Images}>
           {t(filter === "favorites" ? "admin.moderation.noFavorites" : filter === "blurry" ? "admin.moderation.noBlurry" : filter === "duplicates" ? "admin.moderation.noDuplicates" : "admin.moderation.empty")}
-        </EmptyState>
+        </EmptyPanel>
       ) : (
         <ModerationGrid
           ref={grid}

@@ -134,7 +134,13 @@ export function ModerationGrid({ photos, selected, onToggle, onOpen, onPlay, onK
                 </span>
               </button>
             )}
-            {isSelected && <span className="pointer-events-none absolute inset-0 ring-4 ring-accent ring-inset" />}
+            {/* The thick outline in the event's color, and a check: a pale color on a pale photo still reads as picked. */}
+            {isSelected && (
+              <>
+                <span className="pointer-events-none absolute inset-0 ring-4 ring-accent ring-inset" />
+                <span className="tile-check" aria-hidden />
+              </>
+            )}
             {photo.favorite && (
               <span className="pointer-events-none absolute top-1 right-1 grid size-6 place-items-center rounded-full bg-accent text-accent-ink shadow-sm" aria-hidden>
                 <Star className="size-3.5 fill-current" />
@@ -154,7 +160,7 @@ export function ModerationGrid({ photos, selected, onToggle, onOpen, onPlay, onK
                 )}
               </span>
             )}
-            {photo.status === "pending" && (
+            {photo.status === "pending" && !isSelected && (
               <span className="pointer-events-none absolute top-1 left-1 grid size-6 place-items-center rounded-full bg-surface text-ink shadow-sm" aria-hidden>
                 <Clock className="size-3.5" />
               </span>

@@ -51,7 +51,7 @@ export function ModerationToolbar({ eventId, filter, counts, onFilter, challenge
         />
         <div className="flex flex-wrap items-center gap-2">
           {/* Always in the page, so "preparing" then "started" are announced. */}
-          <p role="status" className={download.state.phase === "done" ? "text-sm font-medium text-ok" : "text-sm text-ink-muted"}>
+          <p role="status" className={`empty:absolute text-sm ${download.state.phase === "done" ? "font-medium text-ok" : "text-ink-muted"}`}>
             {preparing ? t("admin.downloadState.preparingZip") : download.state.phase === "done" && download.state.ok ? download.state.text : ""}
           </p>
           {children}
