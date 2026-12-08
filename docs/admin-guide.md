@@ -176,7 +176,9 @@ never the addresses. Without an email server, the emails wait and you share the
 link yourself. Revoking the link (*QR & sharing*) closes the album; **Make a new
 link** publishes a new one, and *Email the new link to the guests who had the
 old one* (off by default) sends it to them, once per link: without it, they
-keep the dead link. A photo hidden after publishing leaves the album at
+keep the dead link. Emails still waiting to leave when you revoke the link (or
+when it expires) are never sent with it: those guests count as not emailed,
+and the next publish writes to them with the new link. A photo hidden after publishing leaves the album at
 once. Webhooks subscribed to *A souvenir album was published* hear of it, with
 the number of photos and emails, never an address or the link.
 

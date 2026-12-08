@@ -252,7 +252,8 @@ describe("souvenir album", () => {
     contacts.saveGuestContact(event().id, "g1", "lea@x.test", "fr");
 
     const { endEvent } = await import("@/lib/mail/automation");
-    const now = Date.UTC(2026, 9, 18);
+    // Now, not a fixed date: an email whose link has expired is never sent.
+    const now = Date.now();
     expect(endEvent(event(), now)!.souvenir).toEqual({ photos: 2, published: true });
     expect(event().souvenirPublishedAt).toBe(now);
     const link = souvenir.activeSouvenirLink(event().id, now)!;
@@ -350,6 +351,88 @@ describe("souvenir album", () => {
     await outbox.processOutbox();
     expect(inbox).toHaveLength(2);
     expect(inbox[1].text).toContain(`/g/${again.share.token}`);
+  });
+
+  it("never sends an email still waiting with a revoked link: the next publish gives those guests the live one", async () => {
+    const { add, event, souvenir, contacts, outbox, sentTo } = await setup();
+    const shares = await import("@/lib/shares");
+    add("g1");
+    contacts.saveGuestContact(event().id, "g1", "lea@x.test", "fr");
+    const first = souvenir.publishSouvenir(event(), publishInput, BASE);
+    if (first === "empty") throw new Error("empty");
+    await outbox.processOutbox();
+    // Two more guests whose emails are still queued when the hosts revoke the link.
+    contacts.saveGuestContact(event().id, "g2", "nora@x.test", "de");
+    contacts.saveGuestContact(event().id, "g3", "tom@x.test", "en");
+    expect(souvenir.publishSouvenir(event(), publishInput, BASE)).toMatchObject({ queued: 2 });
+
+    shares.revokeShareLink(first.share.id, event().id);
+    expect(sentTo()).toEqual(["lea@x.test"]);
+    expect(souvenir.souvenirDelivery(event().id)).toMatchObject({ waiting: 2, pending: 0, sent: 1 });
+    await outbox.processOutbox();
+    expect(inbox).toHaveLength(1);
+
+    // Without the option: the two who never got it, with the new link; not the one who had the old.
+    const second = souvenir.publishSouvenir(event(), publishInput, BASE);
+    if (second === "empty") throw new Error("empty");
+    expect(second.queued).toBe(2);
+    await outbox.processOutbox();
+    expect(inbox.slice(1).map((m) => m.to && "text" in m.to && m.to.text).sort()).toEqual(["nora@x.test", "tom@x.test"]);
+    for (const mail of inbox.slice(1)) {
+      expect(mail.text).toContain(`/g/${second.share.token}`);
+      expect(mail.text).not.toContain(first.share.token);
+    }
+    expect(souvenir.souvenirDelivery(event().id)).toMatchObject({ waiting: 0, sent: 3 });
+  });
+
+  it("with the option, the new link reaches both the guests who had the old one and those whose email was dropped", async () => {
+    const { add, event, souvenir, contacts, outbox } = await setup();
+    const shares = await import("@/lib/shares");
+    add("g1");
+    contacts.saveGuestContact(event().id, "g1", "lea@x.test", "fr");
+    const first = souvenir.publishSouvenir(event(), publishInput, BASE);
+    if (first === "empty") throw new Error("empty");
+    await outbox.processOutbox();
+    contacts.saveGuestContact(event().id, "g2", "nora@x.test", "de");
+    souvenir.publishSouvenir(event(), publishInput, BASE);
+
+    shares.revokeShareLink(first.share.id, event().id);
+    const second = souvenir.publishSouvenir(event(), { ...publishInput, resendNewLink: true }, BASE);
+    if (second === "empty") throw new Error("empty");
+    expect(second.queued).toBe(2);
+    await outbox.processOutbox();
+    expect(inbox).toHaveLength(3);
+    expect(inbox.filter((m) => m.text?.includes(first.share.token))).toHaveLength(1);
+    expect(inbox.slice(1).every((m) => m.text?.includes(`/g/${second.share.token}`))).toBe(true);
+  });
+
+  it("drops, at send time, an email whose link was revoked or expired while the sender was running", async () => {
+    const { add, event, souvenir, contacts, outbox, getDb, schema, eq, sentTo } = await setup();
+    const shares = await import("@/lib/shares");
+    add("g1");
+    for (const [i, email] of ["a@x.test", "b@x.test", "c@x.test"].entries()) contacts.saveGuestContact(event().id, `g${i}`, email, "en");
+    const first = souvenir.publishSouvenir(event(), publishInput, BASE);
+    if (first === "empty") throw new Error("empty");
+
+    // The hosts revoke the link while the scheduler is halfway through its batch.
+    let calls = 0;
+    const send = vi.fn(async () => {
+      if (++calls === 1) shares.revokeShareLink(first.share.id, event().id);
+    });
+    expect(await outbox.processOutbox(send)).toEqual({ sent: 1, failed: 0 });
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(sentTo()).toHaveLength(1);
+    expect(souvenir.souvenirDelivery(event().id)).toMatchObject({ waiting: 2, pending: 0, sent: 1 });
+
+    // A link that expires with emails still queued: nothing to revoke, the sender itself drops them.
+    const second = souvenir.publishSouvenir(event(), publishInput, BASE);
+    if (second === "empty") throw new Error("empty");
+    expect(second.queued).toBe(2);
+    getDb().update(schema.shareLinks).set({ expiresAt: Date.now() - 1 }).where(eq(schema.shareLinks.id, second.share.id)).run();
+    const later = vi.fn().mockResolvedValue(undefined);
+    expect(await outbox.processOutbox(later)).toEqual({ sent: 0, failed: 0 });
+    expect(later).not.toHaveBeenCalled();
+    expect(souvenir.souvenirDelivery(event().id)).toMatchObject({ waiting: 2, pending: 0 });
   });
 
   it("announces the publication to webhooks without any address", async () => {

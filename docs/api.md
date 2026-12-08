@@ -157,7 +157,7 @@ shows the album's visible photos only, in its order, in one page
 
 | Route | Body | Response |
 |---|---|---|
-| `POST /api/unsubscribe/:token` | | `{ ok }`: deletes the guest's address for that event (every copy of it) and the album emails to it. `:token` comes from the link in the souvenir email; `404` when it isn't one. Same-origin only. A plain form post (`application/x-www-form-urlencoded`, the page without JavaScript) gets `303` back to `/unsubscribe/:token`, which then says it's done |
+| `POST /api/unsubscribe/:token` | | `{ ok }`: deletes the guest's address for that event (every copy of it) and the album emails to it. `:token` comes from the link in the souvenir email; `404` when it isn't one. Same-origin only. A plain form post (`application/x-www-form-urlencoded`, the page without JavaScript) always gets `303` back to `/unsubscribe/:token`, never JSON: the page then says it's done, or, with `?refused=1` (another origin), that nothing was deleted |
 
 ```ts
 interface PhotoDto {
@@ -259,7 +259,7 @@ deletion, accounts and email settings are for owners (`403` otherwise).
 | `POST /api/admin/events/:id/souvenir/photos` | `{ ids }` (1–100) | `{ added, souvenir }`: visible photos of the event, added at the end, pinned; the album holds 100 photos at most, the rest are left out |
 | `PATCH /api/admin/events/:id/souvenir/photos/:photoId` | `{ position }` (0 first) or `{ pinned }` | `{ souvenir }`; a moved photo is pinned |
 | `DELETE /api/admin/events/:id/souvenir/photos/:photoId` | | `{ souvenir }`: out of the album, and out of the next selections |
-| `POST /api/admin/events/:id/souvenir/publish` | `{ password?, includePassword?, allowDownload?, expiresInDays?, sendEmails?, resendNewLink? }` | `{ publishedNow, queued, souvenir }`: the link (created once; again only after it was revoked or expired; its settings default to the event's gallery-link ones) and one thank-you email per address that hasn't had it (`sendEmails`, on by default). When this call makes a new link, `resendNewLink` (off by default) also emails it to the addresses that had the old one, once per link. `400 { details: { souvenir: "empty" } }` when the album shows no photo |
+| `POST /api/admin/events/:id/souvenir/publish` | `{ password?, includePassword?, allowDownload?, expiresInDays?, sendEmails?, resendNewLink? }` | `{ publishedNow, queued, souvenir }`: the link (created once; again only after it was revoked or expired; its settings default to the event's gallery-link ones) and one thank-you email per address that hasn't had it (`sendEmails`, on by default). When this call makes a new link, `resendNewLink` (off by default) also emails it to the addresses that had the old one, once per link. Emails still waiting with a revoked or expired link are dropped (on revoke, here, and again just before sending): their addresses count as not emailed, so `sendEmails` gives them the new link. `400 { details: { souvenir: "empty" } }` when the album shows no photo |
 | `POST /api/admin/events/:id/end` | | `{ event, result }`; `400` if already ended |
 | `GET /api/admin/mail` | | SMTP settings (never the password), alerts, queue |
 | `PUT /api/admin/mail` | `{ smtp?, adminEmail?, alerts? }` | Same as `GET` |

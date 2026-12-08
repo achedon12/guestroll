@@ -214,12 +214,18 @@ formula (`=`, `+`, `-`, `@`) is kept as text.
   another guest's link. Opening it only shows a page with a button: mail
   scanners that open every link don't delete anything. The button's request is
   same-origin only, and answers the same whether the address was still there.
+  The page keeps the site's `same-origin` referrer policy: the browser sends
+  its origin with the form (`no-referrer` would make it `null`), and the token
+  never leaves the site in a `Referer`.
 - Addresses are never shown to other guests or to the hosts (the *Souvenir*
   tab shows counts; the owners' *Recent emails* list in *Settings →
   Notifications* shows a guest's email as `•••`, an SMTP error quoting the
   address included), never in a ZIP, an export, a webhook, analytics or the
   logs. Each address gets the souvenir email once: the outbox's dedupe key is
   the event and that HMAC of the address.
+- A souvenir email in the queue remembers the link it carries. Revoking that
+  link drops the ones still waiting, and the sender checks the link again just
+  before each email, so none leaves with a revoked or expired link.
 - The SMTP password set in the admin is encrypted at rest and never sent back
   to the browser. It is only kept for the server and account it was typed for:
   changing either asks for it again, so another owner can't redirect it to a

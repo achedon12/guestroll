@@ -57,7 +57,7 @@ function layout(block: Block, opts: { app: string; accent: string; footer: strin
     ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:8px 0 20px"><tr><td style="border-radius:10px;background:${button.background}"><a href="${esc(block.cta.url)}" style="display:inline-block;padding:13px 22px;font-size:16px;font-weight:600;color:${button.ink};text-decoration:none">${esc(block.cta.label)}</a></td></tr></table>`
     : "";
   const secret = block.secret
-    ? `<p style="margin:0 0 6px;font-size:14px;color:#63676b">${esc(block.secret.label)}</p><p style="margin:0 0 18px;padding:12px 14px;border-radius:10px;background:#f2f3f0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:18px;letter-spacing:0.5px;white-space:nowrap;overflow-x:auto;color:#1a1b1d">${esc(block.secret.value)}</p>`
+    ? `<p style="margin:0 0 6px;font-size:14px;color:#63676b">${esc(block.secret.label)}</p><p style="margin:0 0 18px;padding:12px 14px;border-radius:10px;background:#f2f3f0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:16px;white-space:nowrap;overflow-x:auto;color:#1a1b1d">${esc(block.secret.value)}</p>`
     : "";
   const notes = (block.notes ?? []).map((n) => `<p style="margin:0 0 8px;font-size:14px;line-height:1.5;color:#63676b">${esc(n)}</p>`).join("");
   const quote = block.quote

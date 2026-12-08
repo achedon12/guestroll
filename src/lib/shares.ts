@@ -3,6 +3,7 @@ import bcrypt from "bcryptjs";
 import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import { seal } from "@/lib/crypto/secretBox";
 import { getDb } from "@/lib/db/client";
+import { dropPendingMailsWithLink } from "@/lib/mail/outbox";
 import { shareLinks, type ShareLinkRow } from "@/lib/db/schema";
 import { newId, randomToken } from "@/lib/security/ids";
 
@@ -44,14 +45,20 @@ export function listShareLinks(eventId: string): ShareLinkRow[] {
   return getDb().select().from(shareLinks).where(eq(shareLinks.eventId, eventId)).orderBy(desc(shareLinks.createdAt)).all();
 }
 
+/**
+ * The link stops working at once. Emails still queued with it (the souvenir
+ * album's) would only deliver a dead link: they go, and their guests count as
+ * not emailed until the next publish.
+ */
 export function revokeShareLink(id: string, eventId: string): boolean {
-  return (
+  const revoked =
     getDb()
       .update(shareLinks)
       .set({ revokedAt: Date.now() })
       .where(and(eq(shareLinks.id, id), eq(shareLinks.eventId, eventId), isNull(shareLinks.revokedAt)))
-      .run().changes > 0
-  );
+      .run().changes > 0;
+  if (revoked) dropPendingMailsWithLink(eventId, { only: id });
+  return revoked;
 }
 
 export function getShareByToken(token: string): ShareLinkRow | undefined {

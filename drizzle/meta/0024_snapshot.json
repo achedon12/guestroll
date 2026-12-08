@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "3417833a-39ad-465a-ad78-424ae1e79303",
+  "id": "1e405a00-7323-46fd-b50d-a59c77ec1a76",
   "prevId": "b443bf0c-014c-45b4-8fc5-71bc722636c7",
   "tables": {
     "account_events": {
@@ -1098,6 +1098,13 @@
         },
         "dedupe_key": {
           "name": "dedupe_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "share_id": {
+          "name": "share_id",
           "type": "text",
           "primaryKey": false,
           "notNull": false,

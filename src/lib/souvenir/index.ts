@@ -6,7 +6,7 @@ import { open } from "@/lib/crypto/secretBox";
 import { getDb } from "@/lib/db/client";
 import { events, outbox, photoReactions, photos, shareLinks, souvenirPhotos, type EventRow, type PhotoRow, type ShareLinkRow, type SouvenirPhotoRow } from "@/lib/db/schema";
 import { mailMessages } from "@/lib/mail/messages";
-import { enqueueMail } from "@/lib/mail/outbox";
+import { dropPendingMailsWithLink, enqueueMail } from "@/lib/mail/outbox";
 import { souvenirMail } from "@/lib/mail/templates";
 import { eventBlurThreshold } from "@/lib/photos";
 import { createShareLink, generateSharePassword, isShareActive } from "@/lib/shares";
@@ -273,6 +273,11 @@ export function publishSouvenir(event: EventRow, input: PublishInput, base: stri
       .where(and(eq(events.id, event.id), isNull(events.souvenirPublishedAt)))
       .run().changes > 0;
 
+  // A new link: any email still queued carries a dead one (revoking already
+  // drops them; an expired link doesn't). Those go, and their guests count as
+  // never emailed, so `sendEmails` gives them the live link.
+  if (newLink) dropPendingMailsWithLink(event.id, { except: share.id });
+
   let queued = 0;
   const resend = newLink && input.resendNewLink;
   if (input.sendEmails || resend) {
@@ -287,7 +292,9 @@ export function publishSouvenir(event: EventRow, input: PublishInput, base: stri
     );
     for (const contact of uniqueRecipients(listGuestContacts(event.id))) {
       const key = souvenirMailKey(event.id, contact.email);
-      // Never emailed: only with `sendEmails`. Emailed already (the old link): only with `resendNewLink`, keyed to this link.
+      // Never emailed (or their email dropped with a dead link): only with
+      // `sendEmails`. Emailed already (the old link): only with
+      // `resendNewLink`, keyed to this link.
       const dedupeKey = emailed.has(key) ? (resend ? `${key}:${share.id}` : null) : input.sendEmails ? key : null;
       if (!dedupeKey) continue;
       const mail = souvenirMail({
@@ -302,7 +309,7 @@ export function publishSouvenir(event: EventRow, input: PublishInput, base: stri
         downloads: share.allowDownload,
         unsubscribeUrl: `${base}/unsubscribe/${contactToken(contact.id)}`,
       });
-      if (enqueueMail({ to: contact.email, mail, kind: SOUVENIR_MAIL_KIND, eventId: event.id, dedupeKey })) queued++;
+      if (enqueueMail({ to: contact.email, mail, kind: SOUVENIR_MAIL_KIND, eventId: event.id, dedupeKey, shareId: share.id })) queued++;
     }
   }
 

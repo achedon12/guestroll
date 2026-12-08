@@ -1261,6 +1261,7 @@ const en = {
     hintNoEvent: "Your address was kept only to send you an album. Delete it now? You won't get any more email about it.",
     button: "Delete my email address",
     done: "Done: your address is deleted. You won't get any more email about this event.",
+    refused: "That didn't work: nothing was deleted. Open the link in your email again, then press the button.",
   },
   shared: {
     title: "Private album",
@@ -2669,6 +2670,7 @@ const fr: DeepPartialStrings<Messages> = {
     hintNoEvent: "Ton adresse n'a été gardée que pour t'envoyer un album. La supprimer maintenant ? Tu ne recevras plus d'e-mail à ce sujet.",
     button: "Supprimer mon adresse e-mail",
     done: "C'est fait : ton adresse est supprimée. Tu ne recevras plus d'e-mail sur cet évènement.",
+    refused: "Ça n'a pas fonctionné : rien n'a été supprimé. Rouvre le lien de ton e-mail, puis appuie sur le bouton.",
   },
   shared: {
     title: "Album privé",
@@ -4073,6 +4075,7 @@ const it: DeepPartialStrings<Messages> = {
     hintNoEvent: "Il tuo indirizzo è stato conservato solo per inviarti un album. Eliminarlo ora? Non riceverai più e-mail al riguardo.",
     button: "Elimina il mio indirizzo e-mail",
     done: "Fatto: il tuo indirizzo è eliminato. Non riceverai più e-mail su questo evento.",
+    refused: "Non ha funzionato: non è stato eliminato nulla. Riapri il link della tua e-mail, poi premi il pulsante.",
   },
   shared: {
     title: "Album privato",
@@ -5477,6 +5480,7 @@ const es: DeepPartialStrings<Messages> = {
     hintNoEvent: "Tu dirección solo se guardó para enviarte un álbum. ¿Borrarla ahora? No recibirás más correos sobre ello.",
     button: "Borrar mi dirección de correo",
     done: "Hecho: tu dirección está borrada. No recibirás más correos sobre este evento.",
+    refused: "No ha funcionado: no se ha borrado nada. Vuelve a abrir el enlace de tu correo y pulsa el botón.",
   },
   shared: {
     title: "Álbum privado",
@@ -6881,6 +6885,7 @@ const de: DeepPartialStrings<Messages> = {
     hintNoEvent: "Deine Adresse wurde nur gespeichert, um dir ein Album zu schicken. Jetzt löschen? Du bekommst dann keine E-Mails mehr dazu.",
     button: "Meine E-Mail-Adresse löschen",
     done: "Erledigt: deine Adresse ist gelöscht. Du bekommst keine E-Mails mehr zu dieser Veranstaltung.",
+    refused: "Das hat nicht geklappt: es wurde nichts gelöscht. Öffne den Link in deiner E-Mail noch einmal und tippe dann auf die Schaltfläche.",
   },
   shared: {
     title: "Privates Album",

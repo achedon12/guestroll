@@ -15,13 +15,16 @@ import { getTheme } from "@/lib/theme/server";
 export const dynamic = "force-dynamic";
 
 // Not the event's name: the link may be forwarded, or previewed by a chat app.
-export const metadata: Metadata = { title: config.appName, robots: { index: false, follow: false }, referrer: "no-referrer" };
+// "same-origin", not "no-referrer": with that, browsers send `Origin: null` on
+// the plain form's post, which the same-origin check refuses. The token still
+// never leaves the site in a Referer.
+export const metadata: Metadata = { title: config.appName, robots: { index: false, follow: false }, referrer: "same-origin" };
 
-type Props = { params: Promise<{ token: string }> };
+type Props = { params: Promise<{ token: string }>; searchParams: Promise<{ refused?: string }> };
 
 /** Where the "delete my email address" link of a guest's email leads: one button, nothing deleted by opening it. */
-export default async function UnsubscribePage({ params }: Props) {
-  const { token } = await params;
+export default async function UnsubscribePage({ params, searchParams }: Props) {
+  const [{ token }, { refused }] = await Promise.all([params, searchParams]);
   const id = readContactToken(token);
   if (!id) notFound();
   const contact = getContactById(id);
@@ -33,7 +36,7 @@ export default async function UnsubscribePage({ params }: Props) {
   return (
     <I18nProvider locale={locale} messages={messages[locale]}>
       <main lang={locale} className="mx-auto flex min-h-dvh max-w-xl flex-col gap-8 px-5 pt-[max(3rem,env(safe-area-inset-top))] pb-10">
-        <ForgetEmail token={token} event={event?.name ?? null} stored={contact !== undefined} />
+        <ForgetEmail token={token} event={event?.name ?? null} stored={contact !== undefined} refused={refused !== undefined} />
         <footer className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-4 text-xs text-ink-faint">
           <span>{config.appName}</span>
           <span className="flex gap-2">

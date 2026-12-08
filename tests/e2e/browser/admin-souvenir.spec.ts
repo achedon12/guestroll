@@ -110,5 +110,19 @@ test.describe("souvenir album", () => {
     const [download] = await Promise.all([guest.waitForEvent("download"), guest.getByRole("link", { name: "Download all photos" }).click()]);
     expect(download.suggestedFilename()).toMatch(/souvenir.*\.zip$/);
     await phone.close();
+
+    // The email's "delete my address" link, in a browser without JavaScript:
+    // the plain form posts (with the browser's own Origin), the server sends it back to the page, which says it's done.
+    const unsubscribe = mail.text!.match(/https?:\/\/\S+\/unsubscribe\/\S+/)![0];
+    const noScript = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
+    const reader = await noScript.newPage();
+    await reader.goto(unsubscribe);
+    const posted = reader.waitForResponse((r) => r.url().includes("/api/unsubscribe/") && r.request().method() === "POST");
+    await reader.getByRole("button", { name: "Delete my email address" }).click();
+    expect((await posted).status()).toBe(303);
+    await expect(reader.getByText("Done: your address is deleted.")).toBeVisible();
+    expect(new URL(reader.url()).pathname).toBe(new URL(unsubscribe).pathname);
+    expect((await (await host.get(`/api/admin/events/${event.id}/souvenir`)).json()).souvenir.delivery.contacts).toBe(0);
+    await noScript.close();
   });
 });

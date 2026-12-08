@@ -1,8 +1,8 @@
 import "server-only";
 import { config } from "@/lib/config";
-import { and, asc, count, desc, eq, lte } from "drizzle-orm";
+import { and, asc, count, desc, eq, isNotNull, lte, ne } from "drizzle-orm";
 import { getDb } from "@/lib/db/client";
-import { outbox, type OutboxRow } from "@/lib/db/schema";
+import { outbox, shareLinks, type OutboxRow } from "@/lib/db/schema";
 import { newId } from "@/lib/security/ids";
 import type { RenderedMail } from "./templates";
 import { smtpSend, type SendMail } from "./transport";
@@ -18,20 +18,46 @@ export interface EnqueueInput {
   eventId?: string | null;
   /** Same key twice = queued once. Use it for anything a scheduler might retrigger. */
   dedupeKey?: string;
+  /** The gallery link the mail carries: once that link is revoked or expired, the mail is dropped instead of sent. */
+  shareId?: string;
 }
 
 /** Returns false when a mail with the same dedupe key was already queued. */
-export function enqueueMail({ to, mail, kind, eventId = null, dedupeKey }: EnqueueInput): boolean {
+export function enqueueMail({ to, mail, kind, eventId = null, dedupeKey, shareId }: EnqueueInput): boolean {
   const result = getDb()
     .insert(outbox)
     // Millisecond `createdAt`: the column default has second precision, which loses the order of mails queued together.
-    .values({ id: newId(), to, subject: mail.subject, html: mail.html, text: mail.text, kind, eventId, dedupeKey: dedupeKey ?? null, createdAt: Date.now() })
+    .values({ id: newId(), to, subject: mail.subject, html: mail.html, text: mail.text, kind, eventId, dedupeKey: dedupeKey ?? null, shareId: shareId ?? null, createdAt: Date.now() })
     .onConflictDoNothing({ target: outbox.dedupeKey })
     .run();
   return result.changes > 0;
 }
 
 const globalForOutbox = globalThis as unknown as { guestrollOutboxRunning?: boolean };
+
+function linkStillLive(shareId: string, now = Date.now()): boolean {
+  const share = getDb().select({ revokedAt: shareLinks.revokedAt, expiresAt: shareLinks.expiresAt }).from(shareLinks).where(eq(shareLinks.id, shareId)).get();
+  return share !== undefined && share.revokedAt === null && (share.expiresAt === null || share.expiresAt > now);
+}
+
+/**
+ * Drops the mails still waiting that carry a dead link: `only` the one just
+ * revoked, or every one `except` the new live link. Their guests then count as
+ * not emailed (no row under their key): the next publish writes to them again.
+ */
+export function dropPendingMailsWithLink(eventId: string, which: { only: string } | { except: string }): number {
+  return getDb()
+    .delete(outbox)
+    .where(
+      and(
+        eq(outbox.eventId, eventId),
+        eq(outbox.status, "pending"),
+        isNotNull(outbox.shareId),
+        "only" in which ? eq(outbox.shareId, which.only) : ne(outbox.shareId, which.except),
+      ),
+    )
+    .run().changes;
+}
 
 /**
  * Sends what's due, oldest first. A failure is retried later with backoff and
@@ -54,9 +80,26 @@ export async function processOutbox(send: SendMail = smtpSend, now = Date.now())
       .limit(25)
       .all();
     for (const row of due) {
+      // Checked here, just before sending, not when queued: the hosts may have
+      // revoked the link since (or it expired). The row goes, so the guest
+      // counts as not emailed and the next publish gives them the live link.
+      if (row.shareId && !linkStillLive(row.shareId, now)) {
+        getDb().delete(outbox).where(and(eq(outbox.id, row.id), eq(outbox.status, "pending"))).run();
+        continue;
+      }
       try {
         await send({ to: row.to, subject: row.subject, html: row.html, text: row.text });
-        getDb().update(outbox).set({ status: "sent", sentAt: Date.now(), attempts: row.attempts + 1, lastError: null }).where(eq(outbox.id, row.id)).run();
+        const done = { status: "sent" as const, sentAt: Date.now(), attempts: row.attempts + 1, lastError: null };
+        // Its link revoked while it was on its way: the row was dropped, yet the
+        // email left. Back as sent, so the guest counts as emailed (with the old
+        // link) and is never written to twice under the same key.
+        if (getDb().update(outbox).set(done).where(eq(outbox.id, row.id)).run().changes === 0) {
+          getDb()
+            .insert(outbox)
+            .values({ ...row, ...done })
+            .onConflictDoNothing()
+            .run();
+        }
         sent++;
       } catch (error) {
         const attempts = row.attempts + 1;

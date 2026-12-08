@@ -218,6 +218,11 @@ test.describe("souvenir album", () => {
     expect(await page.text()).toContain("Delete my email address");
     expect((await visitor.get(`/unsubscribe/${unsubscribe.slice(0, -2)}xx`)).status()).toBe(404);
     expect((await visitor.post(`/api/unsubscribe/${unsubscribe}`, { headers: { Origin: "https://evil.example" } })).status()).toBe(403);
+    // The plain form refused gets the page back, saying it didn't work, never raw JSON; nothing deleted.
+    const refused = await visitor.post(`/api/unsubscribe/${unsubscribe}`, { form: {}, headers: { Origin: "null" }, maxRedirects: 0 });
+    expect(refused.status()).toBe(303);
+    expect(refused.headers().location).toBe(`/unsubscribe/${unsubscribe}?refused=1`);
+    expect(await (await visitor.get(refused.headers().location)).text()).toContain("nothing was deleted");
     expect((await (await host.get(`/api/admin/events/${event.id}/souvenir`)).json()).souvenir.delivery.contacts).toBe(1);
     // The page's plain form, as without JavaScript: a redirect back to the page, which says it's done.
     expect(await page.text()).toContain(`action="/api/unsubscribe/${unsubscribe}"`);

@@ -12,11 +12,12 @@ import { errorText } from "@/lib/i18n/errors";
  * A real form: it works before (or without) JavaScript, the server answering
  * with a redirect back here; with it, the page updates in place.
  */
-export function ForgetEmail({ token, event, stored }: { token: string; event: string | null; stored: boolean }) {
+export function ForgetEmail({ token, event, stored, refused }: { token: string; event: string | null; stored: boolean; refused: boolean }) {
   const t = useT();
   const [done, setDone] = useState(!stored);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
+  // `refused`: the server turned the plain form's post down and sent the guest back here.
+  const [error, setError] = useState<string | undefined>(refused ? t("unsubscribe.refused") : undefined);
 
   async function forget(e: FormEvent) {
     e.preventDefault();

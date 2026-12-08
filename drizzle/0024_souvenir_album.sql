@@ -18,5 +18,6 @@ ALTER TABLE `events` ADD `souvenir_message` text DEFAULT '' NOT NULL;--> stateme
 ALTER TABLE `events` ADD `souvenir_auto_send` integer DEFAULT false NOT NULL;--> statement-breakpoint
 ALTER TABLE `events` ADD `souvenir_size` integer DEFAULT 40 NOT NULL;--> statement-breakpoint
 ALTER TABLE `events` ADD `souvenir_videos` integer DEFAULT false NOT NULL;--> statement-breakpoint
+ALTER TABLE `outbox` ADD `share_id` text;--> statement-breakpoint
 ALTER TABLE `share_links` ADD `souvenir` integer DEFAULT false NOT NULL;--> statement-breakpoint
 ALTER TABLE `share_links` ADD `password_sealed` text;

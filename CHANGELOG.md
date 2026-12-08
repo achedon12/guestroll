@@ -28,7 +28,8 @@ always run on their own at startup; take a backup first all the same
   *Guests can add a caption* on in **Settings → Guests** if you want them. New
   events start with it on. Photos already stored have no caption.
 - A fifth migration (`0024_souvenir_album`) adds the souvenir album: a table
-  for its photos, its settings on events, and two columns on gallery links.
+  for its photos, its settings on events, two columns on gallery links and
+  one on the email queue (the link an email carries).
   Nothing changes for existing events: no album is made for an event that
   already ended, none is ever sent before the hosts publish it, and sending
   it on its own at the end is off. Gallery links already made stay as they
@@ -75,11 +76,13 @@ always run on their own at startup; take a backup first all the same
   hearts while the event shows them, a full-screen **slideshow**, and
   **Download all photos** when the link allows it. A photo hidden later leaves
   it at once; revoking the link closes it, and the hosts can email the new
-  link to the guests who had the old one.
+  link to the guests who had the old one. An email still waiting when its
+  link is revoked or expires is never sent: its guest gets the live link at
+  the next publish.
 - Guests leave their address once (marked optional) for the gallery email and
   the souvenir album, and can delete it from the email: the page asks first,
   so a mail scanner opening the link deletes nothing (it works without
-  JavaScript too).
+  JavaScript too, and says so when it didn't work).
 - Webhooks: *A souvenir album was published* (`souvenir_published`, with the
   number of photos and emails; never an address, the link or its password).
 

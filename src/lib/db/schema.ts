@@ -325,6 +325,11 @@ export const outbox = sqliteTable(
     kind: text("kind").notNull(),
     eventId: text("event_id").references(() => events.id, { onDelete: "cascade" }),
     dedupeKey: text("dedupe_key").unique(),
+    /**
+     * The gallery link the email carries, for the souvenir album: a link
+     * revoked or expired before the email leaves means it's never sent.
+     */
+    shareId: text("share_id"),
     status: text("status", { enum: ["pending", "sent", "failed"] }).notNull().default("pending"),
     attempts: integer("attempts").notNull().default(0),
     nextAttemptAt: integer("next_attempt_at").notNull().default(now),
