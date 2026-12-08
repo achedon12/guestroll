@@ -20,14 +20,31 @@ export function saveGuestContact(eventId: string, guestId: string, email: string
 const GUEST_MAIL_KINDS = ["gallery", "souvenir"];
 
 /**
- * Once an address is gone, the guests' emails queued or sent to it for that
- * event go too: nothing keeps it, and one still waiting is never sent.
+ * The souvenir email's dedupe key: the event and a keyed hash of the address,
+ * never the address itself, so the key can outlive it (see forgetMailsTo).
+ */
+export function souvenirMailKey(eventId: string, email: string): string {
+  return `souvenir:${eventId}:${createHmac("sha256", sessionSecret()).update(`guest-email:${email}`).digest("base64url").slice(0, 32)}`;
+}
+
+/**
+ * Once an address is gone, the guests' emails to it for that event go too:
+ * one still waiting is never sent. A souvenir email already sent only loses
+ * the address and its content: its key (no address in it) stays, so the same
+ * address left again later doesn't get the thank-you a second time.
  */
 function forgetMailsTo(eventId: string, email: string): void {
   const db = getDb();
   const left = db.select({ id: guestContacts.id }).from(guestContacts).where(and(eq(guestContacts.eventId, eventId), eq(guestContacts.email, email))).get();
   if (left) return;
-  db.delete(outbox).where(and(eq(outbox.eventId, eventId), eq(outbox.to, email), inArray(outbox.kind, GUEST_MAIL_KINDS))).run();
+  const toThem = and(eq(outbox.eventId, eventId), eq(outbox.to, email), inArray(outbox.kind, GUEST_MAIL_KINDS));
+  db.transaction((tx) => {
+    tx.update(outbox)
+      .set({ to: "", subject: "", html: "", text: "" })
+      .where(and(toThem, eq(outbox.kind, "souvenir"), eq(outbox.status, "sent")))
+      .run();
+    tx.delete(outbox).where(toThem).run();
+  });
 }
 
 export function deleteGuestContact(eventId: string, guestId: string): void {

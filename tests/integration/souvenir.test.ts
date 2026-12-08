@@ -199,6 +199,25 @@ describe("souvenir album", () => {
     expect(souvenir.publishSouvenir(event(), publishInput, BASE)).toMatchObject({ queued: 0 });
   });
 
+  it("never writes twice to an address deleted after the email and left again, and keeps no trace of it", async () => {
+    const { add, event, souvenir, contacts, outbox, getDb, schema } = await setup();
+    add("g1");
+    contacts.saveGuestContact(event().id, "g1", "lea@x.test", "fr");
+    souvenir.publishSouvenir(event(), publishInput, BASE);
+    expect(await outbox.processOutbox()).toEqual({ sent: 1, failed: 0 });
+
+    contacts.forgetContact(contacts.getGuestContact(event().id, "g1")!);
+    const rows = getDb().select().from(schema.outbox).all();
+    expect(JSON.stringify(rows)).not.toContain("lea@x.test");
+    expect(rows).toHaveLength(1);
+
+    contacts.saveGuestContact(event().id, "g2", "lea@x.test", "fr");
+    expect(souvenir.souvenirDelivery(event().id)).toMatchObject({ contacts: 1, waiting: 0, sent: 1 });
+    expect(souvenir.publishSouvenir(event(), publishInput, BASE)).toMatchObject({ queued: 0 });
+    await outbox.processOutbox();
+    expect(inbox).toHaveLength(1);
+  });
+
   it("goes out on its own at the end only when the hosts asked for it", async () => {
     const { add, event, souvenir, contacts, outbox, events, getDb, schema, eq } = await setup(withSmtp(), { collectGuestEmails: false, galleryLinkDays: 7 });
     add("g1");

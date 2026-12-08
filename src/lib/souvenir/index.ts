@@ -1,7 +1,7 @@
 import "server-only";
 import { and, asc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 import { config } from "@/lib/config";
-import { contactToken, listGuestContacts, uniqueRecipients } from "@/lib/contacts";
+import { contactToken, listGuestContacts, souvenirMailKey, uniqueRecipients } from "@/lib/contacts";
 import { open } from "@/lib/crypto/secretBox";
 import { getDb } from "@/lib/db/client";
 import { events, outbox, photoReactions, photos, shareLinks, souvenirPhotos, type EventRow, type PhotoRow, type ShareLinkRow, type SouvenirPhotoRow } from "@/lib/db/schema";
@@ -209,8 +209,6 @@ export interface SouvenirDelivery {
   failed: number;
 }
 
-const emailOfKey = (key: string | null) => key?.split(":").slice(2).join(":") ?? "";
-
 /** How the thank-you emails went, in numbers only: the hosts never see the guests' addresses. */
 export function souvenirDelivery(eventId: string): SouvenirDelivery {
   const queued = getDb()
@@ -218,10 +216,10 @@ export function souvenirDelivery(eventId: string): SouvenirDelivery {
     .from(outbox)
     .where(and(eq(outbox.eventId, eventId), eq(outbox.kind, SOUVENIR_MAIL_KIND)))
     .all();
-  const done = new Set(queued.map((q) => emailOfKey(q.key)));
+  const done = new Set(queued.map((q) => q.key));
   const contacts = uniqueRecipients(listGuestContacts(eventId));
   const n = (status: string) => queued.filter((q) => q.status === status).length;
-  return { contacts: contacts.length, waiting: contacts.filter((c) => !done.has(c.email)).length, pending: n("pending"), sent: n("sent"), failed: n("failed") };
+  return { contacts: contacts.length, waiting: contacts.filter((c) => !done.has(souvenirMailKey(eventId, c.email))).length, pending: n("pending"), sent: n("sent"), failed: n("failed") };
 }
 
 export interface PublishResult {
@@ -286,7 +284,7 @@ export function publishSouvenir(event: EventRow, input: PublishInput, base: stri
         downloads: share.allowDownload,
         unsubscribeUrl: `${base}/unsubscribe/${contactToken(contact.id)}`,
       });
-      if (enqueueMail({ to: contact.email, mail, kind: SOUVENIR_MAIL_KIND, eventId: event.id, dedupeKey: `souvenir:${event.id}:${contact.email}` })) queued++;
+      if (enqueueMail({ to: contact.email, mail, kind: SOUVENIR_MAIL_KIND, eventId: event.id, dedupeKey: souvenirMailKey(event.id, contact.email) })) queued++;
     }
   }
 

@@ -202,7 +202,10 @@ formula (`=`, `+`, `-`, `@`) is kept as text.
   and the event, in `guest_contacts`; and, while an email waits or for the
   outbox's history, the rendered email in `outbox`. Deleting an address
   deletes every copy of it for that event (the same address left from two
-  phones included) and the album emails to it, sent or waiting.
+  phones included) and the album emails to it: waiting ones are never sent,
+  and a souvenir email already sent keeps only an HMAC of the address (the
+  outbox's dedupe key, keyed with `SESSION_SECRET`), so leaving the same
+  address again doesn't bring a second one.
 - The delete link carries the contact's id and an HMAC of it (SHA-256, keyed
   from `SESSION_SECRET`, 192 bits): it can't be guessed or turned into
   another guest's link. Opening it only shows a page with a button: mail
@@ -211,7 +214,7 @@ formula (`=`, `+`, `-`, `@`) is kept as text.
 - Addresses are never shown to other guests or to the hosts (the *Souvenir*
   tab shows counts), never in a ZIP, an export, a webhook, analytics or the
   logs. Each address gets the souvenir email once: the outbox's dedupe key is
-  the event and the address.
+  the event and that HMAC of the address.
 - The SMTP password set in the admin is encrypted at rest and never sent back
   to the browser. It is only kept for the server and account it was typed for:
   changing either asks for it again, so another owner can't redirect it to a
