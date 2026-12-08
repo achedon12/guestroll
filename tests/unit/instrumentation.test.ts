@@ -38,6 +38,23 @@ describe("server start", () => {
     expect(error.mock.calls[0][0]).toMatch(/^\[config\] ANALYTICS_URL must be the tracker's https:\/\/ base address/);
   });
 
+  it.each([
+    [{ ANONYMOUS_STATS: "ture" }, '[config] ANONYMOUS_STATS must be true or false (got "ture")'],
+    [{ STATS_URL: "http://stats.example.com" }, '[config] STATS_URL must be an https:// address without user name, password, query string or fragment (got "http://stats.example.com")'],
+  ])("exits with code 1 on an invalid anonymous statistics setting (%j)", async (env, line) => {
+    vi.resetModules();
+    vi.stubEnv("NEXT_RUNTIME", "nodejs");
+    for (const [key, value] of Object.entries(env)) vi.stubEnv(key, value);
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const exit = vi.spyOn(process, "exit").mockImplementation(((code?: number) => {
+      throw new Error(`exit ${code}`);
+    }) as typeof process.exit);
+    const { register } = await import("@/instrumentation");
+    await expect(register()).rejects.toThrow("exit 1");
+    expect(exit).toHaveBeenCalledWith(1);
+    expect(error).toHaveBeenCalledWith(line);
+  });
+
   it("starts without exiting when every setting is valid", async () => {
     const env = await freshEnv({ NEXT_RUNTIME: "nodejs", MAX_UPLOAD_MB: " 30 " });
     try {
