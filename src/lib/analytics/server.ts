@@ -33,9 +33,20 @@ export function activeAnalytics(): AnalyticsSettings | null {
 /** Do Not Track or Global Privacy Control: the visitor asked not to be tracked. */
 export const privacyRequested = (headers: Headers): boolean => headers.get("dnt")?.trim() === "1" || headers.get("sec-gpc")?.trim() === "1";
 
-/** The settings for this request: none for a visitor who asked not to be tracked. */
+/**
+ * The settings for this request: none for a visitor who asked not to be
+ * tracked. Read by the proxy and the root layout on every page: a database
+ * that can't be read turns the tracker off for this request instead of
+ * failing the page.
+ */
 export function analyticsForRequest(headers: Headers): AnalyticsSettings | null {
-  return privacyRequested(headers) ? null : activeAnalytics();
+  if (privacyRequested(headers)) return null;
+  try {
+    return activeAnalytics();
+  } catch (error) {
+    console.error("[analytics] settings unreadable, tracker off:", (error as Error).message);
+    return null;
+  }
 }
 
 /** Request header from the proxy to the root layout: `on` when the page may hold the tracker. */
@@ -48,15 +59,7 @@ export const ANALYTICS_HEADER = "x-guestroll-analytics";
  * are out of scope.
  */
 export function analyticsForPage(headers: Headers, pathname: string): AnalyticsSettings | null {
-  let settings: AnalyticsSettings | null;
-  try {
-    settings = analyticsForRequest(headers);
-  } catch (error) {
-    // Called by the proxy on every page: a database that can't be read turns
-    // analytics off for this request instead of failing the page.
-    console.error("[analytics] settings unreadable, tracker off:", (error as Error).message);
-    return null;
-  }
+  const settings = analyticsForRequest(headers);
   return settings && documentAllowsTracker(pathname, settings.scope) ? settings : null;
 }
 

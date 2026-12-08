@@ -40,6 +40,9 @@ const MATOMO_SITE_ID = /^[1-9][0-9]{0,8}$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 // A host name as Plausible stores it: lowercase labels, punycode for the others.
 const DOMAIN = /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9-]{2,63}$/;
+// The tracker's host, as the URL parser gives it (lowercase, punycode): DNS
+// labels (an IPv4 address is one too), or a bracketed IPv6 address.
+const HOST = /^(?:(?=.{1,253}$)[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*|\[[0-9a-f:.]+\])$/;
 
 /**
  * The tracker's base address, normalized (`https://stats.example.com/matomo`),
@@ -61,6 +64,9 @@ export function parseTrackerUrl(raw: unknown): { url: string } | { error: "requi
   }
   if (url.protocol !== "https:") return { error: "https" };
   if (!url.hostname || url.username || url.password || text.includes("?") || text.includes("#") || text.includes("@")) return { error: "invalid" };
+  // The origin goes into the page's security policy: a host with `;`, `*`, quotes
+  // or braces could add or widen a directive there.
+  if (!HOST.test(url.hostname) || url.port === "0") return { error: "invalid" };
   // Only plain path segments: letters, digits and - . _ ~
   if (!/^(\/[A-Za-z0-9._~-]+)*\/*$/.test(url.pathname)) return { error: "invalid" };
   const path = url.pathname.replace(/\/+$/, "");
@@ -142,10 +148,19 @@ export function analyticsFromEnv(env: Record<string, string | undefined> = proce
     if (stray) throw new Error(`${ENV_NAMES[stray]} is set but ANALYTICS_PROVIDER is not: set ANALYTICS_PROVIDER (${ENV_RULES.provider})`);
     return { fromEnv: false, settings: null };
   }
+  const fail = (field: AnalyticsField) => new Error(`${ENV_NAMES[field]} must be ${ENV_RULES[field]} (got "${env[ENV_NAMES[field]] ?? ""}")`);
+  if (value("provider").toLowerCase() === "none") {
+    // Off, but a value left next to it is still checked: switching the provider
+    // back on must not reveal a typo only then.
+    if (value("url") && "error" in parseTrackerUrl(value("url"))) throw fail("url");
+    if (value("siteId") && !ANALYTICS_PROVIDERS.some((provider) => parseSiteId(provider, value("siteId")))) throw fail("siteId");
+    if (value("scope") && !parseScope(value("scope"))) throw fail("scope");
+    return { fromEnv: true, settings: null };
+  }
   const parsed = parseAnalytics({ provider: value("provider"), url: value("url"), siteId: value("siteId"), scope: value("scope") });
   if (!parsed.ok) {
     const field = (Object.keys(parsed.errors) as AnalyticsField[])[0];
-    throw new Error(`${ENV_NAMES[field]} must be ${ENV_RULES[field]} (got "${env[ENV_NAMES[field]] ?? ""}")`);
+    throw fail(field);
   }
   return { fromEnv: true, settings: parsed.settings };
 }

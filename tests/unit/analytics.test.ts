@@ -18,6 +18,9 @@ describe("tracker address", () => {
     ["https://example.com/matomo/", "https://example.com/matomo"],
     ["https://example.com:8443/a/b_c.d~e", "https://example.com:8443/a/b_c.d~e"],
     ["HTTPS://Stats.Example.COM", "https://stats.example.com"],
+    ["https://192.168.1.20:8443", "https://192.168.1.20:8443"],
+    ["https://[2001:db8::1]/matomo", "https://[2001:db8::1]/matomo"],
+    ["https://stats", "https://stats"],
     ["https://statistiques.café.fr", "https://statistiques.xn--caf-dma.fr"],
   ])("reads %j as %j", (raw, url) => {
     expect(parseTrackerUrl(raw)).toEqual({ url });
@@ -42,6 +45,14 @@ describe("tracker address", () => {
     ["https://stats.example.com/a'b", "invalid"],
     ["https://stats.example.com//double", "invalid"],
     [`https://stats.example.com/${"a".repeat(600)}`, "invalid"],
+    ["https://a;b.com", "invalid"],
+    ["https://*.example.com", "invalid"],
+    ['https://a"b.com', "invalid"],
+    ["https://a{b}.com", "invalid"],
+    ["https://a'b.com", "invalid"],
+    ["https://a_b.example.com", "invalid"],
+    ["https://-a.example.com", "invalid"],
+    ["https://stats.example.com:0", "invalid"],
     ["https://stats.example.com/matomo.js", "base"],
     ["https://stats.example.com/script.js", "base"],
     ["https://stats.example.com/matomo.php", "base"],
@@ -148,6 +159,13 @@ describe("analytics from the environment", () => {
       fromEnv: true,
       settings: { provider: "plausible", url: "https://plausible.example.com", siteId: "photos.example.com", scope: ["home", "admin", "guest"] },
     });
+  });
+
+  it("still checks the other variables when the provider is none", () => {
+    expect(env({ ANALYTICS_PROVIDER: "none", ANALYTICS_URL: "https://a.example", ANALYTICS_SITE_ID: "1", ANALYTICS_SCOPE: "home,guest" })).toEqual({ fromEnv: true, settings: null });
+    expect(() => env({ ANALYTICS_PROVIDER: "none", ANALYTICS_URL: "http://a.example" })).toThrow('ANALYTICS_URL must be');
+    expect(() => env({ ANALYTICS_PROVIDER: "none", ANALYTICS_SITE_ID: "not an id" })).toThrow('ANALYTICS_SITE_ID must be');
+    expect(() => env({ ANALYTICS_PROVIDER: "none", ANALYTICS_SCOPE: "wall" })).toThrow('ANALYTICS_SCOPE must be');
   });
 
   it.each([
@@ -260,6 +278,12 @@ describe("pages that may hold the tracker", () => {
     expect(documentAllowsTracker("/g/token", ["home"])).toBe(false);
     expect(documentAllowsTracker("/e/marie", ["guest"])).toBe(true);
     expect(documentAllowsTracker("/g/token", ["home", "guest"])).toBe(true);
+    // Unknown addresses below an album or a gallery link are guest pages too.
+    for (const pathname of ["/e/marie/nope", "/g/token/extra", "/e", "/g/", "/e/%E0%A4%A"]) {
+      expect(documentAllowsTracker(pathname, ["home", "admin"]), pathname).toBe(false);
+      expect(documentAllowsTracker(pathname, ["guest"]), pathname).toBe(true);
+    }
+    expect(documentAllowsTracker("/events", ["home"])).toBe(true);
   });
 
   it("home and admin pages even out of scope: a client-side navigation may lead to a page in scope", () => {
@@ -356,6 +380,7 @@ describe("what the browser sends", () => {
       ["setDoNotTrack", true],
       ["setRequestMethod", "POST"],
       ["HeatmapSessionRecording::disable"],
+      ["CrashAnalytics::disable"],
       ["FormAnalytics::disableFormAnalytics"],
       ["MediaAnalytics::disableMediaAnalytics"],
       ["setTrackerUrl", "https://stats.example.com/m/matomo.php"],

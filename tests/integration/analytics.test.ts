@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { freshEnv } from "../helpers/env";
 
 let cleanup: (() => void) | undefined;
@@ -70,6 +70,25 @@ describe("analytics settings", () => {
     expect(analyticsForPage(headers({ DNT: "1" }), "/")).toBeNull();
     expect(analyticsForPage(headers({ "Sec-GPC": "1" }), "/")).toBeNull();
     expect(analyticsForPage(headers({ DNT: "0" }), "/")).toEqual(MATOMO);
+  });
+
+  it("turn off, without failing the page, when the setting can't be read", async () => {
+    const fresh = await freshEnv();
+    cleanup = () => {
+      vi.doUnmock("@/lib/settings");
+      fresh.cleanup();
+    };
+    vi.doMock("@/lib/settings", () => ({
+      readSetting: () => {
+        throw new Error("database is locked");
+      },
+    }));
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { analyticsForPage, analyticsForRequest } = await import("@/lib/analytics/server");
+    expect(analyticsForPage(headers(), "/")).toBeNull();
+    expect(analyticsForRequest(headers())).toBeNull();
+    expect(error).toHaveBeenCalledWith("[analytics] settings unreadable, tracker off:", "database is locked");
+    error.mockRestore();
   });
 
   it("never reach the booth, the wall or a guest page out of scope", async () => {

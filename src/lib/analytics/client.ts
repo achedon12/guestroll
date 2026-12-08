@@ -55,8 +55,10 @@ function matomo(settings: AnalyticsSettings, page: TrackedPage, referrer: string
       ["setRequestMethod", "POST"],
       // Premium plugins a Matomo server may bundle into matomo.js record the real
       // address and the page's content (heatmaps and sessions, forms, media
-      // addresses with the event's slug): off, whatever the server has.
+      // addresses with the event's slug, error stacks with page addresses):
+      // off, whatever the server has.
       ["HeatmapSessionRecording::disable"],
+      ["CrashAnalytics::disable"],
       ["FormAnalytics::disableFormAnalytics"],
       ["MediaAnalytics::disableMediaAnalytics"],
       ["setTrackerUrl", `${settings.url}/matomo.php`],

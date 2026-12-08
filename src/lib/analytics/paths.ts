@@ -109,5 +109,7 @@ export function referrerFor(referrer: string, ownOrigin: string): string {
 export function documentAllowsTracker(pathname: string, scope: readonly AnalyticsScope[]): boolean {
   const page = classifyPath(pathname);
   if (page === "never") return false;
-  return page?.scope !== "guest" || scope.includes("guest");
+  // An unknown address under /e/ or /g/ (a 404 below an album) is still a guest's page.
+  const guest = page ? page.scope === "guest" : /^\/(e|g)(\/|$)/.test(pathname);
+  return !guest || scope.includes("guest");
 }

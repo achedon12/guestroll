@@ -152,6 +152,7 @@ same in **Admin → Settings → System**. When `ANALYTICS_PROVIDER` is set
 Like every setting, an invalid value stops the server at startup with a
 `[config]` line naming the variable; so does `ANALYTICS_URL`,
 `ANALYTICS_SITE_ID` or `ANALYTICS_SCOPE` set without `ANALYTICS_PROVIDER`.
+With `ANALYTICS_PROVIDER=none`, the others are still checked when set.
 
 What the tracker receives, and what it never does, is listed in
 [Security](security.md#web-analytics). In short: placeholder addresses

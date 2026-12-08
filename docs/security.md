@@ -311,7 +311,8 @@ is set (Matomo runs with `disableCookies`, Plausible and Umami have none) and
 requests to the tracker carry no `Referer` (the app's `Referrer-Policy` is
 `same-origin`, the script is loaded with `no-referrer`). No link, download or
 heartbeat tracking, no user id. Matomo's premium plugins that record the
-page itself (Heatmap & Session Recording, Form Analytics, Media Analytics)
+page itself (Heatmap & Session Recording, Form Analytics, Media Analytics,
+Crash Analytics, whose error reports can hold a page's address)
 are turned off from the page, even if your Matomo server bundles them into
 `matomo.js`; any other plugin you install on the Matomo server that reads
 the page is your responsibility.
