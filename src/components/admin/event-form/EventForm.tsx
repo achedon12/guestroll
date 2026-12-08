@@ -134,7 +134,7 @@ export function EventForm({ event }: { event?: AdminEvent }) {
         <AfterSection {...sectionProps} />
       </fieldset>
       {(!event || dirty || message || errorCount > 0) && (
-        <div className="sticky bottom-0 z-10 -mx-4 flex flex-wrap items-center justify-end gap-3 border-t border-line bg-surface px-4 py-3 sm:-mx-8 sm:px-8 md:mx-0 md:mb-4 md:rounded-xl md:border md:px-4 md:shadow-lift">
+        <div className="sticky bottom-0 z-10 -mx-(--admin-gutter) flex flex-wrap items-center justify-end gap-3 border-t border-line bg-surface px-(--admin-gutter) py-3 md:mx-0 md:mb-4 md:rounded-xl md:border md:px-4 md:shadow-lift">
           {event && dirty && errorCount === 0 && (
             <p className="mr-auto flex items-center gap-2 text-sm font-medium">
               <span className="size-2 rounded-full bg-accent" aria-hidden />

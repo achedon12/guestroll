@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { signInPage } from "../adminHelpers";
+import { importPhotos, signInPage } from "../adminHelpers";
 import { admin, client, createEvent, joinAndUpload } from "../helpers";
 
 test.describe("dashboard", () => {
@@ -59,5 +59,27 @@ test.describe("dashboard", () => {
         }
       }
     }
+  });
+
+  test("fills a wide screen: the bar and the page are no longer capped at 72rem", async ({ page, baseURL }) => {
+    const host = await admin(baseURL!);
+    const event = await createEvent(host);
+    await importPhotos(host, event.id, 1);
+    await signInPage(page, baseURL!);
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    for (const path of ["/admin", "/admin/events", `/admin/events/${event.id}?tab=photos`]) {
+      await page.goto(path);
+      const main = (await page.locator("main").boundingBox())!;
+      const bar = (await page.locator("header > div").boundingBox())!;
+      // 72rem, the old cap: 1152 px.
+      expect(main.width, path).toBeGreaterThan(1152);
+      expect(bar.width, path).toBeGreaterThan(1152);
+      // Edge to edge, the gutters inside.
+      expect(main.x, path).toBe(0);
+      expect(main.width, path).toBe(1920);
+    }
+    // The photo grid uses the room: more columns than the eight of a laptop.
+    const columns = await page.locator("ul[aria-label=Photos]").evaluate((ul) => getComputedStyle(ul).gridTemplateColumns.split(" ").length);
+    expect(columns).toBe(12);
   });
 });

@@ -97,7 +97,7 @@ export function ModerationGrid({ photos, selected, places, onToggle, onOpen, onP
   };
 
   return (
-    <ul ref={list} role="list" aria-label={t("admin.tabs.photos")} onKeyDown={onKeyDown} className="grid grid-cols-3 gap-1 sm:grid-cols-5 lg:grid-cols-8">
+    <ul ref={list} role="list" aria-label={t("admin.tabs.photos")} onKeyDown={onKeyDown} className="grid grid-cols-3 gap-1 sm:grid-cols-5 lg:grid-cols-8 2xl:grid-cols-10 min-[120rem]:grid-cols-12">
       {photos.map((photo, index) => {
         const isSelected = selected.has(photo.id);
         return (

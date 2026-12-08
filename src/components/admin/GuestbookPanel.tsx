@@ -106,7 +106,7 @@ export function GuestbookPanel({ eventId, locale }: { eventId: string; locale: s
       {list.status === "error" && <ListError message={t("admin.moderation.messagesLoadFailed")} code={list.error} onRetry={list.reload} />}
       {list.status === "ready" && messages.length === 0 && <EmptyPanel icon={Feather}>{t("guestbook.empty")}</EmptyPanel>}
       {messages.length > 0 && (
-        <ul role="list" className="grid items-start gap-3 md:grid-cols-2">
+        <ul role="list" className="grid items-start gap-3 md:grid-cols-2 2xl:grid-cols-3">
           {messages.map((m) => (
             <li key={m.id}>
               <MessageCard

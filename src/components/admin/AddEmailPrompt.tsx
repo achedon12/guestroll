@@ -92,7 +92,7 @@ export function AddEmailPrompt({ username, passwordLogin, emailMode, pending }: 
 
   return (
     <>
-      <div className="border-b border-line bg-accent/15 px-4 py-2 text-center text-sm text-pretty break-words">
+      <div className="border-b border-line bg-accent/15 px-(--admin-gutter) py-2 text-center text-sm text-pretty break-words">
         {pending ? t("admin.addEmail.bannerPending", { email: pending }) : t("admin.addEmail.banner")}{" "}
         <button
           type="button"

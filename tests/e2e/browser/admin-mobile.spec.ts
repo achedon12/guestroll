@@ -1,6 +1,6 @@
-import { expect, test, type Page } from "@playwright/test";
+import { devices, expect, test, type Page } from "@playwright/test";
 import { importPhotos, signInPage, signInPageAt, startServer } from "../adminHelpers";
-import { admin, client, createEvent, joinAndUpload } from "../helpers";
+import { admin, client, createEvent, joinAndUpload, uniqueSuffix } from "../helpers";
 
 /** Every section a long page lists in its "Jump to" picker is reached by picking it. */
 async function jumpThroughEverySection(page: Page) {
@@ -18,7 +18,61 @@ async function jumpThroughEverySection(page: Page) {
 
 // Runs in the "mobile" project: a phone with touch and mobile layout, where a page
 // that grows wider than the screen is zoomed out instead of clipped.
+/** The top bar never scrolls, in either direction, and each of its links is a full touch target. */
+async function expectBarFits(page: Page, label: string) {
+  const header = page.getByRole("banner");
+  await expect(header).toBeVisible();
+  for (const [name, box] of [
+    ["header", header],
+    ["nav", header.locator("nav")],
+  ] as const) {
+    const size = await box.evaluate((el) => ({ sw: el.scrollWidth, cw: el.clientWidth, sh: el.scrollHeight, ch: el.clientHeight, x: getComputedStyle(el).overflowX, y: getComputedStyle(el).overflowY }));
+    expect(size.sw, `${label}: ${name} scrolls sideways`).toBeLessThanOrEqual(size.cw);
+    expect(size.sh, `${label}: ${name} scrolls up and down`).toBeLessThanOrEqual(size.ch);
+    // Not a scroll container at all: a phone could still drag one by a pixel.
+    expect([size.x, size.y], `${label}: ${name} overflow`).toEqual(["visible", "visible"]);
+  }
+  const links = await header.locator("nav a").all();
+  expect(links.length).toBe(3);
+  for (const link of [...links, header.getByRole("button", { name: /./ }).last()]) {
+    const box = (await link.boundingBox())!;
+    expect(Math.min(box.width, box.height), `${label}: ${await link.getAttribute("title")}`).toBeGreaterThanOrEqual(44);
+    await expect(link).toBeInViewport({ ratio: 1 });
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth), label).toBeLessThanOrEqual(page.viewportSize()!.width);
+}
+
 test.describe("admin on a phone", () => {
+  test("the top bar never scrolls and its links are full touch targets, at 320 to 412 px, in every language, for owners and organizers", async ({ page, baseURL, browser }) => {
+    test.setTimeout(180_000);
+    const host = await admin(baseURL!);
+    const event = await createEvent(host);
+    const username = `bar${uniqueSuffix(6)}`;
+    const res = await host.post("/api/admin/accounts", { data: { username, name: "Bar Org", role: "organizer", eventIds: [event.id] } });
+    expect(res.status()).toBe(201);
+    const { password } = await res.json();
+    // A phone of its own for the organizer, beside the owner's.
+    const organizer = await browser.newPage({ ...devices["Pixel 7"], baseURL });
+    const signed = await organizer.request.post("/api/admin/login", { data: { username, password }, headers: { Origin: baseURL! } });
+    expect(signed.ok()).toBe(true);
+
+    for (const [who, p] of [
+      ["owner", page],
+      ["organizer", organizer],
+    ] as const) {
+      for (const locale of ["fr", "en", "de", "es", "it"]) {
+        if (who === "owner") await signInPage(p, baseURL!, { locale });
+        else await p.context().addCookies([{ name: "gr_locale", value: locale, url: baseURL! }]);
+        for (const width of [320, 360, 390, 412]) {
+          await p.setViewportSize({ width, height: 800 });
+          await p.goto(`/admin/events/${event.id}?tab=photos`);
+          await expectBarFits(p, `${who} ${locale} ${width}`);
+        }
+      }
+    }
+    await organizer.close();
+  });
+
   test("the selection bar fits the screen, and the page doesn't grow sideways", async ({ page, baseURL }) => {
     const host = await admin(baseURL!);
     const event = await createEvent(host);

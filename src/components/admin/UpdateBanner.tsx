@@ -7,7 +7,7 @@ import { useT } from "@/components/I18nProvider";
 export function UpdateBanner({ version }: { version: string }) {
   const t = useT();
   return (
-    <div className="border-b border-line bg-accent/15 px-4 py-2 text-center text-sm">
+    <div className="border-b border-line bg-accent/15 px-(--admin-gutter) py-2 text-center text-sm">
       {t("admin.updates.banner", { version })}{" "}
       <Link href="/admin/settings/system#updates" className="font-semibold underline underline-offset-2">
         {t("admin.updates.see")}
