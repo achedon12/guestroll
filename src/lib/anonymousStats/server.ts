@@ -52,10 +52,15 @@ function createState(now: number, random: () => number): StatsState {
   return state;
 }
 
-/** What an owner chose, or null when no owner ever did. */
+/**
+ * What an owner chose, or null when no owner ever did. A stored value that
+ * isn't "on" (edited by hand, damaged) counts as off: when in doubt, nothing
+ * is sent.
+ */
 function ownerChoice(): "on" | "off" | null {
   const value = readSetting(CHOICE_KEY);
-  return value === "on" || value === "off" ? value : null;
+  if (value == null) return null;
+  return value === "on" ? "on" : "off";
 }
 
 /**
@@ -67,11 +72,15 @@ export function statsSource(): "env" | "admin" | "default" {
   return ownerChoice() ? "admin" : "default";
 }
 
-/** Whether sharing is on, before any state is made: the environment, else the owner's choice, else on. */
+/**
+ * Whether sharing is on, before any state is made: the environment, else the
+ * owner's choice, else the default (on in production only).
+ */
 function sharingWanted(): boolean {
   if (config.demo.enabled) return false;
   if (config.anonymousStats.fromEnv) return config.anonymousStats.enabled;
-  return ownerChoice() !== "off";
+  const choice = ownerChoice();
+  return choice === null ? config.anonymousStats.byDefault : choice === "on";
 }
 
 /**

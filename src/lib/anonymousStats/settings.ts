@@ -96,6 +96,12 @@ export interface StatsEnv {
   fromEnv: boolean;
   /** What ANONYMOUS_STATS says; false when unset (then the owners decide). */
   enabled: boolean;
+  /**
+   * Whether sharing is on until an owner decides: only in production
+   * (`NODE_ENV=production`, as in the Docker image and `npm start`), so
+   * `npm run dev`, tests and scripts send nothing unless told to.
+   */
+  byDefault: boolean;
   /** The receiver's base address. */
   url: string;
 }
@@ -111,5 +117,5 @@ export function statsFromEnv(env: Record<string, string | undefined> = process.e
   const rawUrl = env.STATS_URL?.trim();
   const url = rawUrl ? parseStatsUrl(rawUrl) : DEFAULT_STATS_URL;
   if (!url) throw new Error(`STATS_URL must be an https:// address without user name, password, query string or fragment (got "${env.STATS_URL}")`);
-  return { fromEnv: flag !== null, enabled: flag === true, url };
+  return { fromEnv: flag !== null, enabled: flag === true, byDefault: env.NODE_ENV === "production", url };
 }

@@ -9,8 +9,9 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+/** A production server (the default applies there only), with `env` on top. */
 async function load(env: Record<string, string> = {}) {
-  const fresh = await freshEnv(env);
+  const fresh = await freshEnv({ NODE_ENV: "production", ...env });
   cleanup = fresh.cleanup;
   return { ...(await import("@/lib/anonymousStats/server")), settings: await import("@/lib/settings") };
 }
@@ -21,6 +22,7 @@ async function restart(env: Record<string, string> = {}) {
   vi.resetModules();
   delete (globalThis as Record<string, unknown>).guestrollDb;
   vi.stubEnv("ANONYMOUS_STATS", "");
+  vi.stubEnv("NODE_ENV", "production");
   vi.stubEnv("DATA_DIR", dataDir);
   for (const [key, value] of Object.entries(env)) vi.stubEnv(key, value);
   return { ...(await import("@/lib/anonymousStats/server")), settings: await import("@/lib/settings") };
@@ -133,6 +135,42 @@ describe("anonymous statistics", () => {
     expect(back.statsForForm().source).toBe("admin");
     expect(await back.maybeSendStats(NOON + 20 * DAY, fetcher)).toBe("sent");
     expect(calls.map(instanceOf)).toEqual([first, second]);
+  });
+
+  it("are off by default outside production (npm run dev, tests, scripts), unless ANONYMOUS_STATS=true", async () => {
+    for (const NODE_ENV of ["development", "test"]) {
+      const dev = await load({ NODE_ENV });
+      const { calls, fetcher } = receiver();
+      const log = vi.spyOn(console, "log").mockImplementation(() => {});
+      expect(dev.announceStats()).toBe(false);
+      expect(log).not.toHaveBeenCalled();
+      expect(await dev.maybeSendStats(NOON, fetcher, () => 0)).toBe("off");
+      expect(await dev.maybeSendStats(NOON + DAY, fetcher, () => 0)).toBe("off");
+      expect(dev.settings.readSetting("anonymous_stats")).toBeUndefined();
+      expect(dev.statsForForm()).toMatchObject({ source: "default", enabled: false, instance: null });
+      expect(dev.statsNoticeAllowed("owner")).toBe(false);
+      expect(calls).toEqual([]);
+      log.mockRestore();
+      cleanup?.();
+      cleanup = undefined;
+    }
+    const forced = await load({ NODE_ENV: "development", ANONYMOUS_STATS: "true" });
+    const { calls, fetcher } = receiver();
+    expect(await forced.maybeSendStats(NOON, fetcher, () => 0)).toBe("sent");
+    expect(calls).toHaveLength(1);
+  });
+
+  it("count a stored choice that isn't \"on\" (edited by hand, damaged) as off", async () => {
+    const { maybeSendStats, statsForForm, statsNoticeAllowed, settings } = await load();
+    const { calls, fetcher } = receiver();
+    for (const raw of ["", "ON", "yes", "true", "{}", "off "]) {
+      settings.writeSetting("anonymous_stats_choice", raw);
+      expect(statsForForm(), JSON.stringify(raw)).toMatchObject({ source: "admin", enabled: false, instance: null });
+      expect(settings.readSetting("anonymous_stats")).toBeUndefined();
+      expect(statsNoticeAllowed("owner")).toBe(false);
+      expect(await maybeSendStats(NOON, fetcher, () => 0)).toBe("off");
+    }
+    expect(calls).toEqual([]);
   });
 
   it("keep the id when an owner saves on while already on", async () => {

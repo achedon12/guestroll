@@ -85,9 +85,14 @@ describe("once a day, with jitter", () => {
 });
 
 describe("environment", () => {
-  it("is off and editable by default, with the maintainer's receiver", () => {
-    expect(statsFromEnv({})).toEqual({ fromEnv: false, enabled: false, url: DEFAULT_STATS_URL });
-    expect(statsFromEnv({ ANONYMOUS_STATS: "  " })).toEqual({ fromEnv: false, enabled: false, url: DEFAULT_STATS_URL });
+  it("leaves it to the owners, with the maintainer's receiver", () => {
+    expect(statsFromEnv({})).toEqual({ fromEnv: false, enabled: false, byDefault: false, url: DEFAULT_STATS_URL });
+    expect(statsFromEnv({ ANONYMOUS_STATS: "  " })).toEqual({ fromEnv: false, enabled: false, byDefault: false, url: DEFAULT_STATS_URL });
+  });
+
+  it("is on by default in production only: not in development, tests or scripts", () => {
+    expect(statsFromEnv({ NODE_ENV: "production" }).byDefault).toBe(true);
+    for (const NODE_ENV of ["development", "test", "", undefined]) expect(statsFromEnv({ NODE_ENV }).byDefault).toBe(false);
   });
 
   it.each([

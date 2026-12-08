@@ -19,6 +19,10 @@ export async function freshEnv(extra: Record<string, string> = {}) {
   delete g.guestrollStorage;
   vi.stubEnv("DATA_DIR", dir);
   vi.stubEnv("ADMIN_PASSWORD", "test-admin-password");
+  // Anonymous statistics: never the developer's shell settings, never towards the real receiver
+  // (port 9 of 127.0.0.1 answers nothing). Tests of the ping pass their own.
+  vi.stubEnv("ANONYMOUS_STATS", "");
+  vi.stubEnv("STATS_URL", "https://127.0.0.1:9");
   for (const [key, value] of Object.entries(extra)) vi.stubEnv(key, value);
   return {
     dir,

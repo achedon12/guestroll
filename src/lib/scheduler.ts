@@ -25,7 +25,7 @@ export async function tick(now = Date.now()): Promise<void> {
   // Mails are queued even without SMTP, so configuring it later still delivers them.
   if (mailEnabled()) await processOutbox(undefined, now);
   await maybeCheckForUpdate(now);
-  // Opt-in, at most once a day; not awaited: a slow receiver never holds the tick.
+  // Anonymous statistics (on by default in production), at most once a day; not awaited: a slow receiver never holds the tick.
   void maybeSendStats(now).catch(() => {});
   void runExports();
   await processWebhooks(undefined, now);

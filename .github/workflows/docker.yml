@@ -54,7 +54,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/data"
           docker run -d --name guestroll -p 4000:4000 \
             -e PORT=4000 -e PUID="$(id -u)" -e PGID="$(id -g)" \
-            -e ADMIN_PASSWORD=ci-admin-password -e SECURE_COOKIES=false \
+            -e ADMIN_PASSWORD=ci-admin-password -e SECURE_COOKIES=false -e ANONYMOUS_STATS=false \
             -v "$RUNNER_TEMP/data:/data" guestroll:ci
           for _ in $(seq 1 30); do
             if curl -fsS http://127.0.0.1:4000/api/health > /dev/null; then exit 0; fi
@@ -90,7 +90,7 @@ jobs:
           mkdir -p "$data"
           start() {
             docker run -d --name "$1" -p 4100:3000 -e PUID="$(id -u)" -e PGID="$(id -g)" \
-              -e ADMIN_PASSWORD=ci-admin-password -e SECURE_COOKIES=false -v "$data:/data" "$2"
+              -e ADMIN_PASSWORD=ci-admin-password -e SECURE_COOKIES=false -e ANONYMOUS_STATS=false -v "$data:/data" "$2"
             for _ in $(seq 1 30); do
               if curl -fsS "$base/api/health" > /dev/null; then return 0; fi
               sleep 2
