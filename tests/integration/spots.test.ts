@@ -135,14 +135,22 @@ describe("places of an event", () => {
     const { sealData } = await import("iron-session");
     const { randomToken } = await import("@/lib/security/ids");
     const booth = await import("@/lib/booth");
+    const { parseGuestName } = await import("@/lib/validation");
+    // The name that takes the most room in the cookie's JSON, among the longest of
+    // each kind `parseGuestName` lets through: unpaired surrogates (6 bytes each
+    // if they were kept), 3-byte characters, emoji, characters JSON escapes.
+    const bytes = (s: string) => Buffer.byteLength(JSON.stringify(s));
+    const longestName = ["\ud800".repeat(40), "\udc00".repeat(40), "€".repeat(40), "🎉".repeat(20), '"'.repeat(40), "\\".repeat(40)]
+      .map((raw) => parseGuestName(raw)!)
+      .reduce((a, b) => (bytes(b) > bytes(a) ? b : a));
+    expect(bytes(longestName)).toBe(2 + 40 * 3);
     // The most a guest cookie holds: 50 events' access (join, unlock, booth), a
     // place and a booth for as many as are remembered, the longest name.
     const events = Array.from({ length: 50 }, () => event());
     const unlocked = events.map((e) => e.id);
     const session: { guestId: string; name: string; unlocked: string[]; booths: Record<string, string>; spots?: string[] } = {
       guestId: crypto.randomUUID(),
-      // 40 UTF-16 units of 3 bytes each: the longest `parseGuestName` lets through.
-      name: "€".repeat(40),
+      name: longestName,
       unlocked,
       booths: {},
     };
@@ -153,7 +161,8 @@ describe("places of an event", () => {
     const seal = await sealData(session, { password: "x".repeat(48), ttl: 30 * 24 * 60 * 60 });
     // As the browser gets it: name, value and attributes.
     const cookie = `gr_guest=${seal}; Max-Age=2592000; Path=/; Expires=Thu, 01 Jan 2099 00:00:00 GMT; HttpOnly; Secure; SameSite=Lax`;
-    expect(cookie.length).toBeLessThan(4096);
+    // Under the 4096 bytes browsers accept, with room to spare (a longer domain or path attribute).
+    expect(Buffer.byteLength(cookie)).toBeLessThan(4096 - 150);
   });
 
   it("keeps the booths of the 5 most recent events the device still has access to", async () => {

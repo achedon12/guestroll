@@ -131,7 +131,9 @@ always run on their own at startup; take a backup first all the same
   with enough of them, and the 50 events it keeps the access of, it grew past
   the 4 KB browsers accept and every join, unlock or name change failed. It now
   keeps the booths of the 5 most recent events it still has access to. A booth
-  dropped from it is set up again the next time its link is opened.
+  dropped from it is set up again the next time its link is opened. A guest
+  name's broken characters (unpaired surrogates) are replaced with `�`, and a
+  name cut at 40 characters no longer ends with half an emoji.
 - **A photo sent again is no longer stored twice.** When a phone locked or lost
   its network just after sending, the server could have the photo while the
   phone never heard back; the phone then sent it again (on its own, on the next

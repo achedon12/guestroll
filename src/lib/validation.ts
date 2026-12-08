@@ -198,9 +198,21 @@ export function parseShareLinkInput(body: unknown): ValidationResult<ShareLinkIn
 export function parseGuestName(value: unknown): string | null {
   if (typeof value !== "string") return null;
   // Strip control characters: the name ends up in ZIP entry names and the admin UI.
-  const name = value.replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, 40);
+  // Unpaired surrogates become U+FFFD: they are not text, and in the guest cookie
+  // (JSON) each would take 6 bytes. 40 UTF-16 units at most, without splitting
+  // an emoji in two.
+  const name = value
+    .replace(/[\u0000-\u001f\u007f]/g, "")
+    .replace(LONE_SURROGATE, "\ufffd")
+    .trim()
+    .slice(0, 40)
+    .replace(/[\ud800-\udbff]$/, "")
+    .trim();
   return name || null;
 }
+
+/** A high surrogate not followed by a low one, or a low one not preceded by a high one. */
+const LONE_SURROGATE = /[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/g;
 
 export interface AccountFields {
   username?: string;
