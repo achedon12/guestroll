@@ -1,3 +1,4 @@
+import { readableButton } from "@/lib/color";
 import type { Locale } from "@/lib/constants";
 import { mailMessages, type MailMessages } from "./messages";
 
@@ -50,11 +51,13 @@ function layout(block: Block, opts: { app: string; accent: string; footer: strin
   const list = block.list?.length
     ? `<ul style="margin:0 0 16px;padding-left:20px;color:#45484c;font-size:15px;line-height:1.6">${block.list.map((li) => `<li>${esc(li)}</li>`).join("")}</ul>`
     : "";
+  // Any accent is allowed: the button's text (and, for a few mid-tones, its colour) must still read at 4.5:1.
+  const button = readableButton(accent);
   const cta = block.cta
-    ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:8px 0 20px"><tr><td style="border-radius:10px;background:${accent}"><a href="${esc(block.cta.url)}" style="display:inline-block;padding:13px 22px;font-size:16px;font-weight:600;color:#1a1b1d;text-decoration:none">${esc(block.cta.label)}</a></td></tr></table>`
+    ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:8px 0 20px"><tr><td style="border-radius:10px;background:${button.background}"><a href="${esc(block.cta.url)}" style="display:inline-block;padding:13px 22px;font-size:16px;font-weight:600;color:${button.ink};text-decoration:none">${esc(block.cta.label)}</a></td></tr></table>`
     : "";
   const secret = block.secret
-    ? `<p style="margin:0 0 6px;font-size:14px;color:#63676b">${esc(block.secret.label)}</p><p style="margin:0 0 18px;padding:12px 14px;border-radius:10px;background:#f2f3f0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:20px;letter-spacing:1px;color:#1a1b1d">${esc(block.secret.value)}</p>`
+    ? `<p style="margin:0 0 6px;font-size:14px;color:#63676b">${esc(block.secret.label)}</p><p style="margin:0 0 18px;padding:12px 14px;border-radius:10px;background:#f2f3f0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:18px;letter-spacing:0.5px;white-space:nowrap;overflow-x:auto;color:#1a1b1d">${esc(block.secret.value)}</p>`
     : "";
   const notes = (block.notes ?? []).map((n) => `<p style="margin:0 0 8px;font-size:14px;line-height:1.5;color:#63676b">${esc(n)}</p>`).join("");
   const quote = block.quote
@@ -73,7 +76,7 @@ function layout(block: Block, opts: { app: string; accent: string; footer: strin
 <h1 style="margin:0 0 16px;font-size:26px;line-height:1.15;color:#1a1b1d">${esc(block.title)}</h1>
 ${block.paragraphs.map(p).join("")}${quote}${rows}${list}${cta}${secret}${notes}${footerLink}
 </td></tr></table>
-<p style="margin:18px 0 0;font-size:12px;color:#9a9ea2">${esc(opts.footer)}</p>
+<p style="margin:18px 0 0;font-size:12px;color:#63676b">${esc(opts.footer)}</p>
 </td></tr></table></body></html>`;
 
   const text = [

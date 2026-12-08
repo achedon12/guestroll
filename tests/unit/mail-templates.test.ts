@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { contrastRatio } from "@/lib/color";
 import { mailMessages } from "@/lib/mail/messages";
 import { galleryMail, pendingMail, summaryMail, testMail } from "@/lib/mail/templates";
 
@@ -76,5 +77,27 @@ describe("email templates", () => {
     expect(text).toContain("- Léa: 18");
     expect(text).not.toContain("- : 9");
     expect(text).toContain("Guests who received a gallery link: 12.");
+  });
+});
+
+describe("email contrast", () => {
+  // Any event colour is accepted (#rrggbb): bright, dark, and the mid-tones where neither black nor white reads well.
+  const accents = ["#ffc72c", "#7c3aed", "#2563eb", "#e11d48", "#1a1b1d", "#000000", "#ffffff", "#336699", "#b4532a", "#16a34a", "#777777", "#808080", "#6b8e23", "#ff7f50", "#00bcd4", "#9c27b0", "#8a8a8a", "#5f9ea0"];
+
+  it("keeps the button text readable on every accent (4.5:1 at least)", () => {
+    for (const accent of accents) {
+      const { html } = gallery({ accent });
+      const [, background, ink] = /<td style="border-radius:10px;background:(#[0-9a-f]{6})"><a [^>]*color:(#[0-9a-f]{6})/i.exec(html)!;
+      expect(contrastRatio(background, ink), accent).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it("keeps the footer readable on the page background", () => {
+    const footer = /<p style="margin:18px 0 0;font-size:12px;color:(#[0-9a-f]{6})">/.exec(gallery().html)![1];
+    expect(contrastRatio(footer, "#f2f3f0")).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("never breaks the password in the middle", () => {
+    expect(gallery().html).toMatch(/white-space:nowrap[^>]*>k7mq-x2pd-a9fe-wr3c</);
   });
 });
