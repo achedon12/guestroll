@@ -56,7 +56,7 @@ export function AnonymousStatsCard({ className }: { className?: string }) {
       </span>
       <div className="min-w-0 flex-1 space-y-3">
         <div className="space-y-1">
-          <h2 id={titleId} ref={title} tabIndex={-1} className="text-[17px] font-semibold text-ink outline-none">
+          <h2 id={titleId} ref={title} tabIndex={-1} className="rounded-sm text-[17px] font-semibold text-ink outline-none focus:outline-2 focus:outline-offset-4 focus:outline-ink">
             {t("admin.anonymousStats.title")}
           </h2>
           {state === "showing" && <p className="max-w-prose text-sm text-pretty text-ink-muted">{t("admin.anonymousStats.noticeBody")}</p>}

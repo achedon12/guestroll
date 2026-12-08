@@ -290,17 +290,20 @@ On by default, with an off switch. The instance tells the project's
 maintainer that it exists, which version it runs and on which processor, so
 they know how many instances there are: once a day, a random identifier, the
 version and `amd64`, `arm64` or `other`, and nothing else (the exact request
-is in [Security](security.md#anonymous-statistics)). The first ping waits
-until the server has been up a little while (5 seconds, then a random delay
-of up to 30), and the startup log says statistics are on with a `[stats]`
-line. An owner turns them off or on in **Admin → Settings → System**, where
+is in [Security](security.md#anonymous-statistics)). The first ping goes out
+on the scheduler's first run at or after a random moment within 30 seconds of
+start, so within about a minute (the same after turning it back on), and the
+startup log says statistics are on with a `[stats]` line. An owner turns them off or on in **Admin → Settings → System**, where
 the request is shown as sent; the dashboard tells owners once. An owner's
 "off" is remembered across restarts and upgrades. When `ANONYMOUS_STATS` is
 set (`true` included), the environment wins and the switch is read-only.
+The default applies in production only (`NODE_ENV=production`, as in the
+Docker image and `npm start`): under `npm run dev`, in tests and scripts,
+statistics are off unless `ANONYMOUS_STATS=true`.
 
 | Variable | Default | Description |
 |---|---|---|
-| `ANONYMOUS_STATS` | `true` *(unset: on, until an owner turns it off)* | `false` never shares and deletes the identifier, `true` always shares (also `1`/`0`, `yes`/`no`, `on`/`off`). |
+| `ANONYMOUS_STATS` | `true` *(unset: on in production, until an owner turns it off)* | `false` never shares and deletes the identifier, `true` always shares (also `1`/`0`, `yes`/`no`, `on`/`off`). |
 | `STATS_URL` | `https://stats.leoderoin.fr` | Where the statistics go, `https://` only: no user name, password, query string or fragment. The request is a `POST` to `<STATS_URL>/v1/ping`. |
 
 Like every setting, an invalid value stops the server at startup with a

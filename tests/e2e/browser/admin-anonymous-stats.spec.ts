@@ -345,6 +345,9 @@ test.describe("anonymous statistics sent to a receiver", () => {
     await expect(section.getByText(en.fromEnv)).toBeVisible();
     await expect(section.getByRole("switch", { name: en.share })).toBeDisabled();
     await expect(section.getByRole("switch", { name: en.share })).toHaveAttribute("aria-checked", "false");
+    // No "made when turned on": it can't be, from here.
+    await expect(section.locator("[data-stats-preview]")).toContainText(en.newIdLocked);
+    await expect(section.locator("[data-stats-preview]")).not.toContainText(en.newId);
     await page.goto(`${server.url}/admin`);
     await expect(dashboardHeading(page)).toBeVisible();
     await expect(notice(page)).toHaveCount(0);

@@ -5,7 +5,7 @@ import { useT } from "@/components/I18nProvider";
 import { StatusMessage, Switch } from "@/components/ui";
 import { ApiError, api } from "@/lib/client/api";
 import type { StatsFormState } from "@/lib/anonymousStats/server";
-import { DEFAULT_STATS_URL } from "@/lib/anonymousStats/settings";
+import { DEFAULT_STATS_URL, PING_PATH } from "@/lib/anonymousStats/settings";
 import { errorText } from "@/lib/i18n/errors";
 import { SettingsSection } from "./settings/SettingsSection";
 
@@ -40,7 +40,9 @@ export function AnonymousStatsSettings({ initial }: { initial: StatsFormState })
   }
 
   // The same bytes the server sends: JSON.stringify of the same three keys, in the same order.
-  const body = JSON.stringify({ instance: state.instance ?? t("admin.anonymousStats.newId"), version: state.version, arch: state.arch });
+  // Locked off by ANONYMOUS_STATS, no id will be made from here: say so instead of "made when turned on".
+  const placeholder = t(fromEnv && !state.enabled ? "admin.anonymousStats.newIdLocked" : "admin.anonymousStats.newId");
+  const body = JSON.stringify({ instance: state.instance ?? placeholder, version: state.version, arch: state.arch });
 
   return (
     <SettingsSection id={ANONYMOUS_STATS_SECTION_ID} title={t("admin.anonymousStats.title")} description={t("admin.anonymousStats.lead")}>
@@ -55,7 +57,7 @@ export function AnonymousStatsSettings({ initial }: { initial: StatsFormState })
         <p className="text-xs text-ink-muted">{t("admin.anonymousStats.standardHeaders")}</p>
       </div>
       {/* What the maintainer's service keeps is only promised for it: another STATS_URL is someone else's. */}
-      <p className="text-sm text-ink-muted">{t(state.url.startsWith(`${DEFAULT_STATS_URL}/`) ? "admin.anonymousStats.receiver" : "admin.anonymousStats.receiverOther")}</p>
+      <p className="text-sm text-ink-muted">{t(state.url === `${DEFAULT_STATS_URL}${PING_PATH}` ? "admin.anonymousStats.receiver" : "admin.anonymousStats.receiverOther")}</p>
     </SettingsSection>
   );
 }

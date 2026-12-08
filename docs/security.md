@@ -163,10 +163,12 @@ at startup with one log line:
 [stats] anonymous statistics are on (once a day: version, arch, random id) — set ANONYMOUS_STATS=false to turn them off
 ```
 
-and the dashboard tells owners once, after their first sign-in on this
-version, with **See the details**, **Turn off** and **OK**. An owner's "off"
-is stored for good: restarts and later upgrades don't turn it back on. Never
-in a public demo.
+and the dashboard tells owners once, at their first visit to it on this
+version (not on an event's day or while uploads close within 24 hours: then at
+the next visit after), with **See the details**, **Turn off** and **OK**. An
+owner's "off" is stored for good: restarts and later upgrades don't turn it
+back on. Never in a public demo, and off by default outside production
+(`npm run dev`, tests, scripts) unless `ANONYMOUS_STATS=true`.
 
 **What is sent**, at most once a day, by the server (never by a browser):
 
@@ -179,9 +181,10 @@ User-Agent: guestroll/0.9.0
 ```
 
 - `instance`: a random UUID v4, made at the first start with sharing on (or
-  when it is turned back on) and stored in the instance's settings. It is not derived from anything (no host name,
-  address, secret or network card). Turning sharing off deletes it; turning it
-  on again makes a new one, which can't be linked to the old.
+  when it is turned back on) and stored in the instance's settings. It is not
+  derived from anything (no host name, address, secret or network card).
+  Turning sharing off deletes it; turning it on again makes a new one, which
+  can't be linked to the old.
 - `version`: the Guestroll version.
 - `arch`: `amd64`, `arm64` or `other`.
 
@@ -194,12 +197,12 @@ method, address, headers above and body as sent, with the instance's real
 identifier once there is one.
 
 **When**: at a random moment of each UTC day, from the scheduler. The first
-one waits until the server has been up for a little while: the scheduler's
-first run, 5 seconds after start, then a random delay of up to 30 seconds
-(the same after turning it back on). The request gives up after 5
-seconds and doesn't follow redirects; a failure only writes one `[stats]` line
-at debug level (`console.debug`, at most once a day) and is not retried before
-the next day. Nothing waits for it.
+one goes out on the scheduler's first run at or after a random moment within
+30 seconds of start, so within about a minute (the same after turning it back
+on). The request gives up after 5 seconds and doesn't follow redirects; a
+failure only writes one `[stats]` line at debug level (`console.debug`, at
+most once a day) and is not retried before the next day. Nothing waits for
+it.
 
 **What the receiving service stores**: it is run by Guestroll's maintainer
 and keeps the identifier, the version, the processor type and the day of each
@@ -211,9 +214,10 @@ pointing elsewhere, what is kept is up to whoever runs that service.
 notice (the identifier is deleted at once, and the choice is remembered
 across restarts and upgrades), or set `ANONYMOUS_STATS=false`, which also
 deletes an identifier stored earlier and locks the switch. To stop before the
-first ping of a new or upgraded instance, set the variable before starting it. This deletes the identifier on the instance only: pings
-already received stay on the receiving service until their 400 days are over,
-and the instance can't delete them. They can't be tied to a new identifier
+first ping of a new or upgraded instance, set the variable before starting
+it. This deletes the identifier on the instance only: pings already received
+stay on the receiving service until their 400 days are over, and the
+instance can't delete them. They can't be tied to a new identifier
 made later. `STATS_URL` points the statistics at another receiver.
 
 ## Backups

@@ -17,8 +17,9 @@ always run on their own at startup; take a backup first all the same
   the instance sends the project's maintainer a random identifier, the
   Guestroll version and the processor type (`amd64`, `arm64` or `other`),
   nothing else: no events, photos, guests, addresses or emails. The first one
-  goes out shortly after the first start (5 seconds, then up to 30), and the
-  log says so with a `[stats]` line. To turn them off: the **Share anonymous
+  goes out on the scheduler's first run at or after a random moment within 30
+  seconds of start, so within about a minute, and the log says so with a
+  `[stats]` line. To turn them off: the **Share anonymous
   statistics** switch in **Admin → Settings → System** (remembered across
   restarts and upgrades), or `ANONYMOUS_STATS=false`, set before upgrading to
   send nothing at all. Like any setting, an invalid `ANONYMOUS_STATS` or
@@ -36,7 +37,8 @@ always run on their own at startup; take a backup first all the same
   again makes a new identifier. The dashboard tells owners once, with **See
   the details**, **Turn off** and **OK**. `ANONYMOUS_STATS=true|false`
   decides instead of the owners (the switch is then read-only), `STATS_URL`
-  points them elsewhere. Never in a public demo. See
+  points them elsewhere. Never in a public demo; off by default under
+  `npm run dev`, in tests and scripts. See
   `docs/security.md#anonymous-statistics`.
 
 ## [0.8.0] - 2026-12-08
