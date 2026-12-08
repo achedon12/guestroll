@@ -21,8 +21,9 @@ always run on their own at startup; take a backup first all the same
 
 ### Security
 
-- The ZIP library (archiver) moves to version 8, which no longer pulls in
-  packages with published advisories (`glob`, `minimatch`): photo, guestbook
+- The ZIP library (archiver) moves to version 8, and its file-matching
+  dependency to a release on a fixed `minimatch`: the server no longer ships
+  packages with published advisories (`glob`, `minimatch`). Photo, guestbook
   and backup ZIPs are built as before, and backups made by earlier versions
   still restore.
 
