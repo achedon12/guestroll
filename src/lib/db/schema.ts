@@ -101,9 +101,22 @@ export const photos = sqliteTable(
     hash: text("hash"),
     /** The event's earliest photo this one repeats (a burst, the same shot twice); cleared when that one goes. */
     duplicateOf: text("duplicate_of").references((): AnySQLiteColumn => photos.id, { onDelete: "set null" }),
+    /**
+     * The `Idempotency-Key` the guest's phone sent with it (see lib/uploadKey.ts):
+     * a resend of the same capture finds this row instead of storing a copy.
+     * Null for uploads without one (older pages, the photographer import).
+     */
+    uploadKey: text("upload_key"),
     createdAt: integer("created_at").notNull().default(now),
   },
-  (t) => [index("photos_event_idx").on(t.eventId, t.createdAt), index("photos_guest_idx").on(t.eventId, t.guestId), index("photos_spot_idx").on(t.spotId)],
+  (t) => [
+    index("photos_event_idx").on(t.eventId, t.createdAt),
+    index("photos_guest_idx").on(t.eventId, t.guestId),
+    index("photos_spot_idx").on(t.spotId),
+    // Scoped to the guest: another guest's key, even the same one, never finds this row.
+    // Null keys never collide (SQLite unique indexes let NULLs repeat).
+    uniqueIndex("photos_upload_key_idx").on(t.eventId, t.guestId, t.uploadKey),
+  ],
 );
 
 /**

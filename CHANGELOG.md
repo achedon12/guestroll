@@ -13,11 +13,18 @@ always run on their own at startup; take a backup first all the same
 
 ### Upgrading
 
-- Number settings (`MAX_UPLOAD_MB`, `SMTP_PORT`, `RATE_LIMIT_*`…) must now be
-  whole numbers written in digits. A value such as `25MB`, `2.5` or `1e3` was
-  read as 25, 2 or 1 without a word; it now stops the server at startup with
-  a message naming the variable, like a value out of range already did. Check
-  these variables before updating.
+- One migration runs at startup: a column and an index on the photos table, for
+  the fix below. Photos already stored are not changed.
+- The number settings read by Guestroll (`MAX_UPLOAD_MB`,
+  `MAX_IMAGE_MEGAPIXELS`, `IMAGE_QUEUE_CONCURRENCY`, `IMAGE_QUEUE_WAITING`,
+  `MAX_VIDEO_MB`, `MAX_VIDEO_SECONDS`, `SMTP_PORT`,
+  `SCHEDULER_INTERVAL_SECONDS`, `BACKUP_KEEP` and `RATE_LIMIT_*`) must now be
+  whole numbers written in digits. A value such as `25MB`, `25.0`, `2.5`,
+  `1e3` or `0x10` was read as 25, 25, 2, 1 or 0 without a word; it now stops
+  the server at startup with a message naming the variable. So does an inline
+  comment in a file passed to `docker run --env-file`, which keeps it as part
+  of the value (`MAX_UPLOAD_MB=25 # bigger` used to read 25); Compose's
+  `env_file` strips such comments. Check these variables before updating.
 
 ### Security
 
@@ -29,6 +36,16 @@ always run on their own at startup; take a backup first all the same
 
 ### Fixed
 
+- **A photo sent again is no longer stored twice.** When a phone locked or lost
+  its network just after sending, the server could have the photo while the
+  phone never heard back; the phone then sent it again (on its own, on the next
+  visit, or from the photo booth) and the photo appeared twice in the album, the
+  admin and the counts. Each photo and video now carries an id from the moment
+  it is taken, sent with every attempt: the server recognises it and answers
+  with the photo it already has. A resend doesn't count against the per-guest
+  limit or the upload rate limits, and isn't refused once uploads have closed.
+  Uploads without the id (older pages still open, scripts) work as before; the
+  `Idempotency-Key` header is described in `docs/api.md`.
 - `npm ci` on Node.js 22, the version Guestroll runs on, no longer warns that
   a package requires Node.js 24 (`EBADENGINE`): the QR decoder used only by the
   test suite stays on its last release that supports Node.js 22.

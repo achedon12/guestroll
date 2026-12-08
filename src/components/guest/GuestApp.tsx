@@ -1,7 +1,7 @@
 "use client";
 
 import { EyeOff, MapPin, Users } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useT } from "@/components/I18nProvider";
 import { CaptureHost } from "@/components/upload/CaptureHost";
 import { Button, EmptyState, SegmentedControl } from "@/components/ui";
@@ -72,7 +72,19 @@ export function GuestApp({ event, guestName, initialPhotos, initialCursor, close
     if (!skipped) setAskName(true);
   }, [event.askGuestName, event.slug, guestName]);
 
+  // What the page already shows and counts: a resend whose first answer was lost
+  // comes back with a photo the server had, often already listed from the last visit.
+  const listed = useRef(photos);
+  useEffect(() => {
+    listed.current = photos;
+  }, [photos]);
+  const added = useRef(new Set<string>());
+
   const onUploaded = useCallback((photo: PhotoDto) => {
+    // Hidden since (the hosts moderated it before the resend): not the guest's to see, nor counted.
+    if (photo.status === "hidden") return;
+    if (added.current.has(photo.id) || listed.current.some((p) => p.id === photo.id)) return;
+    added.current.add(photo.id);
     setPhotos((list) => [photo, ...list]);
     setAlbum((a) => (a && photo.status === "visible" ? { ...a, photos: [photo, ...a.photos] } : a));
     setRemaining((n) => (n === null ? null : Math.max(n - 1, 0)));
