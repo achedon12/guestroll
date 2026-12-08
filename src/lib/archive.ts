@@ -1,6 +1,6 @@
 import "server-only";
 import { Readable } from "node:stream";
-import archiver from "archiver";
+import { ZipArchive } from "archiver";
 import type { EventRow, MessageRow, PhotoRow } from "@/lib/db/schema";
 import { audioKey } from "@/lib/messages";
 import { storage } from "@/lib/storage";
@@ -19,7 +19,7 @@ export function photoFileName(index: number, photo: Pick<PhotoRow, "id" | "guest
  * a pointless deflate pass.
  */
 export function archiveResponse(event: EventRow, rows: PhotoRow[], suffix?: string): Response {
-  const zip = archiver("zip", { store: true });
+  const zip = new ZipArchive({ store: true });
   zip.on("warning", (error: Error) => console.warn("[archive]", error));
   // Files are opened one after the other, as the ZIP consumes them: with S3,
   // opening them all at once would hold one HTTP connection per photo.
@@ -54,7 +54,7 @@ export function archiveResponse(event: EventRow, rows: PhotoRow[], suffix?: stri
  * notes, named so they sort with their text: `003-camille.webm` is message 3.
  */
 export function guestbookArchiveResponse(event: EventRow, rows: MessageRow[]): Response {
-  const zip = archiver("zip", { zlib: { level: 6 } });
+  const zip = new ZipArchive({ zlib: { level: 6 } });
   zip.on("warning", (error: Error) => console.warn("[archive]", error));
   const names = rows.map((m, i) => `${String(i + 1).padStart(3, "0")}-${slugify(m.guestName ?? "") || "guest"}`);
   const text = rows

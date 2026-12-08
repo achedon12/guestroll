@@ -1,3 +1,5 @@
+import crypto from "node:crypto";
+import yauzl from "yauzl";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { freshEnv } from "../helpers/env";
 
@@ -16,6 +18,42 @@ function zipEntries(zip: Buffer): string[] {
     names.push(zip.subarray(i + 46, i + 46 + length).toString("utf8"));
   }
   return names;
+}
+
+interface Unzipped {
+  name: string;
+  size: number;
+  /** 0 = stored, 8 = deflated. */
+  method: number;
+  body: Buffer;
+}
+
+/**
+ * Opens the ZIP the way an unzip tool does (central directory, then every
+ * entry read back, CRC checked by yauzl), so a malformed archive fails here.
+ */
+function unzip(zip: Buffer): Promise<Unzipped[]> {
+  return new Promise((resolve, reject) => {
+    yauzl.fromBuffer(zip, { lazyEntries: true }, (error, file) => {
+      if (error || !file) return reject(error);
+      const out: Unzipped[] = [];
+      file.on("error", reject);
+      file.on("end", () => resolve(out));
+      file.on("entry", (entry: yauzl.Entry) => {
+        file.openReadStream(entry, (err, stream) => {
+          if (err || !stream) return reject(err);
+          const chunks: Buffer[] = [];
+          stream.on("data", (chunk: Buffer) => chunks.push(chunk));
+          stream.on("error", reject);
+          stream.on("end", () => {
+            out.push({ name: entry.fileName, size: entry.uncompressedSize, method: entry.compressionMethod, body: Buffer.concat(chunks) });
+            file.readEntry();
+          });
+        });
+      });
+      file.readEntry();
+    });
+  });
 }
 
 describe("archiveResponse", () => {
@@ -44,5 +82,62 @@ describe("archiveResponse", () => {
 
     const all = archiveResponse(event, listForArchive(event.id, "all"));
     expect(zipEntries(Buffer.from(await all.arrayBuffer()))).toHaveLength(3);
+  });
+
+  it("produces a ZIP that opens, with every photo's exact bytes, stored uncompressed", async () => {
+    const { createEvent } = await import("@/lib/events");
+    const { insertPhoto, listForArchive } = await import("@/lib/photos");
+    const { writePhotoFiles } = await import("@/lib/storage/files");
+    const { newId } = await import("@/lib/security/ids");
+    const { archiveResponse } = await import("@/lib/archive");
+
+    const event = createEvent({ name: "Sizes" });
+    // Sizes around the 64 KB stream chunk, and an empty file.
+    const originals = [0, 1, 65_535, 65_536, 300_001].map((size) => crypto.randomBytes(size));
+    for (const original of originals) {
+      const id = newId();
+      await writePhotoFiles(event.id, id, { original, display: Buffer.from("d"), thumb: Buffer.from("t") });
+      insertPhoto({ id, eventId: event.id, guestId: "g", guestName: "Ana", width: 1, height: 1, bytes: original.length, status: "visible" });
+      await new Promise((r) => setTimeout(r, 3));
+    }
+
+    const res = archiveResponse(event, listForArchive(event.id, "visible"));
+    const entries = await unzip(Buffer.from(await res.arrayBuffer()));
+    expect(entries.map((e) => e.name)).toEqual(originals.map((_, i) => expect.stringMatching(new RegExp(`^000${i + 1}-ana-[0-9a-f]{8}\\.jpg$`))));
+    for (const [i, entry] of entries.entries()) {
+      expect(entry.size).toBe(originals[i].length);
+      expect(entry.method).toBe(0);
+      expect(entry.body.equals(originals[i])).toBe(true);
+    }
+  });
+});
+
+describe("guestbookArchiveResponse", () => {
+  it("holds the text deflated and each voice note stored, byte for byte", async () => {
+    const { createEvent } = await import("@/lib/events");
+    const m = await import("@/lib/messages");
+    const { storage } = await import("@/lib/storage");
+    const { guestbookArchiveResponse } = await import("@/lib/archive");
+
+    const event = createEvent({ name: "Book" });
+    const voice = crypto.randomBytes(40_000);
+    const first = m.insertMessage({ id: crypto.randomUUID(), eventId: event.id, guestId: "a", guestName: "Léa", text: "Félicitations !", audioExt: null, audioBytes: null, audioSeconds: null, status: "visible" });
+    await new Promise((r) => setTimeout(r, 3));
+    const second = m.insertMessage({ id: crypto.randomUUID(), eventId: event.id, guestId: "b", guestName: "Tom", text: "", audioExt: "ogg", audioBytes: voice.length, audioSeconds: 2, status: "visible" });
+    await storage().put(m.audioKey(second), voice, "audio/ogg");
+
+    const res = guestbookArchiveResponse(event, [first, second]);
+    expect(res.headers.get("content-disposition")).toContain('filename="book-guestbook.zip"');
+    const entries = await unzip(Buffer.from(await res.arrayBuffer()));
+    expect(entries.map((e) => e.name)).toEqual(["guestbook.txt", "002-tom.ogg"]);
+    const [text, audio] = entries;
+    expect(text.method).toBe(8);
+    expect(text.size).toBe(text.body.length);
+    expect(text.body.toString("utf8")).toContain("#1  Léa");
+    expect(text.body.toString("utf8")).toContain("Félicitations !");
+    expect(text.body.toString("utf8")).toContain("[voice note: 002-tom.ogg]");
+    expect(audio.method).toBe(0);
+    expect(audio.size).toBe(voice.length);
+    expect(audio.body.equals(voice)).toBe(true);
   });
 });

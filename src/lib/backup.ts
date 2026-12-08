@@ -4,7 +4,7 @@ import fsp from "node:fs/promises";
 import path from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
-import archiver from "archiver";
+import { ZipArchive } from "archiver";
 import yauzl from "yauzl";
 import { forgetSessionSecret } from "@/lib/auth/secret";
 import { config } from "@/lib/config";
@@ -38,7 +38,7 @@ const tmpPath = (name: string) => path.join(/*turbopackIgnore: true*/ config.dat
  * The backup archive as a stream. `done` settles once every file went in (and
  * the database snapshot is removed), or with the error that stopped it.
  */
-async function createArchive(): Promise<{ zip: archiver.Archiver; manifest: Manifest; done: Promise<void> }> {
+async function createArchive(): Promise<{ zip: ZipArchive; manifest: Manifest; done: Promise<void> }> {
   const dbCopy = tmpPath("backup-db");
   await snapshotDb(dbCopy);
   const files: { key: string; size: number }[] = [];
@@ -52,7 +52,7 @@ async function createArchive(): Promise<{ zip: archiver.Archiver; manifest: Mani
     bytes: files.reduce((n, f) => n + f.size, 0),
   };
 
-  const zip = archiver("zip", { zlib: { level: 1 } });
+  const zip = new ZipArchive({ zlib: { level: 1 } });
   zip.on("warning", (error: Error) => console.warn("[backup]", error));
   zip.append(JSON.stringify(manifest, null, 2), { name: "manifest.json" });
   zip.file(dbCopy, { name: "guestroll.db" });

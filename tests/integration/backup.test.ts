@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
-import archiver from "archiver";
+import { ZipArchive } from "archiver";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { freshEnv } from "../helpers/env";
 
@@ -20,7 +20,7 @@ async function download(dir: string): Promise<string> {
 
 async function zipOf(dir: string, files: Record<string, string>): Promise<string> {
   const file = path.join(dir, `crafted-${Date.now()}.zip`);
-  const zip = archiver("zip");
+  const zip = new ZipArchive();
   const out = fs.createWriteStream(file);
   zip.pipe(out);
   for (const [name, body] of Object.entries(files)) zip.append(body, { name });
