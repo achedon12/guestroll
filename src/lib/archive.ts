@@ -1,11 +1,72 @@
 import "server-only";
 import { Readable } from "node:stream";
-import { ZipArchive } from "archiver";
+import { type EntryData, ZipArchive, type ZipEntryData } from "archiver";
 import type { EventRow, MessageRow, PhotoRow } from "@/lib/db/schema";
 import { audioKey } from "@/lib/messages";
 import { storage } from "@/lib/storage";
 import { slugify } from "@/lib/security/ids";
 import { fileExt, openPhotoStream } from "@/lib/storage/files";
+
+/** The client went away: the ZIP stream was destroyed before it ended. */
+export class ArchiveCancelled extends Error {
+  constructor() {
+    super("download cancelled");
+  }
+}
+
+/**
+ * Appends a stream and waits until the ZIP has read all of it, so files are
+ * opened one after the other. If the ZIP is destroyed first (a cancelled
+ * download), the file is closed and this rejects with ArchiveCancelled:
+ * waiting for an entry that will never come would keep the file open and the
+ * loop pending forever.
+ */
+export function appendStream(zip: ZipArchive, stream: Readable, data: ZipEntryData): Promise<void> {
+  if (zip.destroyed) {
+    stream.destroy();
+    return Promise.reject(new ArchiveCancelled());
+  }
+  return new Promise((resolve, reject) => {
+    const settle = (error?: Error) => {
+      zip.off("entry", onEntry);
+      zip.off("close", onClose);
+      stream.off("error", settle);
+      if (!error) return resolve();
+      stream.destroy();
+      reject(error);
+    };
+    // Entries are announced in order; earlier ones (a manifest) are not this one.
+    const onEntry = (entry: EntryData) => {
+      if (entry.name === data.name) settle();
+    };
+    const onClose = () => settle(new ArchiveCancelled());
+    zip.on("entry", onEntry);
+    zip.once("close", onClose);
+    stream.once("error", settle);
+    zip.append(stream, data);
+  });
+}
+
+/** `zip.finalize()`, which never settles once the ZIP is destroyed: ArchiveCancelled then. */
+export function finalizeArchive(zip: ZipArchive): Promise<void> {
+  if (zip.destroyed) return Promise.reject(new ArchiveCancelled());
+  return new Promise((resolve, reject) => {
+    // A fast reader can take the whole ZIP, and "close" fire, before
+    // finalize()'s promise settles: only a ZIP closed before its end was cancelled.
+    const onClose = () => (zip.readableEnded ? resolve() : reject(new ArchiveCancelled()));
+    zip.once("close", onClose);
+    zip
+      .finalize()
+      .then(resolve, reject)
+      .finally(() => zip.off("close", onClose));
+  });
+}
+
+/** Stops a ZIP whose filling failed; a cancelled download is not worth a log line. */
+function stopArchive(zip: ZipArchive, error: unknown) {
+  if (!(error instanceof ArchiveCancelled)) console.error("[archive]", error);
+  zip.abort();
+}
 
 /** `0001-camille-1a2b3c4d.jpg` (or `.mp4`): sorts in the order photos were taken, says who took them. Shared by the ZIP and the cloud export. */
 export function photoFileName(index: number, photo: Pick<PhotoRow, "id" | "guestName" | "mediaType">): string {
@@ -25,19 +86,13 @@ export function archiveResponse(event: EventRow, rows: PhotoRow[], suffix?: stri
   // opening them all at once would hold one HTTP connection per photo.
   void (async () => {
     for (const [i, photo] of rows.entries()) {
+      if (zip.destroyed) throw new ArchiveCancelled();
       const opened = await openPhotoStream(event.id, photo.id, "original", photo.mediaType).catch(() => null);
       if (!opened) continue;
-      zip.append(opened.stream, { name: photoFileName(i, photo) });
-      await new Promise<void>((resolve, reject) => {
-        zip.once("entry", () => resolve());
-        opened.stream.once("error", reject);
-      });
+      await appendStream(zip, opened.stream, { name: photoFileName(i, photo) });
     }
-    await zip.finalize();
-  })().catch((error) => {
-    console.error("[archive]", error);
-    zip.abort();
-  });
+    await finalizeArchive(zip);
+  })().catch((error) => stopArchive(zip, error));
 
   const filename = `${slugify(event.name) || "photos"}${suffix ? `-${suffix}` : ""}.zip`;
   return new Response(Readable.toWeb(zip) as ReadableStream, {
@@ -69,19 +124,13 @@ export function guestbookArchiveResponse(event: EventRow, rows: MessageRow[]): R
   void (async () => {
     for (const [i, m] of rows.entries()) {
       if (!m.audioExt) continue;
+      if (zip.destroyed) throw new ArchiveCancelled();
       const opened = await storage().open(audioKey(m)).catch(() => null);
       if (!opened) continue;
-      zip.append(opened.stream, { name: `${names[i]}.${m.audioExt}`, store: true });
-      await new Promise<void>((resolve, reject) => {
-        zip.once("entry", () => resolve());
-        opened.stream.once("error", reject);
-      });
+      await appendStream(zip, opened.stream, { name: `${names[i]}.${m.audioExt}`, store: true });
     }
-    await zip.finalize();
-  })().catch((error) => {
-    console.error("[archive]", error);
-    zip.abort();
-  });
+    await finalizeArchive(zip);
+  })().catch((error) => stopArchive(zip, error));
 
   return new Response(Readable.toWeb(zip) as ReadableStream, {
     headers: {

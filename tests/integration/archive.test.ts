@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
+import fs from "node:fs";
 import yauzl from "yauzl";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { freshEnv } from "../helpers/env";
 
 let env: Awaited<ReturnType<typeof freshEnv>>;
@@ -139,5 +140,48 @@ describe("guestbookArchiveResponse", () => {
     expect(audio.method).toBe(0);
     expect(audio.size).toBe(voice.length);
     expect(audio.body.equals(voice)).toBe(true);
+  });
+});
+
+/** Open file descriptors of this process (Linux), or null where /proc doesn't exist. */
+const openFds = () => (fs.existsSync("/proc/self/fd") ? fs.readdirSync("/proc/self/fd").length : null);
+
+/** Polls until `check` holds, for up to two seconds. */
+async function eventually(check: () => boolean): Promise<boolean> {
+  for (let i = 0; i < 100; i++) {
+    if (check()) return true;
+    await new Promise((r) => setTimeout(r, 20));
+  }
+  return check();
+}
+
+describe("a cancelled ZIP download", () => {
+  it("closes the photo it was reading and stops, without an error", async () => {
+    const { createEvent } = await import("@/lib/events");
+    const { insertPhoto, listForArchive } = await import("@/lib/photos");
+    const { writePhotoFiles } = await import("@/lib/storage/files");
+    const { newId } = await import("@/lib/security/ids");
+    const { archiveResponse } = await import("@/lib/archive");
+    const event = createEvent({ name: "Cancelled" });
+    for (let i = 0; i < 4; i++) {
+      const id = newId();
+      await writePhotoFiles(event.id, id, { original: crypto.randomBytes(2_000_000), display: Buffer.from("d"), thumb: Buffer.from("t") });
+      insertPhoto({ id, eventId: event.id, guestId: "g", guestName: null, width: 1, height: 1, bytes: 2_000_000, status: "visible" });
+    }
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const before = openFds();
+
+    for (let round = 0; round < 5; round++) {
+      const reader = archiveResponse(event, listForArchive(event.id, "visible")).body!.getReader();
+      expect((await reader.read()).done).toBe(false);
+      await reader.cancel();
+    }
+
+    if (before !== null) expect(await eventually(() => openFds()! <= before)).toBe(true);
+    expect(error).not.toHaveBeenCalled();
+    // And the next, complete, download is whole.
+    const entries = await unzip(Buffer.from(await archiveResponse(event, listForArchive(event.id, "visible")).arrayBuffer()));
+    expect(entries.map((e) => e.size)).toEqual([2_000_000, 2_000_000, 2_000_000, 2_000_000]);
+    error.mockRestore();
   });
 });
