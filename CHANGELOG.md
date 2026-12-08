@@ -15,6 +15,9 @@ always run on their own at startup; take a backup first all the same
 
 - One migration runs at startup: a column and an index on the photos table, for
   the fix below. Photos already stored are not changed.
+- Another migration adds a table for the guests' hearts and the event setting
+  that allows them (on for every event: it only shows where the album is
+  shared). Nothing to do.
 - The number settings read by Guestroll (`MAX_UPLOAD_MB`,
   `MAX_IMAGE_MEGAPIXELS`, `IMAGE_QUEUE_CONCURRENCY`, `IMAGE_QUEUE_WAITING`,
   `MAX_VIDEO_MB`, `MAX_VIDEO_SECONDS`, `SMTP_PORT`,
@@ -33,6 +36,23 @@ always run on their own at startup; take a backup first all the same
   packages with published advisories (`glob`, `minimatch`). Photo, guestbook
   and backup ZIPs are built as before, and backups made by earlier versions
   still restore.
+
+### Added
+
+- **Guests can put a heart on photos.** When the hosts share the album, each
+  guest can love the photos they like: tap ♥ on a photo, or double-tap it
+  full size. One heart per guest and photo, taken back with another tap.
+  Guests see how many hearts a photo has and their own, never who gave them.
+  Only approved photos take hearts, and closing uploads doesn't stop them;
+  gallery links stay read-only. On by default wherever the album is shared,
+  *Guests can react with a heart* in **Settings → Guests** turns it off.
+- For the hosts: each photo's hearts on the contact sheet and in the review,
+  a **Most loved** filter (most hearts first), and a **Most loved** card in
+  the event's stats (hearts in all, the six most loved photos). A hidden
+  photo's hearts stop counting until it is approved again. Favorites stay
+  your own picks, separate from hearts.
+- The live wall can show a small heart and the count on loved photos
+  (**Show the guests' hearts**, off by default).
 
 ### Changed
 

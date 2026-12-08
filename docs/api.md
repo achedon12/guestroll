@@ -20,6 +20,7 @@ Errors are JSON: `{ "error": "<code>", "details"?: { field: message } }`.
 | `video_too_long` | 413 | A video longer than `MAX_VIDEO_SECONDS` |
 | `invalid_image` | 415 | Not a supported image |
 | `invalid_video` | 415 | Not an MP4, MOV or WebM with a video track |
+| `reactions_off` | 403 | The event doesn't take hearts now (turned off, or the album isn't shared) |
 | `rate_limited` | 429 | Slow down; see `Retry-After` |
 
 ## Guest routes
@@ -36,7 +37,9 @@ Authenticated by the `gr_guest` cookie.
 | `POST /api/e/:slug/photos?at=&challenge=` (video) | `Content-Type: application/vnd.guestroll.video`, `X-Poster-Bytes: <n>`; the body is the poster frame (a JPEG, `n` bytes), then the video | `201 { photo: PhotoDto }` with `video: { durationMs }`. The event must accept videos. Not multipart, so the video streams to disk instead of memory. |
 | `POST /api/e/:slug/photos` with `Idempotency-Key: <key>` (photo or video) | as above | The first time, `201` as above. Sent again by the same guest to the same event with the same key: `200 { photo }`, the photo stored the first time, with `Idempotent-Replayed: true`; nothing is stored or counted again (see below) |
 | `DELETE /api/e/:slug/photos/:id` | | `{ ok }`: the guest's own photo, files included; `404` otherwise |
-| `GET /api/e/:slug/photos?before=<ms>&scope=all` | | `{ photos: PhotoDto[], nextCursor }`: the guest's own photos; with `scope=all` and a shared album, the others' approved ones too |
+| `GET /api/e/:slug/photos?before=<ms>&scope=all` | | `{ photos: PhotoDto[], nextCursor }`: the guest's own photos; with `scope=all` and a shared album, the others' approved ones too. While the event takes hearts, visible photos carry `reactions` and `reacted` |
+| `PUT /api/e/:slug/photos/:id/reaction` | | `{ reacted: true, reactions }`: the guest's heart on a visible photo of a shared album (see below) |
+| `DELETE /api/e/:slug/photos/:id/reaction` | | `{ reacted: false, reactions }`: the heart taken back |
 | `GET /api/e/:slug/logo?v=<n>` | | The event logo (PNG), public with the slug |
 | `GET /api/media/:id?v=thumb\|display\|original\|play[&download=1]` | | The image, if the viewer may see it. For a video, `thumb` and `display` are its poster, `original` the video as filmed, and `play` the same video for whoever may see its poster. `original` and `play` honour `Range`. |
 
@@ -73,6 +76,24 @@ each shot).
 - Without the header, every upload is a new photo, as before (scripts, the
   photographer import).
 
+#### Hearts
+
+Guests who joined the event can put a heart on its photos while the hosts share
+the album and leave *Guests can react with a heart* on (`guestReactions`).
+
+- One per guest (the `gr_guest` cookie) and photo. Both methods are idempotent:
+  a second `PUT`, even sent at the same moment, keeps one heart; a `DELETE`
+  with nothing to take back answers the same way. `reactions` is the photo's
+  count afterwards, everyone's hearts included.
+- `403 forbidden` without a guest cookie for the event: a stranger, a gallery
+  link's visitor (links are read-only), an admin's session alone.
+  `403 reactions_off` when the event doesn't take hearts. `404` for a pending,
+  hidden or deleted photo, or one of another event.
+- Closed uploads don't close hearts. Rate-limited per guest, per event and per
+  address (see [Security](security.md#abuse)).
+- Nobody learns who gave a heart: guests get the count and their own state,
+  admins the count.
+
 ### Gallery link routes
 
 Authenticated by the `gr_share` cookie, set by `unlock`.
@@ -94,6 +115,8 @@ interface PhotoDto {
   mine: boolean;
   downloads?: number; // admins only
   favorite?: boolean;  // admins only
+  reactions?: number;  // guests' hearts, visible photos only: admins always, guests while hearts are on
+  reacted?: boolean;   // guests only: whether this guest gave one
   challengeId: string | null;
   createdAt: number;  // epoch ms
 }
@@ -145,7 +168,8 @@ deletion, accounts and email settings are for owners (`403` otherwise).
 | `PATCH /api/admin/events/:id/spots/:spotId` | `{ label }` | `{ spot }` |
 | `DELETE /api/admin/events/:id/spots/:spotId` | | `{ ok }`; its photos stay, untagged |
 | `GET /api/admin/events/:id/photos?status=&favorites=1&challenge=&before=&beforeId=` | | `{ photos, nextCursor, nextCursorId }`: send both back as `before` and `beforeId` for the next page (`before` alone skips photos sharing that millisecond) |
-| `GET /api/admin/events/:id/photos?…&counts=1` | | `{ counts: { all, pending, visible, hidden, favorites, blurry, duplicates } }` for the challenge and spot given. The first page (no `before`) carries `counts` too |
+| `GET /api/admin/events/:id/photos?loved=1&before=&beforeId=&beforeLoves=` | | "Most loved": the visible photos with at least one heart, most hearts first, then newest first; `nextCursorLoves` too, to send back as `beforeLoves` with the other two. Every photo of every list carries `reactions` (visible ones) |
+| `GET /api/admin/events/:id/photos?…&counts=1` | | `{ counts: { all, pending, visible, hidden, favorites, loved, blurry, duplicates } }` for the challenge and spot given. The first page (no `before`) carries `counts` too |
 | `GET /api/admin/events/:id/photos?…&ids=1` | | `{ ids, pendingVideos }`: every id the filter matches (5000 at most), and those of pending videos among them, for selecting a whole filter |
 | `POST /api/admin/events/:id/photos` | `{ action: "approve"\|"hide"\|"favorite"\|"unfavorite"\|"delete", ids }` | `{ changed }` |
 | `POST /api/admin/events/:id/photos/import` | multipart: `photo`, optional `credit` | `201 { photo }`, visible at once |
@@ -161,7 +185,7 @@ deletion, accounts and email settings are for owners (`403` otherwise).
 | `GET /api/admin/updates` | | Owners: `{ current, latest, available, checkEnabled, history, updater }` |
 | `POST /api/admin/updates/check` | | `{ available }`, or `502` when GitHub can't be reached |
 | `POST /api/admin/updates/apply` | `{ version, skipBackup? }` (the available version only) | `202 { job, backup }`; `409/502` if the backup or the updater fails |
-| `GET /api/admin/stats[?eventId=]` | | Totals, time series, top guests |
+| `GET /api/admin/stats[?eventId=]` | | Totals, time series, top guests; with `eventId`, `reactions: { total, top: [{ id, reactions, guestName }] }` (hearts on visible photos, the six most loved), `null` otherwise |
 | `GET /api/admin/events/:id/messages?status=&before=&beforeId=` | | `{ messages, nextCursor, nextCursorId }`, paged like photos |
 | `POST /api/admin/events/:id/messages` | `{ action: "approve"\|"hide"\|"delete", ids }` | `{ changed }` |
 | `GET /api/admin/events/:id/messages/archive` | | ZIP: `guestbook.txt` and the voice notes |
@@ -180,7 +204,7 @@ Event fields: `name`, `description`, `eventDate` (`YYYY-MM-DD`), `accentColor`
 `captureMode` (`camera`|`picker`|`both`), `askGuestName`, `maxPhotosPerGuest`,
 `defaultLocale` (`en`|`fr`|`it`|`es`|`null`), `collectGuestEmails`,
 `notifyAdminSummary`, `emailGuestsGallery`, `galleryLinkDays` (0–3650),
-`galleryLinkDownload`, `galleryMailIncludesPassword`, `galleryLinkFavorites`, `guestbookEnabled`, `guestbookVoice`, `guestbookInGallery`, `challenges` (list of `{ id?, label }` or strings; ids are kept, new ones assigned), `wallStyle` (object, see `src/lib/wall.ts`), `frame` (`none`\|`print`\|`border`\|`stamp`), `captureFilters`, `allowVideos`, `liveCamera`, `qrStyle` (object, see
+`galleryLinkDownload`, `galleryMailIncludesPassword`, `galleryLinkFavorites`, `guestbookEnabled`, `guestbookVoice`, `guestbookInGallery`, `sharedAlbum` (`off`\|`during`\|`after`), `guestReactions` (on by default, applies while the album is shared), `challenges` (list of `{ id?, label }` or strings; ids are kept, new ones assigned), `wallStyle` (object, see `src/lib/wall.ts`), `frame` (`none`\|`print`\|`border`\|`stamp`), `captureFilters`, `allowVideos`, `liveCamera`, `qrStyle` (object, see
 `src/lib/qr/style.ts`).
 
 Downloads: `archive`, `album` and `backup?download=1` take an optional

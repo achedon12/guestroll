@@ -21,6 +21,13 @@ ones, never the originals, and no download button for them. The guest page
 says which mode is on. It is off by default, per event, and leaves gallery
 links unchanged.
 
+With the album shared, guests can also put a **heart** on its photos (the hosts
+can turn that off). A heart is tied to the guest cookie, one per guest and
+photo, and only on approved photos of that event; guests see how many hearts a
+photo has and whether they gave one, never who did. Gallery-link visitors and
+admins' sessions can't give any: links stay read-only, and the hosts have their
+favorites. Hearts are deleted with their photo and with the event.
+
 ## How photos stay private
 
 - **No public files.** Photos are stored outside the web root
@@ -243,6 +250,7 @@ links unchanged.
 | Access code | 10 attempts per minute per guest, 30 wrong codes per minute per event, in-flight guesses included |
 | Uploads | 30 per minute per guest, 300 per event, 120 per address (behind `TRUST_PROXY`), plus the per-guest quota |
 | Guestbook | 10 messages per minute per guest, 60 per event, 30 per address (behind `TRUST_PROXY`) |
+| Hearts | 60 per minute per guest, 1,200 per event, 240 per address (behind `TRUST_PROXY`) |
 | Gallery link password | 10 attempts per minute per IP and link |
 | Test email | 5 per minute |
 
