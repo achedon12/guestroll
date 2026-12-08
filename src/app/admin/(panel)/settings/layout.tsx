@@ -24,7 +24,7 @@ export default async function SettingsLayout({ children }: { children: React.Rea
     <>
       <PageHeader title={t("admin.settings")} />
       <div className="grid gap-x-10 gap-y-6 md:grid-cols-[13rem_minmax(0,1fr)]">
-        <aside className="min-w-0 md:sticky md:top-20 md:self-start">
+        <aside className="min-w-0 md:sticky md:top-24 md:self-start">
           <SettingsNav owner={owner} attention={attention} />
         </aside>
         <div className="min-w-0">{children}</div>

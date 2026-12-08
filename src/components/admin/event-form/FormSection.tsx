@@ -10,7 +10,7 @@ export function FormSection({ id, title, description, children }: { id: string; 
     <fieldset id={id} className="grid scroll-mt-32 gap-x-10 gap-y-4 md:scroll-mt-24 border-t border-line py-8 first:border-t-0 first:pt-2 md:grid-cols-[14rem_minmax(0,1fr)]">
       <legend className="contents">
         <span className="block space-y-1.5">
-          <span className="block text-[17px] font-semibold">{title}</span>
+          <span className="block text-lg leading-snug font-bold tracking-tight">{title}</span>
           {description && <span className="block text-sm text-pretty text-ink-muted">{description}</span>}
         </span>
       </legend>

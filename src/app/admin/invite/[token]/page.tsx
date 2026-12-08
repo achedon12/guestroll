@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
+import { AuthShell } from "@/components/admin/AuthShell";
 import { InviteForm } from "@/components/admin/InviteForm";
-import { Brand } from "@/components/Brand";
 import { config } from "@/lib/config";
 import { getT } from "@/lib/i18n/server";
 import { findInvitation } from "@/lib/invitations";
@@ -14,17 +14,8 @@ export default async function InvitePage({ params }: { params: Promise<{ token: 
   const invitation = config.demo.enabled ? undefined : findInvitation(token);
   const t = await getT();
   return (
-    <main className="grid min-h-dvh place-items-center px-5">
-      <div className="w-full max-w-sm space-y-8">
-        <div className="space-y-4">
-          <Brand name={config.appName} />
-          <div className="space-y-1">
-            <h1 className="text-3xl font-bold tracking-tight">{t("admin.invite.title", { app: config.appName })}</h1>
-            <p className="text-ink-muted">{invitation ? t("admin.invite.hint", { email: invitation.email }) : t("admin.invite.invalid")}</p>
-          </div>
-        </div>
-        {invitation && <InviteForm token={token} />}
-      </div>
-    </main>
+    <AuthShell appName={config.appName} title={t("admin.invite.title", { app: config.appName })} lead={invitation ? t("admin.invite.hint", { email: invitation.email }) : t("admin.invite.invalid")}>
+      {invitation && <InviteForm token={token} />}
+    </AuthShell>
   );
 }

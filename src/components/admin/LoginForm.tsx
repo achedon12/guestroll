@@ -79,7 +79,7 @@ export function LoginForm({ demo, initialStep = "password" }: { demo?: { usernam
             />
           )}
         </Field>
-        <Button type="submit" loading={busy} className="w-full">
+        <Button type="submit" size="lg" loading={busy} className="w-full">
           {t("admin.signIn")}
         </Button>
         <button
@@ -109,7 +109,7 @@ export function LoginForm({ demo, initialStep = "password" }: { demo?: { usernam
           <PasswordInput {...field} autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
         )}
       </Field>
-      <Button type="submit" loading={busy} className="w-full">
+      <Button type="submit" size="lg" loading={busy} className="w-full">
         {t("admin.signIn")}
       </Button>
     </form>

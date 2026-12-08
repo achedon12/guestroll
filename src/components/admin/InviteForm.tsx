@@ -54,7 +54,7 @@ export function InviteForm({ token }: { token: string }) {
         {(field) => <PasswordInput {...field} value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="new-password" required />}
       </Field>
       {error && <p className="text-sm text-danger">{error}</p>}
-      <Button type="submit" loading={busy} className="w-full">
+      <Button type="submit" size="lg" loading={busy} className="w-full">
         {t("admin.invite.submit")}
       </Button>
     </form>

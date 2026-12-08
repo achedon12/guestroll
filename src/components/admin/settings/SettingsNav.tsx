@@ -31,7 +31,7 @@ export function SettingsNav({ owner, attention }: { owner: boolean; attention: P
   // `relative`: the sr-only notes are absolutely placed; without a positioned
   // ancestor they sat against <body> and widened the page on phones.
   return (
-    <nav aria-label={t("admin.settings")} className="relative -mx-4 overflow-x-auto px-4 md:mx-0 md:overflow-visible md:px-0">
+    <nav aria-label={t("admin.settings")} className="relative -mx-4 overflow-x-auto px-4 sm:-mx-8 sm:px-8 md:mx-0 md:overflow-visible md:px-0">
       <ul role="list" className="flex gap-1 md:flex-col">
         {areas.map(({ key, icon: Icon }) => {
           const active = pathname.endsWith(`/settings/${key}`);
@@ -43,15 +43,16 @@ export function SettingsNav({ owner, attention }: { owner: boolean; attention: P
                 href={`/admin/settings/${key}`}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex items-start gap-3 rounded-lg px-3 py-2.5 transition-colors",
-                  active ? "bg-surface text-ink shadow-sm ring-1 ring-line" : "text-ink-soft hover:bg-surface/60 hover:text-ink",
+                  "flex min-h-11 items-start gap-3 rounded-lg px-3 py-2.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink",
+                  // As in the top bar: the current area in ink, so it reads whatever the theme.
+                  active ? "bg-ink text-canvas" : "text-ink-soft hover:bg-surface hover:text-ink",
                 )}
               >
                 <Icon className="mt-0.5 size-4 shrink-0" aria-hidden />
                 <span className="min-w-0">
-                  <span className="block text-[15px] font-medium whitespace-nowrap">{t(`admin.settingsNav.${key}` as MessageKey)}</span>
+                  <span className="block text-[15px] font-semibold whitespace-nowrap">{t(`admin.settingsNav.${key}` as MessageKey)}</span>
                   {note && (
-                    <span className={cn("mt-0.5 hidden items-center gap-1.5 text-xs md:flex", note.tone === "warn" ? "text-danger" : "text-ink-muted")}>
+                    <span className={cn("mt-0.5 hidden items-center gap-1.5 text-xs md:flex", active ? "text-canvas/80" : note.tone === "warn" ? "text-danger" : "text-ink-muted")}>
                       <span className={cn("size-1.5 rounded-full", note.tone === "warn" ? "bg-danger" : "bg-accent")} aria-hidden />
                       {note.text}
                     </span>
