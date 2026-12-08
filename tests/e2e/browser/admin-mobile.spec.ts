@@ -47,13 +47,13 @@ test.describe("admin on a phone", () => {
     test.setTimeout(180_000);
     const host = await admin(baseURL!);
     const event = await createEvent(host);
-    const username = `bar${uniqueSuffix(6)}`;
-    const res = await host.post("/api/admin/accounts", { data: { username, name: "Bar Org", role: "organizer", eventIds: [event.id] } });
+    const email = `bar.${uniqueSuffix(6)}@example.test`;
+    const res = await host.post("/api/admin/accounts", { data: { email, name: "Bar Org", role: "organizer", eventIds: [event.id] } });
     expect(res.status()).toBe(201);
     const { password } = await res.json();
     // A phone of its own for the organizer, beside the owner's.
     const organizer = await browser.newPage({ ...devices["Pixel 7"], baseURL });
-    const signed = await organizer.request.post("/api/admin/login", { data: { username, password }, headers: { Origin: baseURL! } });
+    const signed = await organizer.request.post("/api/admin/login", { data: { email, password }, headers: { Origin: baseURL! } });
     expect(signed.ok()).toBe(true);
 
     for (const [who, p] of [
