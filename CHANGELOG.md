@@ -11,8 +11,43 @@ always run on their own at startup; take a backup first all the same
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-08
+
+### Upgrading
+
+- The home page of an instance (`/`) now presents Guestroll, with links to
+  support the project. Set `HOME_PAGE=minimal` to keep the previous page, and
+  `SUPPORT_LINKS=off` to remove the support links from the home page and the
+  admin.
+- Two migrations run at startup: an index on the activity table (a few seconds
+  on an instance with hundreds of thousands of album views) and the new
+  *Open the camera on arrival* setting, off on every existing event.
+- Idle connections now stay open 130 seconds (`KEEP_ALIVE_TIMEOUT`). If your
+  reverse proxy keeps them longer than that, raise this value above it.
+- Custom capture components: the `guest.takeMedia` string is gone, replaced by
+  `guest.takeVideo` (see *Changed*).
+
+### Security
+
+- Next.js 16.4.6 and Nodemailer 10.6.2 fix published advisories in 16.4.1 and
+  10.1.1, and `cross-spawn` moves past a critical one pulled in through the ZIP
+  library. Update even if you don't need the new features.
+
 ### Added
 
+- **A home page that presents Guestroll** (`HOME_PAGE=showcase`, the
+  default): the product's own screenshots in light and dark, how it works, its
+  features, the privacy promise and the one-command install, leading to the
+  admin. No event data is shown on it. `HOME_PAGE=minimal` keeps the previous
+  page (the instance name, one line, a button to the admin); any other value
+  logs a warning and shows the showcase.
+- Links to support the project (Ko-fi, PayPal, GitHub Sponsors) on the
+  showcase home page and in the admin, never on a guest's page, the booth, the
+  gallery or the wall. `SUPPORT_LINKS=off` removes them everywhere;
+  `SUPPORT_KOFI_URL`, `SUPPORT_PAYPAL_URL` and `SUPPORT_GITHUB_URL` change or
+  remove each one (only those platforms' profile pages are accepted).
+- The documentation website opens on a landing page with the app's
+  screenshots.
 - **Open the camera on arrival**, a new event setting (Settings → Uploads),
   off by default: guests who scan the QR code land on a live camera inside
   the page, with a big shutter and a front/back switch, instead of tapping to
@@ -136,6 +171,8 @@ always run on their own at startup; take a backup first all the same
 
 ### Fixed
 
+- The Docker image ships `public/` (icons, manifest, screenshots)
+  explicitly. It was only there because the build copied the whole project.
 - Admin: an event's settings tab no longer grows wider than a 320 px phone in
   French or German: the delete button's long label now wraps. Settings pages no
   longer grow sideways on phones, and the QR designer, live wall and slideshow
@@ -409,7 +446,8 @@ First release.
 - English, French, Italian and Spanish; light and dark themes.
 - One multi-arch Docker image with a `/data` volume.
 
-[Unreleased]: https://github.com/achedon12/guestroll/compare/v0.6.2...develop
+[Unreleased]: https://github.com/achedon12/guestroll/compare/v0.7.0...develop
+[0.7.0]: https://github.com/achedon12/guestroll/compare/v0.6.2...v0.7.0
 [0.6.2]: https://github.com/achedon12/guestroll/compare/v0.6.1...v0.6.2
 [0.6.1]: https://github.com/achedon12/guestroll/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/achedon12/guestroll/compare/v0.5.0...v0.6.0
