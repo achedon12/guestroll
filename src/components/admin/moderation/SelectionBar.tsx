@@ -41,8 +41,9 @@ export function SelectionBar({
   const look = "h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg px-2.5 text-sm font-medium transition-colors hover:bg-canvas/15 focus-visible:outline-2 focus-visible:outline-canvas disabled:opacity-50 sm:h-9 sm:px-3";
   const item = `inline-flex ${look}`;
   return (
-    <div className="sticky bottom-[calc(1rem+env(safe-area-inset-bottom))] z-20 mx-auto flex w-fit max-w-full flex-nowrap items-center gap-0.5 rounded-xl bg-ink p-1 pl-3 text-canvas shadow-xl sm:gap-1 sm:p-1.5 sm:pl-3">
-      <span className="mr-1 text-sm font-medium whitespace-nowrap tabular-nums sm:mr-2">{t("admin.moderation.selected", { n: count })}</span>
+    <div className="sticky bottom-[calc(1rem+env(safe-area-inset-bottom))] z-20 mx-auto flex w-fit max-w-full flex-wrap items-center gap-0.5 rounded-xl bg-ink p-1 pl-3 text-canvas shadow-xl sm:gap-1 sm:p-1.5 sm:pl-3">
+      {/* Its own row on a narrow phone: see .selection-count in globals.css. */}
+      <span className="selection-count">{t("admin.moderation.selected", { n: count })}</span>
       {shown.map(({ action, icon: Icon, ...rest }) => (
         <button
           key={action}

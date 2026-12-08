@@ -26,7 +26,8 @@ export function EventPicker({ events, value, onChange, legend }: EventPickerProp
   const toggle = (id: string) => onChange(chosen.has(id) ? value.filter((v) => v !== id) : [...value, id]);
 
   return (
-    <fieldset className="space-y-2">
+    // min-w-0: a fieldset is as wide as its content by default, which scrolled the page sideways on a phone.
+    <fieldset className="min-w-0 space-y-2">
       <legend className="text-sm font-medium">{legend}</legend>
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative min-w-48 flex-1">
