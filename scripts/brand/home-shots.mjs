@@ -6,7 +6,10 @@
 // guest-*.png (top of the guest page) and prints-*.png (the same page scrolled
 // to the guest's photos) on a 390x844 phone; dashboard-*.png, moderation-*.png
 // (three photos selected) and gallery-*.png (a gallery link) on a 1440x900
-// laptop. Once: wall.png (1600x900) and poster.png (the printable QR card).
+// laptop. Once: wall.png (1600x900) and poster.png (the printable QR card, on a
+// 1440x1195 window: the crop below is fractions of that).
+// The instance runs with PUBLIC_URL=https://photos.example.com (the wall and
+// poster print it), and the gallery is shot once unlocked, not its password page.
 //
 // Encoded once, here, rather than by the image optimizer at runtime: the Docker
 // image can't write next/image's cache, so it would encode on every request.
@@ -38,6 +41,16 @@ const SHOTS = {
   wall: ["wall.png", WINDOW],
   poster: ["poster.png", [360, 540, 720, 1080], [0.27, 0.21, 0.46, 0.63]],
 };
+
+// Wrong raw shots fail here, before the current ones are removed, rather than land on the home page.
+const poster = await sharp(path.join(raw, "poster.png")).metadata();
+if (Math.abs(poster.height / poster.width - 1195 / 1440) > 0.01) {
+  throw new Error(`poster.png is ${poster.width}x${poster.height}: shoot it on a 1440x1195 window (at 2x or 3x), or the crop cuts the code.`);
+}
+for (const file of ["gallery-light.png", "gallery-dark.png"]) {
+  // A grid of photos is busy (entropy about 4.5); the album's password page is a flat form (about 0.6).
+  if ((await sharp(path.join(raw, file)).stats()).entropy < 3) throw new Error(`${file} looks like the album's password page: unlock the gallery before shooting it.`);
+}
 
 fs.rmSync(out, { recursive: true, force: true });
 fs.mkdirSync(out, { recursive: true });

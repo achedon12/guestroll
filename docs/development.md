@@ -167,7 +167,9 @@ next/image's cache, so the optimizer would encode them on every request. Most
 exist in both themes, and the page shows the one matching the visitor's. To
 refresh them, seed an instance (above, with a few days of activity so the
 dashboard's chart isn't a single bar), take the raw screenshots listed at the
-top of `scripts/brand/home-shots.mjs` (2x or 3x, in English), then:
+top of `scripts/brand/home-shots.mjs` (2x or 3x, in English; the instance
+started with `PUBLIC_URL=https://photos.example.com`, the gallery unlocked
+before its shot), then:
 
 ```bash
 node scripts/brand/home-shots.mjs <raw-dir>   # writes src/components/home/shots/

@@ -6,6 +6,16 @@ const [base, password, slug, eventId, out, imgDir] = process.argv.slice(2);
 const browser = await puppeteer.launch({ executablePath: process.env.CHROME_PATH ?? "/usr/bin/google-chrome", headless: true, args: ["--no-sandbox", "--hide-scrollbars"] });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+// The guest link shows on the share tab and the wall: it must be the demo address
+// (the instance started with PUBLIC_URL=https://photos.example.com), never this machine's.
+const DEMO_HOST = "photos.example.com";
+async function assertDemoUrl(page, name) {
+  const text = await page.evaluate(() => document.body.innerText + " " + [...document.querySelectorAll("input")].map((i) => i.value).join(" "));
+  if (!text.includes(DEMO_HOST) || text.includes(new URL(base).host)) {
+    throw new Error(`${name}: the page shows ${new URL(base).host} instead of ${DEMO_HOST}. Start the instance with PUBLIC_URL=https://${DEMO_HOST}.`);
+  }
+}
+
 async function context(theme) {
   const c = await browser.createBrowserContext();
   const page = await c.newPage();
@@ -55,6 +65,7 @@ for (const [name, path] of [["dashboard", "/admin"], ["moderation", `/admin/even
     for (const tile of tiles.slice(1, 4)) await tile.click();
     await sleep(400);
   }
+  if (name === "share") await assertDemoUrl(admin, name);
   await admin.screenshot({ path: `${out}/${name}.png` });
 }
 const adminDark = await context("dark");
@@ -67,6 +78,7 @@ await adminDark.screenshot({ path: `${out}/dashboard-dark.png` });
 await admin.setViewport({ width: 1600, height: 900, deviceScaleFactor: 1.5 });
 await admin.goto(`${base}/admin/events/${eventId}/wall`, { waitUntil: "networkidle0" });
 await sleep(3000);
+await assertDemoUrl(admin, "wall");
 await admin.screenshot({ path: `${out}/wall.png` });
 
 await browser.close();
