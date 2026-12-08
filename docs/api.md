@@ -68,7 +68,8 @@ each shot).
 - Two requests with the same key at once leave one photo: the second waits its
   turn (`429`, as for any two uploads of one guest) or, if it got in, gets the
   first one's photo.
-- Once the guest deletes the photo, its key is free again.
+- Once the guest or the hosts delete the photo, its key is free again: a later
+  resend of the same capture stores it again.
 - Without the header, every upload is a new photo, as before (scripts, the
   photographer import).
 
