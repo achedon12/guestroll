@@ -1,5 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque } from "next/font/google";
+import { headers } from "next/headers";
+import { Analytics } from "@/components/Analytics";
+import { ANALYTICS_HEADER, analyticsForRequest } from "@/lib/analytics/server";
 import { I18nProvider } from "@/components/I18nProvider";
 import { config } from "@/lib/config";
 import { messages } from "@/lib/i18n/messages";
@@ -43,12 +46,17 @@ export const viewport: Viewport = {
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const [locale, theme] = await Promise.all([getLocale(), getTheme()]);
+  const [locale, theme, requestHeaders] = await Promise.all([getLocale(), getTheme(), headers()]);
+  // Off unless an owner set it up, and only where the proxy allowed it for this
+  // page (never on the booth or the wall, for instance) and this visitor (no
+  // Do Not Track or GPC).
+  const analytics = requestHeaders.get(ANALYTICS_HEADER) === "on" ? analyticsForRequest(requestHeaders) : null;
   return (
     <html lang={locale} className={bricolage.variable} data-theme={theme === "system" ? undefined : theme}>
       <body className="min-h-dvh">
         {config.demo.enabled && <DemoBanner nextReset={nextDemoReset()} />}
         <I18nProvider locale={locale} messages={messages[locale]}>{children}</I18nProvider>
+        {analytics && <Analytics settings={analytics} />}
       </body>
     </html>
   );

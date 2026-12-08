@@ -1,7 +1,9 @@
+import { AnalyticsSettings } from "@/components/admin/AnalyticsSettings";
 import { SettingsSection } from "@/components/admin/settings/SettingsSection";
 import { UpdatesCard } from "@/components/admin/UpdatesCard";
 import { SupportButtons } from "@/components/support/SupportLinks";
 import { supportLinks } from "@/lib/support";
+import { analyticsForForm } from "@/lib/analytics/server";
 import { requireAdminPage } from "@/lib/auth/guard";
 import { config } from "@/lib/config";
 import { getLocale, getT } from "@/lib/i18n/server";
@@ -36,6 +38,8 @@ export default async function SystemSettingsPage() {
           github.com/achedon12/guestroll
         </a>
       </SettingsSection>
+      {/* A public demo sends nothing out: no tracker to set up there. */}
+      {!config.demo.enabled && <AnalyticsSettings initial={analyticsForForm()} />}
       {support.length > 0 && (
         <SettingsSection id="support" title={t("home.support.footer")} description={t("admin.support.aboutBody")}>
           <SupportButtons links={support} labels={{ support: t("home.support.footer"), opens: t("home.support.opens") }} size="md" />

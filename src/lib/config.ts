@@ -57,6 +57,7 @@ function homePage(): "showcase" | "minimal" {
   return "showcase";
 }
 
+import { analyticsFromEnv } from "./analytics/settings";
 import { CAPTURE_MODES, LOCALES } from "./constants";
 
 export { CAPTURE_MODES, LOCALES, type CaptureMode, type Locale } from "./constants";
@@ -227,6 +228,12 @@ export const config = {
       github: process.env.SUPPORT_GITHUB_URL,
     },
   },
+  /**
+   * Web analytics for the people who run the instance (Matomo, Plausible or
+   * Umami), off unless set. When ANALYTICS_PROVIDER is set, these win over
+   * what an owner saved in Admin → Settings → System (see lib/analytics).
+   */
+  analytics: analyticsFromEnv(),
   /** Time zone of scheduled backups (and of stats): the container's TZ. */
   timeZone: process.env.TZ?.trim() || "UTC",
 
