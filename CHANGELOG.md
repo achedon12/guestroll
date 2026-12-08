@@ -11,6 +11,8 @@ always run on their own at startup; take a backup first all the same
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-08
+
 ### Upgrading
 
 - **The admin now signs in with an email address and a password.** Sign in
@@ -751,7 +753,8 @@ First release.
 - English, French, Italian and Spanish; light and dark themes.
 - One multi-arch Docker image with a `/data` volume.
 
-[Unreleased]: https://github.com/achedon12/guestroll/compare/v0.8.0...develop
+[Unreleased]: https://github.com/achedon12/guestroll/compare/v0.9.0...develop
+[0.9.0]: https://github.com/achedon12/guestroll/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/achedon12/guestroll/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/achedon12/guestroll/compare/v0.6.2...v0.7.0
 [0.6.2]: https://github.com/achedon12/guestroll/compare/v0.6.1...v0.6.2

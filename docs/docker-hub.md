@@ -105,8 +105,8 @@ default, no cookies).
 | Tag | Meaning |
 |---|---|
 | `latest` | Newest release |
-| `0`, `0.8` | Newest release in that major / minor line |
-| `0.8.0` | An exact release: pin this in production |
+| `0`, `0.9` | Newest release in that major / minor line |
+| `0.9.0` | An exact release: pin this in production |
 
 Every tag is multi-arch: `linux/amd64` and `linux/arm64` (a Raspberry Pi 4/5
 works). Images carry provenance and an SBOM. The same tags are published on
