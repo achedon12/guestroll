@@ -161,8 +161,10 @@ that sends Do Not Track or Global Privacy Control, never in a public demo.
 
 Matomo and Umami load their script from `ANALYTICS_URL`; Plausible loads
 none, each page view is sent to its Events API (`/api/event`). The page's
-Content-Security-Policy then allows exactly that origin (`script-src` for
-Matomo and Umami, `connect-src` for all three), and nothing else changes.
+Content-Security-Policy then names exactly that origin (`connect-src` for all
+three, `script-src` too for Matomo and Umami, for browsers without
+`'strict-dynamic'`), and nothing else changes. A change saved in the admin
+applies to the pages opened after it.
 
 Google Analytics is intentionally not supported: it sets cookies and sends
 visitors' data to a third party, which needs a consent banner that Guestroll

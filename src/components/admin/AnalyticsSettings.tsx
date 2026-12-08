@@ -59,8 +59,13 @@ export function AnalyticsSettings({ initial }: { initial: AnalyticsFormState }) 
       setSaved(editable(next));
       setMessage({ ok: true, text: t("common.saved") });
     } catch (err) {
-      if (err instanceof ApiError && err.details) setErrors(err.details as AnalyticsErrors);
-      setMessage({ ok: false, text: err instanceof ApiError && err.details ? t("admin.analytics.errors.form") : errorText(t, err instanceof ApiError ? err.code : undefined) });
+      const details = err instanceof ApiError ? err.details : undefined;
+      // Set by the environment since this page loaded (a restart, another tab).
+      if (details?.analytics === "env") setMessage({ ok: false, text: t("admin.analytics.fromEnv") });
+      else {
+        if (details) setErrors(details as AnalyticsErrors);
+        setMessage({ ok: false, text: details ? t("admin.analytics.errors.form") : errorText(t, err instanceof ApiError ? err.code : undefined) });
+      }
     } finally {
       setBusy(false);
     }

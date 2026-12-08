@@ -355,6 +355,9 @@ describe("what the browser sends", () => {
       ["disableCookies"],
       ["setDoNotTrack", true],
       ["setRequestMethod", "POST"],
+      ["HeatmapSessionRecording::disable"],
+      ["FormAnalytics::disableFormAnalytics"],
+      ["MediaAnalytics::disableMediaAnalytics"],
       ["setTrackerUrl", "https://stats.example.com/m/matomo.php"],
       ["setSiteId", "7"],
       ["setReferrerUrl", "https://mail.example.org/"],
@@ -403,5 +406,24 @@ describe("what the browser sends", () => {
       domain: "photos.example.com",
       referrer: "https://mail.example.org/",
     });
+  });
+
+  it("sends the referrer with the first page view of a page load only", async () => {
+    const { requests } = fakePage();
+    const { trackPageView } = await import("@/lib/analytics/client");
+    const settings = { provider: "plausible" as const, url: "https://plausible.example.com", siteId: "photos.example.com", scope: ["guest" as const] };
+    trackPageView(settings, page, "https://mail.example.org/");
+    trackPageView(settings, page, "https://mail.example.org/");
+    expect(requests.map((r) => JSON.parse(r.init.body as string).referrer)).toEqual(["https://mail.example.org/", null]);
+  });
+
+  it("ignores settings changed after the page loaded, until the next full load", async () => {
+    const { requests } = fakePage();
+    const { trackPageView } = await import("@/lib/analytics/client");
+    const settings = { provider: "plausible" as const, url: "https://plausible.example.com", siteId: "photos.example.com", scope: ["guest" as const] };
+    trackPageView(settings, page, "");
+    trackPageView({ ...settings, siteId: "other.example.com" }, page, "");
+    trackPageView({ ...settings, url: "https://elsewhere.example.com" }, page, "");
+    expect(requests.map((r) => r.url)).toEqual(["https://plausible.example.com/api/event"]);
   });
 });

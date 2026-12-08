@@ -22,6 +22,11 @@ export function privacySignal(nav: Navigator = navigator, win: Window = window):
 }
 
 let scriptAdded = false;
+// The tracker this page started with. Settings changed by an owner meanwhile
+// take effect on the next full load: hits never go to a half-switched tracker.
+let loadedWith: string | null = null;
+// Only the first page view of a page load may carry the referrer.
+let firstView = true;
 // Hits that wait for Umami's script to arrive.
 let umamiQueue: { page: TrackedPage; referrer: string }[] = [];
 
@@ -48,6 +53,12 @@ function matomo(settings: AnalyticsSettings, page: TrackedPage, referrer: string
       ["disableCookies"],
       ["setDoNotTrack", true],
       ["setRequestMethod", "POST"],
+      // Premium plugins a Matomo server may bundle into matomo.js record the real
+      // address and the page's content (heatmaps and sessions, forms, media
+      // addresses with the event's slug): off, whatever the server has.
+      ["HeatmapSessionRecording::disable"],
+      ["FormAnalytics::disableFormAnalytics"],
+      ["MediaAnalytics::disableMediaAnalytics"],
       ["setTrackerUrl", `${settings.url}/matomo.php`],
       ["setSiteId", settings.siteId],
     );
@@ -93,8 +104,16 @@ function plausible(settings: AnalyticsSettings, page: TrackedPage, referrer: str
   }).catch(() => {});
 }
 
-/** Sends one page view. `referrer` is already reduced to another site's origin, or empty. */
-export function trackPageView(settings: AnalyticsSettings, page: TrackedPage, referrer: string): void {
+/**
+ * Sends one page view. `referrer` is already reduced to another site's origin,
+ * or empty; it only goes with the first page view of the page load.
+ */
+export function trackPageView(settings: AnalyticsSettings, page: TrackedPage, firstReferrer: string): void {
+  const key = `${settings.provider}|${settings.url}|${settings.siteId}`;
+  loadedWith ??= key;
+  if (loadedWith !== key) return;
+  const referrer = firstView ? firstReferrer : "";
+  firstView = false;
   if (settings.provider === "matomo") matomo(settings, page, referrer);
   else if (settings.provider === "umami") umami(settings, page, referrer);
   else plausible(settings, page, referrer);

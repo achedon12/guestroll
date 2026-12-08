@@ -48,7 +48,15 @@ export const ANALYTICS_HEADER = "x-guestroll-analytics";
  * are out of scope.
  */
 export function analyticsForPage(headers: Headers, pathname: string): AnalyticsSettings | null {
-  const settings = analyticsForRequest(headers);
+  let settings: AnalyticsSettings | null;
+  try {
+    settings = analyticsForRequest(headers);
+  } catch (error) {
+    // Called by the proxy on every page: a database that can't be read turns
+    // analytics off for this request instead of failing the page.
+    console.error("[analytics] settings unreadable, tracker off:", (error as Error).message);
+    return null;
+  }
   return settings && documentAllowsTracker(pathname, settings.scope) ? settings : null;
 }
 

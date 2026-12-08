@@ -300,7 +300,9 @@ Google Analytics is not supported, on purpose: it needs a consent banner.
   to its origin (`https://mail.example.org/`); nothing when they came from
   another page of the instance, whose address could hold a slug or a token;
 - what the browser itself tells any site it contacts: its IP address and
-  user agent, and for Matomo and Umami the screen size and language.
+  user agent; for Umami the screen size and language; for Matomo the screen
+  size, local time, browser features, page timings and a random id that
+  changes with every page load.
 
 **What it never receives**: an event's name, slug or link, a gallery link or
 its password, a guest's or an account's name, an email address, an access
@@ -308,7 +310,11 @@ code, a booth key, photos, messages, or anything typed in a form. No cookie
 is set (Matomo runs with `disableCookies`, Plausible and Umami have none) and
 requests to the tracker carry no `Referer` (the app's `Referrer-Policy` is
 `same-origin`, the script is loaded with `no-referrer`). No link, download or
-heartbeat tracking, no user id.
+heartbeat tracking, no user id. Matomo's premium plugins that record the
+page itself (Heatmap & Session Recording, Form Analytics, Media Analytics)
+are turned off from the page, even if your Matomo server bundles them into
+`matomo.js`; any other plugin you install on the Matomo server that reads
+the page is your responsibility.
 
 **Where it never runs**:
 
@@ -324,12 +330,19 @@ heartbeat tracking, no user id.
 
 Only when analytics are on does the Content-Security-Policy name the
 tracker's origin: in `connect-src` for the three providers, and in
-`script-src` for Matomo and Umami, which load their script from there.
-Nothing else in the policy changes. That script runs inside the pages it is
-allowed on, admin pages included when `admin` is in scope: it can do what
-those pages can do. Host the tracker yourself, on a server you trust as much
-as Guestroll. Plausible loads no script at all: each page view goes straight
-to its Events API.
+`script-src` for Matomo and Umami, which load their script from there (a
+current browser ignores that entry because of `'strict-dynamic'` and runs the
+script because the app's own code inserts it; older browsers need the entry).
+Nothing else in the policy changes; guest pages out of scope, the booth, the
+wall, the poster and invitations keep the usual policy.
+
+The script runs inside the page that loaded it, and stays there through
+client-side navigations: opened on the home page, it is still in the page
+after a click through to the sign-in page and the admin, even when `admin`
+is out of scope (it sends no page view there). Whatever the scope, it can do
+what the pages it runs in can do. Host the tracker yourself, on a server you
+trust as much as Guestroll. Plausible loads no script at all: each page view
+goes straight to its Events API.
 
 ## Your part
 

@@ -19,7 +19,6 @@ export function Analytics({ settings }: { settings: AnalyticsSettings }) {
   // booth, the wall or an invitation never load a tracker, even after a
   // client-side navigation (their security policy doesn't allow it anyway).
   const inert = useRef<boolean | null>(null);
-  const first = useRef(true);
   // A refresh of the page's data renders the layout again: still the same page view.
   const last = useRef<string | null>(null);
 
@@ -29,10 +28,8 @@ export function Analytics({ settings }: { settings: AnalyticsSettings }) {
     last.current = pathname;
     const page = trackedPage(pathname, settings.scope);
     if (!page) return;
-    // Only the first page of a visit has a referrer worth sending, and only another site's origin.
-    const referrer = first.current ? referrerFor(document.referrer, window.location.origin) : "";
-    first.current = false;
-    trackPageView(settings, page, referrer);
+    // Another site's origin at most, and only with the page load's first page view (trackPageView).
+    trackPageView(settings, page, referrerFor(document.referrer, window.location.origin));
   }, [pathname, settings]);
 
   return null;

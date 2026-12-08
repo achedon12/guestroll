@@ -43,8 +43,9 @@ export function proxy(request: NextRequest) {
 
   const headers = new Headers(request.headers);
   headers.set("x-nonce", nonce);
-  // The root layout renders the tracker only on this word: always set here, so a
-  // client can't send its own.
+  // The root layout renders the tracker only on this word: set here on every page
+  // request, over anything the client sent. (Prefetches skip the proxy: a forged
+  // header there only changes what that client renders for itself.)
   headers.set(ANALYTICS_HEADER, tracker ? "on" : "off");
   headers.set("Content-Security-Policy", policy);
   const response = NextResponse.next({ request: { headers } });
