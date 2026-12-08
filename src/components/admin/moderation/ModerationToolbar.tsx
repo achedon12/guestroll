@@ -22,10 +22,12 @@ interface ModerationToolbarProps {
   challenges: Challenge[];
   challengeId: string;
   onChallenge: (id: string) => void;
-  /** The places, each with its photos (hidden ones left out). */
+  /** The places, each with its photos (hidden ones left out): the counts until the list brings its own. */
   spots: { id: string; label: string; photos: number }[];
   /** Photos sent from no place, hidden ones left out. */
   unplaced: number;
+  /** Place id (or `none`) → photos under the status tab and the challenge, as the list counts them. */
+  placeCounts?: Record<string, number> | null;
   spotId: string;
   onSpot: (id: string) => void;
   /** Import, select all: the actions next to the download menu. */
@@ -33,7 +35,7 @@ interface ModerationToolbarProps {
 }
 
 /** Filters (with their counts) on the left; import, selection and downloads on the right. */
-export function ModerationToolbar({ eventId, filter, counts, onFilter, challenges, challengeId, onChallenge, spots, unplaced, spotId, onSpot, children }: ModerationToolbarProps) {
+export function ModerationToolbar({ eventId, filter, counts, onFilter, challenges, challengeId, onChallenge, spots, unplaced, placeCounts, spotId, onSpot, children }: ModerationToolbarProps) {
   const t = useT();
   const locale = useLocale();
   const archive = `/api/admin/events/${eventId}/archive`;
@@ -94,10 +96,10 @@ export function ModerationToolbar({ eventId, filter, counts, onFilter, challenge
               <option value="">{t("admin.spots.allSpots")}</option>
               {spots.map((s) => (
                 <option key={s.id} value={s.id}>
-                  {t("admin.spots.option", { spot: s.label, n: s.photos.toLocaleString(locale) })}
+                  {t("admin.spots.option", { spot: s.label, n: (placeCounts ? (placeCounts[s.id] ?? 0) : s.photos).toLocaleString(locale) })}
                 </option>
               ))}
-              <option value={NO_SPOT}>{t("admin.spots.option", { spot: t("admin.spots.noSpot"), n: unplaced.toLocaleString(locale) })}</option>
+              <option value={NO_SPOT}>{t("admin.spots.option", { spot: t("admin.spots.noSpot"), n: (placeCounts ? (placeCounts[NO_SPOT] ?? 0) : unplaced).toLocaleString(locale) })}</option>
             </Select>
           )}
         </div>

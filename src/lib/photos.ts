@@ -4,6 +4,7 @@ import { blurryThreshold, findDuplicate, type Analysis } from "@/lib/images/anal
 import { getDb } from "@/lib/db/client";
 import { photoReactions, photos, type EventRow, type PhotoRow } from "@/lib/db/schema";
 import { isEventAdmin, type AdminScope, type Viewer } from "@/lib/policy";
+import { NO_SPOT } from "@/lib/constants";
 import { spotCondition } from "@/lib/spots";
 import { deletePhotoFiles } from "@/lib/storage/files";
 
@@ -293,8 +294,11 @@ export function countVisibleByEvent(eventIds: readonly string[]): Map<string, nu
 }
 
 /** The ids `listPhotos` would page through for an admin, newest first, at most `cap`: "select all" across pages. */
-export function listPhotoIds(event: EventRow, options: Omit<ListOptions, "before" | "beforeId" | "beforeLoves" | "limit">, cap: number): { id: string; pendingVideo: boolean }[] {
-  const filters: SQL[] = [eq(photos.eventId, event.id)];
+type AdminFilters = Omit<ListOptions, "before" | "beforeId" | "beforeLoves" | "limit">;
+
+/** The photos of one event under the admin's filters, as the list shows them. */
+function adminFilters(eventId: string, options: AdminFilters): SQL[] {
+  const filters: SQL[] = [eq(photos.eventId, eventId)];
   if (options.challengeId) filters.push(eq(photos.challengeId, options.challengeId));
   const spot = spotCondition(photos.spotId, options.spotId);
   if (spot) filters.push(spot);
@@ -303,6 +307,25 @@ export function listPhotoIds(event: EventRow, options: Omit<ListOptions, "before
   if (options.blurryBelow !== undefined) filters.push(lt(photos.sharpness, options.blurryBelow));
   if (options.duplicates) filters.push(isNotNull(photos.duplicateOf));
   if (options.loved) filters.push(eq(photos.status, "visible"), sql`${loves} > 0`);
+  return filters;
+}
+
+/**
+ * How many photos each place holds under the other filters (the status tab, the
+ * challenge): the counts of the place filter, by place id, `none` for no place.
+ */
+export function countPhotosBySpot(eventId: string, options: AdminFilters): Record<string, number> {
+  const rows = getDb()
+    .select({ spotId: photos.spotId, n: count() })
+    .from(photos)
+    .where(and(...adminFilters(eventId, { ...options, spotId: undefined })))
+    .groupBy(photos.spotId)
+    .all();
+  return Object.fromEntries(rows.map((r) => [r.spotId ?? NO_SPOT, r.n]));
+}
+
+export function listPhotoIds(event: EventRow, options: AdminFilters, cap: number): { id: string; pendingVideo: boolean }[] {
+  const filters = adminFilters(event.id, options);
   return getDb()
     .select({ id: photos.id, mediaType: photos.mediaType, status: photos.status })
     .from(photos)

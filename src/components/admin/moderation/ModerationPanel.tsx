@@ -132,6 +132,7 @@ export function ModerationPanel({ eventId, pendingCount, challenges = [], spots 
         onChallenge={(id) => changeFilter(() => setChallengeId(id))}
         spots={spots}
         unplaced={unplaced}
+        placeCounts={list.places}
         spotId={spotId}
         onSpot={(id) => changeFilter(() => setSpotId(id))}
       >

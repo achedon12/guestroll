@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { BULK_CHUNK, SELECT_MAX } from "@/lib/constants";
 import { apiError, readJson, requireEventAdmin } from "@/lib/http";
-import { countPhotosByFilter, deletePhotos, listPhotoIds, listPhotos, setFavorite, setPhotoStatus, toPhotoDto, eventBlurThreshold } from "@/lib/photos";
+import { countPhotosByFilter, countPhotosBySpot, deletePhotos, listPhotoIds, listPhotos, setFavorite, setPhotoStatus, toPhotoDto, eventBlurThreshold } from "@/lib/photos";
 import { withReactions } from "@/lib/reactions";
 
 type Context = RouteContext<"/api/admin/events/[id]/photos">;
@@ -37,7 +37,9 @@ export async function GET(request: Request, { params }: Context) {
     // Pending videos are approved once watched, never blind: the client leaves them out of an approval.
     return NextResponse.json({ ids: rows.map((r) => r.id), pendingVideos: rows.filter((r) => r.pendingVideo).map((r) => r.id) });
   }
-  if (search.get("counts") === "1") return NextResponse.json({ counts: countPhotosByFilter(event.id, blurryBelow, { challengeId, spotId }) });
+  // The place filter's counts follow the status tab and the challenge, like the list.
+  const places = () => countPhotosBySpot(event.id, filters);
+  if (search.get("counts") === "1") return NextResponse.json({ counts: countPhotosByFilter(event.id, blurryBelow, { challengeId, spotId }), places: places() });
 
   // "Most loved" pages by hearts first: the next page starts under the last photo's count.
   const beforeLoves = loved && search.has("beforeLoves") ? Number(search.get("beforeLoves")) : undefined;
@@ -52,7 +54,7 @@ export async function GET(request: Request, { params }: Context) {
     nextCursorId: last?.id ?? null,
     ...(loved ? { nextCursorLoves: last ? (last.reactions ?? 0) : null } : {}),
     // With the first page only: how many photos each filter shows, saving a request.
-    ...(before ? {} : { counts: countPhotosByFilter(event.id, blurryBelow, { challengeId, spotId }) }),
+    ...(before ? {} : { counts: countPhotosByFilter(event.id, blurryBelow, { challengeId, spotId }), places: places() }),
   });
 }
 
