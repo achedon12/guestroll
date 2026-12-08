@@ -398,6 +398,18 @@ ends their access at once. The last owner can't be demoted or deleted.
   applied. A line under the navigation tells owners when a version is out.
 - **About**: version, default language, photo storage, largest photo
   accepted, public address and time zone of the instance.
+- **Analytics**: count visits with your own Matomo, Plausible or Umami. Pick
+  the tool, its address (`https://stats.example.com`), the site's identifier
+  in it (Matomo's site ID, Umami's website ID, or the domain set in
+  Plausible) and which pages are counted: the home page, the admin pages,
+  the guests' pages. The tracker only gets placeholder addresses and titles
+  (`/e/:event`, *Guestroll – event*), never an event's name, a link or a
+  person, and never runs on the photo booth, the live wall or the poster (see
+  [Security](security.md#web-analytics)). To check it, save, open the home
+  page in a private window and watch the tool's real-time view; a browser
+  with Do Not Track, Global Privacy Control or an ad blocker isn't counted.
+  Set with the `ANALYTICS_*` variables, the section is read-only (see
+  [Configuration](configuration.md#analytics)). Not shown in a public demo.
 - **Support the project**: Guestroll has no paid plan and no ads; these
   buttons lead to its Ko-fi, PayPal and GitHub Sponsors pages. The same links
   sit in the footer of every admin page. Once an event is over with at least

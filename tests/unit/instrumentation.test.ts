@@ -22,6 +22,22 @@ describe("server start", () => {
     expect(error).toHaveBeenCalledWith('[config] MAX_UPLOAD_MB must be an integer >= 1 (got "25.0")');
   });
 
+  it("exits with code 1 on an analytics tracker that isn't https", async () => {
+    vi.resetModules();
+    vi.stubEnv("NEXT_RUNTIME", "nodejs");
+    vi.stubEnv("ANALYTICS_PROVIDER", "matomo");
+    vi.stubEnv("ANALYTICS_URL", "http://stats.example.com");
+    vi.stubEnv("ANALYTICS_SITE_ID", "1");
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const exit = vi.spyOn(process, "exit").mockImplementation(((code?: number) => {
+      throw new Error(`exit ${code}`);
+    }) as typeof process.exit);
+    const { register } = await import("@/instrumentation");
+    await expect(register()).rejects.toThrow("exit 1");
+    expect(exit).toHaveBeenCalledWith(1);
+    expect(error.mock.calls[0][0]).toMatch(/^\[config\] ANALYTICS_URL must be the tracker's https:\/\/ base address/);
+  });
+
   it("starts without exiting when every setting is valid", async () => {
     const env = await freshEnv({ NEXT_RUNTIME: "nodejs", MAX_UPLOAD_MB: " 30 " });
     try {
