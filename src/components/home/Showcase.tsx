@@ -36,7 +36,7 @@ const INSTALL = `docker run -d --name guestroll \\
 // Buttons step up on hover and settle on press; nothing moves under reduced motion.
 const lift = "motion-safe:transition-[transform,filter,background-color] motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-0";
 const wrap = "mx-auto w-full max-w-6xl px-5 sm:px-8";
-const h2 = "text-[clamp(2rem,4.6vw,3.25rem)] leading-[1.02] font-extrabold tracking-[-0.03em] [font-stretch:85%]";
+const h2 = "text-[clamp(2rem,4.6vw,3.25rem)] leading-[1.02] font-display";
 
 /**
  * The home page of an instance: what Guestroll is, shown with its own
@@ -107,7 +107,7 @@ export function Showcase({
         {/* Hero: the promise, then the two sides of the product, the guest's phone over the hosts' dashboard. */}
         <section aria-labelledby="hero-title" className={cn(wrap, "pt-12 pb-20 sm:pt-16 lg:pt-20 lg:pb-28")}>
           <div className="grid gap-6 lg:grid-cols-12 lg:items-end lg:gap-10">
-            <h1 id="hero-title" className="text-[clamp(2.6rem,7vw,5.25rem)] leading-[0.95] font-extrabold tracking-[-0.03em] text-balance [font-stretch:85%] lg:col-span-7">
+            <h1 id="hero-title" className="text-[clamp(2.6rem,7vw,5.25rem)] leading-[0.95] font-display text-balance lg:col-span-7">
               {t("home.title")}
             </h1>
             <div className="lg:col-span-5">
@@ -272,7 +272,7 @@ export function Showcase({
           <section id="support" aria-labelledby="support-title" className="border-t border-line bg-surface py-16 sm:py-20">
             <div className={cn(wrap, "grid items-center gap-8 lg:grid-cols-12")}>
               <div className="lg:col-span-7">
-                <h2 id="support-title" className="text-3xl font-extrabold tracking-[-0.02em] [font-stretch:85%] sm:text-4xl">
+                <h2 id="support-title" className="font-display text-3xl sm:text-4xl">
                   {t("home.support.title")}
                 </h2>
                 <p className="mt-3 max-w-2xl text-pretty text-ink-soft">{t("home.support.body")}</p>
