@@ -134,8 +134,9 @@ describe("places of an event", () => {
     const { spots, event } = await setup();
     const { sealData } = await import("iron-session");
     const { randomToken } = await import("@/lib/security/ids");
+    const booth = await import("@/lib/booth");
     // The most a guest cookie holds: 50 events' access (join, unlock, booth), a
-    // place for as many as are remembered, a few booths, the longest name.
+    // place and a booth for as many as are remembered, the longest name.
     const events = Array.from({ length: 50 }, () => event());
     const unlocked = events.map((e) => e.id);
     const session: { guestId: string; name: string; unlocked: string[]; booths: Record<string, string>; spots?: string[] } = {
@@ -143,16 +144,33 @@ describe("places of an event", () => {
       // 40 UTF-16 units of 3 bytes each: the longest `parseGuestName` lets through.
       name: "€".repeat(40),
       unlocked,
-      booths: Object.fromEntries(unlocked.slice(0, 3).map((id) => [id, randomToken(24)])),
+      booths: {},
     };
     for (const e of events) spots.rememberSpot(session, e.id, spots.createSpots(e.id, ["Table 1"])[0].id);
+    for (const e of events) booth.rememberBooth(session, e.id, randomToken(24));
     expect(session.spots).toHaveLength(spots.REMEMBERED_EVENTS);
+    expect(Object.keys(session.booths)).toHaveLength(booth.REMEMBERED_BOOTHS);
     const seal = await sealData(session, { password: "x".repeat(48), ttl: 30 * 24 * 60 * 60 });
     // As the browser gets it: name, value and attributes.
     const cookie = `gr_guest=${seal}; Max-Age=2592000; Path=/; Expires=Thu, 01 Jan 2099 00:00:00 GMT; HttpOnly; Secure; SameSite=Lax`;
     expect(cookie.length).toBeLessThan(4096);
   });
 
+  it("keeps the booths of the 5 most recent events the device still has access to", async () => {
+    const booth = await import("@/lib/booth");
+    const ids = Array.from({ length: 8 }, (_, i) => `event-${i}`);
+    const session: { unlocked?: string[]; booths?: Record<string, string> } = { unlocked: ids };
+    for (const id of ids) booth.rememberBooth(session, id, `key-${id}`);
+    expect(Object.keys(session.booths!)).toEqual(ids.slice(3));
+    // Set up again: moves to the end, with its new key.
+    booth.rememberBooth(session, "event-4", "new-key");
+    expect(Object.entries(session.booths!).at(-1)).toEqual(["event-4", "new-key"]);
+    expect(Object.keys(session.booths!)).toHaveLength(5);
+    // Events whose access the cookie dropped lose their booth.
+    session.unlocked = ["event-6", "event-7"];
+    booth.rememberBooth(session, "event-7", "key-event-7");
+    expect(Object.keys(session.booths!)).toEqual(["event-6", "event-7"]);
+  });
 
   it("tags no photo of the booth, whatever its tablet scanned", async () => {
     const { spots, event, getDb, schema, eq } = await setup();

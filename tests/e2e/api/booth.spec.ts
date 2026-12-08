@@ -34,4 +34,25 @@ test.describe("photo booth", () => {
     expect((await host.delete(`/api/admin/events/${event.id}/booth`)).status()).toBe(200);
     expect((await booth.post(`/api/e/${event.slug}/booth`, { data: { key: renewed } })).status()).toBe(403);
   });
+
+  test("a device keeps its 5 most recent booths, and an older one comes back when its link is opened", async ({ baseURL }) => {
+    const host = await admin(baseURL!);
+    const device = await client(baseURL!);
+    const events = [];
+    for (let i = 0; i < 6; i++) {
+      const event = await createEvent(host, { maxPhotosPerGuest: 1 });
+      const { boothKey } = await (await host.post(`/api/admin/events/${event.id}/booth`)).json();
+      expect((await device.post(`/api/e/${event.slug}/booth`, { data: { key: boothKey } })).status()).toBe(200);
+      events.push({ ...event, boothKey: boothKey as string });
+    }
+    // The newest are still booths: no per-guest limit.
+    for (let i = 0; i < 2; i++) expect(await upload(device, events[5].slug)).toBe(201);
+    // The oldest fell out of the cookie: a plain guest there, quota included…
+    const [first] = events;
+    expect(await upload(device, first.slug)).toBe(201);
+    expect(await upload(device, first.slug)).toBe(403);
+    // …until its booth link is opened again: the booth page sends its key on load.
+    expect((await device.post(`/api/e/${first.slug}/booth`, { data: { key: first.boothKey } })).status()).toBe(200);
+    expect(await upload(device, first.slug)).toBe(201);
+  });
 });

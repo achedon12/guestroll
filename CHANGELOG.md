@@ -126,6 +126,12 @@ always run on their own at startup; take a backup first all the same
 
 ### Fixed
 
+- **A device set up as the photo booth of many events no longer breaks its
+  guest cookie.** The cookie kept every booth the device was ever set up as;
+  with enough of them, and the 50 events it keeps the access of, it grew past
+  the 4 KB browsers accept and every join, unlock or name change failed. It now
+  keeps the booths of the 5 most recent events it still has access to. A booth
+  dropped from it is set up again the next time its link is opened.
 - **A photo sent again is no longer stored twice.** When a phone locked or lost
   its network just after sending, the server could have the photo while the
   phone never heard back; the phone then sent it again (on its own, on the next
