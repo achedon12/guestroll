@@ -86,7 +86,7 @@ export function SettingsOutline({ sections, wide = false }: { sections: OutlineS
 
   return (
     <>
-      <div className={cn("sticky top-14 z-20 -mx-4 mb-2 flex items-center gap-3 border-b border-line bg-canvas/95 px-4 py-2 backdrop-blur-sm", wide ? "lg:hidden" : "md:hidden")}>
+      <div className={cn("sticky top-16 z-20 -mx-4 mb-2 flex items-center gap-3 border-b border-line bg-canvas px-4 py-2 sm:-mx-8 sm:px-8", wide ? "lg:hidden" : "md:hidden")}>
         <label htmlFor={pickerId} className="shrink-0 text-sm font-medium text-ink-muted">
           {t("admin.outline.jump")}
         </label>
@@ -107,7 +107,7 @@ export function SettingsOutline({ sections, wide = false }: { sections: OutlineS
         </div>
       </div>
       <nav aria-label={t("admin.form.outline")} className={wide ? "hidden lg:block" : "hidden md:block"}>
-        <ul role="list" className="sticky top-24 space-y-0.5 border-l border-line">
+        <ul role="list" className="sticky top-26 space-y-0.5 border-l border-line">
           {sections.map((s) => (
             <li key={s.id}>
               <a
@@ -119,8 +119,8 @@ export function SettingsOutline({ sections, wide = false }: { sections: OutlineS
                 }}
                 aria-current={active === s.id ? "location" : undefined}
                 className={cn(
-                  "-ml-px block border-l-2 py-1.5 pl-4 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink",
-                  active === s.id ? "border-ink font-medium text-ink" : "border-transparent text-ink-muted hover:text-ink",
+                  "-ml-px block border-l-[3px] py-1.5 pl-4 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink",
+                  active === s.id ? "border-accent font-semibold text-ink" : "border-transparent text-ink-muted hover:text-ink",
                   s.danger && "text-danger hover:text-danger",
                 )}
               >

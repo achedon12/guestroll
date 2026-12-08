@@ -1,14 +1,39 @@
 import type { ReactNode } from "react";
+import { cn } from "@/components/ui";
 
-/** `context` is a breadcrumb-like line above the title, only when it adds something (the date of an event, its parent section). */
-export function PageHeader({ context, title, actions }: { context?: ReactNode; title: string; actions?: ReactNode }) {
+/**
+ * The top of every admin page, set like the home page's headings: heavy and
+ * narrow. `context` is a line above the title, only when it adds something
+ * (the date of an event, its state); `lead` a sentence under it; `identity` a
+ * mark before the title (the event's color). Actions sit on the right on wide
+ * screens, under the title on a phone.
+ */
+export function PageHeader({
+  context,
+  title,
+  lead,
+  identity,
+  actions,
+  className,
+}: {
+  context?: ReactNode;
+  title: string;
+  lead?: ReactNode;
+  identity?: ReactNode;
+  actions?: ReactNode;
+  className?: string;
+}) {
   return (
-    <div className="mb-8 flex flex-wrap items-end justify-between gap-4 [&>*]:min-w-0">
-      <div className="space-y-2">
-        {context && <p className="text-sm text-ink-muted">{context}</p>}
-        <h1 className="text-[2rem] leading-tight font-bold tracking-tight">{title}</h1>
+    <div className={cn("mb-8 flex flex-wrap items-end justify-between gap-x-6 gap-y-5 sm:mb-10 [&>*]:min-w-0", className)}>
+      <div className="flex min-w-0 items-start gap-4">
+        {identity}
+        <div className="min-w-0 space-y-2">
+          {context && <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm text-ink-muted">{context}</div>}
+          <h1 className="font-display text-[clamp(2rem,5vw,2.75rem)] leading-[1.02] [overflow-wrap:anywhere]">{title}</h1>
+          {lead && <p className="max-w-2xl text-pretty text-ink-soft">{lead}</p>}
+        </div>
       </div>
-      {actions}
+      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>
   );
 }

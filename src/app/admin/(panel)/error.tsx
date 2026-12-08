@@ -24,7 +24,7 @@ export default function AdminError({ error, reset }: { error: Error & { digest?:
     });
   return (
     <Card role="alert" className="mx-auto max-w-lg space-y-3 text-center">
-      <h1 className="text-lg font-semibold">{t("admin.routeError.title")}</h1>
+      <h1 className="font-display text-2xl">{t("admin.routeError.title")}</h1>
       <p className="text-sm text-ink-muted">{t("admin.routeError.body")}</p>
       {error.digest && <p className="text-xs text-ink-muted tabular-nums">{t("admin.routeError.reference", { digest: error.digest })}</p>}
       <Button onClick={retry}>{t("admin.routeError.retry")}</Button>
