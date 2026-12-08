@@ -134,6 +134,43 @@ guestbook messages, the email, webhook and cloud export queues, the photos'
 disk, the last scheduled backup, the version, memory and uptime. Nothing that
 names an event or a person.
 
+## Analytics
+
+Off by default: until you turn it on, pages load nothing from another site.
+To count visits with your own **Matomo**, **Plausible** or **Umami** (all
+self-hostable and cookieless), set these variables, or let an owner set the
+same in **Admin → Settings → System**. When `ANALYTICS_PROVIDER` is set
+(`none` included), the environment wins and the admin form is read-only.
+
+| Variable | Default | Description |
+|---|---|---|
+| `ANALYTICS_PROVIDER` | *(none)* | `matomo`, `plausible`, `umami`, or `none`. |
+| `ANALYTICS_URL` | *(none)* | The tracker's base address, `https://` only, e.g. `https://stats.example.com` or `https://example.com/matomo`: not the script's address (`…/matomo.js`, `…/script.js`), no user name, password, query string or fragment. |
+| `ANALYTICS_SITE_ID` | *(none)* | Matomo: the site's number (`1`). Umami: the website's ID (a UUID). Plausible: the domain the site was added with (`photos.example.com`). |
+| `ANALYTICS_SCOPE` | `home` | Which pages are counted, comma-separated: `home` (the root address), `admin` (sign-in, dashboard, events, settings), `guest` (albums `/e/…` and gallery links `/g/…`). |
+
+Like every setting, an invalid value stops the server at startup with a
+`[config]` line naming the variable; so does `ANALYTICS_URL`,
+`ANALYTICS_SITE_ID` or `ANALYTICS_SCOPE` set without `ANALYTICS_PROVIDER`.
+With `ANALYTICS_PROVIDER=none`, the others are still checked when set.
+
+What the tracker receives, and what it never does, is listed in
+[Security](security.md#web-analytics). In short: placeholder addresses
+(`/e/:event`, `/g/:link`, `/admin/events/:id`) and titles (*Guestroll – event*),
+never on the photo booth, the live wall or the poster, never for a browser
+that sends Do Not Track or Global Privacy Control, never in a public demo.
+
+Matomo and Umami load their script from `ANALYTICS_URL`; Plausible loads
+none, each page view is sent to its Events API (`/api/event`). The page's
+Content-Security-Policy then names exactly that origin (`connect-src` for all
+three, `script-src` too for Matomo and Umami, for browsers without
+`'strict-dynamic'`), and nothing else changes. A change saved in the admin
+applies to the pages opened after it.
+
+Google Analytics is intentionally not supported: it sets cookies and sends
+visitors' data to a third party, which needs a consent banner that Guestroll
+doesn't show to guests.
+
 ## Single sign-on
 
 Sign in with Authentik, Authelia, Keycloak, Google Workspace or any OpenID

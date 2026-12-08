@@ -43,6 +43,19 @@ always run on their own at startup; take a backup first all the same
 
 ### Added
 
+- **Optional web analytics for the people who run the instance**, with their
+  own Matomo, Plausible or Umami. Off by default: nothing changes until it is
+  set, in *Admin → Settings → System* (owners) or with `ANALYTICS_PROVIDER`,
+  `ANALYTICS_URL`, `ANALYTICS_SITE_ID` and `ANALYTICS_SCOPE` (which then win,
+  and make the admin form read-only). Choose which pages count: the home
+  page (the default), the admin, the guests' albums and gallery links. The
+  tracker only gets placeholder addresses and titles (`/e/:event`,
+  `/g/:link`, *Guestroll – event*): never an event's name or slug, a gallery
+  link, a query string, a name or an email. No cookies; nothing on the photo
+  booth, the live wall or the poster, for a browser that sends Do Not Track
+  or Global Privacy Control, or in a public demo. The page's security policy
+  names the tracker only when it is on. Google Analytics is not supported, on
+  purpose: it needs a consent banner.
 - **Guests can put a heart on photos.** When the hosts share the album, each
   guest can love the photos they like: tap ♥ on a photo, or double-tap it
   full size. One heart per guest and photo, taken back with another tap.
