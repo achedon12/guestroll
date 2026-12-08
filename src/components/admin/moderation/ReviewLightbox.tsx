@@ -1,7 +1,7 @@
 "use client";
 
 /* eslint-disable @next/next/no-img-element -- photos come from an auth-checked route, not a static asset */
-import { Check, ChevronLeft, ChevronRight, EyeOff, Heart, Star, StarOff, Trash2, X } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, EyeOff, Heart, MapPin, Star, StarOff, Trash2, X } from "lucide-react";
 import { useEffect } from "react";
 import { mediaUrl } from "@/components/guest/PhotoGrid";
 import { useLocale, useT } from "@/components/I18nProvider";
@@ -16,6 +16,8 @@ interface ReviewLightboxProps {
   index: number | null;
   /** How many photos the filter holds in all (more than loaded, perhaps). */
   total: number;
+  /** Place id → name; empty when the list is filtered on one place. */
+  places?: ReadonlyMap<string, string>;
   busy: boolean;
   onIndex: (index: number) => void;
   onClose: () => void;
@@ -27,7 +29,7 @@ interface ReviewLightboxProps {
  * `h` hide, `f` favorite, Delete, ← and → to move. The parent moves on to the
  * next photo after an action.
  */
-export function ReviewLightbox({ photos, index, total, busy, onIndex, onClose, onAction }: ReviewLightboxProps) {
+export function ReviewLightbox({ photos, index, total, places, busy, onIndex, onClose, onAction }: ReviewLightboxProps) {
   const t = useT();
   const locale = useLocale();
   const photo = index === null ? undefined : photos[index];
@@ -81,6 +83,13 @@ export function ReviewLightbox({ photos, index, total, busy, onIndex, onClose, o
               {when}
             </time>
             <Badge tone={photo.status === "visible" ? "ok" : photo.status === "hidden" ? "danger" : "neutral"}>{t(`admin.moderation.tile.${photo.status}`)}</Badge>
+            {photo.spotId && places?.get(photo.spotId) && (
+              <Badge>
+                <MapPin className="size-3.5" aria-hidden />
+                <span className="sr-only">{t("admin.spots.filter")}: </span>
+                {places.get(photo.spotId)}
+              </Badge>
+            )}
             {photo.favorite && <Badge tone="accent">{t("admin.moderation.tile.favorite")}</Badge>}
             {(photo.reactions ?? 0) > 0 && (
               <Badge>

@@ -1,7 +1,7 @@
 "use client";
 
 /* eslint-disable @next/next/no-img-element -- photos come from an auth-checked route, not a static asset */
-import { Clock, Copy, Focus, Heart, Maximize2, Play, Star } from "lucide-react";
+import { Clock, Copy, Focus, Heart, MapPin, Maximize2, Play, Star } from "lucide-react";
 import { useImperativeHandle, useRef, useState, type KeyboardEvent, type MouseEvent, type Ref } from "react";
 import { formatDuration, mediaUrl } from "@/components/guest/PhotoGrid";
 import { useLocale, useT } from "@/components/I18nProvider";
@@ -16,6 +16,8 @@ const KEYS: Record<string, GridKey> = { a: "approve", h: "hide", f: "favorite", 
 interface ModerationGridProps {
   photos: PhotoDto[];
   selected: ReadonlySet<string>;
+  /** Place id → name, for the photos sent from a table's code; empty when the list is filtered on one. */
+  places?: ReadonlyMap<string, string>;
   /** `range`: shift-click, from the last toggled photo to this one. */
   onToggle: (id: string, range: boolean) => void;
   onOpen: (index: number) => void;
@@ -30,7 +32,7 @@ interface ModerationGridProps {
  * Space or `x` selects, Enter opens the review view. The name of each photo says
  * who, when and its state, so twenty tiles don't all read "Guest 5".
  */
-export function ModerationGrid({ photos, selected, onToggle, onOpen, onPlay, onKey, ref }: ModerationGridProps) {
+export function ModerationGrid({ photos, selected, places, onToggle, onOpen, onPlay, onKey, ref }: ModerationGridProps) {
   const t = useT();
   const locale = useLocale();
   const list = useRef<HTMLUListElement>(null);
@@ -39,10 +41,12 @@ export function ModerationGrid({ photos, selected, onToggle, onOpen, onPlay, onK
   const at = Math.min(focus, Math.max(photos.length - 1, 0));
   const time = new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit" });
 
+  const place = (p: PhotoDto) => (p.spotId ? places?.get(p.spotId) : undefined);
   const describe = (p: PhotoDto) =>
     [
       p.guestName ?? t("admin.anonymous"),
       time.format(new Date(p.createdAt)),
+      place(p),
       t(`admin.moderation.tile.${p.status}`),
       p.video && t("admin.moderation.tile.video"),
       p.favorite && t("admin.moderation.tile.favorite"),
@@ -147,6 +151,13 @@ export function ModerationGrid({ photos, selected, onToggle, onOpen, onPlay, onK
             {photo.favorite && (
               <span className="pointer-events-none absolute top-1 right-1 grid size-6 place-items-center rounded-full bg-accent text-accent-ink shadow-sm" aria-hidden>
                 <Star className="size-3.5 fill-current" />
+              </span>
+            )}
+            {/* The place, above the bottom row of buttons and flags: the tile's full width for its name. */}
+            {place(photo) && (
+              <span className="pointer-events-none absolute bottom-11 left-1 flex h-6 max-w-[calc(100%-0.5rem)] items-center gap-1 rounded-full bg-surface px-1.5 text-xs font-semibold text-ink shadow-sm pointer-coarse:bottom-12" title={place(photo)} aria-hidden>
+                <MapPin className="size-3.5 shrink-0" />
+                <span className="truncate">{place(photo)}</span>
               </span>
             )}
             {(photo.blurry || photo.duplicateOf) && (

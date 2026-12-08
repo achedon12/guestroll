@@ -16,7 +16,7 @@ import { SupportCard } from "@/components/support/SupportCard";
 import { config } from "@/lib/config";
 import { supportLinks } from "@/lib/support";
 import { supportCardMoment } from "@/lib/supportPrompt";
-import { listSpots } from "@/lib/spots";
+import { countUnplaced, listSpots } from "@/lib/spots";
 import { EventTheme } from "@/components/EventTheme";
 import { Badge, buttonClass } from "@/components/ui";
 import { DateStamp } from "@/components/admin/DateStamp";
@@ -45,6 +45,8 @@ export default async function EventPage({ params, searchParams }: Props) {
   // Each tab computes what it shows; the badge only needs the pending count.
   const pending = countPending(event.id);
   const spots = tab === "photos" || tab === "stats" || tab === "share" ? listSpots(event.id) : [];
+  // The "No place" line of the photo filter and the stats, once the event has places.
+  const unplaced = spots.length > 0 && tab !== "share" ? countUnplaced(event.id) : 0;
   const support = tab === "share" ? supportLinks(config.support) : [];
   // Counted only when the card could show at all: an owner, support links on, an event over.
   const supportMoment =
@@ -88,9 +90,9 @@ export default async function EventPage({ params, searchParams }: Props) {
         tabs={tabs.map((key) => ({ key, label: t(`admin.tabs.${key}`), badge: key === "photos" ? pending : undefined, badgeLabel: key === "photos" ? t("admin.eventTabs.pending", { n: pending }) : undefined }))}
       />
 
-      {tab === "photos" && <ModerationPanel eventId={event.id} pendingCount={pending} challenges={event.challenges} spots={spots} />}
+      {tab === "photos" && <ModerationPanel eventId={event.id} pendingCount={pending} challenges={event.challenges} spots={spots} unplaced={unplaced} />}
       {tab === "guestbook" && <GuestbookPanel eventId={event.id} locale={locale} />}
-      {tab === "stats" && <StatsPanel stats={getStats(event.id)} locale={locale} challenges={event.challenges} spots={spots} hearts={event.sharedAlbum !== "off" && event.guestReactions} />}
+      {tab === "stats" && <StatsPanel stats={getStats(event.id)} locale={locale} challenges={event.challenges} spots={spots} unplaced={unplaced} hearts={event.sharedAlbum !== "off" && event.guestReactions} />}
       {tab === "share" && (
         <SharePanel event={event} url={url} locale={locale} purgeAt={purgeDate(event)} favoriteCount={countFavorites(event.id)} spots={spots} owner={admin.role === "owner"}
           // Read with the tab, not fetched by its cards once loaded.

@@ -25,6 +25,8 @@ interface LiveWallProps {
   joinUrl: string;
   initialStyle: WallStyle;
   challenges: AdminEvent["challenges"];
+  /** The event's places, for the caption when the wall shows them. */
+  places?: { id: string; label: string }[];
 }
 
 /** Polls the admin APIs: the wall runs in a signed-in browser, so it sees exactly what the hosts approved. */
@@ -81,7 +83,7 @@ function useLiveStyle(eventId: string, initial: WallStyle) {
 }
 
 /** Projector mode: new photos jump the queue so the room sees them within seconds. */
-export function LiveWall({ eventId, eventName, joinUrl, initialStyle, challenges }: LiveWallProps) {
+export function LiveWall({ eventId, eventName, joinUrl, initialStyle, challenges, places = [] }: LiveWallProps) {
   const t = useT();
   const style = useLiveStyle(eventId, initialStyle);
   const { photos, messages, fresh } = useWallData(eventId, style);
@@ -90,7 +92,14 @@ export function LiveWall({ eventId, eventName, joinUrl, initialStyle, challenges
   const index = useRef(0);
   const labels = useMemo(() => new Map(challenges.map((c) => [c.id, c.label])), [challenges]);
 
+  const placeLabels = useMemo(() => new Map(places.map((p) => [p.id, p.label])), [places]);
+  // The place goes after the rest, when the hosts show it: "Camille · Table 4".
   const caption = (photo: PhotoDto) => {
+    const base = captionText(photo);
+    const place = style.showPlaces && photo.spotId ? placeLabels.get(photo.spotId) : undefined;
+    return place ? (base ? t("admin.wall.withPlace", { caption: base, place }) : place) : base;
+  };
+  const captionText = (photo: PhotoDto) => {
     const challenge = style.showChallenges && photo.challengeId ? labels.get(photo.challengeId) : undefined;
     const name = style.showNames && photo.guestName ? photo.guestName : undefined;
     if (challenge && name) return t("admin.wall.challengeBy", { challenge, name });

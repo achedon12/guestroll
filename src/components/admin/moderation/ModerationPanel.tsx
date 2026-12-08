@@ -11,6 +11,7 @@ import { ApiError } from "@/lib/client/api";
 import { SELECT_MAX } from "@/lib/constants";
 import { errorText } from "@/lib/i18n/errors";
 import type { PhotoDto } from "@/lib/photos";
+import type { SpotDto } from "@/lib/spots";
 import { ImportPhotos } from "./ImportPhotos";
 import { ListError } from "./ListError";
 import { ModerationGrid, type GridKey } from "./ModerationGrid";
@@ -24,7 +25,8 @@ import { useSelection } from "./useSelection";
 const ReviewLightbox = dynamic(() => import("./ReviewLightbox").then((m) => m.ReviewLightbox));
 
 /** The contact sheet: filter, select (click, shift-click, keys), review one by one, act in bulk. */
-export function ModerationPanel({ eventId, pendingCount, challenges = [], spots = [] }: { eventId: string; pendingCount: number; challenges?: Challenge[]; spots?: { id: string; label: string }[] }) {
+/** `spots`: the event's places with their photos, hidden ones left out; `unplaced`: the photos sent from none. */
+export function ModerationPanel({ eventId, pendingCount, challenges = [], spots = [], unplaced = 0 }: { eventId: string; pendingCount: number; challenges?: Challenge[]; spots?: SpotDto[]; unplaced?: number }) {
   const t = useT();
   const locale = useLocale();
   const notice = useNotice();
@@ -32,6 +34,8 @@ export function ModerationPanel({ eventId, pendingCount, challenges = [], spots 
   const [challengeId, setChallengeId] = useState("");
   const [spotId, setSpotId] = useState("");
   const list = useAdminPhotos(eventId, filter, challengeId, spotId);
+  // The tile and the review name the place; filtered on one, it goes without saying.
+  const places = useMemo(() => new Map(spotId ? [] : spots.map((s) => [s.id, s.label])), [spots, spotId]);
   const photos = list.items;
   const order = useMemo(() => photos.map((p) => p.id), [photos]);
   const selection = useSelection(order);
@@ -127,6 +131,7 @@ export function ModerationPanel({ eventId, pendingCount, challenges = [], spots 
         challengeId={challengeId}
         onChallenge={(id) => changeFilter(() => setChallengeId(id))}
         spots={spots}
+        unplaced={unplaced}
         spotId={spotId}
         onSpot={(id) => changeFilter(() => setSpotId(id))}
       >
@@ -161,6 +166,7 @@ export function ModerationPanel({ eventId, pendingCount, challenges = [], spots 
           photos={photos}
           selected={selection.selected}
           onToggle={(id, range) => (range ? selection.toggleRange(id) : selection.toggle(id))}
+          places={places}
           onOpen={openReview}
           onPlay={openReview}
           onKey={onGridKey}
@@ -177,7 +183,7 @@ export function ModerationPanel({ eventId, pendingCount, challenges = [], spots 
         </div>
       )}
 
-      {reviewed && <ReviewLightbox photos={photos} index={reviewIndex} total={total} busy={actions.busy} onIndex={openReview} onClose={closeReview} onAction={reviewAction} />}
+      {reviewed && <ReviewLightbox photos={photos} index={reviewIndex} total={total} places={places} busy={actions.busy} onIndex={openReview} onClose={closeReview} onAction={reviewAction} />}
 
       <SelectionBar count={selection.count} busy={actions.busy} onAction={(action) => void act(action, [...selection.selected])} onClear={selection.clear} />
     </div>
