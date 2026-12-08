@@ -49,10 +49,10 @@ export default async function DashboardPage() {
   return (
     <>
       <PageHeader title={t("admin.dashboard")} actions={newEvent} />
-      {/* What to do first, then the events; the figures follow (first on a wide screen, where everything fits). */}
+      {/* What to do first, then the events, then the figures: the same order on every screen, for the eye and the keyboard alike. */}
       <div className="flex flex-col gap-10">
         <NeedsAttention items={attention} t={t} locale={locale} />
-        <section className="order-2 space-y-4 lg:order-3">
+        <section className="space-y-4">
           <div className="flex items-baseline justify-between gap-3">
             <h2 className="font-display text-2xl">{t("admin.events")}</h2>
             {recent.total > RECENT && (
@@ -70,11 +70,9 @@ export default async function DashboardPage() {
             </>
           )}
         </section>
-        <div className="order-3 lg:order-2">
-          <StatsPanel stats={stats} locale={locale} links={firstPending ? { pending: `/admin/events/${firstPending.id}?tab=photos` } : undefined} />
-        </div>
+        <StatsPanel stats={stats} locale={locale} links={firstPending ? { pending: `/admin/events/${firstPending.id}?tab=photos` } : undefined} />
         {/* Last, so nothing moves when it appears: see lib/supportPrompt.ts for when. */}
-        {supportMoment && <SupportCard links={support} moment={supportMoment} className="order-4" />}
+        {supportMoment && <SupportCard links={support} moment={supportMoment} />}
       </div>
     </>
   );

@@ -22,7 +22,7 @@ export function NeedsAttention({ items, t, locale }: { items: AttentionItem[]; t
         {items.map((item) => (
           <li key={item.id} style={accentStyle(item.accentColor)} className="relative flex flex-wrap items-center gap-x-4 gap-y-1 py-2 pr-3 pl-5 sm:py-3 sm:pr-4">
             {/* The event's color down the row's edge: which event, before reading its name. */}
-            <span aria-hidden className="absolute inset-y-0 left-0 w-1.5 bg-accent" />
+            <span aria-hidden className="absolute inset-y-0 left-0 w-1.5 bg-accent shadow-[inset_-1px_0_0_var(--color-line)]" />
             <div className="flex min-w-[min(100%,12rem)] flex-1 flex-col">
               <Link href={`/admin/events/${item.id}`} className="flex min-h-11 items-center font-semibold break-words underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink pointer-fine:min-h-8">
                 {item.name}

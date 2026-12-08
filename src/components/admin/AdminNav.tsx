@@ -48,6 +48,8 @@ export function AdminNav({ appName, brand, tools, account }: { appName: string; 
               key={href}
               href={href}
               aria-current={active ? "page" : undefined}
+              // A tooltip for where only the icon shows (below lg).
+              title={label}
               className={cn("nav-pill", active ? "bg-ink font-semibold text-canvas" : "text-ink-soft hover:bg-sunken hover:text-ink")}
             >
               <Icon className="size-4.5 shrink-0" aria-hidden />
@@ -62,6 +64,7 @@ export function AdminNav({ appName, brand, tools, account }: { appName: string; 
         <button
           type="button"
           onClick={signOut}
+          title={t("admin.signOut")}
           className="nav-pill text-ink-soft hover:bg-sunken hover:text-ink"
         >
           <LogOut className="size-4.5 shrink-0" aria-hidden />

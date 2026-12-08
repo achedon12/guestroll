@@ -25,11 +25,15 @@ export function StatGrid({ totals, locale, links = {} }: { totals: Totals; local
     // One sheet ruled into figures: the hairlines are the sheet showing between tiles.
     <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl bg-line ring-1 ring-line sm:grid-cols-3 lg:grid-cols-6">
       {TILES.map(({ key, label, bytes }) => (
-        <div key={key} className="flex min-w-0 flex-col-reverse gap-1 bg-surface px-4 py-4 sm:px-5 sm:py-5">
+        <div key={key} className="relative flex min-w-0 flex-col-reverse gap-1 bg-surface px-4 py-4 sm:px-5 sm:py-5">
           <dt className="truncate text-sm text-ink-muted">{t(label)}</dt>
           <dd className="font-display text-[2rem] leading-none tabular-nums">
             {links[key] ? (
-              <Link href={links[key]} className="underline decoration-line-2 decoration-2 underline-offset-4 hover:decoration-ink">
+              // The whole tile is the target (a full touch target), the figure keeps the underline.
+              <Link
+                href={links[key]}
+                className="underline decoration-line-2 decoration-2 underline-offset-4 after:absolute after:inset-0 hover:decoration-ink focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-ink"
+              >
                 {formatNumber(totals[key], locale)}
               </Link>
             ) : bytes ? (

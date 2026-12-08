@@ -242,7 +242,7 @@ h3 {
  * theme switch and disclosure summaries. A mouse keeps the denser sizes.
  */
 @media (pointer: coarse) {
-  [data-admin] :is(.btn, .field, [role="tablist"] > button, [role="radiogroup"] > button, summary) {
+  [data-admin] :is(.btn, .field, select, [aria-haspopup], [role="tablist"] > button, [role="radiogroup"] > button, summary) {
     min-height: 2.75rem;
   }
   [data-admin] [role="radiogroup"] > button {
