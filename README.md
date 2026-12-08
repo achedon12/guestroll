@@ -55,17 +55,20 @@ Three minutes: a guest taking photos, the hosts' admin, the QR code designer, th
 - 🖼️ **Frames and filters** applied on the phone: an instant-print border with the event name, the event's color, or a logo stamp; black & white, warm, vintage, vivid.
 - 📝 **Guestbook**: a few words or a voice note for the hosts, moderated, exported as a ZIP.
 - 🎯 **Photo challenges**: prompts guests pick before shooting ("The dance floor", "The cake"), with their progress.
+- 💬 **Captions**: a short line under their own photos ("Uncle Tom's speech"), following the event's moderation.
+- ❤️ **Hearts**: when the hosts share the album, guests put a heart on the photos they love. Counts only, never who gave them.
 - 🔒 Guests see their own photos and can delete them; the hosts decide whether to share the album with everyone. The album belongs to the hosts.
 - 🌍 English, French, Italian, Spanish and German, picked from the phone's language, switchable on the page.
 - 🌗 Light and dark themes.
 
 **For hosts**
 - 🗂️ As many events as you want, each with its own link, QR code and accent color; duplicate one to start next year's.
+- 🪑 **A QR code per table or place**: "Table 1" to "Table N" in one go, a printable card for each, and every photo and guestbook message recorded with the table it came from.
 - 📥 Import the photographer's shots into the same album.
 - 👥 **Several admin accounts**: owners run everything, organizers only the events you give them.
 - 🔐 Optional access code per event, so a QR code shared on social media isn't enough.
 - ✅ Moderation: publish right away and hide later, or approve each photo first.
-- ⭐ **Favorites**: star your picks for a "best of" ZIP, or a gallery link that only shows them.
+- ⭐ **Favorites**: star your picks for a "best of" ZIP, or a gallery link that only shows them. The guests' hearts give a **Most loved** view beside them.
 - 📺 **Live wall** for a projector or TV: one print at a time, a mosaic or a grid, with names, challenges, guestbook messages and the QR code in a corner.
 - 🎨 **QR code designer**: colors, dot and corner shapes, your logo in the middle, a caption. Every preset is scan-tested.
 - 🖨️ Printable A4 table card, plus PNG (up to 4096 px) and SVG exports.
@@ -75,6 +78,7 @@ Three minutes: a guest taking photos, the hosts' admin, the QR code designer, th
 - 🎬 **Slideshow video**: an MP4 of the album with transitions and your music, made in the browser, 16:9 or 9:16.
 - 📊 Stats: uploads over time, views, downloads, storage, top photographers.
 - 🔑 **Gallery links**: a private link + password to the album, for family or for guests afterwards. Expiry, view-only or downloads, revocable.
+- 🎁 **Souvenir album**: a best of the party made when the event ends (your favorites, the guests' hearts, the sharpest shots, spread over guests and tables). Review it, then publish it with a password-protected link and a thank-you email to the guests.
 - ✉️ **Automatic emails** through your SMTP server: when uploads close, a summary for you and the album link for guests who asked for it. You choose what goes out.
 - 🔔 Admin alerts by email or **webhook** (ntfy, Discord, Slack, signed JSON for Home Assistant): photos waiting for approval, new guestbook messages, failed sign-ins, disk almost full.
 
@@ -85,6 +89,7 @@ Three minutes: a guest taking photos, the hosts' admin, the QR code designer, th
 - 🧩 **Swappable capture component**: ship your own camera UI without touching the upload code. See [Customization](docs/customization.md).
 - 💾 **Backup and restore** from the admin in one ZIP, and automatic deletion of ended events after a delay you choose.
 - ⚙️ Configured with environment variables: port, data path, `PUID`/`PGID`, time zone, limits.
+- 📈 Optional, privacy-friendly analytics with your own Matomo, Plausible or Umami: off by default, no cookies, never an event's name or a guest's details.
 
 ## Quick start
 

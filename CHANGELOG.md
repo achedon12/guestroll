@@ -11,39 +11,54 @@ always run on their own at startup; take a backup first all the same
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-08
+
 ### Upgrading
 
-- One migration runs at startup: a column and an index on the photos table, for
-  the fix below. Photos already stored are not changed.
-- Another migration adds a table for the guests' hearts and the event setting
-  that allows them (on for every event: it only shows where the album is
-  shared). Nothing to do.
-- A third migration gives the places of QR codes per table an order (the
-  existing ones keep the order they were listed in) and lets guestbook
-  messages record their place. Nothing to do; printed table codes keep
-  working.
-- A fourth migration (`0023_photo_captions`) adds the guests' captions to the
-  photos table and the event setting that allows them. Events created before
-  the update start with captions off, so their guests see nothing new; turn
-  *Guests can add a caption* on in **Settings → Guests** if you want them. New
-  events start with it on. Photos already stored have no caption.
-- A fifth migration (`0024_souvenir_album`) adds the souvenir album: a table
-  for its photos, its settings on events, two columns on gallery links and
-  one on the email queue (the link an email carries).
-  Nothing changes for existing events: no album is made for an event that
-  already ended, none is ever sent before the hosts publish it, and sending
-  it on its own at the end is off. Gallery links already made stay as they
-  were.
-- The number settings read by Guestroll (`MAX_UPLOAD_MB`,
-  `MAX_IMAGE_MEGAPIXELS`, `IMAGE_QUEUE_CONCURRENCY`, `IMAGE_QUEUE_WAITING`,
-  `MAX_VIDEO_MB`, `MAX_VIDEO_SECONDS`, `SMTP_PORT`,
-  `SCHEDULER_INTERVAL_SECONDS`, `BACKUP_KEEP` and `RATE_LIMIT_*`) must now be
-  whole numbers written in digits. A value such as `25MB`, `25.0`, `2.5`,
-  `1e3` or `0x10` was read as 25, 25, 2, 1 or 0 without a word; it now stops
-  the server at startup with a message naming the variable. So does an inline
-  comment in a file passed to `docker run --env-file`, which keeps it as part
-  of the value (`MAX_UPLOAD_MB=25 # bigger` used to read 25); Compose's
-  `env_file` strips such comments. Check these variables before updating.
+- **Number settings are now strict, and an invalid one stops the server.**
+  `MAX_UPLOAD_MB`, `MAX_IMAGE_MEGAPIXELS`, `IMAGE_QUEUE_CONCURRENCY`,
+  `IMAGE_QUEUE_WAITING`, `MAX_VIDEO_MB`, `MAX_VIDEO_SECONDS`, `SMTP_PORT`,
+  `SCHEDULER_INTERVAL_SECONDS`, `BACKUP_KEEP` and `RATE_LIMIT_*` must be whole
+  numbers written in digits. A value such as `25MB`, `25.0`, `2.5`, `1e3` or
+  `0x10` used to be read silently as 25, 25, 2, 1 or 0; the server now exits at
+  startup (code 1) with a `[config]` line naming the variable. So does an
+  inline comment in a file passed to `docker run --env-file`, which keeps it as
+  part of the value (`MAX_UPLOAD_MB=25 # bigger`); Compose's `env_file` strips
+  such comments. A value of only spaces keeps the default. Check these
+  variables before updating. With the one-click updater, an update that hits
+  such a value is rolled back as soon as the new container exits.
+- **Five migrations run on their own at startup** (`0020` to `0024`); take a
+  backup first, as usual (Admin → Settings → Data). What they mean for
+  existing events:
+  - `0020_upload_key`: a column and an index on the photos table, so a photo
+    sent twice is stored once. Photos already stored are not changed.
+  - `0021_guest_reactions`: the guests' hearts. **On for every event,
+    existing ones included**, but they only show where the album is shared;
+    *Guests can react with a heart* in **Settings → Guests** turns them off.
+  - `0022_places`: places (QR codes per table) get an order, existing ones
+    keeping the order they were listed in, and guestbook messages record their
+    place. Printed table codes keep working.
+  - `0023_photo_captions`: the guests' captions. **Off for events created
+    before the update**, so their guests see nothing new; on for new events.
+    Turn *Guests can add a caption* on in **Settings → Guests** if you want
+    them. Photos already stored have no caption.
+  - `0024_souvenir_album`: the souvenir album. No album is made for an event
+    that already ended, none ever reaches a guest before the hosts publish it,
+    and *Publish and send it on its own when the event ends* is off for every
+    event, new ones included. Gallery links already made stay as they were.
+- **New optional variables** for web analytics: `ANALYTICS_PROVIDER`,
+  `ANALYTICS_URL`, `ANALYTICS_SITE_ID` and `ANALYTICS_SCOPE` (see
+  `docs/configuration.md`). Nothing is tracked until they, or the form in
+  **Admin → Settings → System**, are set; when set, the variables win and the
+  form is read-only. Like any setting, an invalid value stops the server at
+  startup, and so does `ANALYTICS_URL`, `ANALYTICS_SITE_ID` or
+  `ANALYTICS_SCOPE` set without `ANALYTICS_PROVIDER`.
+- **The guest cookie changes shape.** A device set up as the photo booth of
+  many events now keeps the booths of the 5 most recent events it still has
+  access to; an older booth is set up again on its own the next time its link
+  is opened. The cookie also remembers the table a guest scanned (one place
+  per event, for the 10 most recent events). Existing cookies keep working;
+  nothing to do.
 
 ### Security
 
@@ -52,188 +67,147 @@ always run on their own at startup; take a backup first all the same
   packages with published advisories (`glob`, `minimatch`). Photo, guestbook
   and backup ZIPs are built as before, and backups made by earlier versions
   still restore.
+- The owners' list of recent emails no longer shows guests' addresses (gallery
+  link and souvenir album emails): `•••` instead, in SMTP errors too.
 
 ### Added
 
-- **A souvenir album when the event ends.** A best of the event, made on its
-  own at the end (or on demand) in the new **Souvenir** tab: the hosts'
+- **Guests can put a heart on photos.** When the hosts share the album, a guest
+  taps ♥ on a photo, or double-taps it full size, and taps again to take it
+  back. One heart per guest and photo; guests see how many a photo has and
+  their own, never who gave them. Only approved photos take hearts, closing
+  uploads doesn't stop them, and gallery links stay read-only.
+- For the hosts: each photo's hearts on the contact sheet and in the review, a
+  **Most loved** filter, and a **Most loved** card in the event's stats. A
+  hidden photo's hearts stop counting until it is approved again. Favorites
+  stay the hosts' own picks. The live wall can show the hearts (**Show the
+  guests' hearts**, off by default).
+- **Guests can add a caption to their photos**: a line under the photo
+  ("Uncle Tom's speech"), 140 characters of plain text, written from the print
+  that comes out of the camera (even while it waits for the network) or later
+  full size, changed or removed whenever they like. Captions show in the
+  shared album and on gallery links, and follow the event's moderation: with
+  *Approve each photo first*, or once uploads are closed, they wait for the
+  hosts under **Captions to approve**.
+- For the hosts: captions on the contact sheet and in the review, with
+  **Hide** (key **C**, with an Undo), **Edit** and **Remove the caption**,
+  acting on the caption alone; a caption the hosts hid, removed or wrote can't
+  be changed by the guest. The ZIP gets a `captions.csv`, and the live wall can
+  show captions (**Show the guests' captions**, off by default).
+- **QR codes per table, ready for a wedding.** Under *QR codes per table*, add
+  "Table 1" to "Table N" in one go, put the places in order, rename or delete
+  them, and print each place's card (the event's name, the place's name and
+  its own code), all of them one per page, or every code in one ZIP for a
+  print shop. See *Setting up tables* in the admin guide.
+- The table a guest scanned is remembered on that phone, even when the plain
+  link is reopened, and recorded on their photos, videos and guestbook
+  messages; scanning another table's code moves them there. An unknown or
+  deleted code opens the album as the plain link does; the photo booth's
+  photos have no place.
+- For the hosts: a *Place* filter with each place's count and **No place**, the
+  place on each photo's tile and in the review, where each guestbook message
+  was written, a *No place* line in the stats, a folder per place in the ZIP
+  (optional), and the place under each photo on the live wall (**Show the
+  place (table) under each photo**, off by default).
+- **A souvenir album when the event ends**, in the new **Souvenir** tab: a best
+  of the event made on its own at the end (or on demand), with the hosts'
   favorites first, then the guests' hearts and the sharpest shots, one photo
-  per burst, spread over guests, tables and the hours of the party; 40
-  photos by default (10 to 100). The same photos always give the same album.
-  Hosts add, remove, move and pin photos, make it again (their pins and
-  removals stay), write a word for the guests, and publish it. Nothing
-  reaches a guest before they do, unless they turn on *Publish and send it
-  on its own when the event ends* (off by default).
-- Publishing creates a password-protected link to these photos only, and
-  emails each guest who left their address one thank-you, in their
-  language: the event, the hosts' word, the link (and its password if the
-  hosts choose), and a link to delete the address. Never twice to one
-  address; publishing again only writes to newcomers. Without an email
-  server the emails wait and the hosts share the link themselves; the tab
-  shows the link, its password, its views and how many emails went, never
-  the addresses.
-- The souvenir page: the album in the hosts' order with visible captions, the
-  hearts while the event shows them, a full-screen **slideshow**, and
-  **Download all photos** when the link allows it. A photo hidden later leaves
-  it at once; revoking the link closes it, and the hosts can email the new
-  link to the guests who had the old one. An email still waiting when its
-  link is revoked or expires is never sent: its guest gets the live link at
-  the next publish.
+  per burst, spread over guests, tables and the hours of the party; 40 photos
+  by default (10 to 100), and the same photos always give the same album.
+  Hosts add, remove, move and pin photos, make it again (pins and removals
+  stay), write a word for the guests, and publish it. Nothing reaches a guest
+  before they do, unless they turn on *Publish and send it on its own when the
+  event ends* (off by default).
+- Publishing creates a password-protected link to these photos only and
+  emails each guest who left their address one thank-you, in their language,
+  with a link to delete the address; never twice to one address, and
+  publishing again only writes to newcomers. Without an email server the
+  emails wait and the hosts share the link themselves. The tab shows the link,
+  its password, its views and how many emails went, never the addresses.
+- The souvenir page: the album in the hosts' order with its captions and
+  hearts, a full-screen **slideshow**, and **Download all photos** when the
+  link allows it. A photo hidden later leaves it at once; revoking the link
+  closes it, and the hosts can email the new link to the guests who had the
+  old one.
 - Guests leave their address once (marked optional) for the gallery email and
-  the souvenir album, and can delete it from the email: the page asks first,
-  so a mail scanner opening the link deletes nothing (it works without
-  JavaScript too, and says so when it didn't work).
+  the souvenir album, and can delete it from the email; the page asks first,
+  so a mail scanner opening the link deletes nothing.
 - Webhooks: *A souvenir album was published* (`souvenir_published`, with the
   number of photos and emails; never an address, the link or its password).
-
 - **Optional web analytics for the people who run the instance**, with their
-  own Matomo, Plausible or Umami. Off by default: nothing changes until it is
-  set, in *Admin → Settings → System* (owners) or with `ANALYTICS_PROVIDER`,
-  `ANALYTICS_URL`, `ANALYTICS_SITE_ID` and `ANALYTICS_SCOPE` (which then win,
-  and make the admin form read-only). Choose which pages count: the home
-  page (the default), the admin, the guests' albums and gallery links. The
-  tracker only gets placeholder addresses and titles (`/e/:event`,
-  `/g/:link`, *Guestroll – event*): never an event's name or slug, a gallery
-  link, a query string, a name or an email. No cookies; nothing on the photo
-  booth, the live wall or the poster, for a browser that sends Do Not Track
-  or Global Privacy Control, or in a public demo. The page's security policy
-  names the tracker only when it is on. Google Analytics is not supported, on
-  purpose: it needs a consent banner.
-- **Guests can put a heart on photos.** When the hosts share the album, each
-  guest can love the photos they like: tap ♥ on a photo, or double-tap it
-  full size. One heart per guest and photo, taken back with another tap.
-  Guests see how many hearts a photo has and their own, never who gave them.
-  Only approved photos take hearts, and closing uploads doesn't stop them;
-  gallery links stay read-only. On by default wherever the album is shared,
-  *Guests can react with a heart* in **Settings → Guests** turns it off.
-- For the hosts: each photo's hearts on the contact sheet and in the review,
-  a **Most loved** filter (most hearts first), and a **Most loved** card in
-  the event's stats (hearts in all, the six most loved photos). A hidden
-  photo's hearts stop counting until it is approved again. Favorites stay
-  your own picks, separate from hearts.
-- The live wall can show a small heart and the count on loved photos
-  (**Show the guests' hearts**, off by default).
-- **QR codes per table, ready for a wedding's tables.** Under *QR codes per
-  table*, add "Table 1" to "Table N" in one go, put the places in order,
-  rename or delete them, and print each place's card (the event's name, the
-  place's name and its own code), all of them one per page, or every code in
-  one ZIP for a print shop. See *Setting up tables* in the admin guide.
-- The place a guest scanned is remembered with their session on that phone,
-  even reopened from the plain link, and recorded on their photos, videos and
-  now guestbook messages; scanning another table's code moves them there. An
-  unknown or deleted code opens the album as the plain link does. The photo
-  booth's photos have no place.
-- For the hosts: the *Place* filter of the photos shows how many each place
-  has and a **No place** choice, each photo's place shows on its tile and in
-  the review, the guestbook shows where each message was written, the stats
-  add a *No place* line, the ZIP can put each place in its own folder, and
-  the live wall can add the place to its caption (**Show the place (table)
-  under each photo**, off by default).
-- **Guests can add a caption to their photos.** A tap on the print that comes
-  out of the camera, even while it waits for the network, or on their photo
-  full size later, to write a line under it ("Uncle Tom's speech"): 140
-  characters, plain text, changed or removed whenever they like. Captions
-  travel with photos waiting to be sent and show under the photos of the
-  shared album and of gallery links. They follow the event's moderation: with
-  *Approve each photo first* they wait for the hosts, approving a photo
-  approves its caption, and a later change waits again under **Captions to
-  approve**; once uploads are closed or the event has ended, every change
-  waits for the hosts. On by default for new events, *Guests can add a
-  caption* in **Settings → Guests** turns it off.
-- For the hosts: captions on the contact sheet and in the review, where
-  **Hide** (key **C**, with an Undo), **Edit** and **Remove the caption**
-  (asked first) act on the caption alone, the photo staying as it is; a
-  caption the hosts hid, removed or wrote can't be changed by the guest. The ZIP gets a `captions.csv` beside the
-  photos, and the live wall can show captions (**Show the guests' captions**,
-  off by default).
+  own Matomo, Plausible or Umami, set in **Admin → Settings → System** (owners)
+  or with the `ANALYTICS_*` variables. Choose which pages count: the home page
+  (the default), the admin, the guests' albums and gallery links. The tracker
+  only gets placeholder addresses and titles (`/e/:event`, `/g/:link`): never
+  an event's name or slug, a gallery link, a query string, a name or an email.
+  No cookies, and nothing on the photo booth, the live wall or the poster, for
+  a browser that sends Do Not Track or Global Privacy Control, or in a public
+  demo. The page's security policy names the tracker only when it is on.
+  Google Analytics is not supported, on purpose: it needs a consent banner.
+- The upload API takes an optional `Idempotency-Key` header (see
+  `docs/api.md`).
 
 ### Changed
 
-- **The admin now looks like the home page.** Page and section titles use
-  the home page's heavy, narrow lettering; the top bar shows the current
-  section as a dark pill, with icons only on a tablet and your initial beside
-  your name on a wide screen; filters and other segmented choices are a row
-  of pills; pages get more room on wide screens.
-- Dashboard: what needs attention comes first, each event marked down its
-  edge in its own color, with **N to approve** as a button. Events with
-  approved photos, open uploads or happening today get a card (three at most,
-  one row on a wide screen) with its date, photo count, storage, state and,
-  when it has some, its three newest approved photos as prints. The other
-  recent events are listed in a table under the cards (on a phone, each
-  event's state sits under its name). The figures follow, on one ruled sheet
-  with larger numbers, in the same order on every screen.
-- Event page: the header shows the event's color and whether uploads are
-  open, beside its date; the tabs are taller; a selected photo gets a check
-  mark as well as the outline, so it reads even when the event's color is
-  pale. An empty event list, search, photo grid, guestbook or gallery-links
-  list shows an icon of what will appear there; with no event yet, the
-  button to create one sits right in it.
+- **The admin now looks like the home page**: heavy, narrow titles, the
+  current section as a dark pill in the top bar (icons only on a tablet),
+  filters and other choices as rows of pills, and more room on wide screens.
+  Settings, sign-in and invitation pages, dialogs and notices share the look.
+- Dashboard: what needs attention comes first, each event marked in its own
+  color with **N to approve** as a button; up to three cards for events with
+  approved photos, open uploads or happening today, with their three newest photos;
+  the other recent events in a table; the figures on one sheet, in the same
+  order on every screen.
+- Event page: the header shows the event's color and whether uploads are open;
+  a selected photo gets a check mark as well as the outline; empty lists show
+  what will appear there, and with no event yet the button to create one sits
+  right in it.
 - A pale or very dark event color keeps a visible edge on buttons, badges and
   cards.
-- On a touch screen, the admin's buttons, fields, filters, pickers and theme
-  switch are at least 44 px tall. Top-bar links shown as an icon only have a
-  tooltip.
-- Settings, sign-in and invitation pages, dialogs and notices share the same
-  look. Dialogs with a long confirm label (French, German) no longer push
-  **Cancel** out of the dialog, and the dark theme dims the page behind a
-  dialog instead of lightening it.
+- On a touch screen, the admin's buttons, fields, filters and pickers are at
+  least 44 px tall; top-bar links shown as an icon only have a tooltip.
 - On a phone, the team page, the event list and the photos tab with photos
   selected no longer scroll sideways, and a long event name fits the event
-  page's title. On a tablet, settings sections put their title above their
-  fields, so the settings pages no longer scroll sideways either.
+  page's title; on a tablet, the settings pages no longer scroll sideways
+  either.
 - The admin's pages load no more script than before, and the dashboard and
   events list a little less.
 
 ### Fixed
 
-- **Email buttons stay readable in any event colour.** The button's text was
-  always dark, hard to read on a purple, blue, red or dark accent; it now
-  takes black or white, whichever reads better, and the few mid-tones where
-  neither does get a darker button. The small footer of every email is darker
-  too, and a gallery password no longer breaks across two lines on a phone.
-- The owners' list of recent emails no longer shows guests' addresses (the
-  gallery link, the souvenir album): `•••` instead, in SMTP errors too.
+- **A photo sent again is no longer stored twice.** When a phone locked or lost
+  its network just after sending, it could send the photo again and it
+  appeared twice in the album, the admin and the counts. Each photo and video
+  now carries an id from the moment it is taken; the server recognises a
+  resend and answers with the photo it already has. A resend doesn't count
+  against the per-guest limit or the rate limits, and isn't refused once
+  uploads have closed. Uploads without the id (older pages still open,
+  scripts) work as before.
+- **An invalid setting now stops the server**, as the documentation says,
+  instead of running on and answering `500` on every page, the health check
+  included.
+- **A device set up as the photo booth of many events no longer breaks its
+  guest cookie**: past the 4 KB browsers accept, every join, unlock or name
+  change failed. A guest name's broken characters (unpaired surrogates) are
+  replaced with `�`, and a name cut at 40 characters no longer ends with half
+  an emoji.
+- **Email buttons stay readable in any event color**: their text takes black
+  or white, whichever reads better, with a darker button for the few
+  mid-tones where neither does. The emails' footer is darker too, and a
+  gallery password no longer breaks across two lines on a phone.
 - A guest who changes the email address they left no longer gets the emails
   still waiting for the old one.
-- **A device set up as the photo booth of many events no longer breaks its
-  guest cookie.** The cookie kept every booth the device was ever set up as;
-  with enough of them, and the 50 events it keeps the access of, it grew past
-  the 4 KB browsers accept and every join, unlock or name change failed. It now
-  keeps the booths of the 5 most recent events it still has access to. A booth
-  dropped from it is set up again the next time its link is opened. A guest
-  name's broken characters (unpaired surrogates) are replaced with `�`, and a
-  name cut at 40 characters no longer ends with half an emoji.
-- **A photo sent again is no longer stored twice.** When a phone locked or lost
-  its network just after sending, the server could have the photo while the
-  phone never heard back; the phone then sent it again (on its own, on the next
-  visit, or from the photo booth) and the photo appeared twice in the album, the
-  admin and the counts. Each photo and video now carries an id from the moment
-  it is taken, sent with every attempt: the server recognises it and answers
-  with the photo it already has. A resend doesn't count against the per-guest
-  limit or the upload rate limits, and isn't refused once uploads have closed.
-  Uploads without the id (older pages still open, scripts) work as before; the
-  `Idempotency-Key` header is described in `docs/api.md`.
-- `npm ci` on Node.js 22, the version Guestroll runs on, no longer warns that
-  a package requires Node.js 24 (`EBADENGINE`): the QR decoder used only by the
-  test suite stays on its last release that supports Node.js 22.
-- A number setting with letters or decimals after its digits (`3abc`, `2.5`,
-  `1e3`) is refused at startup instead of being cut to its first digits; one
-  with only spaces keeps its default.
-- **An invalid setting now stops the server**, as the documentation says:
-  the process exits with code 1 and a `[config]` line naming the variable.
-  It used to keep running and answer `500` on every page, the health check
-  included. An update through the one-click updater that hits such a setting
-  is now rolled back as soon as the new container exits, instead of after the
-  3-minute health timeout.
-- A ZIP or backup download cancelled halfway (closed tab, lost connection)
-  no longer keeps a file open on the server for good; a cancelled backup also
-  removes its temporary copy of the database from the data folder.
-- Restoring a backup no longer logs `MaxListenersExceededWarning`.
+- Dialogs with a long confirm label (French, German) no longer push **Cancel**
+  out of the dialog, and the dark theme dims the page behind a dialog instead
+  of lightening it.
+- A ZIP or backup download cancelled halfway no longer keeps a file open on the
+  server; a cancelled backup also removes its temporary copy of the database.
 - A backup leaves out files that Guestroll didn't store itself (dropped in the
   uploads folder or the bucket by hand) and logs each one: the restore refused
   any archive holding one.
-- `npm ci` no longer warns that better-sqlite3's install script isn't allowed:
-  `allowScripts` names the version in the lockfile.
+- Restoring a backup no longer logs `MaxListenersExceededWarning`.
+- `npm ci` on Node.js 22 no longer warns about an engine mismatch
+  (`EBADENGINE`) or better-sqlite3's install script.
 
 ## [0.7.0] - 2026-12-08
 
@@ -670,7 +644,8 @@ First release.
 - English, French, Italian and Spanish; light and dark themes.
 - One multi-arch Docker image with a `/data` volume.
 
-[Unreleased]: https://github.com/achedon12/guestroll/compare/v0.7.0...develop
+[Unreleased]: https://github.com/achedon12/guestroll/compare/v0.8.0...develop
+[0.8.0]: https://github.com/achedon12/guestroll/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/achedon12/guestroll/compare/v0.6.2...v0.7.0
 [0.6.2]: https://github.com/achedon12/guestroll/compare/v0.6.1...v0.6.2
 [0.6.1]: https://github.com/achedon12/guestroll/compare/v0.6.0...v0.6.1

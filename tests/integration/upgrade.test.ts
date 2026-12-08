@@ -13,7 +13,7 @@ import { freshEnv } from "../helpers/env";
  * release's database is rebuilt from the migrations it shipped (releases never
  * change their migrations), then filled the way that version wrote it.
  */
-const SHIPPED_MIGRATIONS = { "0.1.0": 1, "0.2.0": 2, "0.3.0": 9, "0.4.0": 10, "0.5.0": 17, "0.6.0": 18, "0.6.1": 18, "0.6.2": 18, "0.7.0": 20 } as const;
+const SHIPPED_MIGRATIONS = { "0.1.0": 1, "0.2.0": 2, "0.3.0": 9, "0.4.0": 10, "0.5.0": 17, "0.6.0": 18, "0.6.1": 18, "0.6.2": 18, "0.7.0": 20, "0.8.0": 25 } as const;
 type Release = keyof typeof SHIPPED_MIGRATIONS;
 
 const root = path.resolve(__dirname, "../..");
@@ -97,7 +97,9 @@ describe.each(Object.keys(SHIPPED_MIGRATIONS) as Release[])("upgrading from %s",
     expect(event).toMatchObject({ name: "Julie & Thomas", description: "Welcome!", accentColor: "#336699", moderation: "pre", maxPhotosPerGuest: 20, defaultLocale: "fr", logoVersion: 1700000000000 });
     expect(await events.checkAccessCode(event, "secret-code")).toBe(true);
     // Features added later start switched off, never changing what guests see.
-    expect(event).toMatchObject({ guestbookEnabled: false, captureFilters: false, liveCamera: false, frame: "none", challenges: "[]", collectGuestEmails: false, guestCaptions: false });
+    // Captions arrived in 0.8.0 (migration 0023): an event made from then on starts with them on.
+    const captionsShipped = SHIPPED_MIGRATIONS[release] >= 24;
+    expect(event).toMatchObject({ guestbookEnabled: false, captureFilters: false, liveCamera: false, frame: "none", challenges: "[]", collectGuestEmails: false, guestCaptions: captionsShipped });
     // The souvenir album: nothing made, nothing published, never sent on its own.
     expect(event).toMatchObject({ souvenirAutoSend: false, souvenirGeneratedAt: null, souvenirPublishedAt: null, souvenirMessage: "", souvenirVideos: false });
     const { souvenirSelection } = await import("@/lib/souvenir");

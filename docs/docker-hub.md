@@ -65,26 +65,34 @@ driven entirely by a `.env` file.
 **For guests**: the camera opens straight from the QR code, or a live camera
 inside the page when the event turns on *Open the camera on arrival*; photos
 and, if the hosts allow them, short videos; frames, filters and photo
-challenges; a guestbook for a few words or a voice note; uploads survive a
-crowded room's 4G (resized on the phone, queued, retried, resumed offline, and
-kept on the phone until sent); they see their own photos, and the others' only
-if the hosts share the album; English, French, Italian, Spanish and German;
-light and dark themes.
+challenges; a short caption under their photos; a guestbook for a few words or
+a voice note; uploads survive a crowded room's 4G (resized on the phone, queued,
+retried, resumed offline, kept on the phone until sent, and stored once even
+when sent twice); they see their own photos, and the others' only if the hosts
+share the album, where they can put a heart on the ones they love; English,
+French, Italian, Spanish and German; light and dark themes.
 
-**For hosts**: as many events as you like, each with its own link, QR code,
-color and logo; several admin accounts (owners and organizers); optional access
-code; moderation (publish then hide, or approve first) with a full-screen
-review and keyboard shortcuts; favorites; the photographer's shots imported
+**For hosts**: an admin redesigned in the home page's style, at ease on a
+phone or a tablet; as many events as you like, each with its own link, QR code,
+color and logo; **a QR code per table or place**, each photo recorded with the
+table it came from; several admin accounts (owners and organizers); optional
+access code; moderation (publish then hide, or approve first) with a
+full-screen review and keyboard shortcuts; favorites, and a *Most loved* view of
+the guests' hearts; the photographer's shots imported
 into the same album; a **live wall** for a projector; a **QR code designer**
 whose presets are all scan-tested; a printable A4 table card; one-click ZIP of
 the whole album and a slideshow video; stats; **gallery links** protected by a
 password; **automatic emails** at the end of an event (summary for you, album
-link for guests who opted in) and admin alerts by email or webhook.
+link for guests who opted in); a **souvenir album** made when the event ends,
+a best of the party that the hosts review and publish to the guests with a
+thank-you email; admin alerts by email or webhook.
 
 **For whoever runs it**: one container, SQLite and a folder of files in one
 volume, or photos in any S3-compatible bucket; backup and restore from the
 admin; updates shown in the admin with their release notes; a home page that
-presents Guestroll (or a minimal one, `HOME_PAGE=minimal`).
+presents Guestroll (or a minimal one, `HOME_PAGE=minimal`); optional,
+privacy-friendly analytics with your own Matomo, Plausible or Umami (off by
+default, no cookies).
 
 | Guest page | Moderation | Live wall |
 |---|---|---|
@@ -95,8 +103,8 @@ presents Guestroll (or a minimal one, `HOME_PAGE=minimal`).
 | Tag | Meaning |
 |---|---|
 | `latest` | Newest release |
-| `0`, `0.7` | Newest release in that major / minor line |
-| `0.7.0` | An exact release: pin this in production |
+| `0`, `0.8` | Newest release in that major / minor line |
+| `0.8.0` | An exact release: pin this in production |
 
 Every tag is multi-arch: `linux/amd64` and `linux/arm64` (a Raspberry Pi 4/5
 works). Images carry provenance and an SBOM. The same tags are published on
@@ -126,6 +134,7 @@ Everything is an environment variable; all are optional.
 | `SMTP_HOST` / `SMTP_PORT` | none / `587` | Your SMTP server; turns email on (also settable in the admin) |
 | `SMTP_USER` / `SMTP_PASSWORD` / `SMTP_FROM` | none | Credentials and sender |
 | `ADMIN_EMAIL` | none | Where alerts and event summaries go |
+| `ANALYTICS_PROVIDER` / `ANALYTICS_URL` / `ANALYTICS_SITE_ID` | none | Your own Matomo, Plausible or Umami (also settable in the admin); off when unset |
 | `STORAGE_DRIVER` | `local` | `s3` to keep photos in an S3-compatible bucket (`S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`) |
 
 Full reference: [Configuration](https://github.com/achedon12/guestroll/wiki/Configuration).
