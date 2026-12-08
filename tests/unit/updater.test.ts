@@ -2,10 +2,10 @@ import { describe, expect, it } from "vitest";
 // @ts-expect-error plain ESM shipped in the image, no types
 import { ownConfig, recreateBody, repositoryOf, updateContainer } from "../../updater/update.mjs";
 
-type Container = { Id: string; Name: string; Image: string; Config: Record<string, unknown>; HostConfig: Record<string, unknown>; NetworkSettings: { Networks: Record<string, { Aliases?: string[] }> }; State: Record<string, unknown> };
+type Container = { Id: string; Name: string; Image: string; Config: Record<string, unknown>; HostConfig: Record<string, unknown>; NetworkSettings: { Networks: Record<string, { Aliases?: string[] }> }; State: Record<string, unknown>; RestartCount?: number };
 
 /** A Docker that keeps containers in a map and fails where told to. */
-function fakeDocker(opts: { newHealth?: "healthy" | "unhealthy" | "exit"; pullFails?: boolean } = {}) {
+function fakeDocker(opts: { newHealth?: "healthy" | "unhealthy" | "exit" | "restarting"; pullFails?: boolean } = {}) {
   const containers = new Map<string, Container>();
   const calls: string[] = [];
   const old: Container = {
@@ -52,8 +52,22 @@ function fakeDocker(opts: { newHealth?: "healthy" | "unhealthy" | "exit"; pullFa
     create: async (name: string, body: Record<string, unknown>) => {
       calls.push(`create ${name} ${body.Image}`);
       const state =
-        opts.newHealth === "exit" ? { Status: "exited", ExitCode: 1 } : { Status: "running", Running: true, Health: { Status: opts.newHealth ?? "healthy" } };
-      const c = { Id: "new222", Name: `/${name}`, Image: "sha256:new", Config: body, HostConfig: body.HostConfig as Record<string, unknown>, NetworkSettings: { Networks: {} }, State: state } as Container;
+        opts.newHealth === "exit"
+          ? { Status: "exited", ExitCode: 1 }
+          : opts.newHealth === "restarting"
+            ? // Restarted by its policy after exiting: running again, health check pending.
+              { Status: "running", Running: true, Restarting: false, ExitCode: 1, Health: { Status: "starting" } }
+            : { Status: "running", Running: true, Health: { Status: opts.newHealth ?? "healthy" } };
+      const c = {
+        Id: "new222",
+        Name: `/${name}`,
+        Image: "sha256:new",
+        Config: body,
+        HostConfig: body.HostConfig as Record<string, unknown>,
+        NetworkSettings: { Networks: {} },
+        State: state,
+        RestartCount: opts.newHealth === "restarting" ? 1 : 0,
+      } as Container;
       containers.set(name, c);
       containers.set(c.Id, c);
       return { Id: c.Id };
@@ -99,7 +113,7 @@ describe("updater", () => {
   });
 
   it("puts the old container back when the new one is unhealthy or exits", async () => {
-    for (const newHealth of ["unhealthy", "exit"] as const) {
+    for (const newHealth of ["unhealthy", "exit", "restarting"] as const) {
       const docker = fakeDocker({ newHealth });
       await expect(updateContainer(docker, { container: "guestroll", version: "0.4.0", pollMs: 1 })).rejects.toMatchObject({ rolledBack: true });
       const back = docker.containers.get("guestroll")!;
