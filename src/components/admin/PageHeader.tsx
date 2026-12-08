@@ -29,7 +29,8 @@ export function PageHeader({
         {identity}
         <div className="min-w-0 space-y-2">
           {context && <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm text-ink-muted">{context}</div>}
-          <h1 className="font-display text-[clamp(2rem,5vw,2.75rem)] leading-[1.02] [overflow-wrap:anywhere]">{title}</h1>
+          {/* Small enough on a 320 px phone for a long German word to fit; hyphenated (the page's lang) before it is cut. */}
+          <h1 className="font-display text-[clamp(1.625rem,8vw,2.75rem)] leading-[1.02] hyphens-auto [overflow-wrap:anywhere]">{title}</h1>
           {lead && <p className="max-w-2xl text-pretty text-ink-soft">{lead}</p>}
         </div>
       </div>

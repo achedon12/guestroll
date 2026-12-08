@@ -49,15 +49,16 @@ export function EventList({ events, t, locale, emptyHint, layout = "table", cove
 
   if (layout === "cards") {
     return (
-      // One row from lg: the dashboard hands in three cards at most.
-      <ul role="list" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      // One row from lg: the dashboard hands in three cards at most. Each card keeps its own height, so one
+      // without photos doesn't open a gap under its figures to match one with prints.
+      <ul role="list" className="grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {events.map((event) => {
           const prints = covers[event.id] ?? [];
           return (
             <li
               key={event.id}
               style={accentStyle(event.accentColor)}
-              className="group relative flex flex-col overflow-hidden rounded-xl bg-surface ring-1 ring-line transition-[box-shadow,transform] hover:shadow-lift motion-safe:hover:-translate-y-0.5"
+              className="group relative flex flex-col overflow-hidden rounded-xl sm:max-lg:last:odd:col-span-2 bg-surface ring-1 ring-line transition-[box-shadow,transform] hover:shadow-lift motion-safe:hover:-translate-y-0.5"
             >
               {/* The event's color along the top, with an edge so a color as pale or as dark as the page still shows. */}
               <span aria-hidden className="h-1.5 bg-accent shadow-[inset_0_-1px_0_var(--color-line)]" />
@@ -74,7 +75,7 @@ export function EventList({ events, t, locale, emptyHint, layout = "table", cove
                   {event.hasAccessCode && <Lock className="ml-1.5 inline size-3.5 align-baseline text-ink-muted" aria-label={t("admin.form.accessCode")} />}
                 </h3>
                 {/* Figures and state on one row when they fit: a phone scrolls past three cards, not three screens. */}
-                <div className="mt-auto flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
+                <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
                   <dl className="flex gap-6 text-sm">
                     <div className="flex flex-col-reverse">
                       <dt className="text-ink-muted">{t("admin.photos")}</dt>
@@ -109,7 +110,8 @@ export function EventList({ events, t, locale, emptyHint, layout = "table", cove
   }
 
   return (
-    <div className="overflow-x-auto rounded-xl bg-surface ring-1 ring-line">
+    // relative: the status header's screen-reader label is positioned, and must stay inside the scroll box.
+    <div className="relative overflow-x-auto rounded-xl bg-surface ring-1 ring-line">
       <table className="w-full text-left text-[15px]">
         <thead className="border-b border-line bg-sunken/50 text-sm text-ink-muted">
           <tr>
@@ -117,7 +119,7 @@ export function EventList({ events, t, locale, emptyHint, layout = "table", cove
             <th scope="col" className="hidden px-3 py-3 font-medium sm:table-cell">{t("admin.form.date")}</th>
             <th scope="col" className="px-3 py-3 text-right font-medium">{t("admin.photos")}</th>
             <th scope="col" className="hidden px-3 py-3 text-right font-medium md:table-cell">{t("admin.storage")}</th>
-            <th scope="col" className="py-3 pr-4 pl-3 font-medium sm:pr-5"><span className="sr-only">{t("admin.eventList.status")}</span></th>
+            <th scope="col" className="hidden py-3 pr-4 pl-3 font-medium sm:table-cell sm:pr-5"><span className="sr-only">{t("admin.eventList.status")}</span></th>
           </tr>
         </thead>
         <tbody className="divide-y divide-line">
@@ -127,14 +129,20 @@ export function EventList({ events, t, locale, emptyHint, layout = "table", cove
                 <Link href={`/admin/events/${event.id}`} className="flex min-h-8 items-center gap-3 font-semibold after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-ink">
                   {/* The event's color, as a strip of its camera body. */}
                   <span className="h-8 w-1.5 shrink-0 rounded-full bg-accent ring-1 ring-line ring-inset" aria-hidden />
-                  <span className="min-w-0 break-words">{event.name}</span>
+                  {/* Wraps between words; a single long word (German) breaks on a phone only when it cannot fit. */}
+                  <span className="min-w-0 break-words max-sm:hyphens-auto max-sm:[overflow-wrap:anywhere]">{event.name}</span>
                   {event.hasAccessCode && <Lock className="size-3.5 shrink-0 text-ink-muted" aria-label={t("admin.form.accessCode")} />}
                 </Link>
+                {/* On a phone the state sits under the name: a column of its own would push the row sideways. */}
+                <span className="mt-1.5 flex flex-wrap items-center gap-1.5 pl-[1.125rem] sm:hidden">
+                  {status(event)}
+                  {pendingBadge(event)}
+                </span>
               </td>
               <td className="hidden px-3 py-3.5 sm:table-cell">{event.eventDate && <DateStamp date={event.eventDate} />}</td>
               <td className="px-3 py-3.5 text-right font-semibold tabular-nums">{formatNumber(event.photoCount, locale)}</td>
               <td className="hidden px-3 py-3.5 text-right tabular-nums text-ink-soft md:table-cell">{formatBytes(event.bytes, locale)}</td>
-              <td className="py-3.5 pr-4 pl-3 sm:pr-5">
+              <td className="hidden py-3.5 pr-4 pl-3 sm:table-cell sm:pr-5">
                 <span className="flex flex-wrap justify-end gap-1.5">
                   {pendingBadge(event)}
                   {status(event)}
