@@ -52,11 +52,19 @@ test.describe("guests' captions in the admin", () => {
     const event = await createEvent(host, { moderation: "pre", sharedAlbum: "during" });
     const guest = await client(baseURL!);
     const id = await uploadWithCaption(guest, event.slug, "First dance");
-    await host.post(`/api/admin/events/${event.id}/photos`, { data: { action: "approve", ids: [id] } });
-    await guest.patch(`/api/e/${event.slug}/photos/${id}`, { data: { caption: "First dance 💃" } });
 
     await signInPage(page, baseURL!);
     await page.goto(`/admin/events/${event.id}?tab=photos`);
+    // Approving the photo approves the caption the review showed with it.
+    await page.locator("[data-tile]").dblclick();
+    await expect(page.getByRole("dialog").getByText("First dance")).toBeVisible();
+    await page.keyboard.press("a");
+    await expect(page.getByText("1 photo approved")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect.poll(async () => (await (await host.get(`/api/admin/events/${event.id}/photos?counts=1`)).json()).counts.captions).toBe(0);
+
+    await guest.patch(`/api/e/${event.slug}/photos/${id}`, { data: { caption: "First dance 💃" } });
+    await page.reload();
     await page.getByRole("tab", { name: "Captions to approve 1" }).click();
     const tile = page.locator("[data-tile]");
     await expect(tile).toHaveCount(1);

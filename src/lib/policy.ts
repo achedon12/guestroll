@@ -67,6 +67,8 @@ export interface Viewer {
   guestId?: string;
   unlocked: readonly string[];
   shares?: readonly ShareGrant[];
+  /** This browser is the photo booth of the event at hand (set by that event's routes, see `isBooth`). */
+  booth?: boolean;
 }
 
 export function isEventAdmin(eventId: string, viewer: Pick<Viewer, "admin">): boolean {
@@ -173,7 +175,7 @@ export function canReadCaption(event: Pick<PolicyEvent, "id" | "guestCaptions">,
   return viewer.guestId !== undefined && photo.guestId === viewer.guestId;
 }
 
-export type CaptionWrite = "ok" | "not_found" | "captions_off" | "caption_locked";
+export type CaptionWrite = "ok" | "not_found" | "forbidden" | "captions_off" | "caption_locked";
 
 /**
  * Whether a guest may write, change or remove the caption of a photo: their own
@@ -181,8 +183,10 @@ export type CaptionWrite = "ok" | "not_found" | "captions_off" | "caption_locked
  * not hidden by the hosts, while captions are on. A caption the hosts hid or
  * removed stays as they left it. The caller checks the guest joined the event.
  */
-export function captionWrite(event: Pick<PolicyEvent, "id" | "guestCaptions">, photo: CaptionPhoto, viewer: Pick<Viewer, "guestId">): CaptionWrite {
+export function captionWrite(event: Pick<PolicyEvent, "id" | "guestCaptions">, photo: CaptionPhoto, viewer: Pick<Viewer, "guestId" | "booth">): CaptionWrite {
   if (photo.eventId !== event.id || viewer.guestId === undefined || photo.guestId !== viewer.guestId || photo.status === "hidden") return "not_found";
+  // A shared kiosk: whoever stands in front of it next isn't the one who took the photo.
+  if (viewer.booth) return "forbidden";
   if (!captionsOpen(event)) return "captions_off";
   return photo.captionStatus === "hidden" ? "caption_locked" : "ok";
 }

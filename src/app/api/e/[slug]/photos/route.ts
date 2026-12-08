@@ -50,7 +50,7 @@ export async function GET(
   if (!canEnterEvent(event, viewer)) return apiError("forbidden");
 
   // Guest endpoint: own photos only, admin or not (admins list through /api/admin).
-  const asGuest = { ...viewer, admin: undefined };
+  const asGuest = { ...viewer, admin: undefined, booth: isBooth(event, await getGuestSession()) };
   const before =
     Number(new URL(request.url).searchParams.get("before")) || undefined;
   // `scope=all`: the whole shared album, when the hosts share it; otherwise the guest's own photos.
@@ -80,7 +80,7 @@ export async function POST(
   const guestId = ensureGuestId(session);
   // Persist the id now: early returns below must not leave the browser without one.
   if (isNewGuest) await session.save();
-  const viewer = { ...(await getViewer()), guestId };
+  const viewer = { ...(await getViewer()), guestId, booth: isBooth(event, session) };
 
   const uploadKey = request.headers.get(UPLOAD_KEY_HEADER);
   if (uploadKey !== null && !isUploadKey(uploadKey)) return apiError("bad_request", { idempotencyKey: "invalid" });

@@ -7,6 +7,7 @@ import { GuestApp } from "@/components/guest/GuestApp";
 import { UnlockScreen } from "@/components/guest/UnlockScreen";
 import { track } from "@/lib/activity";
 import { getGuestSession } from "@/lib/auth/session";
+import { isBooth } from "@/lib/booth";
 import { getViewer } from "@/lib/auth/viewer";
 import { config } from "@/lib/config";
 import { getGuestContact } from "@/lib/contacts";
@@ -45,7 +46,9 @@ export default async function GuestPage({ params, searchParams }: Props) {
   const spotFromUrl = getSpot(event.id, at);
   const guest = await getGuestSession();
   track("view", event.id, viewer.guestId);
-  const publicEvent = toPublicEvent(event);
+  const booth = isBooth(event, guest);
+  // The photo booth's browser on the guest page: no captions (a shared kiosk, see captionWrite).
+  const publicEvent = { ...toPublicEvent(event), ...(booth ? { captions: false } : {}) };
   // The album's language can differ from the instance default: this page
   // provides its own messages instead of the root layout's.
   const [locale, theme] = await Promise.all([getLocale(event.defaultLocale), getTheme()]);
@@ -56,7 +59,7 @@ export default async function GuestPage({ params, searchParams }: Props) {
   } else {
     // The guest page always shows the guest's view, even to a signed-in admin
     // testing it: their own photos only, never the whole album.
-    const asGuest = { ...viewer, admin: undefined };
+    const asGuest = { ...viewer, admin: undefined, booth };
     const uploaded = viewer.guestId ? countGuestPhotos(event.id, viewer.guestId) : 0;
     const state = uploadState(event, viewer, uploaded);
     const rows = listPhotos(event, asGuest, { limit: 48 });

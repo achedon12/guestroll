@@ -41,6 +41,7 @@ const en = {
     reactions_off: "Hearts are off for this album.",
     captions_off: "Captions are off for this album.",
     caption_locked: "The hosts removed this caption: it can't be changed.",
+    caption_changed: "The guest changed this caption meanwhile: read the new one first.",
   },
   guest: {
     unlockTitle: "This album is private",
@@ -1315,6 +1316,7 @@ const fr: DeepPartialStrings<Messages> = {
     reactions_off: "Les cœurs sont désactivés pour cet album.",
     captions_off: "Les légendes sont désactivées pour cet album.",
     caption_locked: "Les hôtes ont retiré cette légende : elle ne peut plus être modifiée.",
+    caption_changed: "L'invité a modifié cette légende entre-temps : lisez d'abord la nouvelle.",
   },
   guest: {
     unlockTitle: "Cet album est privé",
@@ -2585,6 +2587,7 @@ const it: DeepPartialStrings<Messages> = {
     reactions_off: "I cuori sono disattivati per questo album.",
     captions_off: "Le didascalie sono disattivate per questo album.",
     caption_locked: "Gli organizzatori hanno rimosso questa didascalia: non si può più modificare.",
+    caption_changed: "L'invitato ha cambiato questa didascalia nel frattempo: leggi prima quella nuova.",
   },
   guest: {
     unlockTitle: "Questo album è privato",
@@ -3855,6 +3858,7 @@ const es: DeepPartialStrings<Messages> = {
     reactions_off: "Los corazones están desactivados en este álbum.",
     captions_off: "Los pies de foto están desactivados en este álbum.",
     caption_locked: "Los anfitriones quitaron este pie de foto: ya no se puede cambiar.",
+    caption_changed: "El invitado cambió este pie de foto mientras tanto: lee primero el nuevo.",
   },
   guest: {
     unlockTitle: "Este álbum es privado",
@@ -5125,6 +5129,7 @@ const de: DeepPartialStrings<Messages> = {
     reactions_off: "Herzen sind für dieses Album ausgeschaltet.",
     captions_off: "Bildunterschriften sind für dieses Album ausgeschaltet.",
     caption_locked: "Die Gastgeber haben diese Bildunterschrift entfernt: Sie lässt sich nicht mehr ändern.",
+    caption_changed: "Der Gast hat diese Bildunterschrift inzwischen geändert: Lies zuerst die neue.",
   },
   guest: {
     unlockTitle: "Dieses Album ist privat",

@@ -34,7 +34,9 @@ links stay inert. The server normalizes it before storing (Unicode NFC, line
 breaks turned into spaces, control characters, bidirectional overrides and
 isolates removed, spaces collapsed) and refuses one past 140 code points, in
 the upload and in later edits alike. Others see a caption once it is approved,
-like the photo; a hidden caption is the hosts' alone, its author included, and
+like the photo, and an approval only covers the words the hosts were shown: a
+caption the guest changes in the meantime keeps waiting. The photo booth can't
+write captions (a shared kiosk: the next person isn't the one in the photo); a hidden caption is the hosts' alone, its author included, and
 stays as the hosts left it. In `captions.csv` (the ZIP), a cell that starts
 like a spreadsheet formula (`=`, `+`, `-`, `@`) is kept as text.
 

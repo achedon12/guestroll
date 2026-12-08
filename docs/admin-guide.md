@@ -83,7 +83,9 @@ The contact sheet of everything guests sent, newest first.
   even while it waits for the network), or later from the photo full size.
   140 characters at most, plain text: links stay text, line breaks become
   spaces. A caption follows the moderation like photos do: with *Approve each
-  photo first* it waits for you, and approving the photo approves its caption.
+  photo first* it waits for you, and approving the photo approves the caption
+  you saw with it (if the guest changed it in the meantime, the new one keeps
+  waiting).
   A caption changed later, on a photo already approved, waits on its own:
   **Captions to approve** (once there is one) lists them, and the photo stays
   in the album meanwhile. A tile with a caption shows a speech bubble (filled

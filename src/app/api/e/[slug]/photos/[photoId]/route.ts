@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getGuestSession } from "@/lib/auth/session";
 import { getViewer } from "@/lib/auth/viewer";
+import { isBooth } from "@/lib/booth";
 import { parseCaption } from "@/lib/caption";
 import { getEventBySlug } from "@/lib/events";
 import { apiError, rateLimited, readJson } from "@/lib/http";
@@ -36,7 +37,7 @@ export async function PATCH(request: Request, { params }: Context) {
   const event = getEventBySlug(slug);
   if (!event) return apiError("not_found");
   // As a guest: an admin edits captions from the admin, where it isn't the guest's words.
-  const viewer = { ...(await getViewer()), admin: undefined };
+  const viewer = { ...(await getViewer()), admin: undefined, booth: isBooth(event, await getGuestSession()) };
   if (!viewer.guestId || !canEnterEvent(event, viewer)) return apiError("not_found");
   const photo = getPhoto(photoId);
   const write = photo ? captionWrite(event, photo, viewer) : "not_found";

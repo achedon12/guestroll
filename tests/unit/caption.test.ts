@@ -145,6 +145,9 @@ describe("caption rules", () => {
     expect(captionWrite(off, photo(), { guestId: "alice" })).toBe("captions_off");
     expect(captionWrite(event, photo({ captionStatus: "hidden" }), { guestId: "alice" })).toBe("caption_locked");
     expect(captionWrite(event, photo({ caption: null, captionStatus: "hidden" }), { guestId: "alice" })).toBe("caption_locked");
+    // The photo booth is a shared kiosk: its photos are never captioned from it.
+    expect(captionWrite(event, photo(), { guestId: "alice", booth: true })).toBe("forbidden");
+    expect(captionWrite(event, photo(), { guestId: "bob", booth: true })).toBe("not_found");
   });
 
   it("follow the event's moderation", () => {

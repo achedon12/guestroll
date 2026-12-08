@@ -44,7 +44,7 @@ export interface PhotoDto {
  * (`eventBlurThreshold`); without it, no photo is flagged. `event`: its caption
  * setting, for guests and gallery links; without it they read no caption.
  */
-export function toPhotoDto(photo: PhotoRow, viewer: Pick<Viewer, "admin" | "guestId">, blurryBelow?: number, event?: Pick<EventRow, "guestCaptions">): PhotoDto {
+export function toPhotoDto(photo: PhotoRow, viewer: Pick<Viewer, "admin" | "guestId" | "booth">, blurryBelow?: number, event?: Pick<EventRow, "guestCaptions">): PhotoDto {
   const mine = viewer.guestId !== undefined && photo.guestId === viewer.guestId;
   const admin = isEventAdmin(photo.eventId, viewer);
   // Admins read every caption; the others only with the event's setting at hand.
@@ -359,21 +359,24 @@ export function setFavorite(ids: string[], eventId: string, favorite: boolean): 
 }
 
 /**
- * Approving a pending photo approves its waiting caption too: the hosts read
- * it in the same view. A photo shown again (the undo of a hide, or "approve"
- * on one already visible) keeps a caption changed since waiting on its own.
- * Hiding a photo leaves its caption as it is (unseen with it).
+ * Approving a pending photo approves its waiting caption too, but only the
+ * words the hosts saw: `seen` holds, per photo id, the caption their screen
+ * showed. A caption the guest changed since (or one the hosts were never
+ * shown) keeps waiting, under "Captions to approve". A photo shown again (the
+ * undo of a hide, or "approve" on one already visible) never takes its
+ * caption along. Hiding a photo leaves its caption as it is (unseen with it).
  */
-export function setPhotoStatus(ids: string[], eventId: string, status: PhotoRow["status"]): number {
+export function setPhotoStatus(ids: string[], eventId: string, status: PhotoRow["status"], seen?: ReadonlyMap<string, string>): number {
   if (ids.length === 0) return 0;
   return getDb().transaction((tx) => {
     const firstLook =
-      status === "visible"
+      status === "visible" && seen && seen.size > 0
         ? tx
-            .select({ id: photos.id })
+            .select({ id: photos.id, caption: photos.caption })
             .from(photos)
             .where(and(eq(photos.eventId, eventId), inArray(photos.id, ids), eq(photos.status, "pending"), eq(photos.captionStatus, "pending")))
             .all()
+            .filter((p) => p.caption !== null && seen.get(p.id) === p.caption)
             .map((p) => p.id)
         : [];
     const changed = tx
@@ -382,6 +385,7 @@ export function setPhotoStatus(ids: string[], eventId: string, status: PhotoRow[
       .where(and(eq(photos.eventId, eventId), inArray(photos.id, ids)))
       .run().changes;
     if (firstLook.length > 0) {
+      // In the same transaction as the read: no guest edit can land in between.
       tx.update(photos)
         .set({ captionStatus: "visible" })
         .where(and(eq(photos.eventId, eventId), inArray(photos.id, firstLook), eq(photos.captionStatus, "pending")))
@@ -420,17 +424,20 @@ export function setGuestCaption(photo: Pick<PhotoRow, "id" | "eventId" | "guestI
     .get();
 }
 
-export type HostCaptionChange = { caption: string } | { remove: true } | { status: "visible" | "hidden" };
+export type HostCaptionChange = { caption: string } | { remove: true } | { status: "hidden" } | { status: "visible"; seen: string };
 
 /**
  * The hosts' hand on a caption: their own text (visible at once), `remove`
  * (gone, and the guest can't write another on this photo), or hide / show the
- * guest's text, which needs a caption to act on. Undefined when nothing matched.
+ * guest's text, which needs a caption to act on. Showing it takes the words
+ * the hosts read (`seen`): a caption the guest changed since stays as it was.
+ * Undefined when nothing matched.
  */
 export function setHostCaption(eventId: string, photoId: string, change: HostCaptionChange): PhotoRow | undefined {
   const where = and(eq(photos.id, photoId), eq(photos.eventId, eventId));
   if ("status" in change) {
-    return getDb().update(photos).set({ captionStatus: change.status }).where(and(where, isNotNull(photos.caption))).returning().get();
+    const text = "seen" in change ? eq(photos.caption, change.seen) : isNotNull(photos.caption);
+    return getDb().update(photos).set({ captionStatus: change.status }).where(and(where, text)).returning().get();
   }
   const set = "caption" in change ? { caption: change.caption, captionStatus: "visible" as const } : { caption: null, captionStatus: "hidden" as const };
   return getDb().update(photos).set(set).where(where).returning().get();

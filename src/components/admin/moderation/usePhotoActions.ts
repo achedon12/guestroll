@@ -26,6 +26,12 @@ function withEffect(photo: PhotoDto, action: Exclude<BulkAction, "delete">): Pho
   return action === "approve" && photo.status === "pending" && photo.captionStatus === "pending" ? { ...next, captionStatus: "visible" } : next;
 }
 
+/** `{ [id]: caption }` of the waiting captions on screen, for an approval. */
+function shownCaptions(items: readonly PhotoDto[], ids: readonly string[]): Record<string, string> {
+  const wanted = new Set(ids);
+  return Object.fromEntries(items.filter((p) => wanted.has(p.id) && p.captionStatus === "pending" && p.caption !== undefined).map((p) => [p.id, p.caption!]));
+}
+
 interface List {
   items: PhotoDto[];
   mutate: (change: (items: PhotoDto[]) => PhotoDto[]) => void;
@@ -57,7 +63,9 @@ export function usePhotoActions(eventId: string, filter: PhotoFilter, list: List
     let done = ids;
     let ok = true;
     try {
-      const n = await runBulk(`/api/admin/events/${eventId}/photos`, action, ids);
+      // Approving takes along the waiting captions the hosts were shown, those words only.
+      const seen = action === "approve" ? (chunk: readonly string[]) => ({ captions: shownCaptions(current.current, chunk) }) : undefined;
+      const n = await runBulk(`/api/admin/events/${eventId}/photos`, action, ids, seen);
       notice.success(t(`admin.moderation.done.${action}${pluralSuffix(locale, n)}`, { n }), !undoing && undo ? { label: t("admin.moderation.undo"), onClick: undo } : undefined);
     } catch (error) {
       ok = false;

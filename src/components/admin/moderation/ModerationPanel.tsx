@@ -120,7 +120,9 @@ export function ModerationPanel({ eventId, pendingCount, challenges = [], spots 
    */
   async function captionAction(change: CaptionChange, photo: PhotoDto): Promise<boolean> {
     try {
-      const saved = await api<{ caption: string | null; captionStatus: PhotoDto["captionStatus"] | null }>(`/api/admin/events/${eventId}/photos/${photo.id}`, { method: "PATCH", body: change });
+      // Showing a guest's words says which ones were read: changed since, they keep waiting.
+      const body = "captionStatus" in change && change.captionStatus === "visible" ? { ...change, seen: photo.caption ?? "" } : change;
+      const saved = await api<{ caption: string | null; captionStatus: PhotoDto["captionStatus"] | null }>(`/api/admin/events/${eventId}/photos/${photo.id}`, { method: "PATCH", body });
       const next = { caption: saved.caption ?? undefined, captionStatus: saved.captionStatus ?? undefined };
       list.mutate((items) => items.map((p) => (p.id === photo.id ? { ...p, ...next } : p)).filter((p) => p.id !== photo.id || matchesFilter(p, filter)));
       const done = "captionStatus" in change ? (change.captionStatus === "hidden" ? "hidden" : photo.captionStatus === "pending" ? "approved" : "shown") : change.caption === null ? "removed" : "saved";
@@ -128,7 +130,10 @@ export function ModerationPanel({ eventId, pendingCount, challenges = [], spots 
       void list.refreshCounts();
       return true;
     } catch (error) {
-      notice.error(errorText(t, error instanceof ApiError ? error.code : undefined));
+      const code = error instanceof ApiError ? error.code : undefined;
+      notice.error(errorText(t, code));
+      // The guest's new words, to read before deciding.
+      if (code === "caption_changed") list.reload();
       return false;
     }
   }

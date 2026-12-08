@@ -65,13 +65,13 @@ export async function POST(request: Request, { params }: Context) {
   const { event, denied } = await requireEventAdmin(request, (await params).id);
   if (denied) return denied;
 
-  const body = (await readJson(request)) as { action?: unknown; ids?: unknown } | undefined;
+  const body = (await readJson(request)) as { action?: unknown; ids?: unknown; captions?: unknown } | undefined;
   const ids = Array.isArray(body?.ids) ? body.ids.filter((id): id is string => typeof id === "string").slice(0, BULK_CHUNK) : [];
   if (ids.length === 0) return apiError("bad_request", { ids: "required" });
 
   switch (body?.action) {
     case "approve":
-      return NextResponse.json({ changed: setPhotoStatus(ids, event.id, "visible") });
+      return NextResponse.json({ changed: setPhotoStatus(ids, event.id, "visible", seenCaptions(body.captions, ids)) });
     case "hide":
       return NextResponse.json({ changed: setPhotoStatus(ids, event.id, "hidden") });
     case "delete":
@@ -82,4 +82,19 @@ export async function POST(request: Request, { params }: Context) {
     default:
       return apiError("bad_request", { action: "approve | hide | delete | favorite | unfavorite" });
   }
+}
+
+/**
+ * `captions` sent with an approval: `{ [photoId]: caption }`, the words the
+ * hosts' screen showed for the photos being approved. Only those are approved
+ * with their photo (see `setPhotoStatus`); anything else is ignored.
+ */
+function seenCaptions(value: unknown, ids: readonly string[]): Map<string, string> {
+  const seen = new Map<string, string>();
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return seen;
+  for (const id of ids) {
+    const caption = Object.hasOwn(value, id) ? (value as Record<string, unknown>)[id] : undefined;
+    if (typeof caption === "string" && caption.length <= 2240) seen.set(id, caption);
+  }
+  return seen;
 }

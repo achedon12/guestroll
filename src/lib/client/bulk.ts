@@ -24,11 +24,12 @@ export class BulkError extends ApiError {
  * Sends `{ action, ids }` in chunks the server accepts, one after the other, and
  * returns the total the server reports as changed. A failing chunk stops the run.
  */
-export async function runBulk(url: string, action: string, ids: readonly string[]): Promise<number> {
+export async function runBulk(url: string, action: string, ids: readonly string[], extra?: (chunk: readonly string[]) => Record<string, unknown>): Promise<number> {
   let done = 0;
   for (let i = 0; i < ids.length; i += BULK_CHUNK) {
     try {
-      const result = await api<{ changed?: number }>(url, { body: { action, ids: ids.slice(i, i + BULK_CHUNK) } });
+      const chunk = ids.slice(i, i + BULK_CHUNK);
+      const result = await api<{ changed?: number }>(url, { body: { ...extra?.(chunk), action, ids: chunk } });
       done += result.changed ?? 0;
     } catch (error) {
       const cause = error instanceof ApiError ? error : new ApiError("generic");

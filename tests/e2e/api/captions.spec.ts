@@ -144,7 +144,7 @@ test.describe("guest captions", () => {
     await host.patch(`/api/admin/events/${event.id}`, { data: { guestCaptions: false } });
     const listed = (await (await guest.get(`/api/e/${event.slug}/photos?scope=all`)).json()).photos;
     expect(listed.map((p: { caption?: string }) => p.caption)).toEqual([undefined, undefined]);
-    expect((await albumOf(host, event.id)).photos[0].caption).toBe("Still here");
+    expect((await albumOf(host, event.id)).photos.find((p) => p.id === later.id)?.caption).toBe("Still here");
     expect((await host.patch(`/api/admin/events/${event.id}`, { data: { guestCaptions: "yes" } })).status()).toBe(400);
   });
 
@@ -156,7 +156,8 @@ test.describe("guest captions", () => {
     expect(dto).toMatchObject({ status: "pending", caption: "Waiting", captionStatus: "pending" });
 
     expect((await albumOf(host, event.id)).counts.captions).toBe(1);
-    await host.post(`/api/admin/events/${event.id}/photos`, { data: { action: "approve", ids: [dto.id] } });
+    // The approval names the words the hosts were shown.
+    await host.post(`/api/admin/events/${event.id}/photos`, { data: { action: "approve", ids: [dto.id], captions: { [dto.id]: "Waiting" } } });
     const approved = await albumOf(host, event.id);
     expect(approved.photos[0]).toMatchObject({ status: "visible", captionStatus: "visible" });
     expect(approved.counts.captions).toBe(0);
@@ -171,8 +172,51 @@ test.describe("guest captions", () => {
     expect(toApprove.photos.map((p) => p.id)).toEqual([dto.id]);
     expect(toApprove.counts).toMatchObject({ all: 1, visible: 1, pending: 0, captions: 1 });
 
-    expect((await hostEdit(host, event.id, dto.id, { captionStatus: "visible" })).status()).toBe(200);
+    expect((await hostEdit(host, event.id, dto.id, { captionStatus: "visible" })).status()).toBe(400);
+    expect((await hostEdit(host, event.id, dto.id, { captionStatus: "visible", seen: "Changed" })).status()).toBe(200);
     expect((await (await bob.get(`/api/e/${event.slug}/photos?scope=all`)).json()).photos[0].caption).toBe("Changed");
+  });
+
+  test("words changed after the hosts looked are never approved with that look", async ({ baseURL }) => {
+    const host = await admin(baseURL!);
+    const event = await createEvent(host, { moderation: "pre", sharedAlbum: "during" });
+    const alice = await guestOf(baseURL!, event.slug);
+    const { photo: dto } = await (await upload(alice, event.slug, "Lovely evening")).json();
+    // The hosts load the queue…
+    const shown = (await albumOf(host, event.id)).photos[0];
+    expect(shown.caption).toBe("Lovely evening");
+    // …the guest changes the words before the click lands…
+    await edit(alice, event.slug, dto.id, { caption: "Something rude" });
+    await host.post(`/api/admin/events/${event.id}/photos`, { data: { action: "approve", ids: [dto.id], captions: { [dto.id]: shown.caption } } });
+    // …the photo is approved, the new words still wait.
+    const after = await albumOf(host, event.id);
+    expect(after.photos[0]).toMatchObject({ status: "visible", caption: "Something rude", captionStatus: "pending" });
+    expect(after.counts.captions).toBe(1);
+    const bob = await guestOf(baseURL!, event.slug);
+    expect((await (await bob.get(`/api/e/${event.slug}/photos?scope=all`)).json()).photos[0].caption).toBeUndefined();
+
+    // Approving the caption alone with the old words: refused, nothing shown.
+    const stale = await hostEdit(host, event.id, dto.id, { captionStatus: "visible", seen: "Lovely evening" });
+    expect(stale.status()).toBe(409);
+    expect((await stale.json()).error).toBe("caption_changed");
+    expect((await albumOf(host, event.id)).photos[0].captionStatus).toBe("pending");
+  });
+
+  test("the photo booth can't caption its photos, through the upload or afterwards", async ({ baseURL }) => {
+    const host = await admin(baseURL!);
+    const event = await createEvent(host);
+    const { boothKey } = await (await host.post(`/api/admin/events/${event.id}/booth`)).json();
+    const booth = await client(baseURL!);
+    expect((await booth.post(`/api/e/${event.slug}/booth`, { data: { key: boothKey } })).status()).toBe(200);
+    const res = await upload(booth, event.slug, "From the kiosk");
+    expect(res.status()).toBe(201);
+    const { photo: dto } = await res.json();
+    expect(dto.caption).toBeUndefined();
+    expect(dto.captionEditable).toBe(false);
+    const refused = await edit(booth, event.slug, dto.id, { caption: "Written at the kiosk" });
+    expect(refused.status()).toBe(403);
+    expect((await albumOf(host, event.id)).photos[0].caption).toBeUndefined();
+    expect((await (await booth.get(`/api/e/${event.slug}/photos`)).json()).photos[0].captionEditable).toBe(false);
   });
 
   test("hosts hide, edit and remove a caption without touching the photo; a removed one stays removed", async ({ baseURL }) => {
@@ -199,7 +243,7 @@ test.describe("guest captions", () => {
     expect((await bobSees()).caption).toBeUndefined();
     expect((await edit(alice, event.slug, dto.id, { caption: "Again" })).status()).toBe(403);
     // Nothing left to show.
-    expect((await hostEdit(host, event.id, dto.id, { captionStatus: "visible" })).status()).toBe(404);
+    expect((await hostEdit(host, event.id, dto.id, { captionStatus: "visible", seen: "Kind words" })).status()).toBe(404);
 
     const photoNow = (await albumOf(host, event.id)).photos[0];
     expect(photoNow.status).toBe("visible");
