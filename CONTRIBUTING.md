@@ -17,6 +17,9 @@ code are all welcome.
 1. Fork, then create a branch from `develop` (the default branch; `main` is
    production): `git checkout -b fix/upload-retry origin/develop`.
 2. Set up the project: [docs/development.md](docs/development.md).
+   Anonymous statistics are off under `npm run dev`, but a production build
+   you start yourself sends them: set `ANONYMOUS_STATS=false` in `.env.local`
+   for those.
 3. Make the change, with tests when behaviour changes.
 4. `npm run lint && npm run typecheck && npm test` must pass, and
    `npm run build && npm run test:e2e` for anything a user can see.

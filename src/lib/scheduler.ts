@@ -9,6 +9,7 @@ import { analysePending } from "@/lib/images/backfill";
 import { runExports } from "@/lib/cloud/export";
 import { runRetention } from "@/lib/retention";
 import { maybeCheckForUpdate } from "@/lib/updates";
+import { maybeSendStats } from "@/lib/anonymousStats/server";
 
 /** One pass of everything time-based. Exported for tests and the admin's "run now". */
 export async function tick(now = Date.now()): Promise<void> {
@@ -24,6 +25,8 @@ export async function tick(now = Date.now()): Promise<void> {
   // Mails are queued even without SMTP, so configuring it later still delivers them.
   if (mailEnabled()) await processOutbox(undefined, now);
   await maybeCheckForUpdate(now);
+  // Anonymous statistics (on by default in production), at most once a day; not awaited: a slow receiver never holds the tick.
+  void maybeSendStats(now).catch(() => {});
   void runExports();
   await processWebhooks(undefined, now);
 }

@@ -10,6 +10,14 @@ echo "ADMIN_PASSWORD=dev-password-123" > .env.local
 npm run dev        # http://localhost:3000
 ```
 
+[Anonymous statistics](security.md#anonymous-statistics) are off under
+`npm run dev` (and in tests and scripts: anything but `NODE_ENV=production`),
+unless `ANONYMOUS_STATS=true`. A production build you start yourself
+(`npm run build && npm start`, the Docker image) has them on like any
+instance: add `ANONYMOUS_STATS=false` to `.env.local` (or the container's
+environment) so your test instances aren't counted. The Playwright suite
+points every server it starts at an address that answers nothing.
+
 Fill it with demo events and photos (through the public API, in another
 terminal):
 

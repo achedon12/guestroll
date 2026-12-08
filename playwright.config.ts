@@ -8,6 +8,14 @@ const DATA_DIR = path.join(os.tmpdir(), `guestroll-e2e-${Date.now()}`);
 export const ADMIN_PASSWORD = "e2e-admin-password";
 // The SMTP sink started by tests/e2e/api/mail.spec.ts.
 export const SMTP_PORT = Number(process.env.E2E_SMTP_PORT ?? 2626);
+// Anonymous statistics: the servers run in production mode, where they are on
+// by default, so never towards the real receiver. Every server a test starts
+// inherits this address, where nothing answers (port 9 of 127.0.0.1); the
+// tests of the ping point STATS_URL at tests/e2e/fakeStatsReceiver.ts. A
+// developer's own ANONYMOUS_STATS is ignored.
+export const NO_STATS_URL = "https://127.0.0.1:9";
+process.env.STATS_URL = NO_STATS_URL;
+delete process.env.ANONYMOUS_STATS;
 
 export default defineConfig({
   testDir: "tests/e2e",
@@ -57,6 +65,7 @@ export default defineConfig({
       PUBLIC_URL: `http://127.0.0.1:${PORT}`,
       // No calls to GitHub from test runs.
       UPDATE_CHECK: "false",
+      STATS_URL: NO_STATS_URL,
     },
   },
 });

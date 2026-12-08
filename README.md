@@ -90,6 +90,7 @@ Three minutes: a guest taking photos, the hosts' admin, the QR code designer, th
 - 💾 **Backup and restore** from the admin in one ZIP, and automatic deletion of ended events after a delay you choose.
 - ⚙️ Configured with environment variables: port, data path, `PUID`/`PGID`, time zone, limits.
 - 📈 Optional, privacy-friendly analytics with your own Matomo, Plausible or Umami: off by default, no cookies, never an event's name or a guest's details.
+- 📊 Anonymous statistics for the project, on by default: once a day a random id, the version and the processor type, nothing else; `ANONYMOUS_STATS=false` or one switch in the admin turns them off. See [Security](docs/security.md#anonymous-statistics).
 
 ## Quick start
 

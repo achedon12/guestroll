@@ -80,6 +80,7 @@ function homePage(): "showcase" | "minimal" {
 }
 
 import { analyticsFromEnv } from "./analytics/settings";
+import { statsFromEnv } from "./anonymousStats/settings";
 import { parseEmail } from "./email";
 import { CAPTURE_MODES, LOCALES } from "./constants";
 
@@ -260,6 +261,13 @@ export const config = {
    * what an owner saved in Admin → Settings → System (see lib/analytics).
    */
   analytics: analyticsFromEnv(),
+  /**
+   * Anonymous usage statistics for the project's maintainer: on by default,
+   * until an owner turns them off in Admin → Settings → System, or
+   * ANONYMOUS_STATS decides (then it wins and the form is read-only). Never
+   * in a demo. See lib/anonymousStats.
+   */
+  anonymousStats: statsFromEnv(),
   /** Time zone of scheduled backups (and of stats): the container's TZ. */
   timeZone: process.env.TZ?.trim() || "UTC",
 

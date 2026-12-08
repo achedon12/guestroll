@@ -1,11 +1,12 @@
 import { Plus } from "lucide-react";
 import Link from "next/link";
+import { DashboardCard } from "@/components/admin/DashboardCard";
 import { EventList } from "@/components/admin/EventList";
 import { NeedsAttention } from "@/components/admin/NeedsAttention";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { StatsPanel } from "@/components/admin/StatsPanel";
-import { SupportCard } from "@/components/support/SupportCard";
 import { buttonClass } from "@/components/ui";
+import { statsNoticeAllowed } from "@/lib/anonymousStats/server";
 import { config } from "@/lib/config";
 import { latestVisiblePhotos } from "@/lib/covers";
 import { localDate, needsAttention, pageEvents } from "@/lib/events";
@@ -40,6 +41,12 @@ export default async function DashboardPage() {
     pending: stats.totals.pending,
     busy: attention.length > 0,
   });
+  // The anonymous statistics notice: once, to owners, but not on the party's day or while uploads are about
+  // to close (photos waiting for approval don't count: some instances always have a few). Whether the
+  // support card takes the place instead is decided in the browser (DashboardCard).
+  // The whole list, not the 5 shown: events with pending photos sort first and could hide one happening today.
+  const partyTime = () => needsAttention(admin.scope, Number.MAX_SAFE_INTEGER).some((item) => item.today || item.closesAt !== null);
+  const statsCard = statsNoticeAllowed(admin.role) && !partyTime();
   const newEvent = admin.role === "owner" && (
     <Link href="/admin/events/new" className={buttonClass()}>
       <Plus className="size-4" aria-hidden />
@@ -72,7 +79,7 @@ export default async function DashboardPage() {
         </section>
         <StatsPanel stats={stats} locale={locale} links={firstPending ? { pending: `/admin/events/${firstPending.id}?tab=photos` } : undefined} />
         {/* Last, so nothing moves when it appears: see lib/supportPrompt.ts for when. */}
-        {supportMoment && <SupportCard links={support} moment={supportMoment} />}
+        {(supportMoment || statsCard) && <DashboardCard support={support} moment={supportMoment} stats={statsCard} />}
       </div>
     </>
   );

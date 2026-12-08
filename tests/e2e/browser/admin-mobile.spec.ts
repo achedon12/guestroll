@@ -261,6 +261,27 @@ test.describe("admin on a phone", () => {
           await expect(card).toHaveCount(0);
           expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
         }
+
+        // The support card put off in this browser, the dashboard shows the anonymous statistics notice instead:
+        // it fits too, in every language, with full touch targets and nothing past its edge.
+        const stats = page.locator("[data-stats-card]");
+        for (const locale of ["en", "fr", "it", "es", "de"]) {
+          await context.addCookies([{ name: "gr_locale", value: locale, url: server.url }]);
+          await page.goto(`${server.url}/admin`);
+          await expect(stats).toHaveCount(1);
+          const edge = (await stats.boundingBox())!;
+          const targets = await stats.locator("a, button").all();
+          expect(targets.length).toBe(3);
+          for (const target of targets) {
+            const box = (await target.boundingBox())!;
+            const label = `${locale} ${width}: ${await target.innerText()}`;
+            expect(box.height, label).toBeGreaterThanOrEqual(44);
+            expect(box.x + box.width, label).toBeLessThanOrEqual(Math.min(width, edge.x + edge.width));
+            // The whole label shows: nothing cut inside the button.
+            expect(await target.evaluate((el) => el.scrollWidth - el.clientWidth), label).toBeLessThanOrEqual(1);
+          }
+          expect(await page.evaluate(() => document.documentElement.scrollWidth), `${locale} ${width}`).toBeLessThanOrEqual(width);
+        }
       });
     }
   });

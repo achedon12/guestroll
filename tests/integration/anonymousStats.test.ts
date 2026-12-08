@@ -1,0 +1,294 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import pkg from "../../package.json";
+import { freshEnv } from "../helpers/env";
+
+let cleanup: (() => void) | undefined;
+afterEach(() => {
+  cleanup?.();
+  cleanup = undefined;
+  vi.restoreAllMocks();
+});
+
+/** A production server (the default applies there only), with `env` on top. */
+async function load(env: Record<string, string> = {}) {
+  const fresh = await freshEnv({ NODE_ENV: "production", ...env });
+  cleanup = fresh.cleanup;
+  return { ...(await import("@/lib/anonymousStats/server")), settings: await import("@/lib/settings") };
+}
+
+/** The same data folder, with the modules (and the configuration) loaded again: a restart, or an upgrade. */
+async function restart(env: Record<string, string> = {}) {
+  const dataDir = process.env.DATA_DIR!;
+  vi.resetModules();
+  delete (globalThis as Record<string, unknown>).guestrollDb;
+  vi.stubEnv("ANONYMOUS_STATS", "");
+  vi.stubEnv("NODE_ENV", "production");
+  vi.stubEnv("DATA_DIR", dataDir);
+  for (const [key, value] of Object.entries(env)) vi.stubEnv(key, value);
+  return { ...(await import("@/lib/anonymousStats/server")), settings: await import("@/lib/settings") };
+}
+
+const DAY = 24 * 3_600_000;
+const NOON = Date.UTC(2026, 11, 8, 12);
+const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+
+interface Call {
+  url: string;
+  init: RequestInit;
+}
+
+/** A receiver answering `status`, recording every call. */
+function receiver(status = 204) {
+  const calls: Call[] = [];
+  const fetcher = vi.fn(async (url: string, init: RequestInit = {}) => {
+    calls.push({ url, init });
+    return new Response(null, { status });
+  });
+  return { calls, fetcher };
+}
+
+const instanceOf = (call: Call) => (JSON.parse(String(call.init.body)) as { instance: string }).instance;
+
+describe("anonymous statistics", () => {
+  it("are on by default: a fresh install makes an id and sends one exact ping, then one a day", async () => {
+    const { maybeSendStats, statsForForm } = await load({ STATS_URL: "https://stats.example.test" });
+    const { calls, fetcher } = receiver();
+    // First tick: the id is made, the first ping waits for its jittered moment (0.5 of 30 s).
+    expect(await maybeSendStats(NOON, fetcher, () => 0.5)).toBe("waiting");
+    const { instance, source, enabled } = statsForForm();
+    expect({ source, enabled }).toEqual({ source: "default", enabled: true });
+    expect(instance).toMatch(UUID_V4);
+    expect(await maybeSendStats(NOON + 14_999, fetcher)).toBe("waiting");
+    expect(await maybeSendStats(NOON + 15_000, fetcher, () => 0.25)).toBe("sent");
+
+    expect(calls).toHaveLength(1);
+    const [call] = calls;
+    expect(call.url).toBe("https://stats.example.test/v1/ping");
+    expect(call.init.method).toBe("POST");
+    expect(call.init.headers).toEqual({ "Content-Type": "application/json", "User-Agent": `guestroll/${pkg.version}` });
+    expect(call.init.redirect).toBe("error");
+    expect(call.init.cache).toBeUndefined();
+    expect(call.init.signal).toBeInstanceOf(AbortSignal);
+    const arch = process.arch === "x64" ? "amd64" : process.arch === "arm64" ? "arm64" : "other";
+    expect(call.init.body).toBe(JSON.stringify({ instance, version: pkg.version, arch }));
+    expect(Object.keys(JSON.parse(String(call.init.body)))).toEqual(["instance", "version", "arch"]);
+
+    // Ticks later the same day: nothing.
+    for (const later of [NOON + 60_000, NOON + 3_600_000, Date.UTC(2026, 11, 8, 23, 59)]) expect(await maybeSendStats(later, fetcher)).toBe("waiting");
+    // The next day, after its random moment (06:00 with 0.25): one more, same id.
+    expect(await maybeSendStats(Date.UTC(2026, 11, 9, 5, 59), fetcher)).toBe("waiting");
+    expect(await maybeSendStats(Date.UTC(2026, 11, 9, 6, 0), fetcher, () => 0.9)).toBe("sent");
+    expect(calls.map(instanceOf)).toEqual([instance, instance]);
+  });
+
+  it("are on after an upgrade from a version without them, without any owner action", async () => {
+    // An instance that existed before: settings rows of its own, nothing about statistics.
+    const { settings } = await load();
+    settings.writeSetting("app_version", "0.8.0");
+    settings.writeSetting("update_latest", JSON.stringify({ version: "0.8.0", checkedAt: NOON }));
+    const upgraded = await restart();
+    const { calls, fetcher } = receiver();
+    expect(upgraded.announceStats(NOON)).toBe(true);
+    expect(await upgraded.maybeSendStats(NOON + 30_000, fetcher)).toBe("sent");
+    expect(calls).toHaveLength(1);
+  });
+
+  it("say so once in the startup log, with how to turn them off", async () => {
+    const { announceStats } = await load();
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    expect(announceStats()).toBe(true);
+    expect(log).toHaveBeenCalledWith("[stats] anonymous statistics are on (once a day: version, arch, random id) — set ANONYMOUS_STATS=false to turn them off");
+    log.mockClear();
+    const off = await restart({ ANONYMOUS_STATS: "false" });
+    expect(off.announceStats()).toBe(false);
+    expect(log).not.toHaveBeenCalled();
+  });
+
+  it("an owner's off deletes the id, stops, and survives restarts and upgrades", async () => {
+    const { maybeSendStats, setStatsSharing, statsForForm, settings } = await load();
+    const { calls, fetcher } = receiver();
+    await maybeSendStats(NOON, fetcher, () => 0);
+    expect(calls).toHaveLength(1);
+    const first = statsForForm().instance;
+
+    expect(setStatsSharing(false, NOON + 1)).toBe(true);
+    expect(settings.readSetting("anonymous_stats")).toBeUndefined();
+    expect(statsForForm()).toMatchObject({ source: "admin", enabled: false, instance: null });
+    for (let i = 1; i < 4; i++) expect(await maybeSendStats(NOON + i * DAY, fetcher)).toBe("off");
+
+    // A restart, then an upgrade: still off, the default doesn't come back.
+    for (const version of ["0.8.0", "0.9.0"]) {
+      const again = await restart();
+      again.settings.writeSetting("app_version", version);
+      expect(again.announceStats()).toBe(false);
+      expect(again.statsForForm()).toMatchObject({ source: "admin", enabled: false, instance: null });
+      expect(await again.maybeSendStats(NOON + 10 * DAY, fetcher)).toBe("off");
+    }
+    expect(calls).toHaveLength(1);
+
+    // On again: a new id.
+    const back = await restart();
+    back.setStatsSharing(true, NOON + 20 * DAY, () => 0);
+    const second = back.statsForForm().instance;
+    expect(second).toMatch(UUID_V4);
+    expect(second).not.toBe(first);
+    expect(back.statsForForm().source).toBe("admin");
+    expect(await back.maybeSendStats(NOON + 20 * DAY, fetcher)).toBe("sent");
+    expect(calls.map(instanceOf)).toEqual([first, second]);
+  });
+
+  it("are off by default outside production (npm run dev, tests, scripts), unless ANONYMOUS_STATS=true", async () => {
+    for (const NODE_ENV of ["development", "test"]) {
+      const dev = await load({ NODE_ENV });
+      const { calls, fetcher } = receiver();
+      const log = vi.spyOn(console, "log").mockImplementation(() => {});
+      expect(dev.announceStats()).toBe(false);
+      expect(log).not.toHaveBeenCalled();
+      expect(await dev.maybeSendStats(NOON, fetcher, () => 0)).toBe("off");
+      expect(await dev.maybeSendStats(NOON + DAY, fetcher, () => 0)).toBe("off");
+      expect(dev.settings.readSetting("anonymous_stats")).toBeUndefined();
+      expect(dev.statsForForm()).toMatchObject({ source: "default", enabled: false, instance: null });
+      expect(dev.statsNoticeAllowed("owner")).toBe(false);
+      expect(calls).toEqual([]);
+      log.mockRestore();
+      cleanup?.();
+      cleanup = undefined;
+    }
+    const forced = await load({ NODE_ENV: "development", ANONYMOUS_STATS: "true" });
+    const { calls, fetcher } = receiver();
+    expect(await forced.maybeSendStats(NOON, fetcher, () => 0)).toBe("sent");
+    expect(calls).toHaveLength(1);
+  });
+
+  it("count a stored choice that isn't \"on\" (edited by hand, damaged) as off", async () => {
+    const { maybeSendStats, statsForForm, statsNoticeAllowed, settings } = await load();
+    const { calls, fetcher } = receiver();
+    for (const raw of ["", "ON", "yes", "true", "{}", "off "]) {
+      settings.writeSetting("anonymous_stats_choice", raw);
+      expect(statsForForm(), JSON.stringify(raw)).toMatchObject({ source: "admin", enabled: false, instance: null });
+      expect(settings.readSetting("anonymous_stats")).toBeUndefined();
+      expect(statsNoticeAllowed("owner")).toBe(false);
+      expect(await maybeSendStats(NOON, fetcher, () => 0)).toBe("off");
+    }
+    expect(calls).toEqual([]);
+  });
+
+  it("keep the id when an owner saves on while already on", async () => {
+    const { setStatsSharing, statsForForm } = await load();
+    const before = statsForForm().instance;
+    setStatsSharing(true);
+    expect(statsForForm().instance).toBe(before);
+  });
+
+  it("fail silently, at debug level, and don't retry before the next day", async () => {
+    const { maybeSendStats } = await load();
+    const debug = vi.spyOn(console, "debug").mockImplementation(() => {});
+    const error = vi.spyOn(console, "error");
+    const warn = vi.spyOn(console, "warn");
+    const down = vi.fn(async () => {
+      throw new TypeError("fetch failed");
+    });
+    expect(await maybeSendStats(NOON, down, () => 0)).toBe("failed");
+    for (let i = 1; i <= 30; i++) expect(await maybeSendStats(NOON + i * 60_000, down)).toBe("waiting");
+    expect(down).toHaveBeenCalledTimes(1);
+    expect(debug).toHaveBeenCalledWith("[stats] ping failed: fetch failed");
+
+    // An unexpected answer is a failure too.
+    const { fetcher } = receiver(500);
+    expect(await maybeSendStats(NOON + 2 * DAY - 1, fetcher)).toBe("failed");
+    expect(debug).toHaveBeenCalledWith("[stats] ping answered 500");
+    expect(error).not.toHaveBeenCalled();
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it("give up after 5 seconds on a receiver that doesn't answer", async () => {
+    const { maybeSendStats } = await load();
+    vi.spyOn(console, "debug").mockImplementation(() => {});
+    let timeout = 0;
+    const hanging = vi.fn((_url: string, init: RequestInit = {}) => {
+      const started = Date.now();
+      return new Promise<Response>((_resolve, reject) =>
+        init.signal?.addEventListener("abort", () => {
+          timeout = Date.now() - started;
+          reject(init.signal?.reason);
+        }),
+      );
+    });
+    expect(await maybeSendStats(NOON, hanging, () => 0)).toBe("failed");
+    expect(timeout).toBeGreaterThanOrEqual(4_900);
+    expect(timeout).toBeLessThan(6_500);
+  }, 10_000);
+
+  it("replace a state edited by hand with a fresh id, never sending the edited one", async () => {
+    const { maybeSendStats, statsForForm, settings } = await load();
+    const { calls, fetcher } = receiver();
+    for (const raw of ["{not json", JSON.stringify({ instance: "my-hostname", nextPingAt: 0 }), JSON.stringify({ instance: crypto.randomUUID(), nextPingAt: "soon" })]) {
+      settings.writeSetting("anonymous_stats", raw);
+      const { instance } = statsForForm();
+      expect(instance).toMatch(UUID_V4);
+      expect(instance).not.toBe("my-hostname");
+    }
+    await maybeSendStats(Date.now() + DAY, fetcher);
+    expect(calls.map(instanceOf).every((id) => UUID_V4.test(id))).toBe(true);
+  });
+
+  it("ANONYMOUS_STATS=false never sends, deletes the id and locks the switch, even after an owner turned them on", async () => {
+    const first = await load();
+    first.setStatsSharing(true, NOON);
+    const locked = await restart({ ANONYMOUS_STATS: "false" });
+    const { calls, fetcher } = receiver();
+    expect(await locked.maybeSendStats(NOON + DAY, fetcher)).toBe("off");
+    expect(locked.settings.readSetting("anonymous_stats")).toBeUndefined();
+    expect(locked.statsForForm()).toMatchObject({ source: "env", enabled: false, instance: null });
+    expect(locked.setStatsSharing(true)).toBe(false);
+    expect(calls).toEqual([]);
+  });
+
+  it("ANONYMOUS_STATS=true sends even after an owner turned them off, and locks the switch", async () => {
+    const first = await load();
+    first.setStatsSharing(false);
+    const forced = await restart({ ANONYMOUS_STATS: "true" });
+    const { calls, fetcher } = receiver();
+    expect(forced.statsSource()).toBe("env");
+    expect(forced.setStatsSharing(false)).toBe(false);
+    expect(await forced.maybeSendStats(Date.now(), fetcher, () => 0)).toBe("sent");
+    // Variable removed: the owner's off applies again, and the id goes.
+    const after = await restart();
+    expect(after.statsForForm()).toMatchObject({ source: "admin", enabled: false, instance: null });
+    expect(calls).toHaveLength(1);
+  });
+
+  it("never run in a public demo, whatever the environment says", async () => {
+    for (const env of [{ DEMO_MODE: "true" }, { DEMO_MODE: "true", ANONYMOUS_STATS: "true" }] as Record<string, string>[]) {
+      const { maybeSendStats, setStatsSharing, statsNoticeAllowed, announceStats, settings } = await load(env);
+      const { calls, fetcher } = receiver();
+      expect(announceStats()).toBe(false);
+      expect(setStatsSharing(true)).toBe(false);
+      expect(await maybeSendStats(Date.now() + DAY, fetcher, () => 0)).toBe("off");
+      expect(settings.readSetting("anonymous_stats")).toBeUndefined();
+      expect(statsNoticeAllowed("owner")).toBe(false);
+      expect(calls).toEqual([]);
+      cleanup?.();
+      cleanup = undefined;
+    }
+  });
+
+  it("tell owners once while on by default, until answered", async () => {
+    const { dismissStatsNotice, statsNoticeAllowed } = await load();
+    expect(statsNoticeAllowed("organizer")).toBe(false);
+    expect(statsNoticeAllowed("owner")).toBe(true);
+    dismissStatsNotice();
+    expect(statsNoticeAllowed("owner")).toBe(false);
+  });
+
+  it("don't tell an owner who already chose, nor when the environment decides", async () => {
+    const { setStatsSharing, statsNoticeAllowed } = await load();
+    setStatsSharing(true);
+    expect(statsNoticeAllowed("owner")).toBe(false);
+    for (const value of ["true", "false"]) {
+      const env = await restart({ ANONYMOUS_STATS: value });
+      env.settings.deleteSetting("anonymous_stats_notice");
+      expect(env.statsNoticeAllowed("owner")).toBe(false);
+    }
+  });
+});

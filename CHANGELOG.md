@@ -50,6 +50,32 @@ always run on their own at startup; take a backup first all the same
   `PATCH /api/admin/me` with a new `email` now answers `{ confirming: true }`
   and keeps it as `pendingEmail` when email is set up; an owner can no longer
   change their own address through `PATCH /api/admin/accounts/:id`.
+- **Anonymous statistics are ON by default after upgrading.** Once a day,
+  the instance sends the project's maintainer a random identifier, the
+  Guestroll version and the processor type (`amd64`, `arm64` or `other`),
+  nothing else: no events, photos, guests, addresses or emails. The first one
+  goes out on the scheduler's first run at or after a random moment within 30
+  seconds of start, so within about a minute, and the log says so with a
+  `[stats]` line. To turn them off: the **Share anonymous statistics** switch
+  in **Admin → Settings → System** (remembered across restarts and upgrades),
+  or `ANONYMOUS_STATS=false`, set before upgrading to send nothing at all.
+  Like any setting, an invalid `ANONYMOUS_STATS` or `STATS_URL` stops the
+  server at startup with a `[config]` line naming it. They need no migration.
+
+### Added
+
+- **Anonymous statistics**, on by default with an off switch: once a day, a
+  random identifier, the Guestroll version and the processor type (`amd64`,
+  `arm64` or `other`), sent to a service run by the project's maintainer,
+  which keeps them with the day for 400 days and doesn't store IP addresses.
+  **Admin → Settings → System** shows the exact request and turns them off
+  (the identifier is deleted, and the choice is remembered); turning them on
+  again makes a new identifier. The dashboard tells owners once, with **See
+  the details**, **Turn off** and **OK**. `ANONYMOUS_STATS=true|false`
+  decides instead of the owners (the switch is then read-only), `STATS_URL`
+  points them elsewhere. Never in a public demo; off by default under
+  `npm run dev`, in tests and scripts. See
+  `docs/security.md#anonymous-statistics`.
 
 ### Changed
 
