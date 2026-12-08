@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useT } from "@/components/I18nProvider";
 import { applyEffects } from "@/components/upload/applyEffects";
 import type { PublicEvent } from "@/lib/events";
+import { newUploadKey, UPLOAD_KEY_HEADER } from "@/lib/uploadKey";
 
 type Phase = "starting" | "ready" | "countdown" | "sending" | "done" | "error";
 
@@ -92,9 +93,11 @@ export function BoothApp({ event, boothKey }: { event: PublicEvent; boothKey: st
 
     const body = new FormData();
     body.append("photo", shot, "booth.jpg");
+    // The same key on every attempt: a send whose answer was lost isn't stored twice.
+    const headers = { [UPLOAD_KEY_HEADER]: newUploadKey() };
     // A busy server answers 429: wait a moment and send again, the photo isn't lost.
     for (let attempt = 0; attempt < 6; attempt++) {
-      const res = await fetch(`/api/e/${event.slug}/photos`, { method: "POST", body }).catch(() => null);
+      const res = await fetch(`/api/e/${event.slug}/photos`, { method: "POST", body, headers }).catch(() => null);
       if (res?.ok) {
         setTaken((n) => n + 1);
         return setPhase("done");

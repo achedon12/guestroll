@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { Filter, Frame } from "@/lib/effects";
 import type { PublicEvent } from "@/lib/events";
 import type { PhotoDto } from "@/lib/photos";
+import { newUploadKey, UPLOAD_KEY_HEADER } from "@/lib/uploadKey";
 import { applyEffects } from "./applyEffects";
 import { claimResume, listPending, removePending, savePending, scopeOf } from "./pendingStore";
 import { isVideoFile, videoPoster } from "./videoPoster";
@@ -11,6 +12,10 @@ import { isVideoFile, videoPoster } from "./videoPoster";
 export type UploadStatus = "queued" | "compressing" | "uploading" | "done" | "error";
 
 export interface UploadItem {
+  /**
+   * Made when the file is taken, saved with it, and sent as its `Idempotency-Key`
+   * with every attempt: a resend after a lost answer gets the stored photo back.
+   */
   id: string;
   file: File;
   /** Where it goes: an item resumed from an earlier visit keeps the table it was taken at. */
@@ -64,7 +69,7 @@ async function compress(file: File): Promise<File> {
 /** A photo goes as a form; a video as its poster then itself (see lib/video/receive.ts). */
 type Payload = { photo: File } | { video: File; poster: Blob };
 
-function send(url: string, payload: Payload, challengeId: string | null, onProgress: (ratio: number) => void): Promise<PhotoDto> {
+function send(url: string, key: string, payload: Payload, challengeId: string | null, onProgress: (ratio: number) => void): Promise<PhotoDto> {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     let body: FormData | Blob;
@@ -81,6 +86,7 @@ function send(url: string, payload: Payload, challengeId: string | null, onProgr
       xhr.setRequestHeader("Content-Type", "application/vnd.guestroll.video");
       xhr.setRequestHeader("X-Poster-Bytes", String(payload.poster.size));
     }
+    xhr.setRequestHeader(UPLOAD_KEY_HEADER, key);
     xhr.upload.onprogress = (e) => e.lengthComputable && onProgress(e.loaded / e.total);
     xhr.onload = () => {
       let json: { photo?: PhotoDto; error?: string } = {};
@@ -165,7 +171,7 @@ export function useUploadQueue(endpoint: string, onUploaded: (photo: PhotoDto) =
         await waitOnline();
         patch(item.id, { status: "uploading", progress: 0 });
         try {
-          const photo = await send(item.endpoint, payload, item.challengeId, (progress) => patch(item.id, { progress }));
+          const photo = await send(item.endpoint, item.id, payload, item.challengeId, (progress) => patch(item.id, { progress }));
           void removePending(item.id);
           patch(item.id, { status: "done", progress: 1 });
           onUploadedRef.current(photo);
@@ -205,7 +211,7 @@ export function useUploadQueue(endpoint: string, onUploaded: (photo: PhotoDto) =
   const add = useCallback(
     (files: File[], challengeId: string | null = null, filter: Filter = "none") => {
       const added = files.map<UploadItem>((file) => ({
-        id: crypto.randomUUID(),
+        id: newUploadKey(),
         file,
         endpoint,
         challengeId,

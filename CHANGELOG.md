@@ -11,6 +11,11 @@ always run on their own at startup; take a backup first all the same
 
 ## [Unreleased]
 
+### Upgrading
+
+- One migration runs at startup: a column and an index on the photos table, for
+  the fix below. Photos already stored are not changed.
+
 ### Changed
 
 - **The admin now looks like the home page.** Page and section titles use
@@ -33,6 +38,19 @@ always run on their own at startup; take a backup first all the same
   **Cancel** out of the dialog.
 - The admin's pages load no more script than before, and the dashboard and
   events list a little less.
+
+### Fixed
+
+- **A photo sent again is no longer stored twice.** When a phone locked or lost
+  its network just after sending, the server could have the photo while the
+  phone never heard back; the phone then sent it again (on its own, on the next
+  visit, or from the photo booth) and the photo appeared twice in the album, the
+  admin and the counts. Each photo and video now carries an id from the moment
+  it is taken, sent with every attempt: the server recognises it and answers
+  with the photo it already has. A resend doesn't count against the per-guest
+  limit or the upload rate limits, and isn't refused once uploads have closed.
+  Uploads without the id (older pages still open, scripts) work as before; the
+  `Idempotency-Key` header is described in `docs/api.md`.
 
 ## [0.7.0] - 2026-12-08
 

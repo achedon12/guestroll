@@ -9,13 +9,14 @@ import { apiError, rateLimited } from "@/lib/http";
 import { ImageQueueFullError, InvalidImageError, processPhoto, type ProcessedPhoto } from "@/lib/images/process";
 import {
   countGuestPhotos,
-  insertPhoto,
+  findPhotoByUploadKey,
+  insertPhotoOnce,
   listPhotos,
   toPhotoDto,
 } from "@/lib/photos";
 import { albumShared, canEnterEvent, uploadState, type Viewer } from "@/lib/policy";
 import { readChallenges } from "@/lib/challenges";
-import type { EventRow } from "@/lib/db/schema";
+import type { EventRow, PhotoRow } from "@/lib/db/schema";
 import { newId } from "@/lib/security/ids";
 import { limiters, uploadLocks, uploadMemory } from "@/lib/security/limiters";
 import {
@@ -30,6 +31,7 @@ import { storageFull } from "@/lib/storage";
 import { getSpot } from "@/lib/spots";
 import { isBooth } from "@/lib/booth";
 import { deletePhotoFiles, writePhotoFiles, writeVideoFiles } from "@/lib/storage/files";
+import { isUploadKey, UPLOAD_KEY_HEADER } from "@/lib/uploadKey";
 import { InvalidVideoError, probeVideo } from "@/lib/video/probe";
 import { BadVideoUploadError, isVideoUpload, readVideoUpload, videoSlot, videosReceiving } from "@/lib/video/receive";
 
@@ -76,6 +78,15 @@ export async function POST(
   if (isNewGuest) await session.save();
   const viewer = { ...(await getViewer()), guestId };
 
+  const uploadKey = request.headers.get(UPLOAD_KEY_HEADER);
+  if (uploadKey !== null && !isUploadKey(uploadKey)) return apiError("bad_request", { idempotencyKey: "invalid" });
+  // A resend of a capture already stored (the phone lost the answer): the same photo
+  // again, before the lock, the rate limits and the quota, none of which it uses up.
+  if (uploadKey && canEnterEvent(event, viewer)) {
+    const sent = findPhotoByUploadKey(event.id, guestId, uploadKey);
+    if (sent) return alreadyStored(sent, viewer);
+  }
+
   if (uploadLocks.has(guestId)) return rateLimited(1_000);
   uploadLocks.add(guestId);
   try {
@@ -117,7 +128,7 @@ export async function POST(
         return apiError("storage_full");
       }
       try {
-        return await receiveVideo(request, event, guestId, session, viewer);
+        return await receiveVideo(request, event, guestId, session, viewer, uploadKey);
       } finally {
         slot.release();
       }
@@ -125,7 +136,7 @@ export async function POST(
 
     const hold = uploadMemory.hold();
     try {
-      return await receive(request, event, guestId, session, viewer, hold);
+      return await receive(request, event, guestId, session, viewer, hold, uploadKey);
     } finally {
       hold.release();
     }
@@ -141,6 +152,7 @@ async function receive(
   session: Awaited<ReturnType<typeof getGuestSession>>,
   viewer: Viewer,
   hold: MemoryHold,
+  uploadKey: string | null,
 ) {
   let file: File | null = null;
   let challengeId: string | null = null;
@@ -180,7 +192,7 @@ async function receive(
     throw error;
   }
 
-  return await store(event, guestId, session, viewer, processed, challengeId, getSpot(event.id, new URL(request.url).searchParams.get("at"))?.id ?? null);
+  return await store(event, guestId, session, viewer, processed, challengeId, getSpot(event.id, new URL(request.url).searchParams.get("at"))?.id ?? null, uploadKey);
 }
 
 async function receiveVideo(
@@ -189,6 +201,7 @@ async function receiveVideo(
   guestId: string,
   session: Awaited<ReturnType<typeof getGuestSession>>,
   viewer: Viewer,
+  uploadKey: string | null,
 ) {
   let upload;
   try {
@@ -226,8 +239,9 @@ async function receiveVideo(
     const challengeId = readChallenges(event.challenges).some((c) => c.id === picked) ? picked : null;
     const id = newId();
     await writeVideoFiles(event.id, id, video.mediaType, poster.files, upload.path);
+    let inserted;
     try {
-      const photo = insertPhoto({
+      inserted = insertPhotoOnce({
         id,
         eventId: event.id,
         guestId,
@@ -240,13 +254,13 @@ async function receiveVideo(
         status: event.moderation === "pre" ? "pending" : "visible",
         challengeId,
         spotId: getSpot(event.id, url.searchParams.get("at"))?.id ?? null,
+        uploadKey,
       });
-      track("upload", event.id, guestId);
-      return NextResponse.json({ photo: toPhotoDto(photo, viewer) }, { status: 201 });
     } catch (error) {
       await deletePhotoFiles(event.id, id);
       throw error;
     }
+    return await created(inserted, id, event, guestId, viewer);
   } finally {
     await fsp.rm(upload.path, { force: true });
   }
@@ -260,11 +274,13 @@ async function store(
   processed: ProcessedPhoto,
   challengeId: string | null,
   spotId: string | null,
+  uploadKey: string | null,
 ) {
   const id = newId();
   await writePhotoFiles(event.id, id, processed.files);
+  let inserted;
   try {
-    const photo = insertPhoto({
+    inserted = insertPhotoOnce({
       id,
       eventId: event.id,
       guestId,
@@ -275,16 +291,31 @@ async function store(
       status: event.moderation === "pre" ? "pending" : "visible",
       challengeId,
       spotId,
+      uploadKey,
       analysis: processed.analysis,
     });
-    track("upload", event.id, guestId);
-    return NextResponse.json(
-      { photo: toPhotoDto(photo, viewer) },
-      { status: 201 },
-    );
   } catch (error) {
     // Don't leave orphan files behind when the row can't be written (event deleted meanwhile).
     await deletePhotoFiles(event.id, id);
     throw error;
   }
+  return await created(inserted, id, event, guestId, viewer);
+}
+
+/**
+ * `201` with the new photo, or, when a resend with the same key got its row in
+ * first, that photo as `alreadyStored` answers it, and the files just written go.
+ */
+async function created(inserted: { photo: PhotoRow; created: boolean }, writtenId: string, event: EventRow, guestId: string, viewer: Viewer) {
+  if (!inserted.created) {
+    await deletePhotoFiles(event.id, writtenId);
+    return alreadyStored(inserted.photo, viewer);
+  }
+  track("upload", event.id, guestId);
+  return NextResponse.json({ photo: toPhotoDto(inserted.photo, viewer) }, { status: 201 });
+}
+
+/** The answer to a resend: the photo stored the first time, `200` instead of `201`, nothing counted again. */
+function alreadyStored(photo: PhotoRow, viewer: Viewer) {
+  return NextResponse.json({ photo: toPhotoDto(photo, viewer) }, { status: 200, headers: { "Idempotent-Replayed": "true" } });
 }

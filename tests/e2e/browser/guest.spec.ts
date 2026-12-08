@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import sharp from "sharp";
 import { admin, client, createEvent, joinAndUpload, photo } from "../helpers";
 
@@ -352,7 +352,8 @@ test.describe("deleting a photo on a phone", () => {
 
 test.describe("a photo left unsent", () => {
   test("is sent on the next visit", async ({ page, baseURL }) => {
-    const event = await createEvent(await admin(baseURL!), { captureMode: "camera" });
+    const host = await admin(baseURL!);
+    const event = await createEvent(host, { captureMode: "camera" });
     await page.goto(`/e/${event.slug}`);
     await page.getByRole("button", { name: "Stay anonymous" }).click();
 
@@ -376,8 +377,50 @@ test.describe("a photo left unsent", () => {
     // Sent once, not once per visit.
     await page.reload();
     await expect(page.getByText("01", { exact: true })).toBeVisible();
+    expect(await albumSize(host, event.id)).toBe(1);
+  });
+
+  test("stored by the server but its answer lost: the resend doesn't make a second copy", async ({ page, baseURL }) => {
+    const host = await admin(baseURL!);
+    const event = await createEvent(host, { captureMode: "camera" });
+    await page.goto(`/e/${event.slug}`);
+    await page.getByRole("button", { name: "Stay anonymous" }).click();
+
+    // The phone locks right after sending: the server stores the photo, the answer never arrives.
+    let answerLost = true;
+    const keys: string[] = [];
+    await page.route(`**/api/e/${event.slug}/photos*`, async (route) => {
+      if (route.request().method() !== "POST") return route.continue();
+      keys.push((await route.request().headerValue("idempotency-key")) ?? "");
+      if (!answerLost) return route.continue();
+      await route.fetch();
+      await route.abort("internetdisconnected");
+    });
+    const chooser = page.waitForEvent("filechooser");
+    await page.getByRole("button", { name: "Take a photo" }).click();
+    await (await chooser).setFiles({ name: "p.jpg", mimeType: "image/jpeg", buffer: await photo() });
+    await expect.poll(() => albumSize(host, event.id)).toBe(1);
+
+    answerLost = false;
+    const resent = page.waitForResponse((r) => r.request().method() === "POST" && r.url().includes(`/api/e/${event.slug}/photos`));
+    await page.reload();
+    // Told it already has it, with the photo it stored the first time.
+    expect((await resent).status()).toBe(200);
+    await expect(page.getByText("01", { exact: true })).toBeVisible();
+    await page.reload();
+    await expect(page.getByText("01", { exact: true })).toBeVisible();
+    expect(await albumSize(host, event.id)).toBe(1);
+    // Every attempt carried the same key.
+    expect(keys.length).toBeGreaterThanOrEqual(2);
+    expect(new Set(keys).size).toBe(1);
+    expect(keys[0]).toMatch(/^[0-9a-f-]{36}$/);
   });
 });
+
+/** Every photo of the event, whatever its status: what the hosts' album counts. */
+async function albumSize(host: APIRequestContext, eventId: string): Promise<number> {
+  return (await (await host.get(`/api/admin/events/${eventId}/photos?counts=1`)).json()).counts.all;
+}
 
 test.describe("videos", () => {
   test("a guest films, and the album plays it", async ({ page, baseURL }) => {

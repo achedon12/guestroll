@@ -34,6 +34,7 @@ Authenticated by the `gr_guest` cookie.
 | `POST /api/e/:slug/booth` | `{ key }` | `{ ok }`: sets this device up as the event's booth; `403` for a wrong or replaced key |
 | `POST /api/e/:slug/photos?at=<spot id>` | multipart, field `photo`, optional `challenge` (a challenge id) | `201 { photo: PhotoDto }`; an unknown challenge, or a place of another event, is ignored |
 | `POST /api/e/:slug/photos?at=&challenge=` (video) | `Content-Type: application/vnd.guestroll.video`, `X-Poster-Bytes: <n>`; the body is the poster frame (a JPEG, `n` bytes), then the video | `201 { photo: PhotoDto }` with `video: { durationMs }`. The event must accept videos. Not multipart, so the video streams to disk instead of memory. |
+| `POST /api/e/:slug/photos` with `Idempotency-Key: <key>` (photo or video) | as above | The first time, `201` as above. Sent again by the same guest to the same event with the same key: `200 { photo }`, the photo stored the first time, with `Idempotent-Replayed: true`; nothing is stored or counted again (see below) |
 | `DELETE /api/e/:slug/photos/:id` | | `{ ok }`: the guest's own photo, files included; `404` otherwise |
 | `GET /api/e/:slug/photos?before=<ms>&scope=all` | | `{ photos: PhotoDto[], nextCursor }`: the guest's own photos; with `scope=all` and a shared album, the others' approved ones too |
 | `GET /api/e/:slug/logo?v=<n>` | | The event logo (PNG), public with the slug |
@@ -46,6 +47,31 @@ Authenticated by the `gr_guest` cookie.
 | `POST /api/e/:slug/messages` | multipart: `text` and/or `audio`, `seconds` | `201 { message }` |
 | `DELETE /api/e/:slug/messages/:id` | | `{ ok }`, the guest's own only |
 | `GET /api/messages/:id/audio[?download=1]` | | The voice note, if the viewer may hear it |
+
+#### Sending the same photo again
+
+A phone that loses the answer to an upload (locked screen, network gone) can't
+tell whether the server stored the photo, so it sends it again. To keep that
+from storing it twice, the guest page gives each photo or video an id when it is
+taken, keeps it with the file while it waits to be sent, and sends it as the
+`Idempotency-Key` header with every attempt (the photo booth does the same for
+each shot).
+
+- The key is 16 to 64 letters, digits, `-` or `_` (the page sends a UUID).
+  Anything else is `400 { error: "bad_request", details: { idempotencyKey: "invalid" } }`.
+- A key belongs to one guest at one event: another guest, or another event,
+  sending the same key gets a photo of its own.
+- A key already used answers `200` with that photo before the upload limits,
+  the per-guest quota and the closing time are checked, so a resend never
+  uses them up nor is refused by them. Its body is not read: the key names the
+  photo, whatever is sent with it.
+- Two requests with the same key at once leave one photo: the second waits its
+  turn (`429`, as for any two uploads of one guest) or, if it got in, gets the
+  first one's photo.
+- Once the guest or the hosts delete the photo, its key is free again: a later
+  resend of the same capture stores it again.
+- Without the header, every upload is a new photo, as before (scripts, the
+  photographer import).
 
 ### Gallery link routes
 
