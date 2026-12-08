@@ -435,7 +435,15 @@ Organizers only see **Your account**.
 
 - **Profile**: display name, and your email address: the one you sign in
   with, where *your* events' summaries and alerts also go. Changing it asks
-  for your current password (not for an account linked to single sign-on).
+  for your current password (an account created by single sign-on, which has
+  none, must have signed in through it in the last 10 minutes instead). With
+  email set up, the new address gets a link, valid 24 hours: it becomes your
+  sign-in address only once you open it and press *Confirm this address*;
+  until then you sign in as before, the page shows it as waiting (*Cancel*
+  drops it), and your current address is told. Without email set up, an
+  organizer asks an owner to set it in **Team**; an owner sets their own
+  directly. Owners set others' addresses in **Team** (not their own: that is
+  done here).
   An account made before sign-in moved to the email (0.8 and older) may have
   none yet: it keeps signing in with its username, typed in the email field,
   and is asked to add an address after signing in (*Later* puts it off until

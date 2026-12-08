@@ -81,9 +81,14 @@ formula (`=`, `+`, `-`, `@`) is kept as text.
   claim an account by setting its email there, and a stolen session can't
   link one to keep a way in. A new password, or an owner resetting the
   account's password or two-step verification, unlinks it. Matching by email is opt-in
-  (`OIDC_LINK_BY_EMAIL`, verified addresses only), never for owners, and never
-  moves an account already linked to another identity.
-- Accounts created by single sign-on get a random password nobody knows.
+  (`OIDC_LINK_BY_EMAIL`): only when the provider says the address is
+  verified **and** it is a confirmed sign-in address here (never one still
+  pending), never for owners, and never moves an account already linked to
+  another identity. An account created by single sign-on gets the provider's
+  address only when it is verified and no other account signs in with it.
+- Accounts created by single sign-on get a random password nobody knows, and
+  are marked as having none: to change their sign-in address, they sign in
+  through the provider again (within 10 minutes) instead of typing one.
   Guestroll's own two-step verification still applies after the provider.
 
 ## Cloud export
@@ -279,10 +284,28 @@ formula (`=`, `+`, `-`, `@`) is kept as text.
   stored trimmed and lowercase, one account per address (a unique index).
   An account made before sign-in moved to the email keeps signing in with its
   username only while it has no address; usernames can't contain `@`, so the
-  two never collide. Adding or changing your own address asks for your
-  current password (except for an account linked to single sign-on), so a
-  stolen session alone can't lock the account's owner out; the demo's shared
-  account can't change it at all.
+  two never collide.
+- **Sign-in addresses are proven.** An address becomes a sign-in address only
+  when it was set by someone trusted (the operator through `ADMIN_EMAIL` or
+  before the upgrade, an owner in **Team**, an invitation sent to it and
+  accepted) or when its owner opened a link sent to it. Changing your own
+  address:
+  - asks for your current password, for every account that has one (linked to
+    single sign-on or not), so a stolen session alone can't move the account
+    to an attacker's address. An account created by single sign-on has no
+    password of its own (it is marked as such): it must have signed in
+    through its provider in the last 10 minutes instead;
+  - with email set up, keeps the new address **pending** and sends it a
+    single-use link, valid 24 hours, whose token is stored hashed (sha256)
+    and compared in constant time; the current address is told a change was
+    asked. At most 5 such links per account per hour. The link opens a page
+    with a button: a mail scanner opening it confirms nothing;
+  - without email, an organizer asks an owner (who sets it in **Team**); an
+    owner sets their own, after their password;
+  - in the demo, never.
+- A pending address signs nothing in, doesn't stop anyone else from using or
+  being invited at it, and is never used to link or create a single sign-on
+  account. So nobody can claim someone else's address ahead of them.
 - The first owner account (`admin`, or `ADMIN_USERNAME`) gets its password
   from `ADMIN_PASSWORD`, or one generated on first start and printed once,
   and its sign-in address from `ADMIN_EMAIL` while it has none.

@@ -194,10 +194,11 @@ deletion, accounts and email settings are for owners (`403` otherwise).
 | `DELETE /api/admin/me/two-factor` | `{ password, code }` | `{ enabled: false }` |
 | `POST /api/admin/logout` | | `{ ok }` |
 | `POST /api/admin/password` | `{ current, next }` | `{ ok }`, for the signed-in account |
-| `GET /api/admin/me` / `PATCH` | `{ name?, email?, currentPassword? }` | `{ account }`. A new `email` (the sign-in address) needs `currentPassword`, except for an account linked to single sign-on; `400 { email: "taken" }` when another account uses it; refused in the demo. |
+| `GET /api/admin/me` / `PATCH` | `{ name?, email?, currentPassword?, cancelPendingEmail? }` | `{ account, confirming }`. A new `email` (the sign-in address) needs `currentPassword` (an account without a password: `401 { sso: "reauth" }` unless it signed in by single sign-on in the last 10 minutes); `400 { email: "taken" }` when another account uses it. With email set up it becomes `account.pendingEmail` and a link is mailed to it (`confirming: true`, `429` past 5 an hour); without, `403 { email: "ask_owner" }` for an organizer, set at once for an owner. Refused in the demo. |
+| `POST /api/admin/confirm-email/:token` | | Public, the token is the credential: the pending address becomes the sign-in address. `{ ok, email }`; `400 { email: "taken" }` when another account got it since; `404` for a used, replaced or expired link |
 | `GET /api/admin/accounts` | | Owners: `{ accounts }` |
 | `POST /api/admin/accounts` | `{ email, role, name?, eventIds?, password?, username? }` | `201 { account, password }`; `password` is the generated one, else `null`. `email` is required and unique (`400 { email: "taken" }`); `username` is made from it when absent |
-| `PATCH /api/admin/accounts/:id` | same fields, or `{ resetPassword: true }`, `{ resetTwoFactor: true }` | `{ account, password }` |
+| `PATCH /api/admin/accounts/:id` | same fields, or `{ resetPassword: true }`, `{ resetTwoFactor: true }` | `{ account, password }`. An `email` set here is confirmed (the owner is trusted) and replaces a pending one; not for your own account (`400 { email: "self" }`) |
 | `DELETE /api/admin/accounts/:id` | | `{ ok }` |
 | `GET /api/admin/events` | optional `?page`, `perPage` (1–100, default 20), `q` (name contains) | without `page` or `q`: `{ events: EventSummary[] }`, every event; with them: `{ events, total, page, pageCount }` |
 | `POST /api/admin/events` | event fields, `name` required | `201 { event }` |
