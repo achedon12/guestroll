@@ -9,3 +9,6 @@ export type CaptureMode = (typeof CAPTURE_MODES)[number];
 export const BULK_CHUNK = 500;
 /** "Select all" across pages takes at most this many photo ids. */
 export const SELECT_MAX = 5000;
+
+/** The photo filter's `?spot=` value for photos sent from no place (the main code, a deleted place). */
+export const NO_SPOT = "none";

@@ -29,7 +29,7 @@ import {
   type MemoryHold,
 } from "@/lib/security/request";
 import { storageFull } from "@/lib/storage";
-import { getSpot } from "@/lib/spots";
+import { uploadSpotId } from "@/lib/spots";
 import { isBooth } from "@/lib/booth";
 import { deletePhotoFiles, writePhotoFiles, writeVideoFiles } from "@/lib/storage/files";
 import { isUploadKey, UPLOAD_KEY_HEADER } from "@/lib/uploadKey";
@@ -195,7 +195,7 @@ async function receive(
     throw error;
   }
 
-  return await store(event, guestId, session, viewer, processed, challengeId, getSpot(event.id, new URL(request.url).searchParams.get("at"))?.id ?? null, uploadKey);
+  return await store(event, guestId, session, viewer, processed, challengeId, uploadSpotId(event, new URL(request.url).searchParams.get("at"), session), uploadKey);
 }
 
 async function receiveVideo(
@@ -256,7 +256,7 @@ async function receiveVideo(
         durationMs: video.durationMs,
         status: event.moderation === "pre" ? "pending" : "visible",
         challengeId,
-        spotId: getSpot(event.id, url.searchParams.get("at"))?.id ?? null,
+        spotId: uploadSpotId(event, url.searchParams.get("at"), session),
         uploadKey,
       });
     } catch (error) {

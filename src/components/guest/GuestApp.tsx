@@ -26,12 +26,17 @@ interface GuestAppProps {
   contactEmail: string | null;
   locale: string;
   initialMessages: MessageDto[];
-  /** From the table's QR code just scanned; null from the main code. */
-  spot: { id: string; label: string } | null;
+  /**
+   * The place (table) the guest is at: from the QR code just scanned, or the
+   * last one this phone scanned for the event; null without one. `remember`:
+   * a new one, for the browser to store in the guest's cookie.
+   */
+  spot: { id: string; label: string; remember?: boolean } | null;
 }
 
 const skipKey = (slug: string) => `guestroll:skip-name:${slug}`;
-const spotKey = (slug: string) => `guestroll:spot:${slug}`;
+/** Where pages kept the place before the guest's cookie did. */
+const legacySpotKey = (slug: string) => `guestroll:spot:${slug}`;
 
 export function GuestApp({ event, guestName, initialPhotos, initialCursor, closedReason, remaining: initialRemaining, sentCount, contactEmail, locale, initialMessages, spot: scanned }: GuestAppProps) {
   const t = useT();
@@ -49,18 +54,29 @@ export function GuestApp({ event, guestName, initialPhotos, initialCursor, close
   // From the photos loaded so far: a guest with hundreds of photos may see a tick appear only after "Load more".
   const doneChallenges = useMemo(() => new Set(photos.map((p) => p.challengeId).filter((id): id is string => Boolean(id))), [photos]);
 
-  // The last table scanned for this event, so photos sent after reopening the page
-  // without the QR code's parameter still say where they were taken.
-  const [spot, setSpot] = useState(scanned);
+  // The table this phone is at: the code just scanned, or the last one, kept in the
+  // guest's cookie so photos and messages sent after reopening the page without the
+  // code's parameter still say where they come from.
+  const [carried, setCarried] = useState<{ id: string; label: string } | null>(null);
+  const spot = scanned ?? carried;
   useEffect(() => {
+    const remember = (at: string) =>
+      fetch(`/api/e/${event.slug}/spot`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ at }) })
+        .then((res) => (res.ok ? (res.json() as Promise<{ spot: { id: string; label: string } | null }>) : null))
+        .catch(() => null);
+    if (scanned?.remember) {
+      void remember(scanned.id);
+      return;
+    }
+    if (scanned) return;
+    // Pages before the cookie kept the place in this browser: carried over once.
+    let legacy: string | undefined;
     try {
-      if (scanned) localStorage.setItem(spotKey(event.slug), JSON.stringify(scanned));
-      else {
-        const stored = JSON.parse(localStorage.getItem(spotKey(event.slug)) ?? "null") as { id?: unknown; label?: unknown } | null;
-        // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage is only readable after mount
-        if (typeof stored?.id === "string" && typeof stored.label === "string") setSpot({ id: stored.id, label: stored.label });
-      }
+      const stored = JSON.parse(localStorage.getItem(legacySpotKey(event.slug)) ?? "null") as { id?: unknown } | null;
+      localStorage.removeItem(legacySpotKey(event.slug));
+      if (typeof stored?.id === "string") legacy = stored.id;
     } catch {}
+    if (legacy) void remember(legacy).then((data) => data?.spot && setCarried(data.spot));
   }, [scanned, event.slug]);
 
   useEffect(() => {

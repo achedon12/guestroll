@@ -159,9 +159,11 @@ export const spots = sqliteTable(
       .notNull()
       .references(() => events.id, { onDelete: "cascade" }),
     label: text("label").notNull(),
+    /** Order in the hosts' list, 0 first: the photo filter, the stats and the printed cards follow it. */
+    position: integer("position").notNull().default(0),
     createdAt: integer("created_at").notNull().default(now),
   },
-  (t) => [index("spots_event_idx").on(t.eventId)],
+  (t) => [index("spots_event_idx").on(t.eventId, t.position)],
 );
 
 /**
@@ -184,9 +186,11 @@ export const messages = sqliteTable(
     /** Measured by the recorder; informative only, the size cap is what bounds a note. */
     audioSeconds: integer("audio_seconds"),
     status: text("status", { enum: ["visible", "pending", "hidden"] }).notNull(),
+    /** The place the guest's phone was at when they wrote it (see `photos.spotId`), null without one. */
+    spotId: text("spot_id").references(() => spots.id, { onDelete: "set null" }),
     createdAt: integer("created_at").notNull().default(now),
   },
-  (t) => [index("messages_event_idx").on(t.eventId, t.createdAt), index("messages_guest_idx").on(t.eventId, t.guestId)],
+  (t) => [index("messages_event_idx").on(t.eventId, t.createdAt), index("messages_guest_idx").on(t.eventId, t.guestId), index("messages_spot_idx").on(t.spotId)],
 );
 
 /** Append-only log behind every stat in the dashboard. */

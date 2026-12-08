@@ -29,6 +29,7 @@ import {
   type MemoryHold,
 } from "@/lib/security/request";
 import { storage, storageFull } from "@/lib/storage";
+import { uploadSpotId } from "@/lib/spots";
 
 type Context = RouteContext<"/api/e/[slug]/messages">;
 
@@ -144,6 +145,8 @@ async function post(request: Request, { params }: Context, hold: MemoryHold) {
       audioBytes: audio?.length ?? null,
       audioSeconds: seconds,
       status: event.moderation === "pre" ? "pending" : "visible",
+      // Like a photo: the table the guest's phone is at, if any.
+      spotId: uploadSpotId(event, new URL(request.url).searchParams.get("at"), session),
     });
     guestbookNotice(event, {
       guestName: message.guestName,

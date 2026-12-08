@@ -4,6 +4,7 @@ import { blurryThreshold, findDuplicate, type Analysis } from "@/lib/images/anal
 import { getDb } from "@/lib/db/client";
 import { photoReactions, photos, type EventRow, type PhotoRow } from "@/lib/db/schema";
 import { isEventAdmin, type AdminScope, type Viewer } from "@/lib/policy";
+import { spotCondition } from "@/lib/spots";
 import { deletePhotoFiles } from "@/lib/storage/files";
 
 /** The client only ever receives ids and URLs that go back through `/api/media`. */
@@ -24,6 +25,8 @@ export interface PhotoDto {
   blurry?: boolean;
   /** Admins only: the earlier photo of the event this one repeats. */
   duplicateOf?: string | null;
+  /** Admins only: the place (table) it was sent from, null for none. */
+  spotId?: string | null;
   /**
    * Hearts from guests, on visible photos only (see `withReactions`): for the
    * admins always, for guests while the event takes hearts. Never who.
@@ -54,6 +57,7 @@ export function toPhotoDto(photo: PhotoRow, viewer: Pick<Viewer, "admin" | "gues
           favorite: photo.favorite,
           blurry: blurryBelow !== undefined && photo.sharpness !== null && photo.sharpness < blurryBelow,
           duplicateOf: photo.duplicateOf,
+          spotId: photo.spotId,
         }
       : {}),
     createdAt: photo.createdAt,
@@ -182,7 +186,8 @@ export function listPhotos(event: EventRow, who: "album" | { guestId?: string; s
   const filters: SQL[] = [eq(photos.eventId, event.id)];
 
   if (options.challengeId) filters.push(eq(photos.challengeId, options.challengeId));
-  if (options.spotId) filters.push(eq(photos.spotId, options.spotId));
+  const spot = spotCondition(photos.spotId, options.spotId);
+  if (spot) filters.push(spot);
   if (who === "album") {
     if (options.status) filters.push(eq(photos.status, options.status));
     if (options.favorite) filters.push(eq(photos.favorite, true));
@@ -229,7 +234,8 @@ export interface PhotoCounts {
 export function countPhotosByFilter(eventId: string, blurryBelow: number, options: { challengeId?: string; spotId?: string } = {}): PhotoCounts {
   const filters: SQL[] = [eq(photos.eventId, eventId)];
   if (options.challengeId) filters.push(eq(photos.challengeId, options.challengeId));
-  if (options.spotId) filters.push(eq(photos.spotId, options.spotId));
+  const spot = spotCondition(photos.spotId, options.spotId);
+  if (spot) filters.push(spot);
   const when = (condition: SQL) => sql<number>`coalesce(sum(case when ${condition} then 1 else 0 end), 0)`;
   const row = getDb()
     .select({
@@ -290,7 +296,8 @@ export function countVisibleByEvent(eventIds: readonly string[]): Map<string, nu
 export function listPhotoIds(event: EventRow, options: Omit<ListOptions, "before" | "beforeId" | "beforeLoves" | "limit">, cap: number): { id: string; pendingVideo: boolean }[] {
   const filters: SQL[] = [eq(photos.eventId, event.id)];
   if (options.challengeId) filters.push(eq(photos.challengeId, options.challengeId));
-  if (options.spotId) filters.push(eq(photos.spotId, options.spotId));
+  const spot = spotCondition(photos.spotId, options.spotId);
+  if (spot) filters.push(spot);
   if (options.status) filters.push(eq(photos.status, options.status));
   if (options.favorite) filters.push(eq(photos.favorite, true));
   if (options.blurryBelow !== undefined) filters.push(lt(photos.sharpness, options.blurryBelow));

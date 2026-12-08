@@ -22,7 +22,7 @@ import { listMessages, toMessageDto } from "@/lib/messages";
 import { canEnterEvent, canJoinFreely, reactionsOpen, uploadState } from "@/lib/policy";
 import { withReactions } from "@/lib/reactions";
 import { SLUG_PATTERN } from "@/lib/security/ids";
-import { getSpot } from "@/lib/spots";
+import { currentSpot } from "@/lib/spots";
 
 export const dynamic = "force-dynamic";
 
@@ -41,9 +41,12 @@ export default async function GuestPage({ params, searchParams }: Props) {
   if (!event) notFound();
 
   const viewer = await getViewer();
-  // A table's own QR code: checked against this event, anything else is ignored.
-  const spotFromUrl = getSpot(event.id, at);
   const guest = await getGuestSession();
+  // A table's own QR code (`?at=`), checked against this event, or else the place this
+  // phone scanned last: an unknown or deleted code is the plain event link.
+  const spot = currentSpot(event.id, at, guest);
+  // A new place to remember: the page can't set the cookie, the browser asks for it.
+  const rememberSpot = spot !== undefined && guest.spots?.[event.id] !== spot.id;
   track("view", event.id, viewer.guestId);
   const publicEvent = toPublicEvent(event);
   // The album's language can differ from the instance default: this page
@@ -72,7 +75,7 @@ export default async function GuestPage({ params, searchParams }: Props) {
         contactEmail={viewer.guestId && event.collectGuestEmails ? (getGuestContact(event.id, viewer.guestId)?.email ?? null) : null}
         locale={locale}
         initialMessages={event.guestbookEnabled ? listMessages(event, asGuest).map((m) => toMessageDto(m, asGuest)) : []}
-        spot={spotFromUrl ? { id: spotFromUrl.id, label: spotFromUrl.label } : null}
+        spot={spot ? { id: spot.id, label: spot.label, remember: rememberSpot } : null}
       />
     );
   }
