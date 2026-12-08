@@ -53,19 +53,20 @@ export function Dialog({ open, onClose, title, children, footer, className, size
         opener.current?.focus();
       }}
       className={cn(
-        "m-auto w-[calc(100%-2rem)] rounded-xl bg-surface p-5 text-ink shadow-xl ring-1 ring-line backdrop:bg-ink/40",
+        "dialog-sheet",
         size === "md" ? "max-w-md" : "max-w-5xl",
         "motion-safe:open:animate-[dialog-in_120ms_ease-out]",
         className,
       )}
     >
-      <h2 id={titleId} className="text-[17px] font-semibold text-ink">
+      <h2 id={titleId} className="pr-2 font-display text-[1.375rem] leading-tight text-ink">
         {title}
       </h2>
       {/* Always rendered: a live region hidden while empty may miss its first announcement. */}
       <div ref={slot} className="[&>div:not(:empty)]:mt-3" />
-      {children && <div className="mt-2 space-y-3 text-[15px] text-ink-soft">{children}</div>}
-      {footer && <div className="mt-5 flex flex-col-reverse gap-2 min-[400px]:flex-row min-[400px]:justify-end">{footer}</div>}
+      {children && <div className="mt-3 space-y-3 text-[15px] text-pretty text-ink-soft">{children}</div>}
+      {/* Wraps instead of overflowing with long labels: see .dialog-actions in globals.css. */}
+      {footer && <div className="dialog-actions">{footer}</div>}
     </dialog>
   );
 }

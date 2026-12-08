@@ -31,6 +31,10 @@
 
   --radius-camera: 2rem;
 
+  /* What lifts off the paper in the admin: a hovered card, a toast, a dialog. One light, from above. */
+  --shadow-lift: 0 18px 40px -20px rgb(20 22 24 / 0.4);
+  --shadow-sheet: 0 24px 60px -24px rgb(20 22 24 / 0.45);
+
   /* The phone and laptop frames around screenshots on the home page: hardware, same in both themes. */
   --color-device: #151618;
   --color-device-ink: #eeefec;
@@ -101,6 +105,16 @@ h1,
 h2,
 h3 {
   text-wrap: balance;
+}
+
+/*
+ * The heavy, narrow cut of Bricolage the home page sets its headings in. The
+ * admin's page and section titles use it too, so both read as one product.
+ */
+@utility font-display {
+  font-weight: 800;
+  font-stretch: 85%;
+  letter-spacing: -0.03em;
 }
 
 /* A print: white border, square corners, the faint shadow of paper on a table. */
@@ -194,6 +208,71 @@ h3 {
   body {
     background: white;
   }
+}
+
+/*
+ * Admin pieces drawn the same way on every page. Plain CSS rather than class
+ * lists in the components: these ship once in the stylesheet, not in each
+ * page's script.
+ */
+
+/* The top bar's links and its sign-out button: 44 px on a phone (icon only), a pill with its label from sm up. */
+.nav-pill {
+  @apply flex h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-full px-3 text-[15px] transition-colors sm:h-10 sm:px-4;
+  @apply focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink;
+}
+
+/*
+ * A dialog's buttons. A long confirm label ("Supprimer cet évènement et toutes
+ * ses photos") never pushes Cancel out of the dialog: the buttons wrap onto two
+ * rows, the confirm one on top, and a label wider than the dialog wraps inside
+ * its button.
+ */
+.dialog-actions {
+  @apply mt-6 flex flex-col-reverse gap-2 min-[400px]:flex-row min-[400px]:flex-wrap-reverse min-[400px]:justify-end;
+}
+.dialog-actions > * {
+  @apply h-auto min-h-10 max-w-full py-2 text-center whitespace-normal;
+}
+
+/* In the components layer: a caller's utilities still win over these. */
+@layer components {
+  /* A modal sheet: the home page's radius one step up, one light from above. */
+  .dialog-sheet {
+    @apply m-auto w-[calc(100%-2rem)] overscroll-contain rounded-2xl bg-surface p-5 text-ink shadow-sheet ring-1 ring-line backdrop:bg-ink/45 sm:p-6;
+  }
+
+  /* An admin list with nothing in it yet (EmptyPanel). */
+  .empty-panel {
+    @apply flex flex-col items-center gap-4 rounded-xl border-2 border-dashed border-line-2 px-5 py-14 text-center;
+  }
+  .empty-panel > p {
+    @apply max-w-md text-[15px] text-pretty text-ink-soft;
+  }
+  /* What will appear there, in the accent tile the home page uses for its features. */
+  .empty-panel-icon {
+    @apply grid size-12 place-items-center rounded-xl bg-accent text-accent-ink ring-1 ring-black/10;
+  }
+}
+
+/*
+ * A picked photo on the contact sheet: a check in an ink disc ringed with the
+ * event's color, beside the thick outline, so a pale color on a pale photo
+ * still reads as picked. Drawn here, not as an icon in the grid's script.
+ */
+.tile-check {
+  @apply pointer-events-none absolute top-1.5 left-1.5 size-6 rounded-full bg-ink shadow-sm ring-2 ring-accent;
+}
+.tile-check::after {
+  content: "";
+  position: absolute;
+  left: 8px;
+  top: 5px;
+  width: 7px;
+  height: 11px;
+  border: solid var(--color-canvas);
+  border-width: 0 2.5px 2.5px 0;
+  transform: rotate(45deg);
 }
 
 /* Release notes rendered from Markdown (UpdatesCard). */

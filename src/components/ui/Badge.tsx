@@ -3,14 +3,15 @@ import { cn } from "./cn";
 
 const TONES = {
   neutral: "bg-sunken text-ink-soft ring-line",
-  accent: "bg-accent text-accent-ink ring-transparent",
+  accent: "bg-accent text-accent-ink ring-black/10",
   ok: "bg-ok/10 text-ok ring-ok/25",
   danger: "bg-danger/10 text-danger ring-danger/25",
 };
 
+/** A short state ("Open", "6 to approve"). Its words carry the meaning; the tone only repeats it. */
 export function Badge({ tone = "neutral", children }: { tone?: keyof typeof TONES; children: ReactNode }) {
   return (
-    <span className={cn("inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs font-medium ring-1", TONES[tone])}>
+    <span className={cn("inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold whitespace-nowrap ring-1", TONES[tone])}>
       {children}
     </span>
   );

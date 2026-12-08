@@ -86,7 +86,7 @@ function NoticeItem({ notice, onDismiss }: { notice: Notice; onDismiss: () => vo
       onFocus={() => setHeld(true)}
       onBlur={() => setHeld(false)}
       className={cn(
-        "pointer-events-auto flex w-full max-w-sm items-center gap-3 rounded-xl bg-ink py-2 pr-2 pl-4 text-sm text-canvas shadow-xl motion-safe:animate-[notice-in_150ms_ease-out]",
+        "pointer-events-auto flex w-full max-w-sm items-center gap-3 rounded-xl bg-ink py-2 pr-2 pl-4 text-sm text-canvas shadow-lift motion-safe:animate-[notice-in_150ms_ease-out]",
         error && "ring-2 ring-danger-on-ink",
       )}
     >
