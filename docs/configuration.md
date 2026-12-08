@@ -286,24 +286,28 @@ replace, `guestroll` by default) and `UPDATER_PORT` (`9900`). See
 
 ## Anonymous statistics
 
-Off by default, and nothing is sent until someone turns it on. Sharing tells
-the project's maintainer that the instance exists, which version it runs and
-on which processor, so they know how many instances there are: once a day, a
-random identifier, the version and `amd64`/`arm64`, and nothing else (the
-exact request is in [Security](security.md#anonymous-statistics)). An owner
-turns it on or off in **Admin → Settings → System**, where the request is
-shown as sent; the dashboard suggests it once to owners. When
-`ANONYMOUS_STATS` is set (`false` included), the environment wins and the
-switch is read-only.
+On by default, with an off switch. The instance tells the project's
+maintainer that it exists, which version it runs and on which processor, so
+they know how many instances there are: once a day, a random identifier, the
+version and `amd64`, `arm64` or `other`, and nothing else (the exact request
+is in [Security](security.md#anonymous-statistics)). The first ping waits
+until the server has been up a little while (5 seconds, then a random delay
+of up to 30), and the startup log says statistics are on with a `[stats]`
+line. An owner turns them off or on in **Admin → Settings → System**, where
+the request is shown as sent; the dashboard tells owners once. An owner's
+"off" is remembered across restarts and upgrades. When `ANONYMOUS_STATS` is
+set (`true` included), the environment wins and the switch is read-only.
 
 | Variable | Default | Description |
 |---|---|---|
-| `ANONYMOUS_STATS` | *(none: the owners decide, off until they turn it on)* | `true` shares, `false` never shares (also `1`/`0`, `yes`/`no`, `on`/`off`). |
+| `ANONYMOUS_STATS` | `true` *(unset: on, until an owner turns it off)* | `false` never shares and deletes the identifier, `true` always shares (also `1`/`0`, `yes`/`no`, `on`/`off`). |
 | `STATS_URL` | `https://stats.leoderoin.fr` | Where the statistics go, `https://` only: no user name, password, query string or fragment. The request is a `POST` to `<STATS_URL>/v1/ping`. |
 
 Like every setting, an invalid value stops the server at startup with a
 `[config]` line naming the variable (`ANONYMOUS_STATS=yes please`,
 `STATS_URL=http://…`); `STATS_URL` is checked even while sharing is off.
+To send nothing at all, not even a first ping, set `ANONYMOUS_STATS=false`
+before starting a new or upgraded instance.
 Never in a public demo (`DEMO_MODE`), whatever the variables say. The request
 is made by the server: browsers are not involved and the pages'
 Content-Security-Policy doesn't change. It piggybacks on the scheduler, so

@@ -144,8 +144,8 @@ Run it under systemd or another supervisor, as an unprivileged user that owns `D
 - Everything is reset on `DEMO_RESET_CRON` (every night at 4:00 UTC): visitors'
   events, photos and accounts are gone, the seed runs again.
 - Nothing leaves the instance: emails and webhooks stay queued, the update
-  check and the anonymous statistics are off, and email, webhook, backup, update, password, two-step and
-  account settings answer `403`. `ADMIN_PASSWORD` remains the operator's own
+  check and the anonymous statistics are off, and email, webhook, backup,
+  update, password, two-step and account settings answer `403`. `ADMIN_PASSWORD` remains the operator's own
   `admin` account.
 
 ## Backups
@@ -186,6 +186,12 @@ Copying the folder while the container is stopped works just as well.
 Guestroll checks GitHub for new releases every 12 hours. When one is out, the
 owners get an email (and the webhooks subscribed to *A new version is
 available*), and **Admin → Settings → System** shows its release notes.
+
+From 0.9.0 on, the instance also sends [anonymous statistics](security.md#anonymous-statistics)
+once a day (a random identifier, the version and the processor type), on by
+default and after upgrading too: the log says so at startup with a `[stats]`
+line. Set `ANONYMOUS_STATS=false` before upgrading to send nothing at all, or
+turn them off afterwards in **Admin → Settings → System**.
 
 ### From the admin, in one click
 

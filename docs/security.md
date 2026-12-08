@@ -153,11 +153,20 @@ formula (`=`, `+`, `-`, `@`) is kept as text.
 
 ## Anonymous statistics
 
-Opt-in and **off by default**: an instance sends nothing until an owner turns
-**Share anonymous statistics** on in **Admin → Settings → System** (the
-dashboard suggests it once to owners, and never again once answered), or
-`ANONYMOUS_STATS=true` is set ([Configuration](configuration.md#anonymous-statistics)).
-Never in a public demo.
+**On by default**, with an off switch: new instances and upgraded ones send
+them without any action, until an owner turns **Share anonymous statistics**
+off in **Admin → Settings → System** or `ANONYMOUS_STATS=false` is set
+([Configuration](configuration.md#anonymous-statistics)). The server says so
+at startup with one log line:
+
+```
+[stats] anonymous statistics are on (once a day: version, arch, random id) — set ANONYMOUS_STATS=false to turn them off
+```
+
+and the dashboard tells owners once, after their first sign-in on this
+version, with **See the details**, **Turn off** and **OK**. An owner's "off"
+is stored for good: restarts and later upgrades don't turn it back on. Never
+in a public demo.
 
 **What is sent**, at most once a day, by the server (never by a browser):
 
@@ -169,8 +178,8 @@ User-Agent: guestroll/0.9.0
 {"instance":"0b7e3c1a-5d2f-4c8e-9a41-6f2d8b9e0c13","version":"0.9.0","arch":"amd64"}
 ```
 
-- `instance`: a random UUID v4, made when sharing is turned on and stored in
-  the instance's settings. It is not derived from anything (no host name,
+- `instance`: a random UUID v4, made at the first start with sharing on (or
+  when it is turned back on) and stored in the instance's settings. It is not derived from anything (no host name,
   address, secret or network card). Turning sharing off deletes it; turning it
   on again makes a new one, which can't be linked to the old.
 - `version`: the Guestroll version.
@@ -178,11 +187,16 @@ User-Agent: guestroll/0.9.0
 
 Nothing else: no count of events, photos, guests or accounts, no address or
 domain, no name, no email, no setting. The `User-Agent` is fixed, so the
-runtime's own isn't sent either. The System settings show the request exactly
-as sent, with the instance's real identifier once there is one.
+runtime's own isn't sent either. Besides these, the request only carries the
+standard headers every HTTP client adds (`Host`, `Content-Length`, `Accept`,
+`Accept-Encoding`…), nothing about the instance. The System settings show the
+method, address, headers above and body as sent, with the instance's real
+identifier once there is one.
 
-**When**: at a random moment of each UTC day (the first one within half a
-minute of turning it on), from the scheduler. The request gives up after 5
+**When**: at a random moment of each UTC day, from the scheduler. The first
+one waits until the server has been up for a little while: the scheduler's
+first run, 5 seconds after start, then a random delay of up to 30 seconds
+(the same after turning it back on). The request gives up after 5
 seconds and doesn't follow redirects; a failure only writes one `[stats]` line
 at debug level (`console.debug`, at most once a day) and is not retried before
 the next day. Nothing waits for it.
@@ -190,11 +204,17 @@ the next day. Nothing waits for it.
 **What the receiving service stores**: it is run by Guestroll's maintainer
 and keeps the identifier, the version, the processor type and the day of each
 ping, for 400 days. The IP address the request comes from is not stored. It
-is used to count instances and versions, nothing else.
+is used to count instances and versions, nothing else. With `STATS_URL`
+pointing elsewhere, what is kept is up to whoever runs that service.
 
-**To stop**: turn the switch off (the identifier is deleted at once), or set
-`ANONYMOUS_STATS=false`, which also deletes an identifier stored earlier and
-locks the switch. `STATS_URL` points the statistics at another receiver.
+**To stop**: turn the switch off, or click **Turn off** on the dashboard's
+notice (the identifier is deleted at once, and the choice is remembered
+across restarts and upgrades), or set `ANONYMOUS_STATS=false`, which also
+deletes an identifier stored earlier and locks the switch. To stop before the
+first ping of a new or upgraded instance, set the variable before starting it. This deletes the identifier on the instance only: pings
+already received stay on the receiving service until their 400 days are over,
+and the instance can't delete them. They can't be tied to a new identifier
+made later. `STATS_URL` points the statistics at another receiver.
 
 ## Backups
 
@@ -402,7 +422,7 @@ stay `unsafe-inline` (React writes `style` attributes; a style can't run code).
 Served images, voice notes and SVG files carry their own sandboxing policy. By
 default the app loads nothing from third parties: no CDN, no fonts or
 analytics from elsewhere. The one exception is the instance's own analytics,
-when its admins turn them on (below). The opt-in
+when its admins turn them on (below). The
 [anonymous statistics](#anonymous-statistics) are sent by the server and
 don't change the pages' policy.
 
