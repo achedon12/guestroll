@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
-import { dismissStatsPrompt } from "@/lib/anonymousStats/server";
+import { dismissStatsNotice } from "@/lib/anonymousStats/server";
 import { requireAdmin } from "@/lib/http";
 
-/** "No thanks" on the dashboard's suggestion card: it never shows again. */
+/** "OK" on the dashboard's notice: it never shows again. */
 export async function POST(request: Request) {
   const { denied } = await requireAdmin(request, { owner: true, notInDemo: true });
   if (denied) return denied;
-  dismissStatsPrompt();
+  dismissStatsNotice();
   return NextResponse.json({ ok: true });
 }

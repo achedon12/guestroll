@@ -6,34 +6,38 @@ import pkg from "../../../package.json";
 import { buildPing, firstPingAt, isInstanceId, nextPingAfter, PING_PATH, PING_TIMEOUT_MS, pingDue, statsArch, type PingBody } from "./settings";
 
 /**
- * The instance's side of the opt-in anonymous statistics: the random id,
- * when the next ping is due, and the ping itself (see ./settings for what is
- * sent). Sharing is on while a state is stored: turning it off deletes the
- * state, id included, and turning it on again makes a new id.
+ * The instance's side of the anonymous statistics: on by default, with an
+ * off switch. Three things are stored:
+ *
+ * - `anonymous_stats`: the random id and when the next ping is due, while
+ *   sharing is on. Turning it off deletes it; on again makes a new id.
+ * - `anonymous_stats_choice`: what an owner chose in the form or the notice,
+ *   `on` or `off`. Absent means "never decided", the only case the default
+ *   (on) applies to: an owner's "off" outlives restarts and upgrades.
+ * - `anonymous_stats_notice`: the dashboard's one-time notice was answered.
+ *
+ * ANONYMOUS_STATS wins over all of it; a public demo never sends anything.
  */
 
 const KEY = "anonymous_stats";
-/** Set once an owner answered the suggestion card (or chose in the form): it never shows again. */
-const PROMPT_KEY = "anonymous_stats_prompt";
+const CHOICE_KEY = "anonymous_stats_choice";
+const NOTICE_KEY = "anonymous_stats_notice";
 
 interface StatsState {
   instance: string;
   nextPingAt: number;
-  /** Who turned it on: a state made because of ANONYMOUS_STATS=true goes away with the variable. */
-  by: "env" | "admin";
 }
 
 export type Fetcher = (url: string, init?: RequestInit) => Promise<Response>;
 
-/** The stored state, checked: anything malformed (edited by hand) reads as off. */
+/** The stored state, checked: anything malformed (edited by hand) reads as none. */
 function storedState(): StatsState | null {
   const raw = readSetting(KEY);
   if (!raw) return null;
   try {
     const value = JSON.parse(raw) as Partial<StatsState> | null;
     if (!value || !isInstanceId(value.instance) || typeof value.nextPingAt !== "number" || !Number.isFinite(value.nextPingAt)) return null;
-    if (value.by !== "env" && value.by !== "admin") return null;
-    return { instance: value.instance, nextPingAt: value.nextPingAt, by: value.by };
+    return { instance: value.instance, nextPingAt: value.nextPingAt };
   } catch {
     return null;
   }
@@ -42,54 +46,64 @@ function storedState(): StatsState | null {
 const writeState = (state: StatsState) => writeSetting(KEY, JSON.stringify(state));
 
 /** A new state with a fresh random id: never derived from the host, an address or a secret. */
-function createState(by: StatsState["by"], now: number, random: () => number): StatsState {
-  const state: StatsState = { instance: randomUUID(), nextPingAt: firstPingAt(now, random()), by };
+function createState(now: number, random: () => number): StatsState {
+  const state: StatsState = { instance: randomUUID(), nextPingAt: firstPingAt(now, random()) };
   writeState(state);
   return state;
 }
 
-/** Where the choice comes from: the environment wins as soon as ANONYMOUS_STATS is set. */
-export const statsSource = (): "env" | "admin" | "none" => (config.anonymousStats.fromEnv ? "env" : storedState()?.by === "admin" ? "admin" : "none");
+/** What an owner chose, or null when no owner ever did. */
+function ownerChoice(): "on" | "off" | null {
+  const value = readSetting(CHOICE_KEY);
+  return value === "on" || value === "off" ? value : null;
+}
 
 /**
- * Brings the stored state in line with the environment and returns the one
- * in force (null: nothing is sent). ANONYMOUS_STATS=true makes an id when
- * there is none, `false` deletes it; once the variable is removed, a state it
- * made goes too: only an owner's own choice outlives it. A malformed state is
- * deleted. Never anything in a public demo.
+ * Where the current setting comes from: `env` when ANONYMOUS_STATS is set
+ * (the form is read-only), `admin` once an owner chose, `default` otherwise.
+ */
+export function statsSource(): "env" | "admin" | "default" {
+  if (config.anonymousStats.fromEnv) return "env";
+  return ownerChoice() ? "admin" : "default";
+}
+
+/** Whether sharing is on, before any state is made: the environment, else the owner's choice, else on. */
+function sharingWanted(): boolean {
+  if (config.demo.enabled) return false;
+  if (config.anonymousStats.fromEnv) return config.anonymousStats.enabled;
+  return ownerChoice() !== "off";
+}
+
+/**
+ * Brings the stored state in line with the setting and returns the one in
+ * force (null: nothing is sent). On: the id is made when there is none,
+ * with the first ping a few seconds later. Off: the id is deleted. A
+ * malformed state is deleted. Never anything in a public demo.
  */
 export function reconcileStats(now = Date.now(), random: () => number = Math.random): StatsState | null {
   if (config.demo.enabled) return null;
   const raw = readSetting(KEY);
   const state = storedState();
   if (raw && !state) deleteSetting(KEY);
-  const env = config.anonymousStats;
-  if (env.fromEnv) {
-    if (!env.enabled) {
-      if (state) deleteSetting(KEY);
-      return null;
-    }
-    return state ?? createState("env", now, random);
-  }
-  if (state?.by === "env") {
-    deleteSetting(KEY);
+  if (!sharingWanted()) {
+    if (state) deleteSetting(KEY);
     return null;
   }
-  return state;
+  return state ?? createState(now, random);
 }
 
 /**
- * An owner's choice in the form or the card. Turning on keeps the id when it
+ * An owner's choice, in the form or the dashboard's notice. Stored for good,
+ * so an upgrade never turns an "off" back on. Turning on keeps the id when it
  * is already on, and makes a new one otherwise; turning off deletes it. The
- * suggestion card is answered either way. Refused (false) while the
- * environment decides, and in a demo.
+ * notice is answered either way. Refused (false) while the environment
+ * decides, and in a demo.
  */
 export function setStatsSharing(enabled: boolean, now = Date.now(), random: () => number = Math.random): boolean {
   if (config.demo.enabled || config.anonymousStats.fromEnv) return false;
-  writeSetting(PROMPT_KEY, "answered");
-  const state = reconcileStats(now, random);
-  if (!enabled) deleteSetting(KEY);
-  else if (!state) createState("admin", now, random);
+  writeSetting(CHOICE_KEY, enabled ? "on" : "off");
+  writeSetting(NOTICE_KEY, "answered");
+  reconcileStats(now, random);
   return true;
 }
 
@@ -104,9 +118,9 @@ export const pingUserAgent = (): string => `guestroll/${pkg.version}`;
 
 /**
  * Sends one ping. Any failure (no network, a timeout, an unexpected answer)
- * is logged at debug level and otherwise ignored: the next attempt is the
- * next day's. Redirects aren't followed, so the body never goes anywhere
- * but STATS_URL.
+ * writes one debug line and is otherwise ignored: the next attempt is the
+ * next day's. Redirects aren't followed, so the body never goes anywhere but
+ * STATS_URL.
  */
 async function sendPing(instance: string, fetcher: Fetcher): Promise<boolean> {
   try {
@@ -115,7 +129,6 @@ async function sendPing(instance: string, fetcher: Fetcher): Promise<boolean> {
       headers: { "Content-Type": "application/json", "User-Agent": pingUserAgent() },
       body: JSON.stringify(pingBody(instance)),
       redirect: "error",
-      cache: "no-store",
       signal: AbortSignal.timeout(PING_TIMEOUT_MS),
     });
     await res.body?.cancel().catch(() => {});
@@ -147,7 +160,17 @@ export async function maybeSendStats(now = Date.now(), fetcher: Fetcher = fetch,
   return (await sendPing(state.instance, fetcher)) ? "sent" : "failed";
 }
 
-/** What the System settings show: the choice, who made it, and the exact request. */
+/**
+ * At startup: makes the id when sharing is on (so the first ping follows
+ * shortly) and says so in the log, with how to turn it off.
+ */
+export function announceStats(now = Date.now()): boolean {
+  const on = reconcileStats(now) !== null;
+  if (on) console.log("[stats] anonymous statistics are on (once a day: version, arch, random id) — set ANONYMOUS_STATS=false to turn them off");
+  return on;
+}
+
+/** What the System settings show: the setting, where it comes from, and the exact request. */
 export function statsForForm() {
   const state = reconcileStats();
   return {
@@ -163,15 +186,17 @@ export function statsForForm() {
 
 export type StatsFormState = ReturnType<typeof statsForForm>;
 
-/** "No thanks" on the suggestion card. */
-export const dismissStatsPrompt = (): void => writeSetting(PROMPT_KEY, "answered");
+/** "OK" on the dashboard's notice: it never shows again. */
+export const dismissStatsNotice = (): void => writeSetting(NOTICE_KEY, "answered");
 
 /**
- * Whether the dashboard may suggest sharing: to an owner, once, while it is
- * off and the environment doesn't decide, never in a demo.
+ * Whether the dashboard shows the one-time notice that statistics are sent:
+ * to an owner, while sharing is on by default (an owner who chose already
+ * knows; ANONYMOUS_STATS is the operator's own decision), until answered.
+ * Never in a demo.
  */
-export function statsSuggestionAllowed(role: "owner" | "organizer"): boolean {
-  if (role !== "owner" || config.demo.enabled || config.anonymousStats.fromEnv) return false;
-  if (readSetting(PROMPT_KEY)) return false;
-  return reconcileStats() === null;
+export function statsNoticeAllowed(role: "owner" | "organizer"): boolean {
+  if (role !== "owner" || config.demo.enabled || statsSource() !== "default") return false;
+  if (readSetting(NOTICE_KEY)) return false;
+  return reconcileStats() !== null;
 }

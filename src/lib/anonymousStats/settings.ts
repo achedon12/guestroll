@@ -1,7 +1,7 @@
 /**
- * Opt-in anonymous usage statistics: once a day, an instance that chose to
- * share them tells the project's maintainer that it exists, which version it
- * runs and on which processor. Pure (no server API): read by the
+ * Anonymous usage statistics, on by default with an off switch: once a day,
+ * the instance tells the project's maintainer that it exists, which version
+ * it runs and on which processor. Pure (no server API): read by the
  * configuration at startup, the scheduler, the admin route and the form.
  *
  * The whole message is `buildPing`'s three keys. Nothing else is ever added:

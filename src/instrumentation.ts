@@ -19,6 +19,9 @@ export async function register() {
     const { recordStartup } = await import("@/lib/updates");
     const update = recordStartup();
     if (update) console.log(`[updates] ${update.from} → ${update.to}, migrations applied: ${update.migrations.join(", ") || "none"}`);
+    // On by default: say so in the log, with how to turn it off. Silent in a demo, which never sends.
+    const { announceStats } = await import("@/lib/anonymousStats/server");
+    announceStats();
     const { storage } = await import("@/lib/storage");
     const { checkBucket } = await import("@/lib/storage/s3");
     const driver = storage();

@@ -5,13 +5,14 @@ import { useT } from "@/components/I18nProvider";
 import { StatusMessage, Switch } from "@/components/ui";
 import { ApiError, api } from "@/lib/client/api";
 import type { StatsFormState } from "@/lib/anonymousStats/server";
+import { DEFAULT_STATS_URL } from "@/lib/anonymousStats/settings";
 import { errorText } from "@/lib/i18n/errors";
 import { SettingsSection } from "./settings/SettingsSection";
 
 export const ANONYMOUS_STATS_SECTION_ID = "anonymous-stats";
 
 /**
- * Settings → System: the opt-in anonymous statistics, off by default. The
+ * Settings → System: the anonymous statistics, on by default, and their off switch. The
  * switch saves at once; under it, the exact request the instance sends, with
  * its real identifier once there is one.
  */
@@ -51,8 +52,10 @@ export function AnonymousStatsSettings({ initial }: { initial: StatsFormState })
         <pre data-stats-preview className="rounded-md bg-sunken p-3 font-mono text-[13px] leading-relaxed whitespace-pre-wrap text-ink-soft [overflow-wrap:anywhere]">
           {`POST ${state.url}\nContent-Type: application/json\nUser-Agent: ${state.userAgent}\n\n${body}`}
         </pre>
+        <p className="text-xs text-ink-muted">{t("admin.anonymousStats.standardHeaders")}</p>
       </div>
-      <p className="text-sm text-ink-muted">{t("admin.anonymousStats.receiver")}</p>
+      {/* What the maintainer's service keeps is only promised for it: another STATS_URL is someone else's. */}
+      <p className="text-sm text-ink-muted">{t(state.url.startsWith(`${DEFAULT_STATS_URL}/`) ? "admin.anonymousStats.receiver" : "admin.anonymousStats.receiverOther")}</p>
     </SettingsSection>
   );
 }
