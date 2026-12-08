@@ -18,6 +18,9 @@ always run on their own at startup; take a backup first all the same
 - Another migration adds a table for the guests' hearts and the event setting
   that allows them (on for every event: it only shows where the album is
   shared). Nothing to do.
+- Another migration (`0022_photo_captions`) adds the guests' captions to the
+  photos table and the event setting that allows them (on for every event).
+  Photos already stored have no caption. Nothing to do.
 - The number settings read by Guestroll (`MAX_UPLOAD_MB`,
   `MAX_IMAGE_MEGAPIXELS`, `IMAGE_QUEUE_CONCURRENCY`, `IMAGE_QUEUE_WAITING`,
   `MAX_VIDEO_MB`, `MAX_VIDEO_SECONDS`, `SMTP_PORT`,
@@ -53,6 +56,22 @@ always run on their own at startup; take a backup first all the same
   your own picks, separate from hearts.
 - The live wall can show a small heart and the count on loved photos
   (**Show the guests' hearts**, off by default).
+- **Guests can add a caption to their photos.** A tap on the print that comes
+  out of the camera, even while it waits for the network, or on their photo
+  full size later, to write a line under it ("Uncle Tom's speech"): 140
+  characters, plain text, changed or removed whenever they like. Captions
+  travel with photos waiting to be sent and show under the photos of the
+  shared album and of gallery links. They follow the event's moderation: with
+  *Approve each photo first* they wait for the hosts, approving a photo
+  approves its caption, and a later change waits again under **Captions to
+  approve**. On by default, *Guests can add a caption* in **Settings →
+  Guests** turns it off.
+- For the hosts: captions on the contact sheet and in the review, where
+  **Remove the caption** (key **C**), **Hide** and **Edit** act on the caption
+  alone, the photo staying as it is; a hidden or removed caption can't be
+  written again by the guest. The ZIP gets a `captions.csv` beside the
+  photos, and the live wall can show captions (**Show the guests' captions**,
+  off by default).
 
 ### Changed
 

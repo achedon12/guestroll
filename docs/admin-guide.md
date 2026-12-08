@@ -27,8 +27,9 @@ default you can change later. Each event has its tabs: Photos, Guestbook
 
 The contact sheet of everything guests sent, newest first.
 
-- Filter by **All**, **Pending**, **Visible**, **Hidden**, **Favorites** or
-  **Most loved** (see *Hearts* below), by
+- Filter by **All**, **Pending**, **Visible**, **Hidden**, **Favorites**,
+  **Most loved** (see *Hearts* below) or **Captions to approve** (see
+  *Captions* below), by
   challenge when the event has some, and by place when it has QR codes per table.
   Each filter shows how many photos it holds.
 - **Blurry** and **Duplicates** list what the server spotted from the pixels:
@@ -54,6 +55,9 @@ The contact sheet of everything guests sent, newest first.
   clear it. **Keyboard shortcuts** under the filters lists them.
 - **Download** → **Download ZIP** gets every visible photo at full resolution, named
   `0001-camille-1a2b3c4d.jpg` so they sort in the order they were taken.
+  When photos have approved captions, a `captions.csv` sits beside them: the
+  file name, who took it and the caption, one line per photo (UTF-8, opens in
+  any spreadsheet).
   The archive streams, so even a multi-gigabyte album starts downloading
   immediately.
 - **Import photos** adds files from your computer, typically the
@@ -73,6 +77,23 @@ The contact sheet of everything guests sent, newest first.
   photo's go with it. Guests see how many hearts a photo has, never who gave
   them, and neither do you. The counts on the sheet are those of when the page
   loaded.
+- **Captions** are a line guests write under their own photos ("Uncle Tom's
+  speech"), with *Guests can add a caption* left on in **Settings → Guests**:
+  right after taking a photo (a tap on the print that comes out of the camera,
+  even while it waits for the network), or later from the photo full size.
+  140 characters at most, plain text: links stay text, line breaks become
+  spaces. A caption follows the moderation like photos do: with *Approve each
+  photo first* it waits for you, and approving the photo approves its caption.
+  A caption changed later, on a photo already approved, waits on its own:
+  **Captions to approve** (once there is one) lists them, and the photo stays
+  in the album meanwhile. A tile with a caption shows a speech bubble (filled
+  when it waits); the review shows the caption under the photo with
+  **Approve the caption**, **Hide the caption** (or show it again), **Edit**
+  and **Remove the caption**, key **C**: the photo itself doesn't change. A
+  hidden or removed caption is locked: the guest can't change it or write
+  another on that photo, unless you write one yourself. Guests see approved
+  captions under the photos of the shared album and of gallery links, and
+  their own while they wait.
 
 ### Guestbook
 
@@ -170,6 +191,7 @@ again.
   | Favorites only | Only the photos you starred |
   | Show guestbook messages | Approved text messages: between photos in *One print*, along the bottom otherwise |
   | Show the guests' hearts | Off by default. A small ♥ and the count on photos with hearts (on the print's border in *One print*, in a corner otherwise), updated with each refresh. Nothing else changes: the order stays the same |
+  | Show the guests' captions | Off by default. Approved captions, in quotes: on the print's border in *One print*, over the photo otherwise, two lines at most. None while *Guests can add a caption* is off. A caption you hide or remove leaves the wall at its next refresh |
 
   An open wall picks up setting changes within 20 seconds, no reload needed.
 - **Generate a new link**: changes the address. The old QR code stops working
@@ -204,6 +226,7 @@ caught: save before using it.
 | Guests | Album language | Automatic (each guest's phone) or one fixed language. Guests can still switch. |
 | | Guests see each other's photos | No (the default: each guest sees only their own), yes during and after the event, or yes once it is over. Guests then get a *The whole album* tab with the approved photos, in screen size: pending and hidden photos and the originals stay yours. |
 | | Guests can react with a heart | On by default; shown once the album is shared. Guests tap ♥ on a photo (or double-tap it full size) and see how many hearts each photo has, never who gave them. Only approved photos take hearts, and closing uploads doesn't stop them: guests keep browsing the album afterwards. See *Hearts* under [Photos](#photos). |
+| | Guests can add a caption | On by default. A line under their own photos, 140 characters, plain text, following the moderation above. Off, guests can't write one and see none (the live wall and gallery links neither); you keep them in the admin and the ZIP. See *Captions* under [Photos](#photos). |
 | | Ask guests for their name | Shown next to their photos in the admin and on the live wall. |
 | Look | Frame | **Instant print** (white border, event name and date below, logo), **Event color** (a border in the accent color with the name), or **Logo stamp** in a corner. Drawn on the phone before sending. |
 | | Let guests pick a filter | Black & white, warm, vintage or vivid, chosen above the shutter. Frames and filters are part of the photo sent: the original isn't kept. Phones that can't decode a format in the browser (rare) send it plain. |

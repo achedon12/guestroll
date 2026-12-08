@@ -28,6 +28,16 @@ photo has and whether they gave one, never who did. Gallery-link visitors and
 admins' sessions can't give any: links stay read-only, and the hosts have their
 favorites. Hearts are deleted with their photo and with the event.
 
+Guests can write a **caption** on their own photos (the hosts can turn that
+off). It's plain text, never HTML: the pages print it as text, so markup and
+links stay inert. The server normalizes it before storing (Unicode NFC, line
+breaks turned into spaces, control characters, bidirectional overrides and
+isolates removed, spaces collapsed) and refuses one past 140 code points, in
+the upload and in later edits alike. Others see a caption once it is approved,
+like the photo; a hidden caption is the hosts' alone, its author included, and
+stays as the hosts left it. In `captions.csv` (the ZIP), a cell that starts
+like a spreadsheet formula (`=`, `+`, `-`, `@`) is kept as text.
+
 ## How photos stay private
 
 - **No public files.** Photos are stored outside the web root
@@ -251,6 +261,7 @@ favorites. Hearts are deleted with their photo and with the event.
 | Uploads | 30 per minute per guest, 300 per event, 120 per address (behind `TRUST_PROXY`), plus the per-guest quota |
 | Guestbook | 10 messages per minute per guest, 60 per event, 30 per address (behind `TRUST_PROXY`) |
 | Hearts | 60 per minute per guest, 1,200 per event, 240 per address (behind `TRUST_PROXY`) |
+| Captions | 20 changes per minute per guest, 400 per event, 80 per address (behind `TRUST_PROXY`); one sent with a photo counts with the upload |
 | Gallery link password | 10 attempts per minute per IP and link |
 | Test email | 5 per minute |
 

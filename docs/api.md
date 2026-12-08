@@ -21,6 +21,8 @@ Errors are JSON: `{ "error": "<code>", "details"?: { field: message } }`.
 | `invalid_image` | 415 | Not a supported image |
 | `invalid_video` | 415 | Not an MP4, MOV or WebM with a video track |
 | `reactions_off` | 403 | The event doesn't take hearts now (turned off, or the album isn't shared) |
+| `captions_off` | 403 | The event doesn't take guests' captions (*Guests can add a caption* is off) |
+| `caption_locked` | 403 | The hosts hid or removed this photo's caption: the guest can't change it |
 | `rate_limited` | 429 | Slow down; see `Retry-After` |
 
 ## Guest routes
@@ -33,10 +35,11 @@ Authenticated by the `gr_guest` cookie.
 | `POST /api/e/:slug/unlock` | `{ code }` | `{ ok }` |
 | `POST /api/e/:slug/guest` | `{ name }` | `{ name }`. Stored in the cookie. |
 | `POST /api/e/:slug/booth` | `{ key }` | `{ ok }`: sets this device up as the event's booth; `403` for a wrong or replaced key |
-| `POST /api/e/:slug/photos?at=<spot id>` | multipart, field `photo`, optional `challenge` (a challenge id) | `201 { photo: PhotoDto }`; an unknown challenge, or a place of another event, is ignored |
-| `POST /api/e/:slug/photos?at=&challenge=` (video) | `Content-Type: application/vnd.guestroll.video`, `X-Poster-Bytes: <n>`; the body is the poster frame (a JPEG, `n` bytes), then the video | `201 { photo: PhotoDto }` with `video: { durationMs }`. The event must accept videos. Not multipart, so the video streams to disk instead of memory. |
+| `POST /api/e/:slug/photos?at=<spot id>` | multipart, field `photo`, optional `challenge` (a challenge id) and `caption` (see *Captions* below) | `201 { photo: PhotoDto }`; an unknown challenge, or a place of another event, is ignored |
+| `POST /api/e/:slug/photos?at=&challenge=` (video) | `Content-Type: application/vnd.guestroll.video`, `X-Poster-Bytes: <n>`, optional `X-Caption: <percent-encoded UTF-8>`; the body is the poster frame (a JPEG, `n` bytes), then the video | `201 { photo: PhotoDto }` with `video: { durationMs }`. The event must accept videos. Not multipart, so the video streams to disk instead of memory. |
 | `POST /api/e/:slug/photos` with `Idempotency-Key: <key>` (photo or video) | as above | The first time, `201` as above. Sent again by the same guest to the same event with the same key: `200 { photo }`, the photo stored the first time, with `Idempotent-Replayed: true`; nothing is stored or counted again (see below) |
 | `DELETE /api/e/:slug/photos/:id` | | `{ ok }`: the guest's own photo, files included; `404` otherwise |
+| `PATCH /api/e/:slug/photos/:id` | `{ caption: string \| null }` | `{ photo: PhotoDto }`: the guest's own photo's caption written, changed, or removed with `null` or a blank string; `404` otherwise |
 | `GET /api/e/:slug/photos?before=<ms>&scope=all` | | `{ photos: PhotoDto[], nextCursor }`: the guest's own photos; with `scope=all` and a shared album, the others' approved ones too. While the event takes hearts, visible photos carry `reactions` and `reacted` |
 | `PUT /api/e/:slug/photos/:id/reaction` | | `{ reacted: true, reactions }`: the guest's heart on a visible photo of a shared album (see below) |
 | `DELETE /api/e/:slug/photos/:id/reaction` | | `{ reacted: false, reactions }`: the heart taken back |
@@ -75,6 +78,36 @@ each shot).
   resend of the same capture stores it again.
 - Without the header, every upload is a new photo, as before (scripts, the
   photographer import).
+
+#### Captions
+
+A guest's caption on their own photo, while *Guests can add a caption* is on
+(`guestCaptions`, on by default).
+
+- Plain text, 140 Unicode code points at most once normalized: NFC, line
+  breaks and tabs turned into spaces, control characters, bidirectional
+  overrides and isolates removed, spaces collapsed and trimmed. Nothing left
+  means no caption. Longer: `400 { details: { caption: "too_long" } }`; not a
+  string, or an `X-Caption` that doesn't decode: `"invalid"`. Never parsed
+  as HTML or Markdown.
+- Sent with the upload, it is stored with the photo. While captions are off,
+  or from the photo booth, it is dropped and the photo stored all the same.
+- In pre-moderation (*Approve each photo first*) a guest's caption is
+  `pending` until the hosts approve it; approving the photo approves its
+  caption. A caption changed later goes back to `pending`. Otherwise it is
+  `visible` at once.
+- A resend with the same `Idempotency-Key` returns the photo as stored,
+  caption included, and changes nothing, whatever caption it carries. The
+  guest page sends a caption written since the first attempt as a `PATCH` once
+  it has the photo.
+- `PATCH` answers `403 captions_off` while captions are off, `403
+  caption_locked` once the hosts hid or removed the caption, `404` for a
+  photo that isn't the guest's or that the hosts hid. Rate-limited per guest,
+  per event and per address (see [Security](security.md#abuse)).
+- Other guests and gallery links get `caption` only once it's `visible` and
+  while captions are on; the author also gets their own `pending` one, with
+  `captionStatus`. The live wall shows visible captions when its
+  `showCaptions` style is on.
 
 #### Hearts
 
@@ -117,6 +150,9 @@ interface PhotoDto {
   favorite?: boolean;  // admins only
   reactions?: number;  // guests' hearts, visible photos only: admins always, guests while hearts are on
   reacted?: boolean;   // guests only: whether this guest gave one
+  caption?: string;    // see Captions: admins always, others once visible
+  captionStatus?: "visible" | "pending" | "hidden"; // admins and the author
+  captionEditable?: boolean; // the author: whether PATCH may change it
   challengeId: string | null;
   createdAt: number;  // epoch ms
 }
@@ -169,12 +205,14 @@ deletion, accounts and email settings are for owners (`403` otherwise).
 | `DELETE /api/admin/events/:id/spots/:spotId` | | `{ ok }`; its photos stay, untagged |
 | `GET /api/admin/events/:id/photos?status=&favorites=1&challenge=&before=&beforeId=` | | `{ photos, nextCursor, nextCursorId }`: send both back as `before` and `beforeId` for the next page (`before` alone skips photos sharing that millisecond) |
 | `GET /api/admin/events/:id/photos?loved=1&before=&beforeId=&beforeLoves=` | | "Most loved": the visible photos with at least one heart, most hearts first, then newest first; `nextCursorLoves` too, to send back as `beforeLoves` with the other two. Every photo of every list carries `reactions` (visible ones) |
-| `GET /api/admin/events/:id/photos?…&counts=1` | | `{ counts: { all, pending, visible, hidden, favorites, loved, blurry, duplicates } }` for the challenge and spot given. The first page (no `before`) carries `counts` too |
+| `GET /api/admin/events/:id/photos?captions=pending&before=&beforeId=` | | The photos whose caption waits for approval, newest first |
+| `GET /api/admin/events/:id/photos?…&counts=1` | | `{ counts: { all, pending, visible, hidden, favorites, loved, blurry, duplicates, captions } }` (`captions`: captions waiting for approval) for the challenge and spot given. The first page (no `before`) carries `counts` too |
 | `GET /api/admin/events/:id/photos?…&ids=1` | | `{ ids, pendingVideos }`: every id the filter matches (5000 at most), and those of pending videos among them, for selecting a whole filter |
-| `POST /api/admin/events/:id/photos` | `{ action: "approve"\|"hide"\|"favorite"\|"unfavorite"\|"delete", ids }` | `{ changed }` |
+| `POST /api/admin/events/:id/photos` | `{ action: "approve"\|"hide"\|"favorite"\|"unfavorite"\|"delete", ids }` | `{ changed }`; `approve` approves pending captions too |
+| `PATCH /api/admin/events/:id/photos/:photoId` | `{ caption: string }` (the hosts' text, visible at once; blank removes), `{ caption: null }` (removes it and locks it), or `{ captionStatus: "visible"\|"hidden" }` | `{ caption, captionStatus }`; `404` for a photo of another event, or showing a caption that was removed |
 | `POST /api/admin/events/:id/photos/import` | multipart: `photo`, optional `credit` | `201 { photo }`, visible at once |
 | `POST /api/admin/events/:id/duplicate` | `{ name? }` | Owners: `201 { event }`, settings without photos |
-| `GET /api/admin/events/:id/archive[?all=1\|?favorites=1]` | | Streamed ZIP; `all=1` includes pending and hidden, `favorites=1` is the visible favorites |
+| `GET /api/admin/events/:id/archive[?all=1\|?favorites=1]` | | Streamed ZIP; `all=1` includes pending and hidden, `favorites=1` is the visible favorites. With visible captions among them, a `captions.csv` (UTF-8 with BOM: `file`, `name`, `caption`; a cell starting with `=`, `+`, `-` or `@` is prefixed with `'`) |
 | `GET /api/admin/webhooks` | | Owners: `{ webhooks, deliveries }` |
 | `POST /api/admin/webhooks` | `{ name, type: "ntfy"\|"discord"\|"slack"\|"json", url, kinds, secret?, enabled? }` | `201 { webhook }` |
 | `PATCH /api/admin/webhooks/:id` / `DELETE` | same fields; empty `url` keeps it | `{ webhook }` / `{ ok }` |
@@ -204,7 +242,7 @@ Event fields: `name`, `description`, `eventDate` (`YYYY-MM-DD`), `accentColor`
 `captureMode` (`camera`|`picker`|`both`), `askGuestName`, `maxPhotosPerGuest`,
 `defaultLocale` (`en`|`fr`|`it`|`es`|`null`), `collectGuestEmails`,
 `notifyAdminSummary`, `emailGuestsGallery`, `galleryLinkDays` (0–3650),
-`galleryLinkDownload`, `galleryMailIncludesPassword`, `galleryLinkFavorites`, `guestbookEnabled`, `guestbookVoice`, `guestbookInGallery`, `sharedAlbum` (`off`\|`during`\|`after`), `guestReactions` (on by default, applies while the album is shared), `challenges` (list of `{ id?, label }` or strings; ids are kept, new ones assigned), `wallStyle` (object, see `src/lib/wall.ts`), `frame` (`none`\|`print`\|`border`\|`stamp`), `captureFilters`, `allowVideos`, `liveCamera`, `qrStyle` (object, see
+`galleryLinkDownload`, `galleryMailIncludesPassword`, `galleryLinkFavorites`, `guestbookEnabled`, `guestbookVoice`, `guestbookInGallery`, `sharedAlbum` (`off`\|`during`\|`after`), `guestReactions` (on by default, applies while the album is shared), `guestCaptions` (on by default), `challenges` (list of `{ id?, label }` or strings; ids are kept, new ones assigned), `wallStyle` (object, see `src/lib/wall.ts`), `frame` (`none`\|`print`\|`border`\|`stamp`), `captureFilters`, `allowVideos`, `liveCamera`, `qrStyle` (object, see
 `src/lib/qr/style.ts`).
 
 Downloads: `archive`, `album` and `backup?download=1` take an optional
