@@ -28,3 +28,12 @@ export function boothKeyMatches(event: Pick<EventRow, "boothKey">, key: unknown)
 export function isBooth(event: Pick<EventRow, "id" | "boothKey">, session: GuestSession): boolean {
   return boothKeyMatches(event, session.booths?.[event.id]);
 }
+
+/**
+ * This device was set up as the event's booth at some point, whatever its key
+ * is worth now: a kiosk stays a shared device once the booth is turned off or
+ * its key replaced, and never writes captions (see `captionWrite`).
+ */
+export function boothDevice(event: Pick<EventRow, "id">, session: GuestSession): boolean {
+  return session.booths?.[event.id] !== undefined;
+}

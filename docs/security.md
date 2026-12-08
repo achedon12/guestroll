@@ -30,15 +30,23 @@ favorites. Hearts are deleted with their photo and with the event.
 
 Guests can write a **caption** on their own photos (the hosts can turn that
 off). It's plain text, never HTML: the pages print it as text, so markup and
-links stay inert. The server normalizes it before storing (Unicode NFC, line
-breaks turned into spaces, control characters, bidirectional overrides and
-isolates removed, spaces collapsed) and refuses one past 140 code points, in
-the upload and in later edits alike. Others see a caption once it is approved,
-like the photo, and an approval only covers the words the hosts were shown: a
-caption the guest changes in the meantime keeps waiting. The photo booth can't
-write captions (a shared kiosk: the next person isn't the one in the photo); a hidden caption is the hosts' alone, its author included, and
-stays as the hosts left it. In `captions.csv` (the ZIP), a cell that starts
-like a spreadsheet formula (`=`, `+`, `-`, `@`) is kept as text.
+links stay inert. The server normalizes it before storing: line breaks turned
+into spaces; control characters, bidirectional overrides and isolates, and
+characters that draw nothing (zero-width spaces, word joiners, Hangul fillers,
+tag characters outside flags) removed; accents capped at three per letter
+against "Zalgo" text; spaces collapsed; Unicode NFC last. A caption with
+nothing visible left is no caption, and one past 140 code points is refused,
+in the upload and in later edits alike. A video's caption travels in a
+percent-encoded header; anything else there is refused rather than guessed.
+Others see a caption once it is approved, like the photo, and an approval only
+covers the words the hosts were shown: a caption the guest changes in the
+meantime keeps waiting. Once uploads are closed or the event has ended, every
+change a guest makes waits for the hosts, whatever the moderation. A caption
+the hosts hid, removed or wrote is theirs: its guest can't change it. A device
+that was ever the event's photo booth never writes captions (a shared kiosk:
+the next person isn't the one in the photo), even once the booth is turned
+off. In `captions.csv` (the ZIP), a cell that starts like a spreadsheet
+formula (`=`, `+`, `-`, `@`) is kept as text.
 
 ## How photos stay private
 

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getGuestSession } from "@/lib/auth/session";
 import { getViewer } from "@/lib/auth/viewer";
-import { isBooth } from "@/lib/booth";
+import { boothDevice } from "@/lib/booth";
 import { parseCaption } from "@/lib/caption";
 import { getEventBySlug } from "@/lib/events";
 import { apiError, rateLimited, readJson } from "@/lib/http";
@@ -28,8 +28,9 @@ export async function DELETE(request: Request, { params }: Context) {
 
 /**
  * `{ caption }`: the guest writes, changes or (`null` or blank) removes the
- * caption of one of their own photos. It waits for the hosts when photos do.
- * Closed uploads don't stop it: guests come back to the album afterwards.
+ * caption of one of their own photos. It waits for the hosts when photos do,
+ * and always once uploads are closed or the event has ended: the album lives on
+ * after the party, and a late change shows once the hosts approve it.
  */
 export async function PATCH(request: Request, { params }: Context) {
   if (!isSameOrigin(request)) return apiError("forbidden");
@@ -37,7 +38,7 @@ export async function PATCH(request: Request, { params }: Context) {
   const event = getEventBySlug(slug);
   if (!event) return apiError("not_found");
   // As a guest: an admin edits captions from the admin, where it isn't the guest's words.
-  const viewer = { ...(await getViewer()), admin: undefined, booth: isBooth(event, await getGuestSession()) };
+  const viewer = { ...(await getViewer()), admin: undefined, booth: boothDevice(event, await getGuestSession()) };
   if (!viewer.guestId || !canEnterEvent(event, viewer)) return apiError("not_found");
   const photo = getPhoto(photoId);
   const write = photo ? captionWrite(event, photo, viewer) : "not_found";

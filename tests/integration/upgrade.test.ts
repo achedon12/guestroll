@@ -97,7 +97,7 @@ describe.each(Object.keys(SHIPPED_MIGRATIONS) as Release[])("upgrading from %s",
     expect(event).toMatchObject({ name: "Julie & Thomas", description: "Welcome!", accentColor: "#336699", moderation: "pre", maxPhotosPerGuest: 20, defaultLocale: "fr", logoVersion: 1700000000000 });
     expect(await events.checkAccessCode(event, "secret-code")).toBe(true);
     // Features added later start switched off, never changing what guests see.
-    expect(event).toMatchObject({ guestbookEnabled: false, captureFilters: false, liveCamera: false, frame: "none", challenges: "[]", collectGuestEmails: false });
+    expect(event).toMatchObject({ guestbookEnabled: false, captureFilters: false, liveCamera: false, frame: "none", challenges: "[]", collectGuestEmails: false, guestCaptions: false });
     expect(events.toAdminEvent(event).qrStyle).toBeTruthy();
 
     const rows = photos.listPhotos(event, "album");

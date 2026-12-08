@@ -19,8 +19,10 @@ always run on their own at startup; take a backup first all the same
   that allows them (on for every event: it only shows where the album is
   shared). Nothing to do.
 - Another migration (`0022_photo_captions`) adds the guests' captions to the
-  photos table and the event setting that allows them (on for every event).
-  Photos already stored have no caption. Nothing to do.
+  photos table and the event setting that allows them. Events created before
+  the update start with captions off, so their guests see nothing new; turn
+  *Guests can add a caption* on in **Settings → Guests** if you want them. New
+  events start with it on. Photos already stored have no caption.
 - The number settings read by Guestroll (`MAX_UPLOAD_MB`,
   `MAX_IMAGE_MEGAPIXELS`, `IMAGE_QUEUE_CONCURRENCY`, `IMAGE_QUEUE_WAITING`,
   `MAX_VIDEO_MB`, `MAX_VIDEO_SECONDS`, `SMTP_PORT`,
@@ -77,12 +79,13 @@ always run on their own at startup; take a backup first all the same
   shared album and of gallery links. They follow the event's moderation: with
   *Approve each photo first* they wait for the hosts, approving a photo
   approves its caption, and a later change waits again under **Captions to
-  approve**. On by default, *Guests can add a caption* in **Settings →
-  Guests** turns it off.
+  approve**; once uploads are closed or the event has ended, every change
+  waits for the hosts. On by default for new events, *Guests can add a
+  caption* in **Settings → Guests** turns it off.
 - For the hosts: captions on the contact sheet and in the review, where
-  **Remove the caption** (key **C**), **Hide** and **Edit** act on the caption
-  alone, the photo staying as it is; a hidden or removed caption can't be
-  written again by the guest. The ZIP gets a `captions.csv` beside the
+  **Hide** (key **C**, with an Undo), **Edit** and **Remove the caption**
+  (asked first) act on the caption alone, the photo staying as it is; a
+  caption the hosts hid, removed or wrote can't be changed by the guest. The ZIP gets a `captions.csv` beside the
   photos, and the live wall can show captions (**Show the guests' captions**,
   off by default).
 

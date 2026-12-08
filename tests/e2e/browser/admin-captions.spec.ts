@@ -10,15 +10,18 @@ async function uploadWithCaption(guest: APIRequestContext, slug: string, caption
 }
 
 test.describe("guests' captions in the admin", () => {
-  test("a rude caption is cleared from the review in one key, the photo stays", async ({ page, baseURL }) => {
+  test("a rude caption is hidden from the review in one key (and back with Undo), removed for good after a question, the photo stays", async ({ page, baseURL }) => {
     const host = await admin(baseURL!);
     const event = await createEvent(host, { sharedAlbum: "during" });
     const guest = await client(baseURL!);
     const id = await uploadWithCaption(guest, event.slug, "Rude words <script>alert(1)</script>");
 
     await signInPage(page, baseURL!);
-    page.on("dialog", () => {
-      throw new Error("a caption ran as code");
+    // A native alert() would mean the caption ran as code.
+    let alerted = false;
+    page.on("dialog", (dialog) => {
+      alerted = true;
+      void dialog.dismiss();
     });
     await page.goto(`/admin/events/${event.id}?tab=photos`);
     const tile = page.locator("[data-tile]");
@@ -28,23 +31,45 @@ test.describe("guests' captions in the admin", () => {
     await tile.dblclick();
     const review = page.getByRole("dialog");
     await expect(review.getByText("Rude words <script>alert(1)</script>")).toBeVisible();
-    await expect(review.getByRole("button", { name: "Remove the caption" })).toHaveAttribute("aria-keyshortcuts", "c");
+    const reviewDialog = page.getByRole("dialog").first();
+    await expect(reviewDialog.getByRole("button", { name: "Hide the caption" })).toHaveAttribute("aria-keyshortcuts", "c");
+    const own = async () => (await (await guest.get(`/api/e/${event.slug}/photos`)).json()).photos[0];
+
+    // C hides it at once: out of everyone's sight, the guest locked out, one Undo away.
     await page.keyboard.press("c");
+    await expect(page.getByText("Caption hidden")).toBeVisible();
+    expect(await own()).toMatchObject({ id, status: "visible", captionEditable: false });
+    expect((await own()).caption).toBeUndefined();
+    await page.getByRole("button", { name: "Undo" }).click();
+    await expect(page.getByText("Caption restored")).toBeVisible();
+    expect(await own()).toMatchObject({ caption: "Rude words <script>alert(1)</script>", captionEditable: true });
+
+    // Removing is for good: asked first, and a "no" changes nothing.
+    await reviewDialog.getByRole("button", { name: "Remove the caption" }).click();
+    const question = page.getByRole("dialog", { name: "Remove this caption?" });
+    await question.getByRole("button", { name: "Cancel" }).click();
+    await expect((await own()).caption).toBe("Rude words <script>alert(1)</script>");
+    await reviewDialog.getByRole("button", { name: "Remove the caption" }).click();
+    await question.getByRole("button", { name: "Remove the caption" }).click();
     await expect(page.getByText("Caption removed")).toBeVisible();
-    await expect(review.getByText("Removed: the guest can't write another on this photo.")).toBeVisible();
-    await expect(review.getByText(/Rude words/)).toHaveCount(0);
+    await expect(reviewDialog.getByText("Removed: the guest can't write another on this photo.")).toBeVisible();
+    await expect(reviewDialog.getByText(/Rude words/)).toHaveCount(0);
+    expect(await own()).toMatchObject({ id, status: "visible", captionEditable: false });
+    // Still removed after a reload: the admin hears of it without the text.
+    await page.keyboard.press("Escape");
+    await page.reload();
+    await page.locator("[data-tile]").dblclick();
+    await expect(reviewDialog.getByText("Removed: the guest can't write another on this photo.")).toBeVisible();
 
-    const own = (await (await guest.get(`/api/e/${event.slug}/photos`)).json()).photos[0];
-    expect(own).toMatchObject({ id, status: "visible", captionEditable: false });
-    expect(own.caption).toBeUndefined();
-
-    // The hosts write their own instead; typing "c" or "h" in the field is typing.
-    await review.getByRole("button", { name: "Write one" }).click();
-    await review.getByLabel("Caption").fill("chocolate cake");
-    await review.getByLabel("Caption").press("Enter");
+    // The hosts write their own instead (typing "c" or "h" in the field is typing): theirs to keep.
+    await reviewDialog.getByRole("button", { name: "Write one" }).click();
+    await reviewDialog.getByLabel("Caption").fill("chocolate cake");
+    await reviewDialog.getByLabel("Caption").press("Enter");
     await expect(page.getByText("Caption saved")).toBeVisible();
-    await expect(review.getByText("chocolate cake")).toBeVisible();
-    expect((await (await guest.get(`/api/e/${event.slug}/photos`)).json()).photos[0]).toMatchObject({ status: "visible", caption: "chocolate cake" });
+    await expect(reviewDialog.getByText("chocolate cake")).toBeVisible();
+    expect(await own()).toMatchObject({ status: "visible", caption: "chocolate cake", captionEditable: false });
+    expect((await guest.patch(`/api/e/${event.slug}/photos/${id}`, { data: { caption: "Rude words again" } })).status()).toBe(403);
+    expect(alerted).toBe(false);
   });
 
   test("in pre-moderation, captions to approve get their own filter", async ({ page, baseURL }) => {
@@ -86,6 +111,7 @@ test.describe("guests' captions in the admin", () => {
     const guest = await client(baseURL!);
     await uploadWithCaption(guest, event.slug, "Uncle Tom's speech");
 
+    await page.setViewportSize({ width: 1440, height: 900 });
     await signInPage(page, baseURL!);
     await page.goto(`/admin/events/${event.id}/wall`);
     await expect(page.locator("main img").first()).toBeVisible();
@@ -93,10 +119,20 @@ test.describe("guests' captions in the admin", () => {
 
     await host.patch(`/api/admin/events/${event.id}`, { data: { wallStyle: { showCaptions: true } } });
     await page.reload();
-    const words = page.getByText("“Uncle Tom's speech”");
+    const words = page.getByText("Uncle Tom's speech", { exact: true });
     await expect(words).toBeVisible();
     // Big enough to read from the back of the room.
     expect(Number.parseFloat(await words.evaluate((el) => getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(20);
+
+    // A long caption doesn't widen the print: it wraps within the photo's width, two lines at most.
+    await guest.patch(`/api/e/${event.slug}/photos/${(await (await guest.get(`/api/e/${event.slug}/photos`)).json()).photos[0].id}`, {
+      data: { caption: "The whole table 4 dancing under the garden lights while uncle Tom finishes his very long speech about the old days" },
+    });
+    await page.reload();
+    const long = page.getByText(/^The whole table 4/);
+    await expect(long).toBeVisible();
+    const [text, shot] = [await long.boundingBox(), await page.locator("main figure img").boundingBox()];
+    expect(text!.width).toBeLessThanOrEqual(shot!.width + 1);
 
     // Captions off for the event: none on the wall either.
     await host.patch(`/api/admin/events/${event.id}`, { data: { guestCaptions: false } });

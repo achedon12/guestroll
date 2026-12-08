@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { BULK_CHUNK, SELECT_MAX } from "@/lib/constants";
 import { apiError, readJson, requireEventAdmin } from "@/lib/http";
-import { countPhotosByFilter, deletePhotos, listPhotoIds, listPhotos, setFavorite, setPhotoStatus, toPhotoDto, eventBlurThreshold } from "@/lib/photos";
+import { changePhotoStatus, countPhotosByFilter, deletePhotos, listPhotoIds, listPhotos, setFavorite, setPhotoStatus, toPhotoDto, eventBlurThreshold } from "@/lib/photos";
 import { withReactions } from "@/lib/reactions";
 
 type Context = RouteContext<"/api/admin/events/[id]/photos">;
@@ -71,7 +71,8 @@ export async function POST(request: Request, { params }: Context) {
 
   switch (body?.action) {
     case "approve":
-      return NextResponse.json({ changed: setPhotoStatus(ids, event.id, "visible", seenCaptions(body.captions, ids)) });
+      // `captionsApproved`: the photos whose caption went along (the words the hosts saw).
+      return NextResponse.json(changePhotoStatus(ids, event.id, "visible", seenCaptions(body.captions, ids)));
     case "hide":
       return NextResponse.json({ changed: setPhotoStatus(ids, event.id, "hidden") });
     case "delete":

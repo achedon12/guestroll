@@ -74,7 +74,7 @@ describe("a guest's caption", () => {
     // The guest changes the words before the hosts' click lands.
     photos.setGuestCaption(photo, "Something rude", "pending");
 
-    expect(photos.setPhotoStatus([photo.id, other.id], event.id, "visible", shown)).toBe(2);
+    expect(photos.changePhotoStatus([photo.id, other.id], event.id, "visible", shown)).toEqual({ changed: 2, captionsApproved: [other.id] });
     expect(reload(photo.id)).toMatchObject({ status: "visible", caption: "Something rude", captionStatus: "pending" });
     expect(reload(other.id)).toMatchObject({ status: "visible", captionStatus: "visible" });
     expect(photos.countPhotosByFilter(event.id, 0).captions).toBe(1);
@@ -120,14 +120,21 @@ describe("the hosts' hand on captions", () => {
     expect(photos.setHostCaption(event.id, photo.id, { remove: true })).toMatchObject({ caption: null, captionStatus: "hidden", status: "pending" });
     // Nothing to hide or show any more.
     expect(photos.setHostCaption(event.id, photo.id, { status: "visible", seen: "Fixed typo" })).toBeUndefined();
-    // Their own words unlock it.
-    expect(photos.setHostCaption(event.id, photo.id, { caption: "From the hosts" })?.captionStatus).toBe("visible");
-    expect(photos.setGuestCaption(photo, "Back to me", "visible")?.caption).toBe("Back to me");
+    // Their own words: visible at once, and theirs to change, never the guest's.
+    expect(photos.setHostCaption(event.id, photo.id, { caption: "From the hosts" })).toMatchObject({ captionStatus: "visible", captionByHost: true });
+    expect(photos.setGuestCaption(photo, "Back to me", "visible")).toBeUndefined();
+    expect(photos.setGuestCaption(photo, null, "visible")).toBeUndefined();
+    expect(reload(photo.id).caption).toBe("From the hosts");
+    expect(photos.toPhotoDto(reload(photo.id), { guestId: "alice" }, undefined, event).captionEditable).toBe(false);
+    // Hidden, shown again: still theirs.
+    photos.setHostCaption(event.id, photo.id, { status: "hidden" });
+    photos.setHostCaption(event.id, photo.id, { status: "visible", seen: "From the hosts" });
+    expect(photos.setGuestCaption(photo, "Back to me", "visible")).toBeUndefined();
 
     // Another event's photo id does nothing.
     const other = events.createEvent({ name: "Other" });
     expect(photos.setHostCaption(other.id, photo.id, { remove: true })).toBeUndefined();
-    expect(reload(photo.id).caption).toBe("Back to me");
+    expect(reload(photo.id).caption).toBe("From the hosts");
   });
 });
 
@@ -151,6 +158,12 @@ describe("captions in lists and counts", () => {
     expect(after.captions).toBe(1);
     expect(photos.countGuestPhotos(event.id, "a")).toBe(1);
     expect(photos.countVisiblePhotos(event.id)).toBe(1);
+
+    // A hidden photo's waiting caption shows nowhere: it doesn't wait for the hosts either.
+    const gone = add(event.id, "d", { status: "hidden", caption: "Under a hidden photo", captionStatus: "pending" });
+    expect(photos.countPhotosByFilter(event.id, 0).captions).toBe(1);
+    expect(photos.listPhotos(event, "album", { captions: true }).map((p) => p.id)).not.toContain(gone.id);
+    expect(photos.listPhotoIds(event, { captions: true }, 100).map((p) => p.id)).not.toContain(gone.id);
   });
 
   it("lists the captions to approve, and their ids for a whole selection", async () => {
@@ -198,7 +211,8 @@ describe("captions in lists and counts", () => {
       ["Shown", "visible", undefined],
       ["Waiting", "pending", undefined],
       ["Hidden", "hidden", undefined],
-      [undefined, undefined, undefined],
+      // Removed: no text, but the hosts learn it is locked.
+      [undefined, "hidden", undefined],
     ]);
     // Without the event's setting at hand, a guest reads none (a caller that forgot it shows nothing).
     expect(photos.toPhotoDto(shown, { guestId: "bob" }).caption).toBeUndefined();

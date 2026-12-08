@@ -7,7 +7,7 @@ import { GuestApp } from "@/components/guest/GuestApp";
 import { UnlockScreen } from "@/components/guest/UnlockScreen";
 import { track } from "@/lib/activity";
 import { getGuestSession } from "@/lib/auth/session";
-import { isBooth } from "@/lib/booth";
+import { boothDevice } from "@/lib/booth";
 import { getViewer } from "@/lib/auth/viewer";
 import { config } from "@/lib/config";
 import { getGuestContact } from "@/lib/contacts";
@@ -46,7 +46,7 @@ export default async function GuestPage({ params, searchParams }: Props) {
   const spotFromUrl = getSpot(event.id, at);
   const guest = await getGuestSession();
   track("view", event.id, viewer.guestId);
-  const booth = isBooth(event, guest);
+  const booth = boothDevice(event, guest);
   // The photo booth's browser on the guest page: no captions (a shared kiosk, see captionWrite).
   const publicEvent = { ...toPublicEvent(event), ...(booth ? { captions: false } : {}) };
   // The album's language can differ from the instance default: this page

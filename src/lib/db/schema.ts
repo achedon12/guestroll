@@ -125,6 +125,8 @@ export const photos = sqliteTable(
      * null `caption` too, the hosts removed it, and the guest can't write another.
      */
     captionStatus: text("caption_status", { enum: ["visible", "pending", "hidden"] }),
+    /** The hosts wrote the caption: theirs to change, the guest can't any more. */
+    captionByHost: integer("caption_by_host", { mode: "boolean" }).notNull().default(false),
     createdAt: integer("created_at").notNull().default(now),
   },
   (t) => [

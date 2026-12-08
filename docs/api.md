@@ -22,7 +22,7 @@ Errors are JSON: `{ "error": "<code>", "details"?: { field: message } }`.
 | `invalid_video` | 415 | Not an MP4, MOV or WebM with a video track |
 | `reactions_off` | 403 | The event doesn't take hearts now (turned off, or the album isn't shared) |
 | `captions_off` | 403 | The event doesn't take guests' captions (*Guests can add a caption* is off) |
-| `caption_locked` | 403 | The hosts hid or removed this photo's caption: the guest can't change it |
+| `caption_locked` | 403 | The hosts hid, removed or wrote this photo's caption: the guest can't change it |
 | `caption_changed` | 409 | The guest changed the caption since the hosts read it: approve the new words, not the old |
 | `rate_limited` | 429 | Slow down; see `Retry-After` |
 
@@ -83,31 +83,37 @@ each shot).
 #### Captions
 
 A guest's caption on their own photo, while *Guests can add a caption* is on
-(`guestCaptions`, on by default).
+(`guestCaptions`: on for new events, off for events created before the
+feature).
 
-- Plain text, 140 Unicode code points at most once normalized: NFC, line
-  breaks and tabs turned into spaces, control characters, bidirectional
-  overrides and isolates removed, spaces collapsed and trimmed. Nothing left
-  means no caption. Longer: `400 { details: { caption: "too_long" } }`; not a
-  string, or an `X-Caption` that doesn't decode: `"invalid"`. Never parsed
-  as HTML or Markdown.
+- Plain text, 140 Unicode code points at most once normalized: line breaks and
+  tabs turned into spaces; control characters, bidirectional overrides and
+  isolates, and characters that draw nothing (zero-width spaces, word joiners,
+  Hangul fillers, tag characters outside subdivision flags) removed; at most
+  three combining marks per character; spaces collapsed and trimmed; NFC last.
+  Nothing visible left means no caption. Longer: `400 { details: { caption:
+  "too_long" } }`; not a string, or an `X-Caption` that isn't percent-encoded
+  UTF-8 (only the characters `encodeURIComponent` writes): `"invalid"`. Never
+  parsed as HTML or Markdown.
 - Sent with the upload, it is stored with the photo. While captions are off,
-  or from the photo booth, it is dropped and the photo stored all the same.
-  The booth can't caption afterwards either (`403 forbidden`): it is a shared
-  kiosk, and its photos never carry `captionEditable: true`.
+  or from a device that was ever the event's photo booth, it is dropped and the
+  photo stored all the same. Such a device can't caption afterwards either
+  (`403 forbidden`), even once the booth is turned off: it is a shared kiosk,
+  and its photos never carry `captionEditable: true`.
 - In pre-moderation (*Approve each photo first*) a guest's caption is
   `pending` until the hosts approve it. Approving a pending photo approves
   its caption too, if the approval names the words the hosts were shown
   (`captions` below): a caption the guest changed in between keeps waiting.
-  A caption changed later goes back to `pending`. Otherwise it is `visible`
-  at once.
+  A caption changed later goes back to `pending`. Once uploads are closed or
+  the event has ended, every change is `pending`, whatever the moderation.
+  Otherwise it is `visible` at once.
 - A resend with the same `Idempotency-Key` returns the photo as stored,
   caption included, and changes nothing, whatever caption it carries. The
   guest page sends a caption written since the first attempt as a `PATCH` once
   it has the photo.
 - `PATCH` answers `403 captions_off` while captions are off, `403
-  caption_locked` once the hosts hid or removed the caption, `404` for a
-  photo that isn't the guest's or that the hosts hid. Rate-limited per guest,
+  caption_locked` once the hosts hid, removed or wrote the caption, `404` for
+  a photo that isn't the guest's or that the hosts hid. Rate-limited per guest,
   per event and per address (see [Security](security.md#abuse)).
 - Other guests and gallery links get `caption` only once it's `visible` and
   while captions are on; the author also gets their own `pending` one, with
@@ -156,7 +162,7 @@ interface PhotoDto {
   reactions?: number;  // guests' hearts, visible photos only: admins always, guests while hearts are on
   reacted?: boolean;   // guests only: whether this guest gave one
   caption?: string;    // see Captions: admins always, others once visible
-  captionStatus?: "visible" | "pending" | "hidden"; // admins and the author
+  captionStatus?: "visible" | "pending" | "hidden"; // the author; admins always, "hidden" without caption: removed
   captionEditable?: boolean; // the author: whether PATCH may change it
   challengeId: string | null;
   createdAt: number;  // epoch ms
@@ -213,8 +219,8 @@ deletion, accounts and email settings are for owners (`403` otherwise).
 | `GET /api/admin/events/:id/photos?captions=pending&before=&beforeId=` | | The photos whose caption waits for approval, newest first |
 | `GET /api/admin/events/:id/photos?…&counts=1` | | `{ counts: { all, pending, visible, hidden, favorites, loved, blurry, duplicates, captions } }` (`captions`: captions waiting for approval) for the challenge and spot given. The first page (no `before`) carries `counts` too |
 | `GET /api/admin/events/:id/photos?…&ids=1` | | `{ ids, pendingVideos }`: every id the filter matches (5000 at most), and those of pending videos among them, for selecting a whole filter |
-| `POST /api/admin/events/:id/photos` | `{ action: "approve"\|"hide"\|"favorite"\|"unfavorite"\|"delete", ids, captions? }` | `{ changed }`. With `approve`, `captions` is `{ [photoId]: caption }`, the waiting captions the hosts were shown: a pending photo's caption is approved with it only if it still reads the same |
-| `PATCH /api/admin/events/:id/photos/:photoId` | `{ caption: string }` (the hosts' text, visible at once; blank removes), `{ caption: null }` (removes it and locks it), `{ captionStatus: "hidden" }`, or `{ captionStatus: "visible", seen }` (`seen`: the words the hosts read) | `{ caption, captionStatus }`; `409 caption_changed` when the caption no longer reads `seen`; `404` for a photo of another event, or showing a caption that was removed |
+| `POST /api/admin/events/:id/photos` | `{ action: "approve"\|"hide"\|"favorite"\|"unfavorite"\|"delete", ids, captions? }` | `{ changed }`. With `approve`, `captions` is `{ [photoId]: caption }`, the waiting captions the hosts were shown: a pending photo's caption is approved with it only if it still reads the same; the answer is then `{ changed, captionsApproved }`, the ids whose caption went along |
+| `PATCH /api/admin/events/:id/photos/:photoId` | `{ caption: string }` (the hosts' text, visible at once; blank removes), `{ caption: null }` (removes it and locks it), `{ captionStatus: "hidden" }`, `{ captionStatus: "pending" }` (back to waiting, the undo of a hide), or `{ captionStatus: "visible", seen }` (`seen`: the words the hosts read). Text the hosts write is theirs: the guest can't change it | `{ caption, captionStatus }`; `409 caption_changed` when the caption no longer reads `seen`; `404` for a photo of another event, or showing a caption that was removed |
 | `POST /api/admin/events/:id/photos/import` | multipart: `photo`, optional `credit` | `201 { photo }`, visible at once |
 | `POST /api/admin/events/:id/duplicate` | `{ name? }` | Owners: `201 { event }`, settings without photos |
 | `GET /api/admin/events/:id/archive[?all=1\|?favorites=1]` | | Streamed ZIP; `all=1` includes pending and hidden, `favorites=1` is the visible favorites. With visible captions among them, a `captions.csv` (UTF-8 with BOM: `file`, `name`, `caption`; a cell starting with `=`, `+`, `-` or `@` is prefixed with `'`) |
@@ -247,7 +253,7 @@ Event fields: `name`, `description`, `eventDate` (`YYYY-MM-DD`), `accentColor`
 `captureMode` (`camera`|`picker`|`both`), `askGuestName`, `maxPhotosPerGuest`,
 `defaultLocale` (`en`|`fr`|`it`|`es`|`null`), `collectGuestEmails`,
 `notifyAdminSummary`, `emailGuestsGallery`, `galleryLinkDays` (0–3650),
-`galleryLinkDownload`, `galleryMailIncludesPassword`, `galleryLinkFavorites`, `guestbookEnabled`, `guestbookVoice`, `guestbookInGallery`, `sharedAlbum` (`off`\|`during`\|`after`), `guestReactions` (on by default, applies while the album is shared), `guestCaptions` (on by default), `challenges` (list of `{ id?, label }` or strings; ids are kept, new ones assigned), `wallStyle` (object, see `src/lib/wall.ts`), `frame` (`none`\|`print`\|`border`\|`stamp`), `captureFilters`, `allowVideos`, `liveCamera`, `qrStyle` (object, see
+`galleryLinkDownload`, `galleryMailIncludesPassword`, `galleryLinkFavorites`, `guestbookEnabled`, `guestbookVoice`, `guestbookInGallery`, `sharedAlbum` (`off`\|`during`\|`after`), `guestReactions` (on by default, applies while the album is shared), `guestCaptions` (on by default for new events), `challenges` (list of `{ id?, label }` or strings; ids are kept, new ones assigned), `wallStyle` (object, see `src/lib/wall.ts`), `frame` (`none`\|`print`\|`border`\|`stamp`), `captureFilters`, `allowVideos`, `liveCamera`, `qrStyle` (object, see
 `src/lib/qr/style.ts`).
 
 Downloads: `archive`, `album` and `backup?download=1` take an optional

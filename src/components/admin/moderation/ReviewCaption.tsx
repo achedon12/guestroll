@@ -3,13 +3,13 @@
 import { Check, Eye, EyeOff, MessageSquareText, Pencil, X } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import { useLocale, useT } from "@/components/I18nProvider";
-import { Badge, Button, cn, Textarea } from "@/components/ui";
+import { Badge, Button, cn, Textarea, useConfirm } from "@/components/ui";
 import { CAPTION_MAX, captionLength, normalizeCaption } from "@/lib/caption";
 import { formatNumber } from "@/lib/format";
 import type { PhotoDto } from "@/lib/photos";
 
-/** What the hosts do to a caption, as the admin route takes it. */
-export type CaptionChange = { caption: string | null } | { captionStatus: "visible" | "hidden" };
+/** What the hosts do to a caption, as the admin route takes it (`pending`: an undo, back to waiting). */
+export type CaptionChange = { caption: string | null } | { captionStatus: "visible" | "hidden" | "pending" };
 
 interface ReviewCaptionProps {
   photo: PhotoDto;
@@ -20,13 +20,15 @@ interface ReviewCaptionProps {
 
 /**
  * The guest's caption in the review, under the photo, with the hosts' hand on
- * it: approve or hide it, write their own, or remove it (`c`, the fast way
- * out for a rude one). The photo itself is untouched.
+ * it: approve it, hide it (`c`, the fast way out for a rude one, undone from
+ * its notice), write their own, or remove it for good (asked first). The photo
+ * itself is untouched.
  */
 export function ReviewCaption({ photo, busy, onChange }: ReviewCaptionProps) {
   const t = useT();
   const locale = useLocale();
   const id = useId();
+  const confirm = useConfirm();
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState("");
   // Another photo: whatever was being typed was for the previous one.
@@ -38,21 +40,32 @@ export function ReviewCaption({ photo, busy, onChange }: ReviewCaptionProps) {
 
   const caption = photo.caption;
   const removed = caption === undefined && photo.captionStatus === "hidden";
+  const hideable = caption !== undefined && photo.captionStatus !== "hidden";
   const left = CAPTION_MAX - captionLength(normalizeCaption(text) ?? "");
 
-  // `c` removes it, as `a` and `h` act on the photo. Typing in the field is typing.
+  // `c` hides it, as `a` and `h` act on the photo: one key, and one Undo away. Typing in the field is typing.
   useEffect(() => {
-    if (caption === undefined || editing) return;
+    if (!hideable || editing) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== "c" || e.altKey || e.ctrlKey || e.metaKey || e.defaultPrevented || busy) return;
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
       if (document.querySelectorAll("dialog[open]").length > 1) return;
       e.preventDefault();
-      void onChange({ caption: null });
+      void onChange({ captionStatus: "hidden" });
     };
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
-  }, [caption, editing, busy, onChange]);
+  }, [hideable, editing, busy, onChange]);
+
+  async function remove() {
+    const ok = await confirm({
+      title: t("admin.moderation.caption.removeConfirm"),
+      body: t("admin.moderation.caption.removeBody"),
+      confirmLabel: t("admin.moderation.caption.remove"),
+      tone: "danger",
+    });
+    if (ok) await onChange({ caption: null });
+  }
 
   async function save() {
     if (left < 0) return;
@@ -141,8 +154,8 @@ export function ReviewCaption({ photo, busy, onChange }: ReviewCaptionProps) {
             {t("admin.moderation.caption.approve")}
           </Button>
         )}
-        {caption !== undefined && photo.captionStatus !== "hidden" && (
-          <Button size="sm" variant="secondary" onClick={() => void onChange({ captionStatus: "hidden" })} disabled={busy}>
+        {hideable && (
+          <Button size="sm" variant="secondary" onClick={() => void onChange({ captionStatus: "hidden" })} disabled={busy} aria-keyshortcuts="c">
             <EyeOff className="size-4" aria-hidden />
             {t("admin.moderation.caption.hide")}
           </Button>
@@ -158,7 +171,7 @@ export function ReviewCaption({ photo, busy, onChange }: ReviewCaptionProps) {
           {t(caption !== undefined ? "admin.moderation.caption.edit" : "admin.moderation.caption.add")}
         </Button>
         {caption !== undefined && (
-          <Button size="sm" variant="danger" onClick={() => void onChange({ caption: null })} disabled={busy} aria-keyshortcuts="c">
+          <Button size="sm" variant="danger" onClick={() => void remove()} disabled={busy}>
             <X className="size-4" aria-hidden />
             {t("admin.moderation.caption.remove")}
           </Button>

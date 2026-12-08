@@ -31,7 +31,7 @@ import {
 } from "@/lib/security/request";
 import { storageFull } from "@/lib/storage";
 import { getSpot } from "@/lib/spots";
-import { isBooth } from "@/lib/booth";
+import { boothDevice, isBooth } from "@/lib/booth";
 import { deletePhotoFiles, writePhotoFiles, writeVideoFiles } from "@/lib/storage/files";
 import { isUploadKey, UPLOAD_KEY_HEADER } from "@/lib/uploadKey";
 import { InvalidVideoError, probeVideo } from "@/lib/video/probe";
@@ -50,7 +50,7 @@ export async function GET(
   if (!canEnterEvent(event, viewer)) return apiError("forbidden");
 
   // Guest endpoint: own photos only, admin or not (admins list through /api/admin).
-  const asGuest = { ...viewer, admin: undefined, booth: isBooth(event, await getGuestSession()) };
+  const asGuest = { ...viewer, admin: undefined, booth: boothDevice(event, await getGuestSession()) };
   const before =
     Number(new URL(request.url).searchParams.get("before")) || undefined;
   // `scope=all`: the whole shared album, when the hosts share it; otherwise the guest's own photos.
@@ -80,7 +80,7 @@ export async function POST(
   const guestId = ensureGuestId(session);
   // Persist the id now: early returns below must not leave the browser without one.
   if (isNewGuest) await session.save();
-  const viewer = { ...(await getViewer()), guestId, booth: isBooth(event, session) };
+  const viewer = { ...(await getViewer()), guestId, booth: boothDevice(event, session) };
 
   const uploadKey = request.headers.get(UPLOAD_KEY_HEADER);
   if (uploadKey !== null && !isUploadKey(uploadKey)) return apiError("bad_request", { idempotencyKey: "invalid" });
@@ -340,7 +340,7 @@ const asUploader = (viewer: Viewer): Viewer => ({ ...viewer, admin: undefined })
  * the photo matters more than its words, as with an unknown challenge.
  */
 function captionFields(event: EventRow, session: Awaited<ReturnType<typeof getGuestSession>>, caption: string | null) {
-  if (caption === null || !captionsOpen(event) || isBooth(event, session)) return {};
+  if (caption === null || !captionsOpen(event) || boothDevice(event, session)) return {};
   return { caption, captionStatus: guestCaptionStatus(event) };
 }
 

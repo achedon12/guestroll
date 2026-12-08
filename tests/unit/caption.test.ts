@@ -29,15 +29,46 @@ describe("caption normalization", () => {
     }
   });
 
-  it("keeps emoji whole, zero-width joiners and flags included", () => {
-    const family = cp(0x1f468, 0x200d, 0x1f469, 0x200d, 0x1f467);
-    const flag = cp(0x1f1eb, 0x1f1f7);
-    expect(normalizeCaption(`${family} ${flag} 🥂`)).toBe(`${family} ${flag} 🥂`);
+  it("drops what draws nothing, and is null when only that was sent", () => {
+    // Zero-width space, word joiner, invisible operators, Mongolian vowel separator,
+    // interlinear annotation marks, Hangul fillers, blank braille cell.
+    for (const point of [0x200b, 0x2060, 0x2061, 0x2062, 0x2063, 0x2064, 0x180e, 0xfff9, 0xfffa, 0xfffb, 0x3164, 0x115f, 0x1160, 0xffa0, 0x2800]) {
+      expect(normalizeCaption(`a${cp(point)}b`), point.toString(16)).toBe("ab");
+      expect(normalizeCaption(cp(point, point)), point.toString(16)).toBeNull();
+    }
+    expect(normalizeCaption(cp(0x202e, 0x2066))).toBeNull();
+    // Tag characters go...
+    expect(normalizeCaption(`hi${cp(0xe0041, 0xe0042)}`)).toBe("hi");
+    expect(normalizeCaption(cp(0xe0001, 0xe0068))).toBeNull();
+    // ...except in a subdivision flag (Scotland: black flag, tags, cancel tag).
+    const scotland = cp(0x1f3f4, 0xe0067, 0xe0062, 0xe0073, 0xe0063, 0xe0074, 0xe007f);
+    expect(normalizeCaption(`Go ${scotland}`)).toBe(`Go ${scotland}`);
+    // Nothing but marks has nothing to show either.
+    expect(normalizeCaption(cp(0x301, 0x302))).toBeNull();
   });
 
-  it("composes accents (NFC), so the same word is stored the same way", () => {
+  it("keeps emoji whole, zero-width joiners and flags included", () => {
+    const family = cp(0x1f468, 0x200d, 0x1f469, 0x200d, 0x1f467, 0x200d, 0x1f466);
+    const flag = cp(0x1f1eb, 0x1f1f7);
+    const keycap = cp(0x31, 0xfe0f, 0x20e3);
+    expect(normalizeCaption(`${family} ${flag} ${keycap} 🥂`)).toBe(`${family} ${flag} ${keycap} 🥂`);
+    expect(normalizeCaption(family)).toBe(family);
+    // Persian needs its zero-width non-joiner.
+    expect(normalizeCaption(cp(0x645, 0x6cc, 0x200c, 0x62e, 0x648, 0x627, 0x647, 0x645))).toBe(cp(0x645, 0x6cc, 0x200c, 0x62e, 0x648, 0x627, 0x647, 0x645));
+  });
+
+  it("composes accents (NFC) last, so the same word is stored the same way", () => {
     expect(normalizeCaption(`Le${cp(0x301)}a`)).toBe("Léa");
     expect(normalizeCaption(`Le${cp(0x301)}a`)!.length).toBe(3);
+    // A mark split from its letter by a removed character still composes.
+    expect(normalizeCaption(`e${cp(0x200e, 0x301)}`)).toBe(cp(0xe9));
+  });
+
+  it("caps stacked accents at three per character", () => {
+    const zalgo = normalizeCaption(`a${cp(0x301).repeat(139)}`)!;
+    expect(zalgo.normalize("NFD")).toBe(`a${cp(0x301).repeat(3)}`);
+    // Vietnamese and keycaps keep theirs.
+    expect(normalizeCaption("Việt Nam")).toBe("Việt Nam".normalize("NFC"));
   });
 
   it("drops half surrogate pairs", () => {
@@ -86,6 +117,11 @@ describe("caption input", () => {
     expect(decodeCaptionHeader(encodeCaptionHeader(caption))).toEqual({ ok: true, caption });
     expect(decodeCaptionHeader(null)).toEqual({ ok: true, caption: null });
     expect(decodeCaptionHeader("%E0%A4%A")).toEqual({ ok: false, error: "invalid" });
+    // Raw text instead of percent-encoding would be read as Latin-1, garbled: refused.
+    expect(decodeCaptionHeader(`caf${cp(0xe9)}`)).toEqual({ ok: false, error: "invalid" });
+    expect(decodeCaptionHeader("a b")).toEqual({ ok: false, error: "invalid" });
+    expect(decodeCaptionHeader("%C0%AF")).toEqual({ ok: false, error: "invalid" });
+    expect(decodeCaptionHeader("%00a%0D%0Ab")).toEqual({ ok: true, caption: "a b" });
     expect(decodeCaptionHeader(encodeCaptionHeader("a".repeat(CAPTION_MAX + 1)))).toEqual({ ok: false, error: "too_long" });
   });
 });
@@ -148,12 +184,20 @@ describe("caption rules", () => {
     // The photo booth is a shared kiosk: its photos are never captioned from it.
     expect(captionWrite(event, photo(), { guestId: "alice", booth: true })).toBe("forbidden");
     expect(captionWrite(event, photo(), { guestId: "bob", booth: true })).toBe("not_found");
+    // Words the hosts wrote are theirs.
+    expect(captionWrite(event, photo({ captionByHost: true }), { guestId: "alice" })).toBe("caption_locked");
   });
 
-  it("follow the event's moderation", () => {
-    expect(guestCaptionStatus({ moderation: "post" })).toBe("visible");
-    expect(guestCaptionStatus({ moderation: "pre" })).toBe("pending");
-    expect(guestCaptionStatus({})).toBe("visible");
+  it("follow the event's moderation, and always wait once the party is over", () => {
+    const open = { uploadsOpen: true, uploadsCloseAt: null, endedAt: null };
+    const now = 1_800_000_000_000;
+    expect(guestCaptionStatus({ ...open, moderation: "post" }, now)).toBe("visible");
+    expect(guestCaptionStatus({ ...open, moderation: "pre" }, now)).toBe("pending");
+    expect(guestCaptionStatus(open, now)).toBe("visible");
+    expect(guestCaptionStatus({ ...open, uploadsOpen: false }, now)).toBe("pending");
+    expect(guestCaptionStatus({ ...open, uploadsCloseAt: now }, now)).toBe("pending");
+    expect(guestCaptionStatus({ ...open, uploadsCloseAt: now + 1 }, now)).toBe("visible");
+    expect(guestCaptionStatus({ ...open, endedAt: now - 1 }, now)).toBe("pending");
   });
 });
 

@@ -170,7 +170,7 @@ export function GuestApp({ event, guestName, initialPhotos, initialCursor, close
           open={captioning !== null}
           preview={captioning ? mediaUrl(captioning.id, "thumb") : ""}
           initial={captioning?.caption ?? ""}
-          reviewed={event.moderation === "pre"}
+          reviewed={event.moderation === "pre" || closedReason === "closed"}
           onClose={() => setCaptioning(null)}
           onSave={async (caption) => {
             if (!captioning) return null;

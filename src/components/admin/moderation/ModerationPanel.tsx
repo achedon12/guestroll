@@ -117,16 +117,32 @@ export function ModerationPanel({ eventId, pendingCount, challenges = [], spots 
   /**
    * The hosts' hand on one caption, from the review: the photo stays where it
    * is, unless it leaves the filter ("Captions to approve" once it's dealt with).
+   * A hide is undone from its notice, back to the state it had.
    */
-  async function captionAction(change: CaptionChange, photo: PhotoDto): Promise<boolean> {
+  async function captionAction(change: CaptionChange, photo: PhotoDto, undoing = false): Promise<boolean> {
     try {
       // Showing a guest's words says which ones were read: changed since, they keep waiting.
       const body = "captionStatus" in change && change.captionStatus === "visible" ? { ...change, seen: photo.caption ?? "" } : change;
       const saved = await api<{ caption: string | null; captionStatus: PhotoDto["captionStatus"] | null }>(`/api/admin/events/${eventId}/photos/${photo.id}`, { method: "PATCH", body });
       const next = { caption: saved.caption ?? undefined, captionStatus: saved.captionStatus ?? undefined };
       list.mutate((items) => items.map((p) => (p.id === photo.id ? { ...p, ...next } : p)).filter((p) => p.id !== photo.id || matchesFilter(p, filter)));
-      const done = "captionStatus" in change ? (change.captionStatus === "hidden" ? "hidden" : photo.captionStatus === "pending" ? "approved" : "shown") : change.caption === null ? "removed" : "saved";
-      notice.success(t(`admin.moderation.caption.done.${done}`));
+      const done = undoing
+        ? "restored"
+        : "captionStatus" in change
+          ? change.captionStatus === "hidden"
+            ? "hidden"
+            : photo.captionStatus === "pending"
+              ? "approved"
+              : "shown"
+          : change.caption === null
+            ? "removed"
+            : "saved";
+      const before = photo.captionStatus;
+      const undo =
+        !undoing && "captionStatus" in change && change.captionStatus === "hidden" && (before === "visible" || before === "pending")
+          ? { label: t("admin.moderation.undo"), onClick: () => void captionAction({ captionStatus: before }, { ...photo, ...next }, true) }
+          : undefined;
+      notice.success(t(`admin.moderation.caption.done.${done}`), undo);
       void list.refreshCounts();
       return true;
     } catch (error) {

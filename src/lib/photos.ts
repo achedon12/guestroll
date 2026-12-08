@@ -59,7 +59,8 @@ export function toPhotoDto(photo: PhotoRow, viewer: Pick<Viewer, "admin" | "gues
     mine,
     challengeId: photo.challengeId,
     ...(readable ? { caption: photo.caption! } : {}),
-    ...(readable && (admin || mine) ? { captionStatus: photo.captionStatus! } : {}),
+    // Admins get the state even without text: "removed" (hidden, no caption) is locked too.
+    ...((admin && photo.captionStatus !== null) || (readable && mine) ? { captionStatus: photo.captionStatus! } : {}),
     ...(mine && !admin && event ? { captionEditable: captionWrite({ id: photo.eventId, guestCaptions: event.guestCaptions }, photo, viewer) === "ok" } : {}),
     ...(photo.mediaType ? { video: { durationMs: photo.durationMs ?? 0 } } : {}),
     // The hosts' picks and counters stay theirs: guests and links never see them.
@@ -79,7 +80,7 @@ export function getPhoto(id: string): PhotoRow | undefined {
   return getDb().select().from(photos).where(eq(photos.id, id)).get();
 }
 
-type NewPhoto = Omit<PhotoRow, "downloads" | "createdAt" | "favorite" | "challengeId" | "spotId" | "sharpness" | "hash" | "duplicateOf" | "mediaType" | "durationMs" | "uploadKey" | "caption" | "captionStatus"> & {
+type NewPhoto = Omit<PhotoRow, "downloads" | "createdAt" | "favorite" | "challengeId" | "spotId" | "sharpness" | "hash" | "duplicateOf" | "mediaType" | "durationMs" | "uploadKey" | "caption" | "captionStatus" | "captionByHost"> & {
   uploadKey?: string | null;
   caption?: string | null;
   captionStatus?: PhotoRow["captionStatus"];
@@ -208,7 +209,8 @@ export function listPhotos(event: EventRow, who: "album" | { guestId?: string; s
     if (options.blurryBelow !== undefined) filters.push(lt(photos.sharpness, options.blurryBelow));
     if (options.duplicates) filters.push(isNotNull(photos.duplicateOf));
     if (options.loved) filters.push(eq(photos.status, "visible"), sql`${loves} > 0`);
-    if (options.captions) filters.push(eq(photos.captionStatus, "pending"));
+    // A hidden photo's caption shows nowhere: nothing to approve there.
+  if (options.captions) filters.push(eq(photos.captionStatus, "pending"), ne(photos.status, "hidden"));
   } else if (who.shared) {
     const own = who.guestId ? and(eq(photos.guestId, who.guestId), ne(photos.status, "hidden")) : undefined;
     filters.push(or(eq(photos.status, "visible"), own)!);
@@ -263,7 +265,7 @@ export function countPhotosByFilter(eventId: string, blurryBelow: number, option
       blurry: when(sql`${photos.sharpness} < ${blurryBelow}`),
       duplicates: when(sql`${photos.duplicateOf} is not null`),
       loved: when(sql`${photos.status} = 'visible' and exists (select 1 from ${photoReactions} where ${photoReactions.photoId} = ${photos.id})`),
-      captions: when(sql`${photos.captionStatus} = 'pending'`),
+      captions: when(sql`${photos.captionStatus} = 'pending' and ${photos.status} <> 'hidden'`),
     })
     .from(photos)
     .where(and(...filters))
@@ -319,7 +321,8 @@ export function listPhotoIds(event: EventRow, options: Omit<ListOptions, "before
   if (options.blurryBelow !== undefined) filters.push(lt(photos.sharpness, options.blurryBelow));
   if (options.duplicates) filters.push(isNotNull(photos.duplicateOf));
   if (options.loved) filters.push(eq(photos.status, "visible"), sql`${loves} > 0`);
-  if (options.captions) filters.push(eq(photos.captionStatus, "pending"));
+  // A hidden photo's caption shows nowhere: nothing to approve there.
+  if (options.captions) filters.push(eq(photos.captionStatus, "pending"), ne(photos.status, "hidden"));
   return getDb()
     .select({ id: photos.id, mediaType: photos.mediaType, status: photos.status })
     .from(photos)
@@ -367,7 +370,12 @@ export function setFavorite(ids: string[], eventId: string, favorite: boolean): 
  * caption along. Hiding a photo leaves its caption as it is (unseen with it).
  */
 export function setPhotoStatus(ids: string[], eventId: string, status: PhotoRow["status"], seen?: ReadonlyMap<string, string>): number {
-  if (ids.length === 0) return 0;
+  return changePhotoStatus(ids, eventId, status, seen).changed;
+}
+
+/** `setPhotoStatus`, with the ids of the photos whose caption was approved along. */
+export function changePhotoStatus(ids: string[], eventId: string, status: PhotoRow["status"], seen?: ReadonlyMap<string, string>): { changed: number; captionsApproved: string[] } {
+  if (ids.length === 0) return { changed: 0, captionsApproved: [] };
   return getDb().transaction((tx) => {
     const firstLook =
       status === "visible" && seen && seen.size > 0
@@ -384,21 +392,25 @@ export function setPhotoStatus(ids: string[], eventId: string, status: PhotoRow[
       .set({ status })
       .where(and(eq(photos.eventId, eventId), inArray(photos.id, ids)))
       .run().changes;
-    if (firstLook.length > 0) {
-      // In the same transaction as the read: no guest edit can land in between.
-      tx.update(photos)
-        .set({ captionStatus: "visible" })
-        .where(and(eq(photos.eventId, eventId), inArray(photos.id, firstLook), eq(photos.captionStatus, "pending")))
-        .run();
-    }
-    return changed;
+    // In the same transaction as the read: no guest edit can land in between.
+    const captionsApproved =
+      firstLook.length > 0
+        ? tx
+            .update(photos)
+            .set({ captionStatus: "visible" })
+            .where(and(eq(photos.eventId, eventId), inArray(photos.id, firstLook), eq(photos.captionStatus, "pending")))
+            .returning({ id: photos.id })
+            .all()
+            .map((p) => p.id)
+        : [];
+    return { changed, captionsApproved };
   });
 }
 
 /**
  * The guest's own caption, written, changed (`status` from the event's
  * moderation) or removed (`null`). Matched on event, photo AND guest, never on
- * a hidden photo, and never over a caption the hosts hid or removed, even a
+ * a hidden photo, and never over a caption the hosts hid, removed or wrote, even a
  * moment ago (the condition is in the same statement). Undefined when nothing
  * matched. The same text again changes nothing: saving twice doesn't send an
  * approved caption back for approval.
@@ -410,6 +422,7 @@ export function setGuestCaption(photo: Pick<PhotoRow, "id" | "eventId" | "guestI
     eq(photos.guestId, photo.guestId),
     ne(photos.status, "hidden"),
     or(isNull(photos.captionStatus), ne(photos.captionStatus, "hidden")),
+    eq(photos.captionByHost, false),
   );
   const db = getDb();
   if (caption !== null) {
@@ -424,11 +437,12 @@ export function setGuestCaption(photo: Pick<PhotoRow, "id" | "eventId" | "guestI
     .get();
 }
 
-export type HostCaptionChange = { caption: string } | { remove: true } | { status: "hidden" } | { status: "visible"; seen: string };
+export type HostCaptionChange = { caption: string } | { remove: true } | { status: "hidden" | "pending" } | { status: "visible"; seen: string };
 
 /**
- * The hosts' hand on a caption: their own text (visible at once), `remove`
- * (gone, and the guest can't write another on this photo), or hide / show the
+ * The hosts' hand on a caption: their own text (visible at once, and the
+ * guest can't change it), `remove` (gone, and the guest can't write another on
+ * this photo), or hide / show the
  * guest's text, which needs a caption to act on. Showing it takes the words
  * the hosts read (`seen`): a caption the guest changed since stays as it was.
  * Undefined when nothing matched.
@@ -439,7 +453,7 @@ export function setHostCaption(eventId: string, photoId: string, change: HostCap
     const text = "seen" in change ? eq(photos.caption, change.seen) : isNotNull(photos.caption);
     return getDb().update(photos).set({ captionStatus: change.status }).where(and(where, text)).returning().get();
   }
-  const set = "caption" in change ? { caption: change.caption, captionStatus: "visible" as const } : { caption: null, captionStatus: "hidden" as const };
+  const set = "caption" in change ? { caption: change.caption, captionStatus: "visible" as const, captionByHost: true } : { caption: null, captionStatus: "hidden" as const, captionByHost: false };
   return getDb().update(photos).set(set).where(where).returning().get();
 }
 

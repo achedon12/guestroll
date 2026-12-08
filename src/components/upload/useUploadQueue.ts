@@ -199,12 +199,21 @@ export function useUploadQueue(endpoint: string, onUploaded: (photo: PhotoDto) =
         try {
           let photo = await send(item.endpoint, item.id, payload, item.challengeId, captions.current.get(item.id) ?? null, (progress) => patch(item.id, { progress }));
           void removePending(item.id);
-          const wanted = captions.current.get(item.id);
           let captionError: string | undefined;
-          if (wanted !== undefined && wanted !== (photo.caption ?? null) && photo.captionEditable && item.endpoint) {
+          // The words written while the file was on its way (or lost to a resend), sent
+          // one request at a time: an edit made while one is out is picked up after it,
+          // the last one wins. Until `sent` is set below, `setCaption` only records them.
+          let tried: string | null | undefined;
+          for (;;) {
+            const wanted = captions.current.get(item.id);
+            if (wanted === undefined || wanted === (photo.caption ?? null) || wanted === tried || !photo.captionEditable || !item.endpoint) break;
+            tried = wanted;
             const saved = await sendCaption(slugOf(item.endpoint), photo.id, wanted);
-            if (saved.ok) photo = saved.photo;
-            else captionError = saved.error;
+            if (!saved.ok) {
+              captionError = saved.error;
+              break;
+            }
+            photo = saved.photo;
           }
           sent.current.set(item.id, photo);
           patch(item.id, { status: "done", progress: 1, photo, captionError });

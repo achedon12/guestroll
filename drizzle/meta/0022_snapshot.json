@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "26f2cba9-a537-4540-9c69-7f075425fec4",
+  "id": "d88e3bb9-c3c8-47fe-aefd-4527371f786f",
   "prevId": "d51ee7f9-5229-43dd-8f2f-e1355f158ded",
   "tables": {
     "account_events": {
@@ -1340,6 +1340,14 @@
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
+        },
+        "caption_by_host": {
+          "name": "caption_by_host",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": false
         },
         "created_at": {
           "name": "created_at",

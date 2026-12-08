@@ -239,10 +239,14 @@ function SingleSlide({ slide, caption, hearts, quote }: { slide: Slide | null; c
         ) : (
           <img src={mediaUrl(photo.id, "display")} alt="" className={cn("max-w-[80vw] object-contain", words ? "max-h-[calc(100dvh-14rem-10vh)]" : "max-h-[calc(100dvh-14rem)]")} />
         )}
-        {/* The guest's words on the print's border, above the credit: two lines at most, read from the back of the room. */}
+        {/*
+          The guest's words on the print's border, above the credit: two lines at most, read
+          from the back of the room. As wide as the photo, never wider (w-0 min-w-full), and in
+          italics rather than quotes, which the two-line cut would leave open.
+        */}
         {words && (
-          <p dir="auto" className="line-clamp-2 max-w-[80vw] px-[4vh] pt-[1.5vh] text-center text-[clamp(1.25rem,3.2vh,2.5rem)] leading-tight font-semibold text-balance text-[#1a1b1d] [overflow-wrap:anywhere]">
-            “{words}”
+          <p dir="auto" className="line-clamp-2 w-0 min-w-full px-[4vh] pt-[1.5vh] text-center text-[clamp(1.25rem,3.2vh,2.5rem)] leading-tight font-semibold text-balance text-[#1a1b1d] italic [overflow-wrap:anywhere]">
+            {words}
           </p>
         )}
         <figcaption className="relative flex h-[7vh] min-h-12 items-center justify-center px-4 text-[clamp(1rem,2.4vh,1.75rem)] font-semibold text-[#1a1b1d]">
@@ -273,8 +277,8 @@ function TileWall({ layout, photos, caption, hearts, quote }: { layout: "mosaic"
             {(text || words) && (
               <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent px-3 pt-8 pb-2 text-[clamp(0.9rem,1.8vh,1.4rem)] font-semibold">
                 {words && (
-                  <span dir="auto" className="line-clamp-2 leading-snug [overflow-wrap:anywhere]">
-                    “{words}”
+                  <span dir="auto" className="line-clamp-2 leading-snug italic [overflow-wrap:anywhere]">
+                    {words}
                   </span>
                 )}
                 {text && <span className={cn("block truncate", words && "font-normal text-white/75")}>{text}</span>}

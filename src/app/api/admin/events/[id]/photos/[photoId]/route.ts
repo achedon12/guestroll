@@ -9,7 +9,8 @@ type Context = RouteContext<"/api/admin/events/[id]/photos/[photoId]">;
  * The hosts' hand on one photo's caption, without touching the photo:
  * `{ caption: "text" }` writes theirs (visible at once), `{ caption: null }`
  * removes it (and the guest can't write another on it), `{ captionStatus:
- * "hidden" }` hides the guest's text, `{ captionStatus: "visible", seen }`
+ * "hidden" | "pending" }` hides the guest's text or sends it back to wait,
+ * `{ captionStatus: "visible", seen }`
  * approves or shows it if it is still the text the hosts read (`409
  * caption_changed` otherwise).
  */
@@ -27,8 +28,9 @@ export async function PATCH(request: Request, { params }: Context) {
     if (!caption.ok) return apiError("bad_request", { caption: caption.error });
     // A blank text is a removal, as for guests.
     change = caption.caption === null ? { remove: true } : { caption: caption.caption };
-  } else if (input.captionStatus === "hidden") {
-    change = { status: "hidden" };
+  } else if (input.captionStatus === "hidden" || input.captionStatus === "pending") {
+    // Hidden, or back to waiting (the undo of a hide): nothing is shown, no words to check.
+    change = { status: input.captionStatus };
   } else if (input.captionStatus === "visible") {
     // The words the hosts read: a guest may change them between their look and this click.
     if (typeof input.seen !== "string") return apiError("bad_request", { seen: "required" });

@@ -19,11 +19,14 @@ export const EFFECT: Record<Exclude<BulkAction, "delete">, Partial<PhotoDto>> = 
   unfavorite: { favorite: false },
 };
 
-/** An approved photo's waiting caption is approved with it (as the server does). */
-function withEffect(photo: PhotoDto, action: Exclude<BulkAction, "delete">): PhotoDto {
+/**
+ * The action's effect on a photo of the list. `captionsApproved`: the photos
+ * whose caption the server approved along (it keeps one the guest changed
+ * since the hosts saw it waiting).
+ */
+function withEffect(photo: PhotoDto, action: Exclude<BulkAction, "delete">, captionsApproved: ReadonlySet<string>): PhotoDto {
   const next = { ...photo, ...EFFECT[action] };
-  // As the server does: only a photo approved for the first time takes its caption along.
-  return action === "approve" && photo.status === "pending" && photo.captionStatus === "pending" ? { ...next, captionStatus: "visible" } : next;
+  return captionsApproved.has(photo.id) ? { ...next, captionStatus: "visible" } : next;
 }
 
 /** `{ [id]: caption }` of the waiting captions on screen, for an approval. */
@@ -62,10 +65,13 @@ export function usePhotoActions(eventId: string, filter: PhotoFilter, list: List
     setBusy(true);
     let done = ids;
     let ok = true;
+    const captionsApproved = new Set<string>();
     try {
       // Approving takes along the waiting captions the hosts were shown, those words only.
       const seen = action === "approve" ? (chunk: readonly string[]) => ({ captions: shownCaptions(current.current, chunk) }) : undefined;
-      const n = await runBulk(`/api/admin/events/${eventId}/photos`, action, ids, seen);
+      const n = await runBulk(`/api/admin/events/${eventId}/photos`, action, ids, seen, (result) => {
+        if (Array.isArray(result.captionsApproved)) for (const id of result.captionsApproved) if (typeof id === "string") captionsApproved.add(id);
+      });
       notice.success(t(`admin.moderation.done.${action}${pluralSuffix(locale, n)}`, { n }), !undoing && undo ? { label: t("admin.moderation.undo"), onClick: undo } : undefined);
     } catch (error) {
       ok = false;
@@ -83,7 +89,7 @@ export function usePhotoActions(eventId: string, filter: PhotoFilter, list: List
       list.mutate((items) =>
         action === "delete"
           ? items.filter((p) => !changed.has(p.id))
-          : items.map((p) => (changed.has(p.id) ? withEffect(p, action) : p)).filter((p) => !changed.has(p.id) || matchesFilter(p, filter)),
+          : items.map((p) => (changed.has(p.id) ? withEffect(p, action, captionsApproved) : p)).filter((p) => !changed.has(p.id) || matchesFilter(p, filter)),
       );
     setBusy(false);
     void list.refreshCounts();

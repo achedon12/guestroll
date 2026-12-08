@@ -65,6 +65,29 @@ test.describe("guest captions", () => {
     expect((await albumOf(host, event.id)).photos).toHaveLength(2);
   });
 
+  test("what draws nothing is no caption; stacked accents are capped, emoji kept whole", async ({ baseURL }) => {
+    const host = await admin(baseURL!);
+    const event = await createEvent(host);
+    const guest = await guestOf(baseURL!, event.slug);
+    const cp = (...points: number[]) => String.fromCodePoint(...points);
+    const stored = async (text: string) => {
+      const res = await upload(guest, event.slug, text);
+      expect(res.status(), [...text].map((c) => c.codePointAt(0)!.toString(16)).join(" ")).toBe(201);
+      return (await res.json()).photo.caption as string | undefined;
+    };
+    for (const nothing of [cp(0x200b, 0x200b), cp(0x2060), cp(0x3164), cp(0x2800), cp(0x202e, 0x2066), cp(0x180e), cp(0xe0041, 0xe0042)]) {
+      expect(await stored(nothing)).toBeUndefined();
+    }
+    expect(await stored(`hi${cp(0xe0041, 0xe0042)}`)).toBe("hi");
+    expect(await stored(`a${cp(0xfff9)}b`)).toBe("ab");
+    // A mark split from its letter by a removed character still composes (normalized last).
+    expect(await stored(`e${cp(0x200e, 0x301)}`)).toBe(cp(0xe9));
+    const zalgo = (await stored(`a${cp(0x301).repeat(139)}`))!;
+    expect(zalgo.normalize("NFD")).toBe(`a${cp(0x301).repeat(3)}`);
+    const family = cp(0x1f468, 0x200d, 0x1f469, 0x200d, 0x1f467, 0x200d, 0x1f466);
+    expect(await stored(family)).toBe(family);
+  });
+
   test("a video carries its caption in a header", async ({ baseURL }) => {
     const host = await admin(baseURL!);
     const event = await createEvent(host, { allowVideos: true });
@@ -78,9 +101,11 @@ test.describe("guest captions", () => {
     const res = await send(encodeURIComponent("Première danse 💃"));
     expect(res.status()).toBe(201);
     expect((await res.json()).photo.caption).toBe("Première danse 💃");
-    const broken = await send("%E0%A4%A");
-    expect(broken.status()).toBe(400);
-    expect((await broken.json()).details).toEqual({ caption: "invalid" });
+    for (const bad of ["%E0%A4%A", "caf\u00e9", "%C0%AF", "%ED%A0%80"]) {
+      const broken = await send(bad);
+      expect(broken.status(), bad).toBe(400);
+      expect((await broken.json()).details).toEqual({ caption: "invalid" });
+    }
   });
 
   test("the author adds, edits and removes it later; nobody else can", async ({ baseURL }) => {
@@ -157,7 +182,8 @@ test.describe("guest captions", () => {
 
     expect((await albumOf(host, event.id)).counts.captions).toBe(1);
     // The approval names the words the hosts were shown.
-    await host.post(`/api/admin/events/${event.id}/photos`, { data: { action: "approve", ids: [dto.id], captions: { [dto.id]: "Waiting" } } });
+    const approval = await host.post(`/api/admin/events/${event.id}/photos`, { data: { action: "approve", ids: [dto.id], captions: { [dto.id]: "Waiting" } } });
+    expect(await approval.json()).toEqual({ changed: 1, captionsApproved: [dto.id] });
     const approved = await albumOf(host, event.id);
     expect(approved.photos[0]).toMatchObject({ status: "visible", captionStatus: "visible" });
     expect(approved.counts.captions).toBe(0);
@@ -175,6 +201,14 @@ test.describe("guest captions", () => {
     expect((await hostEdit(host, event.id, dto.id, { captionStatus: "visible" })).status()).toBe(400);
     expect((await hostEdit(host, event.id, dto.id, { captionStatus: "visible", seen: "Changed" })).status()).toBe(200);
     expect((await (await bob.get(`/api/e/${event.slug}/photos?scope=all`)).json()).photos[0].caption).toBe("Changed");
+
+    // A hidden photo's waiting caption doesn't wait for anyone.
+    await edit(alice, event.slug, dto.id, { caption: "Changed again" });
+    expect((await albumOf(host, event.id)).counts.captions).toBe(1);
+    await host.post(`/api/admin/events/${event.id}/photos`, { data: { action: "hide", ids: [dto.id] } });
+    const hidden = await albumOf(host, event.id, "?captions=pending");
+    expect(hidden.photos).toHaveLength(0);
+    expect(hidden.counts.captions).toBe(0);
   });
 
   test("words changed after the hosts looked are never approved with that look", async ({ baseURL }) => {
@@ -187,7 +221,9 @@ test.describe("guest captions", () => {
     expect(shown.caption).toBe("Lovely evening");
     // …the guest changes the words before the click lands…
     await edit(alice, event.slug, dto.id, { caption: "Something rude" });
-    await host.post(`/api/admin/events/${event.id}/photos`, { data: { action: "approve", ids: [dto.id], captions: { [dto.id]: shown.caption } } });
+    const approval = await host.post(`/api/admin/events/${event.id}/photos`, { data: { action: "approve", ids: [dto.id], captions: { [dto.id]: shown.caption } } });
+    // The answer says which captions went along: none here, so the page keeps it waiting.
+    expect(await approval.json()).toEqual({ changed: 1, captionsApproved: [] });
     // …the photo is approved, the new words still wait.
     const after = await albumOf(host, event.id);
     expect(after.photos[0]).toMatchObject({ status: "visible", caption: "Something rude", captionStatus: "pending" });
@@ -217,6 +253,51 @@ test.describe("guest captions", () => {
     expect(refused.status()).toBe(403);
     expect((await albumOf(host, event.id)).photos[0].caption).toBeUndefined();
     expect((await (await booth.get(`/api/e/${event.slug}/photos`)).json()).photos[0].captionEditable).toBe(false);
+    // Turned off, or its key replaced: the kiosk stays a shared device.
+    expect((await host.delete(`/api/admin/events/${event.id}/booth`)).ok()).toBe(true);
+    const after = await edit(booth, event.slug, dto.id, { caption: "Kiosk after the booth is off" });
+    expect(after.status()).toBe(403);
+    const later = await (await upload(booth, event.slug, "Still the kiosk")).json();
+    expect(later.photo.caption).toBeUndefined();
+    expect((await albumOf(host, event.id)).photos.every((p) => p.caption === undefined)).toBe(true);
+  });
+
+  test("words the hosts wrote are theirs: the guest can't change or remove them", async ({ baseURL }) => {
+    const host = await admin(baseURL!);
+    const event = await createEvent(host, { sharedAlbum: "during" });
+    const alice = await guestOf(baseURL!, event.slug);
+    const bob = await guestOf(baseURL!, event.slug);
+    const { photo: dto } = await (await upload(alice, event.slug, "Rude words")).json();
+    expect(await (await hostEdit(host, event.id, dto.id, { caption: "Happy wedding!" })).json()).toEqual({ caption: "Happy wedding!", captionStatus: "visible" });
+    for (const caption of ["Rude words back", null]) {
+      const res = await edit(alice, event.slug, dto.id, { caption });
+      expect(res.status()).toBe(403);
+      expect((await res.json()).error).toBe("caption_locked");
+    }
+    expect((await (await alice.get(`/api/e/${event.slug}/photos`)).json()).photos[0]).toMatchObject({ caption: "Happy wedding!", captionEditable: false });
+    expect((await (await bob.get(`/api/e/${event.slug}/photos?scope=all`)).json()).photos[0].caption).toBe("Happy wedding!");
+    // Hidden then shown again, still theirs.
+    await hostEdit(host, event.id, dto.id, { captionStatus: "hidden" });
+    await hostEdit(host, event.id, dto.id, { captionStatus: "visible", seen: "Happy wedding!" });
+    expect((await edit(alice, event.slug, dto.id, { caption: "x" })).status()).toBe(403);
+  });
+
+  test("once uploads close or the event ends, a guest's change waits for the hosts, even without moderation", async ({ baseURL }) => {
+    const host = await admin(baseURL!);
+    const event = await createEvent(host, { sharedAlbum: "during" });
+    const alice = await guestOf(baseURL!, event.slug);
+    const bob = await guestOf(baseURL!, event.slug);
+    const { photo: dto } = await (await upload(alice, event.slug, "During the party")).json();
+    expect(dto.captionStatus).toBe("visible");
+
+    await host.patch(`/api/admin/events/${event.id}`, { data: { uploadsOpen: false } });
+    const late = await edit(alice, event.slug, dto.id, { caption: "Weeks later" });
+    expect(late.status()).toBe(200);
+    expect((await late.json()).photo).toMatchObject({ caption: "Weeks later", captionStatus: "pending" });
+    expect((await (await bob.get(`/api/e/${event.slug}/photos?scope=all`)).json()).photos[0].caption).toBeUndefined();
+    expect((await albumOf(host, event.id, "?captions=pending")).photos.map((p) => p.id)).toEqual([dto.id]);
+    // Saving the same words again doesn't change that.
+    expect((await (await edit(alice, event.slug, dto.id, { caption: "Weeks later" })).json()).photo.captionStatus).toBe("pending");
   });
 
   test("hosts hide, edit and remove a caption without touching the photo; a removed one stays removed", async ({ baseURL }) => {
@@ -242,12 +323,16 @@ test.describe("guest captions", () => {
     expect(await (await hostEdit(host, event.id, dto.id, { caption: null })).json()).toEqual({ caption: null, captionStatus: "hidden" });
     expect((await bobSees()).caption).toBeUndefined();
     expect((await edit(alice, event.slug, dto.id, { caption: "Again" })).status()).toBe(403);
-    // Nothing left to show.
+    // Nothing left to show; the hosts' list still says it is removed.
     expect((await hostEdit(host, event.id, dto.id, { captionStatus: "visible", seen: "Kind words" })).status()).toBe(404);
+    expect((await hostEdit(host, event.id, dto.id, { captionStatus: "pending" })).status()).toBe(404);
+    const removed = (await albumOf(host, event.id)).photos[0];
+    expect(removed.caption).toBeUndefined();
+    expect(removed.captionStatus).toBe("hidden");
 
     const photoNow = (await albumOf(host, event.id)).photos[0];
     expect(photoNow.status).toBe("visible");
-    for (const body of [{}, { captionStatus: "pending" }, { caption: 1 }, { caption: "a".repeat(141) }]) {
+    for (const body of [{}, { captionStatus: "approved" }, { caption: 1 }, { caption: "a".repeat(141) }]) {
       expect((await hostEdit(host, event.id, dto.id, body)).status()).toBe(400);
     }
     expect((await hostEdit(host, event.id, "no-such-photo", { caption: "x" })).status()).toBe(404);
