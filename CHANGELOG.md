@@ -74,10 +74,12 @@ always run on their own at startup; take a backup first all the same
 - The souvenir page: the album in the hosts' order with visible captions, the
   hearts while the event shows them, a full-screen **slideshow**, and
   **Download all photos** when the link allows it. A photo hidden later leaves
-  it at once; revoking the link closes it.
+  it at once; revoking the link closes it, and the hosts can email the new
+  link to the guests who had the old one.
 - Guests leave their address once (marked optional) for the gallery email and
   the souvenir album, and can delete it from the email: the page asks first,
-  so a mail scanner opening the link deletes nothing.
+  so a mail scanner opening the link deletes nothing (it works without
+  JavaScript too).
 - Webhooks: *A souvenir album was published* (`souvenir_published`, with the
   number of photos and emails; never an address, the link or its password).
 
@@ -181,6 +183,15 @@ always run on their own at startup; take a backup first all the same
 
 ### Fixed
 
+- **Email buttons stay readable in any event colour.** The button's text was
+  always dark, hard to read on a purple, blue, red or dark accent; it now
+  takes black or white, whichever reads better, and the few mid-tones where
+  neither does get a darker button. The small footer of every email is darker
+  too, and a gallery password no longer breaks across two lines on a phone.
+- The owners' list of recent emails no longer shows guests' addresses (the
+  gallery link, the souvenir album): `•••` instead, in SMTP errors too.
+- A guest who changes the email address they left no longer gets the emails
+  still waiting for the old one.
 - **A device set up as the photo booth of many events no longer breaks its
   guest cookie.** The cookie kept every booth the device was ever set up as;
   with enough of them, and the 50 events it keeps the access of, it grew past

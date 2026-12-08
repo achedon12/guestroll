@@ -198,6 +198,9 @@ formula (`=`, `+`, `-`, `@`) is kept as text.
   the souvenir album's thank-you), and deleted with the event. A guest can
   remove theirs from the event page, or from the link at the bottom of the
   souvenir email.
+- A guest who changes their address gets a new contact: the emails still
+  waiting for the old address are dropped, and the delete link sent to the
+  old one can't delete the new one.
 - What is stored: the address, the guest's language, the guest's random id
   and the event, in `guest_contacts`; and, while an email waits or for the
   outbox's history, the rendered email in `outbox`. Deleting an address
@@ -212,7 +215,9 @@ formula (`=`, `+`, `-`, `@`) is kept as text.
   scanners that open every link don't delete anything. The button's request is
   same-origin only, and answers the same whether the address was still there.
 - Addresses are never shown to other guests or to the hosts (the *Souvenir*
-  tab shows counts), never in a ZIP, an export, a webhook, analytics or the
+  tab shows counts; the owners' *Recent emails* list in *Settings →
+  Notifications* shows a guest's email as `•••`, an SMTP error quoting the
+  address included), never in a ZIP, an export, a webhook, analytics or the
   logs. Each address gets the souvenir email once: the outbox's dedupe key is
   the event and that HMAC of the address.
 - The SMTP password set in the admin is encrypted at rest and never sent back

@@ -150,7 +150,8 @@ night. No guest gives more than a quarter of the album, no place more than a
 third, unless there aren't enough photos otherwise. The same photos always give
 the same album. It reads in the order the photos were taken.
 
-**Your edits.** **Add photos** puts any visible photo in; the arrows move a
+**Your edits.** **Add photos** puts any visible photo in (100 photos at most
+in the album); the arrows move a
 photo; the pin keeps it in its place; the cross takes it out. Photos you add,
 move or pin keep their place when the selection is made again (**Make it
 again**), and photos you removed stay out until you add them. **Album
@@ -173,7 +174,9 @@ The tab then shows the link and its password (you can read it again, unlike
 other gallery links), its views, and how many emails were sent, wait or failed:
 never the addresses. Without an email server, the emails wait and you share the
 link yourself. Revoking the link (*QR & sharing*) closes the album; **Make a new
-link** publishes a new one. A photo hidden after publishing leaves the album at
+link** publishes a new one, and *Email the new link to the guests who had the
+old one* (off by default) sends it to them, once per link: without it, they
+keep the dead link. A photo hidden after publishing leaves the album at
 once. Webhooks subscribed to *A souvenir album was published* hear of it, with
 the number of photos and emails, never an address or the link.
 
@@ -462,7 +465,9 @@ ends their access at once. The last owner can't be demoted or deleted.
 - **Alerts**, each switchable: photos waiting for approval (at most every 30
   minutes, only when the count grows), an event's end summary, 10+ wrong admin
   passwords within 15 minutes (at most hourly), disk 90% full (at most daily).
-- **Recent emails** with their state. Failed ones can be retried.
+- **Recent emails** with their state. Failed ones can be retried. Guests'
+  emails (the gallery link, the souvenir album) show `•••` instead of the
+  address.
 - **Webhooks**: the same alerts on your phone or in a chat, whatever
   the email settings. Up to 10, each with its own choice of alerts (event
   ended, souvenir album published, photos waiting, new guestbook message,
