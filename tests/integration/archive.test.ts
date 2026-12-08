@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
+import { Readable } from "node:stream";
 import yauzl from "yauzl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { freshEnv } from "../helpers/env";
@@ -183,5 +184,26 @@ describe("a cancelled ZIP download", () => {
     const entries = await unzip(Buffer.from(await archiveResponse(event, listForArchive(event.id, "visible")).arrayBuffer()));
     expect(entries.map((e) => e.size)).toEqual([2_000_000, 2_000_000, 2_000_000, 2_000_000]);
     error.mockRestore();
+  });
+});
+
+describe("appendStream", () => {
+  it("completes with names archiver rewrites, instead of waiting for them forever", async () => {
+    const { ZipArchive } = await import("archiver");
+    const { appendStream, finalizeArchive } = await import("@/lib/archive");
+    const zip = new ZipArchive({ store: true });
+    const chunks: Buffer[] = [];
+    zip.on("data", (chunk: Buffer) => chunks.push(chunk));
+    const names = ["a//b.txt", "back\\slash.txt", "/lead.txt", "../up.txt", "c:drive.txt", "plain.txt"];
+    const build = (async () => {
+      for (const name of names) await appendStream(zip, Readable.from([Buffer.from(`body of ${name}`)]), { name });
+      await finalizeArchive(zip);
+    })();
+    // A hang fails the test here rather than at the suite's timeout.
+    const outcome = await Promise.race([build.then(() => "done"), new Promise((r) => setTimeout(() => r("stuck"), 2_000))]);
+    expect(outcome).toBe("done");
+    const entries = await unzip(Buffer.concat(chunks));
+    expect(entries.map((e) => e.name)).toEqual(["a/b.txt", "back/slash.txt", "lead.txt", "up.txt", "drive.txt", "plain.txt"]);
+    expect(entries.map((e) => e.body.toString())).toEqual(names.map((name) => `body of ${name}`));
   });
 });

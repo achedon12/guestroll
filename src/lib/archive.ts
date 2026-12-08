@@ -14,6 +14,9 @@ export class ArchiveCancelled extends Error {
   }
 }
 
+/** Key of the token that identifies an entry appended by appendStream(). */
+const ENTRY_TOKEN = Symbol("guestroll.entry");
+
 /**
  * Appends a stream and waits until the ZIP has read all of it, so files are
  * opened one after the other. If the ZIP is destroyed first (a cancelled
@@ -26,6 +29,7 @@ export function appendStream(zip: ZipArchive, stream: Readable, data: ZipEntryDa
     stream.destroy();
     return Promise.reject(new ArchiveCancelled());
   }
+  const token = Symbol(data.name);
   return new Promise((resolve, reject) => {
     const settle = (error?: Error) => {
       zip.off("entry", onEntry);
@@ -35,15 +39,18 @@ export function appendStream(zip: ZipArchive, stream: Readable, data: ZipEntryDa
       stream.destroy();
       reject(error);
     };
-    // Entries are announced in order; earlier ones (a manifest) are not this one.
+    // archiver reports the entry with its name rewritten (`a//b` -> `a/b`,
+    // backslashes turned into slashes, a leading `/`, `../` or `c:` dropped),
+    // so the name can't identify it. It copies every own property of `data`
+    // into the entry it reports, symbols included: a token of our own can.
     const onEntry = (entry: EntryData) => {
-      if (entry.name === data.name) settle();
+      if ((entry as EntryData & { [ENTRY_TOKEN]?: symbol })[ENTRY_TOKEN] === token) settle();
     };
     const onClose = () => settle(new ArchiveCancelled());
     zip.on("entry", onEntry);
     zip.once("close", onClose);
     stream.once("error", settle);
-    zip.append(stream, data);
+    zip.append(stream, { ...data, [ENTRY_TOKEN]: token } as ZipEntryData);
   });
 }
 
