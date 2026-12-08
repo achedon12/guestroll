@@ -30,6 +30,7 @@ export const EVENT_FIELD_ERRORS = {
   guestbookVoice: "admin.fieldErrors.invalid",
   guestbookInGallery: "admin.fieldErrors.invalid",
   guestReactions: "admin.fieldErrors.invalid",
+  guestCaptions: "admin.fieldErrors.invalid",
   captureFilters: "admin.fieldErrors.invalid",
   liveCamera: "admin.fieldErrors.invalid",
   allowVideos: "admin.fieldErrors.invalid",

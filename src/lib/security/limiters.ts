@@ -75,6 +75,11 @@ function create() {
     reaction: new RateLimiter(60, MINUTE),
     reactionPerEvent: new RateLimiter(1_200, MINUTE),
     reactionPerIp: new RateLimiter(240, MINUTE),
+    // Captions written or changed after the upload (one sent with a photo counts
+    // with the upload). A guest fixing a typo saves a few times, not thirty.
+    caption: new RateLimiter(20, MINUTE),
+    captionPerEvent: new RateLimiter(400, MINUTE),
+    captionPerIp: new RateLimiter(80, MINUTE),
     // A test email per click is plenty; this stops a stuck button from spamming.
     mailTest: new RateLimiter(5, MINUTE),
   };

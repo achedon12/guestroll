@@ -67,6 +67,11 @@ export const events = sqliteTable("events", {
    * `reactionsOpen`). Only applies while the album is shared; on by default.
    */
   guestReactions: integer("guest_reactions", { mode: "boolean" }).notNull().default(true),
+  /**
+   * Guests can write a short caption on their own photos (see `captionsOpen`).
+   * On by default; off, guests can't write one and see none (the hosts still do).
+   */
+  guestCaptions: integer("guest_captions", { mode: "boolean" }).notNull().default(true),
   /** Secret of the photo booth link (`/e/<slug>/booth?key=`); null when the booth is off. A new one revokes the old link. */
   boothKey: text("booth_key"),
   /** Set once the end-of-event automation ran: it never runs twice for the same event. */
@@ -112,6 +117,14 @@ export const photos = sqliteTable(
      * Null for uploads without one (older pages, the photographer import).
      */
     uploadKey: text("upload_key"),
+    /** The guest's caption, normalized (see lib/caption.ts): plain text, 140 code points at most. */
+    caption: text("caption"),
+    /**
+     * Null without a caption. `visible` or `pending` follow the event's moderation
+     * when the guest writes it; `hidden` is the hosts' call and locks it: with a
+     * null `caption` too, the hosts removed it, and the guest can't write another.
+     */
+    captionStatus: text("caption_status", { enum: ["visible", "pending", "hidden"] }),
     createdAt: integer("created_at").notNull().default(now),
   },
   (t) => [

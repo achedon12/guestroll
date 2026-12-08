@@ -27,6 +27,8 @@ export interface PolicyEvent {
   endedAt?: number | null;
   /** Absent means on: hearts follow the shared album unless the hosts turn them off. */
   guestReactions?: boolean;
+  /** Absent means on: guests write captions unless the hosts turn them off. */
+  guestCaptions?: boolean;
 }
 
 export interface PolicyPhoto {
@@ -36,6 +38,11 @@ export interface PolicyPhoto {
   favorite?: boolean;
   /** Set for a video; only videos can be played. */
   mediaType?: string | null;
+}
+
+export interface CaptionPhoto extends PolicyPhoto {
+  caption: string | null;
+  captionStatus: "visible" | "pending" | "hidden" | null;
 }
 
 /** A gallery link this browser unlocked with its password (still active). */
@@ -145,6 +152,43 @@ export function canReact(event: PolicyEvent, photo: PolicyPhoto, viewer: Viewer,
   if (viewer.guestId === undefined || !viewer.unlocked.includes(event.id)) return false;
   return reactionsOpen(event, now);
 }
+
+/** Whether guests can write captions, and read them. Off, captions are the hosts' alone. */
+export function captionsOpen(event: Pick<PolicyEvent, "guestCaptions">): boolean {
+  return event.guestCaptions !== false;
+}
+
+/**
+ * Whether a viewer reads a photo's caption, for a photo the caller already lets
+ * them see. The event's admins read every caption, whatever its state. Guests
+ * and gallery links read the visible ones while captions are on; the guest who
+ * wrote one also reads it while it waits for the hosts. A hidden caption is
+ * the hosts' alone, its author's included.
+ */
+export function canReadCaption(event: Pick<PolicyEvent, "id" | "guestCaptions">, photo: CaptionPhoto, viewer: Pick<Viewer, "admin" | "guestId">): boolean {
+  if (photo.eventId !== event.id || photo.caption === null || photo.captionStatus === null) return false;
+  if (isEventAdmin(event.id, viewer)) return true;
+  if (!captionsOpen(event) || photo.captionStatus === "hidden") return false;
+  if (photo.captionStatus === "visible") return true;
+  return viewer.guestId !== undefined && photo.guestId === viewer.guestId;
+}
+
+export type CaptionWrite = "ok" | "not_found" | "captions_off" | "caption_locked";
+
+/**
+ * Whether a guest may write, change or remove the caption of a photo: their own
+ * (the one answer for "not yours" and "no such photo": ids can't be probed),
+ * not hidden by the hosts, while captions are on. A caption the hosts hid or
+ * removed stays as they left it. The caller checks the guest joined the event.
+ */
+export function captionWrite(event: Pick<PolicyEvent, "id" | "guestCaptions">, photo: CaptionPhoto, viewer: Pick<Viewer, "guestId">): CaptionWrite {
+  if (photo.eventId !== event.id || viewer.guestId === undefined || photo.guestId !== viewer.guestId || photo.status === "hidden") return "not_found";
+  if (!captionsOpen(event)) return "captions_off";
+  return photo.captionStatus === "hidden" ? "caption_locked" : "ok";
+}
+
+/** The state of a caption a guest writes: it waits for the hosts when photos do. */
+export const guestCaptionStatus = (event: { moderation?: "post" | "pre" }): "visible" | "pending" => (event.moderation === "pre" ? "pending" : "visible");
 
 /** Album ZIP: the admin, or a gallery link that allows downloads (its ZIP holds what the link shows). */
 export function canDownloadAlbum(event: PolicyEvent, viewer: Viewer, grant?: ShareGrant): boolean {

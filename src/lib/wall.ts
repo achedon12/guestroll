@@ -12,6 +12,8 @@ export interface WallStyle {
   showMessages: boolean;
   /** A small heart and the count on photos guests put hearts on. Off by default. */
   showHearts: boolean;
+  /** The guests' approved captions on the prints, when the event takes captions. Off by default. */
+  showCaptions: boolean;
 }
 
 export const WALL_LAYOUTS = ["single", "mosaic", "grid"] as const;
@@ -25,6 +27,7 @@ export const DEFAULT_WALL: WallStyle = {
   favoritesOnly: false,
   showMessages: false,
   showHearts: false,
+  showCaptions: false,
 };
 
 /** Never throws: unknown or missing values fall back to the defaults. */
@@ -41,6 +44,7 @@ export function parseWallStyle(value: unknown): WallStyle {
     favoritesOnly: bool("favoritesOnly"),
     showMessages: bool("showMessages"),
     showHearts: bool("showHearts"),
+    showCaptions: bool("showCaptions"),
   };
 }
 

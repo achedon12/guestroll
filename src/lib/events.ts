@@ -7,7 +7,7 @@ import { config } from "@/lib/config";
 import { eventSlug, newId } from "@/lib/security/ids";
 import { deleteEventFiles, readLogo, writeLogo } from "@/lib/storage/files";
 import type { EventInput } from "@/lib/validation";
-import { albumShared, reactionsOpen, type AdminScope } from "@/lib/policy";
+import { albumShared, captionsOpen, reactionsOpen, type AdminScope } from "@/lib/policy";
 import { parseQrStyle, type QrStyle } from "@/lib/qr/style";
 import { readChallenges, type Challenge } from "@/lib/challenges";
 import { readWallStyle, type WallStyle } from "@/lib/wall";
@@ -41,6 +41,8 @@ export interface PublicEvent {
   albumShared: boolean;
   /** Guests can put hearts on photos now (the album is shared and the hosts allow it). */
   reactions: boolean;
+  /** Guests can write captions on their photos, and read the visible ones. */
+  captions: boolean;
   /** Null when the event takes photos only. */
   videos: { maxSeconds: number; maxBytes: number } | null;
 }
@@ -70,6 +72,7 @@ export function toPublicEvent(event: EventRow): PublicEvent {
     sharedAlbum: event.sharedAlbum,
     albumShared: albumShared(event),
     reactions: reactionsOpen(event),
+    captions: captionsOpen(event),
     videos: event.allowVideos ? { maxSeconds: config.maxVideoSeconds, maxBytes: config.maxVideoBytes } : null,
   };
 }
