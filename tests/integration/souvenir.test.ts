@@ -59,14 +59,16 @@ async function setup(extra: Record<string, string> = withSmtp(), over: Record<st
   };
   const event = () => events.getEventById(created.id)!;
   const ids = () => souvenir.souvenirSelection(created.id).map((r) => r.photo.id);
-  return { events, photos, souvenir, contacts, outbox, reactions, getDb, schema, eq, add, event, ids };
+  // The outbox's own rows: the admin's list (outboxSummary) masks guests' addresses.
+  const sentTo = () => getDb().select({ to: schema.outbox.to }).from(schema.outbox).all().map((r) => r.to);
+  return { events, photos, souvenir, contacts, outbox, reactions, getDb, schema, eq, add, event, ids, sentTo };
 }
 
-const publishInput = { password: null, includePassword: true, allowDownload: true, expiresInDays: 30, sendEmails: true };
+const publishInput = { password: null, includePassword: true, allowDownload: true, expiresInDays: 30, sendEmails: true, resendNewLink: false };
 
 describe("souvenir album", () => {
   it("is made when the event ends, from the favorites and hearts, and stays unpublished", async () => {
-    const { add, event, ids, reactions, outbox } = await setup();
+    const { add, event, ids, reactions, sentTo } = await setup();
     const fav = add("alice", { favorite: true });
     const loved = add("bob");
     const plain = Array.from({ length: 12 }, (_, i) => add(`g${i}`));
@@ -84,7 +86,7 @@ describe("souvenir album", () => {
     expect(ids()).not.toContain(hidden);
     expect(ids()).not.toContain(pending);
     // Nothing reaches a guest before the hosts publish.
-    expect(outbox.outboxSummary().recent.filter((m) => m.to === "lea@x.test")).toEqual([]);
+    expect(sentTo().filter((to) => to === "lea@x.test")).toEqual([]);
   });
 
   it("keeps the hosts' pins, additions, moves and removals when it is made again", async () => {
@@ -176,7 +178,7 @@ describe("souvenir album", () => {
   });
 
   it("forgets an address from the unsubscribe link, with the emails still waiting for it", async () => {
-    const { add, event, souvenir, contacts, outbox } = await setup({ PUBLIC_URL: BASE });
+    const { add, event, souvenir, contacts, outbox, sentTo } = await setup({ PUBLIC_URL: BASE });
     add("g1");
     contacts.saveGuestContact(event().id, "g1", "lea@x.test", "fr");
     contacts.saveGuestContact(event().id, "g2", "lea@x.test", "fr");
@@ -193,7 +195,7 @@ describe("souvenir album", () => {
 
     expect(contacts.forgetContact(contact)).toBe(2);
     expect(contacts.listGuestContacts(event().id).map((c) => c.email)).toEqual(["nora@x.test"]);
-    expect(outbox.outboxSummary().recent.map((m) => m.to)).toEqual(["nora@x.test"]);
+    expect(sentTo()).toEqual(["nora@x.test"]);
     // Gone for good: a second click changes nothing, and publishing again doesn't write to it.
     expect(contacts.forgetContact(contact)).toBe(0);
     expect(souvenir.publishSouvenir(event(), publishInput, BASE)).toMatchObject({ queued: 0 });
@@ -218,8 +220,30 @@ describe("souvenir album", () => {
     expect(inbox).toHaveLength(1);
   });
 
+  it("treats a changed address as a new one: nothing waiting goes to the old, its delete link can't touch the new", async () => {
+    const { add, event, souvenir, sentTo, contacts } = await setup({ PUBLIC_URL: BASE });
+    add("g1");
+    contacts.saveGuestContact(event().id, "g1", "newbie@x.test", "fr");
+    const old = contacts.getGuestContact(event().id, "g1")!;
+    souvenir.publishSouvenir(event(), publishInput, BASE);
+    expect(sentTo()).toEqual(["newbie@x.test"]);
+
+    contacts.saveGuestContact(event().id, "g1", "newbie2@x.test", "fr");
+    const now = contacts.getGuestContact(event().id, "g1")!;
+    expect(now.id).not.toBe(old.id);
+    expect(sentTo()).toEqual([]);
+    // The old email's delete link points at a contact that no longer exists.
+    expect(contacts.getContactById(contacts.readContactToken(contacts.contactToken(old.id))!)).toBeUndefined();
+    expect(souvenir.publishSouvenir(event(), publishInput, BASE)).toMatchObject({ queued: 1 });
+    expect(sentTo()).toEqual(["newbie2@x.test"]);
+
+    // The same address again: the same contact, its language updated.
+    contacts.saveGuestContact(event().id, "g1", "newbie2@x.test", "de");
+    expect(contacts.getGuestContact(event().id, "g1")).toMatchObject({ id: now.id, locale: "de" });
+  });
+
   it("goes out on its own at the end only when the hosts asked for it", async () => {
-    const { add, event, souvenir, contacts, outbox, events, getDb, schema, eq } = await setup(withSmtp(), { collectGuestEmails: false, galleryLinkDays: 7 });
+    const { add, event, souvenir, contacts, outbox, events, getDb, schema, eq, sentTo } = await setup(withSmtp(), { collectGuestEmails: false, galleryLinkDays: 7 });
     add("g1");
     add("g2");
     const updated = souvenir.updateSouvenirSettings(event().id, { autoSend: true, message: "À bientôt" })!;
@@ -245,7 +269,7 @@ describe("souvenir album", () => {
     expect(endEvent(events.getEventById(other.id)!, now)!.souvenir).toEqual({ photos: 1, published: false });
     expect(getDb().select().from(schema.events).where(eq(schema.events.id, other.id)).get()!.souvenirPublishedAt).toBeNull();
     expect(souvenir.isInSouvenir(other.id, p.id)).toBe(true);
-    expect(outbox.outboxSummary().recent.some((m) => m.to === "nora@x.test")).toBe(false);
+    expect(sentTo().includes("nora@x.test")).toBe(false);
   });
 
   it("shows only its visible photos and visible captions behind its link, and stops with the link", async () => {
@@ -287,6 +311,45 @@ describe("souvenir album", () => {
     if (next === "empty") throw new Error("empty");
     expect(next.share.id).not.toBe(result.share.id);
     expect(next.publishedNow).toBe(false);
+  });
+
+  it("never holds more than the largest album, however many photos the hosts add", async () => {
+    const { add, event, souvenir } = await setup();
+    const { SOUVENIR_SIZE } = await import("@/lib/souvenir/select");
+    const all = Array.from({ length: SOUVENIR_SIZE.max + 20 }, (_, i) => add(`g${i % 30}`));
+    souvenir.updateSouvenirSettings(event().id, { size: SOUVENIR_SIZE.max });
+    souvenir.generateSouvenir(event());
+    expect(souvenir.souvenirSelection(event().id)).toHaveLength(SOUVENIR_SIZE.max);
+    expect(souvenir.addToSouvenir(event().id, all)).toBe(0);
+    souvenir.removeFromSouvenir(event().id, souvenir.souvenirSelection(event().id)[0].photo.id);
+    expect(souvenir.addToSouvenir(event().id, all)).toBe(1);
+    expect(souvenir.souvenirSelection(event().id)).toHaveLength(SOUVENIR_SIZE.max);
+  });
+
+  it("emails the new link to the guests who had the old one only when the hosts ask, once per link", async () => {
+    const { add, event, souvenir, contacts, outbox } = await setup();
+    add("g1");
+    contacts.saveGuestContact(event().id, "g1", "lea@x.test", "fr");
+    const first = souvenir.publishSouvenir(event(), publishInput, BASE);
+    if (first === "empty") throw new Error("empty");
+    await outbox.processOutbox();
+    const shares = await import("@/lib/shares");
+
+    shares.revokeShareLink(first.share.id, event().id);
+    // Without the option: a new link, nobody written to.
+    const quiet = souvenir.publishSouvenir(event(), publishInput, BASE);
+    if (quiet === "empty") throw new Error("empty");
+    expect(quiet.queued).toBe(0);
+
+    shares.revokeShareLink(quiet.share.id, event().id);
+    const again = souvenir.publishSouvenir(event(), { ...publishInput, resendNewLink: true }, BASE);
+    if (again === "empty") throw new Error("empty");
+    expect(again.queued).toBe(1);
+    // The same link: never twice, option or not.
+    expect(souvenir.publishSouvenir(event(), { ...publishInput, resendNewLink: true }, BASE)).toMatchObject({ queued: 0 });
+    await outbox.processOutbox();
+    expect(inbox).toHaveLength(2);
+    expect(inbox[1].text).toContain(`/g/${again.share.token}`);
   });
 
   it("announces the publication to webhooks without any address", async () => {

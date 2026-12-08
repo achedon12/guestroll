@@ -89,7 +89,7 @@ export function GalleryLinks({ eventId, baseUrl, locale, initial }: { eventId: s
         <div role="status" className="space-y-2 rounded-lg bg-sunken p-3">
           <p className="text-sm font-medium">{t("admin.gallery.created")}</p>
           <CopyField value={created.url} />
-          {created.password && <CopyField value={created.password} />}
+          {created.password && <CopyField value={created.password} label={t("admin.gallery.copyPassword")} />}
         </div>
       )}
 

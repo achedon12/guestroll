@@ -51,11 +51,14 @@ export function SouvenirPicker({ eventId, taken, onClose, onAdded }: { eventId: 
     void first();
   }, [first]);
 
+  // The album holds SOUVENIR_SIZE.max photos at most, those already in it included.
+  const room = Math.max(0, SOUVENIR_SIZE.max - taken.size);
+
   function toggle(id: string) {
     setSelected((set) => {
       const next = new Set(set);
       if (next.has(id)) next.delete(id);
-      else if (next.size < SOUVENIR_SIZE.max) next.add(id);
+      else if (next.size < room) next.add(id);
       return next;
     });
   }
@@ -75,6 +78,7 @@ export function SouvenirPicker({ eventId, taken, onClose, onAdded }: { eventId: 
   }
 
   const n = selected.size;
+  const full = room - n <= 0;
   return (
     <Dialog
       open
@@ -94,6 +98,7 @@ export function SouvenirPicker({ eventId, taken, onClose, onAdded }: { eventId: 
     >
       <div className="flex min-h-0 flex-1 flex-col gap-3">
         <p>{t("admin.souvenir.addHint")}</p>
+        {full && <p className="text-sm text-ink-muted">{t("admin.souvenir.addFull", { max: SOUVENIR_SIZE.max })}</p>}
         {error && (
           <p role="alert" className="text-sm text-danger">
             {error}

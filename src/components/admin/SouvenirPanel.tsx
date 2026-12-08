@@ -99,7 +99,7 @@ export function SouvenirPanel({ eventId, baseUrl, initial }: { eventId: string; 
               </h2>
               {state.publishedAt ? <Badge tone="ok">{t("admin.souvenir.statusPublished", { date: date(state.publishedAt) })}</Badge> : <Badge>{t("admin.souvenir.statusDraft")}</Badge>}
             </div>
-            <p className="text-sm text-pretty text-ink-muted">{t("admin.souvenir.intro")}</p>
+            <p className="text-sm text-pretty text-ink-muted">{state.publishedAt ? t("admin.souvenir.introPublished") : t("admin.souvenir.intro")}</p>
           </div>
           <div className="flex flex-wrap gap-2">
             <Button variant="secondary" onClick={generate} loading={pending && !picking && !publishing}>
@@ -272,7 +272,7 @@ function PublishedCard({ state, url, onPublish }: { state: SouvenirState; url: s
           {state.link.password ? (
             <div className="space-y-1.5">
               <p className="text-sm font-medium">{t("admin.souvenir.password")}</p>
-              <CopyField value={state.link.password} label={t("admin.souvenir.copyPassword")} />
+              <CopyField value={state.link.password} label={t("admin.gallery.copyPassword")} />
             </div>
           ) : (
             <p className="text-sm text-ink-muted">{t("admin.souvenir.passwordUnreadable")}</p>

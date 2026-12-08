@@ -1,20 +1,25 @@
 "use client";
 
 import { MailX } from "lucide-react";
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { useT } from "@/components/I18nProvider";
 import { Button } from "@/components/ui";
 import { ApiError, api } from "@/lib/client/api";
 import { errorText } from "@/lib/i18n/errors";
 
-/** Deletes the address a guest left for an event, from the link in their email. */
+/**
+ * Deletes the address a guest left for an event, from the link in their email.
+ * A real form: it works before (or without) JavaScript, the server answering
+ * with a redirect back here; with it, the page updates in place.
+ */
 export function ForgetEmail({ token, event, stored }: { token: string; event: string | null; stored: boolean }) {
   const t = useT();
   const [done, setDone] = useState(!stored);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
 
-  async function forget() {
+  async function forget(e: FormEvent) {
+    e.preventDefault();
     setBusy(true);
     setError(undefined);
     try {
@@ -38,9 +43,9 @@ export function ForgetEmail({ token, event, stored }: { token: string; event: st
           {t("unsubscribe.done")}
         </p>
       ) : (
-        <>
+        <form method="post" action={`/api/unsubscribe/${token}`} onSubmit={forget} className="space-y-4">
           <p className="text-[15px] text-pretty text-ink-soft">{event ? t("unsubscribe.hint", { event }) : t("unsubscribe.hintNoEvent")}</p>
-          <Button size="lg" variant="danger" onClick={forget} loading={busy}>
+          <Button type="submit" size="lg" variant="danger" loading={busy}>
             {t("unsubscribe.button")}
           </Button>
           {error && (
@@ -48,7 +53,7 @@ export function ForgetEmail({ token, event, stored }: { token: string; event: st
               {error}
             </p>
           )}
-        </>
+        </form>
       )}
     </section>
   );

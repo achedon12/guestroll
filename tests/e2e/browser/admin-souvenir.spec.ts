@@ -95,6 +95,14 @@ test.describe("souvenir album", () => {
     await expect(show.getByText("1 of 3")).toBeVisible();
     await show.getByRole("button", { name: "Next photo" }).click();
     await expect(show.getByText("2 of 3")).toBeVisible();
+    // Every photo says what it is, caption or not.
+    await expect(show.getByRole("img", { name: "Photo 2 of 3" })).toBeVisible();
+    // A real modal: Tab and Shift+Tab never reach the page behind.
+    const insideDialog = () => guest.evaluate(() => document.activeElement?.closest("dialog[open]") !== null);
+    for (const key of ["Tab", "Tab", "Tab", "Tab", "Tab", "Tab", "Shift+Tab", "Shift+Tab", "Shift+Tab", "Shift+Tab", "Shift+Tab", "Shift+Tab", "Shift+Tab"]) {
+      await guest.keyboard.press(key);
+      expect(await insideDialog(), key).toBe(true);
+    }
     await guest.keyboard.press("Escape");
     await expect(show).toBeHidden();
     await expect(guest.getByRole("button", { name: "Slideshow" })).toBeFocused();

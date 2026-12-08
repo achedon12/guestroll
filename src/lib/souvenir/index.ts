@@ -12,7 +12,7 @@ import { eventBlurThreshold } from "@/lib/photos";
 import { createShareLink, generateSharePassword, isShareActive } from "@/lib/shares";
 import { notify } from "@/lib/webhooks/queue";
 import type { PublishInput, SouvenirSettingsInput } from "./input";
-import { mergeWithPins, selectSouvenir, souvenirSize, type Candidate } from "./select";
+import { mergeWithPins, selectSouvenir, SOUVENIR_SIZE, souvenirSize, type Candidate } from "./select";
 
 const DAY = 86_400_000;
 
@@ -109,6 +109,8 @@ export function addToSouvenir(eventId: string, photoIds: readonly string[]): num
     let position = already.size;
     let added = 0;
     for (const photoId of photoIds) {
+      // Never past the largest album: the souvenir page shows it in one page, no paging.
+      if (already.size >= SOUVENIR_SIZE.max) break;
       if (!valid.includes(photoId) || already.has(photoId)) continue;
       already.add(photoId);
       db.insert(souvenirPhotos)
@@ -238,7 +240,9 @@ export interface PublishResult {
  * was revoked or expired), then the thank-you email to every guest who left
  * an address and hasn't had it yet (`sendEmails`), the dedupe key making sure
  * no address ever gets two. Safe to call again: it then only emails the guests
- * who left their address since. "empty" when the album shows no photo.
+ * who left their address since. With a new link (the last one revoked or
+ * expired) and `resendNewLink`, the guests who had the old one get the new
+ * one, once per link. "empty" when the album shows no photo.
  */
 export function publishSouvenir(event: EventRow, input: PublishInput, base: string, now = Date.now()): PublishResult | "empty" {
   if (event.souvenirGeneratedAt === null && albumRows(event.id).length === 0) generateSouvenir(event, now);
@@ -246,6 +250,7 @@ export function publishSouvenir(event: EventRow, input: PublishInput, base: stri
   if (count === 0) return "empty";
 
   let share = activeSouvenirLink(event.id, now);
+  const newLink = !share;
   let password: string | null;
   if (share) {
     password = souvenirPassword(share);
@@ -269,9 +274,22 @@ export function publishSouvenir(event: EventRow, input: PublishInput, base: stri
       .run().changes > 0;
 
   let queued = 0;
-  if (input.sendEmails) {
+  const resend = newLink && input.resendNewLink;
+  if (input.sendEmails || resend) {
     const url = `${base}/g/${share.token}`;
+    const emailed = new Set(
+      getDb()
+        .select({ key: outbox.dedupeKey })
+        .from(outbox)
+        .where(and(eq(outbox.eventId, event.id), eq(outbox.kind, SOUVENIR_MAIL_KIND)))
+        .all()
+        .map((r) => r.key),
+    );
     for (const contact of uniqueRecipients(listGuestContacts(event.id))) {
+      const key = souvenirMailKey(event.id, contact.email);
+      // Never emailed: only with `sendEmails`. Emailed already (the old link): only with `resendNewLink`, keyed to this link.
+      const dedupeKey = emailed.has(key) ? (resend ? `${key}:${share.id}` : null) : input.sendEmails ? key : null;
+      if (!dedupeKey) continue;
       const mail = souvenirMail({
         app: config.appName,
         locale: contact.locale,
@@ -284,7 +302,7 @@ export function publishSouvenir(event: EventRow, input: PublishInput, base: stri
         downloads: share.allowDownload,
         unsubscribeUrl: `${base}/unsubscribe/${contactToken(contact.id)}`,
       });
-      if (enqueueMail({ to: contact.email, mail, kind: SOUVENIR_MAIL_KIND, eventId: event.id, dedupeKey: souvenirMailKey(event.id, contact.email) })) queued++;
+      if (enqueueMail({ to: contact.email, mail, kind: SOUVENIR_MAIL_KIND, eventId: event.id, dedupeKey })) queued++;
     }
   }
 
@@ -314,7 +332,7 @@ export function souvenirAtEnd(event: EventRow, base: string, now = Date.now()): 
   if (!event.souvenirAutoSend || photosNow === 0) return { photos: photosNow, published: false };
   const result = publishSouvenir(
     { ...event, souvenirGeneratedAt: now },
-    { password: null, includePassword: event.galleryMailIncludesPassword, allowDownload: event.galleryLinkDownload, expiresInDays: event.galleryLinkDays, sendEmails: true },
+    { password: null, includePassword: event.galleryMailIncludesPassword, allowDownload: event.galleryLinkDownload, expiresInDays: event.galleryLinkDays, sendEmails: true, resendNewLink: false },
     base,
     now,
   );

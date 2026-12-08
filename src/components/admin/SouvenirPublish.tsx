@@ -23,7 +23,12 @@ export function SouvenirPublish({ eventId, state, photos, onClose, onPublished }
   const [includePassword, setIncludePassword] = useState(state.defaults.includePassword);
   const [allowDownload, setAllowDownload] = useState(state.defaults.allowDownload);
   const [days, setDays] = useState(String(state.defaults.expiresInDays));
+  // Guests who had the old link: after a revoke, they'd keep a dead one.
+  const hadOldLink = newLink && state.publishedAt !== null ? state.delivery.contacts - state.delivery.waiting : 0;
+  const [resend, setResend] = useState(false);
   const [sendEmails, setSendEmails] = useState(state.delivery.waiting > 0);
+  // Some email will go out from this dialog.
+  const writing = (sendEmails && state.delivery.waiting > 0) || resend;
   const [busy, setBusy] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<string>();
@@ -37,7 +42,7 @@ export function SouvenirPublish({ eventId, state, photos, onClose, onPublished }
     setError(undefined);
     try {
       const res = await api<{ queued: number; souvenir: SouvenirState }>(`/api/admin/events/${eventId}/souvenir/publish`, {
-        body: { ...(newLink ? { password, allowDownload, expiresInDays: daysNumber } : {}), includePassword, sendEmails },
+        body: { ...(newLink ? { password, allowDownload, expiresInDays: daysNumber } : {}), includePassword, sendEmails, resendNewLink: resend },
       });
       notice.success(res.queued > 0 ? t(`admin.souvenir.publishedQueued${pluralSuffix(locale, res.queued)}`, { n: formatNumber(res.queued, locale) }) : t("admin.souvenir.published"));
       onPublished(res.souvenir);
@@ -59,7 +64,7 @@ export function SouvenirPublish({ eventId, state, photos, onClose, onPublished }
           <Button variant="ghost" onClick={onClose}>
             {t("common.cancel")}
           </Button>
-          <Button type="submit" form="souvenir-publish" loading={busy} disabled={!first && !newLink && !sendEmails}>
+          <Button type="submit" form="souvenir-publish" loading={busy} disabled={!first && !newLink && !sendEmails && !resend}>
             {first ? t("admin.souvenir.publish") : newLink ? t("admin.souvenir.newLink") : t("admin.souvenir.send")}
           </Button>
         </>
@@ -79,14 +84,20 @@ export function SouvenirPublish({ eventId, state, photos, onClose, onPublished }
           </>
         )}
         {waiting > 0 ? (
-          <>
-            <Switch label={t(`admin.souvenir.sendEmails${pluralSuffix(locale, waiting)}`, { n: formatNumber(waiting, locale) })} hint={t("admin.souvenir.sendEmailsHint")} checked={sendEmails} onChange={setSendEmails} />
-            {sendEmails && <Switch label={t("admin.form.galleryMailIncludesPassword")} hint={t("admin.form.galleryMailIncludesPasswordHint")} checked={includePassword} onChange={setIncludePassword} />}
-            {sendEmails && !state.mailConfigured && <p className="text-sm text-ink-muted">{t("admin.souvenir.mailOff")}</p>}
-          </>
+          <Switch label={t(`admin.souvenir.sendEmails${pluralSuffix(locale, waiting)}`, { n: formatNumber(waiting, locale) })} hint={t("admin.souvenir.sendEmailsHint")} checked={sendEmails} onChange={setSendEmails} />
         ) : (
-          <p className="text-sm text-ink-muted">{state.delivery.contacts > 0 ? t("admin.souvenir.allEmailed") : state.collectGuestEmails ? t("admin.souvenir.noContacts") : t("admin.souvenir.collectOff")}</p>
+          hadOldLink === 0 && <p className="text-sm text-ink-muted">{state.delivery.contacts > 0 ? t("admin.souvenir.allEmailed") : state.collectGuestEmails ? t("admin.souvenir.noContacts") : t("admin.souvenir.collectOff")}</p>
         )}
+        {hadOldLink > 0 && (
+          <Switch
+            label={t(`admin.souvenir.resendNewLink${pluralSuffix(locale, hadOldLink)}`, { n: formatNumber(hadOldLink, locale) })}
+            hint={t("admin.souvenir.resendNewLinkHint")}
+            checked={resend}
+            onChange={setResend}
+          />
+        )}
+        {writing && <Switch label={t("admin.form.galleryMailIncludesPassword")} hint={t("admin.form.galleryMailIncludesPasswordHint")} checked={includePassword} onChange={setIncludePassword} />}
+        {writing && !state.mailConfigured && <p className="text-sm text-ink-muted">{t("admin.souvenir.mailOff")}</p>}
         {error && (
           <p role="alert" className="text-sm text-danger">
             {error}

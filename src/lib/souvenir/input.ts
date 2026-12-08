@@ -69,10 +69,15 @@ export interface PublishInput {
   expiresInDays: number;
   /** Email the guests who left their address. */
   sendEmails: boolean;
+  /**
+   * Email the link again to the guests who already had one: after the old link
+   * was revoked or expired, they'd be left with a dead one. Once per link.
+   */
+  resendNewLink: boolean;
 }
 
 /** The publish form, each field defaulting to the event's gallery-link settings (`defaults`). */
-export function parsePublishInput(body: unknown, defaults: Omit<PublishInput, "password" | "sendEmails">): { ok: true; value: PublishInput } | { ok: false; errors: Record<string, string> } {
+export function parsePublishInput(body: unknown, defaults: Omit<PublishInput, "password" | "sendEmails" | "resendNewLink">): { ok: true; value: PublishInput } | { ok: false; errors: Record<string, string> } {
   const src = ownFields(body);
   const errors: Record<string, string> = {};
   let password: string | null = null;
@@ -80,7 +85,7 @@ export function parsePublishInput(body: unknown, defaults: Omit<PublishInput, "p
     if (src.password.length < 8 || src.password.length > 128) errors.password = "Between 8 and 128 characters";
     else password = src.password;
   } else if (src.password !== undefined && src.password !== null && src.password !== "") errors.password = "invalid";
-  const flag = (key: "includePassword" | "allowDownload" | "sendEmails", fallback: boolean) => {
+  const flag = (key: "includePassword" | "allowDownload" | "sendEmails" | "resendNewLink", fallback: boolean) => {
     if (src[key] === undefined) return fallback;
     if (typeof src[key] !== "boolean") errors[key] = "invalid";
     return src[key] === true;
@@ -88,8 +93,9 @@ export function parsePublishInput(body: unknown, defaults: Omit<PublishInput, "p
   const includePassword = flag("includePassword", defaults.includePassword);
   const allowDownload = flag("allowDownload", defaults.allowDownload);
   const sendEmails = flag("sendEmails", true);
+  const resendNewLink = flag("resendNewLink", false);
   const days = src.expiresInDays === undefined ? defaults.expiresInDays : src.expiresInDays;
   if (typeof days !== "number" || !Number.isInteger(days) || days < 0 || days > 3650) errors.expiresInDays = "Expected an integer between 0 and 3650";
   if (Object.keys(errors).length) return { ok: false, errors };
-  return { ok: true, value: { password, includePassword, allowDownload, expiresInDays: days as number, sendEmails } };
+  return { ok: true, value: { password, includePassword, allowDownload, expiresInDays: days as number, sendEmails, resendNewLink } };
 }

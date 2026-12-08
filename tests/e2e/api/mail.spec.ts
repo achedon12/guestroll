@@ -219,8 +219,17 @@ test.describe("souvenir album", () => {
     expect((await visitor.get(`/unsubscribe/${unsubscribe.slice(0, -2)}xx`)).status()).toBe(404);
     expect((await visitor.post(`/api/unsubscribe/${unsubscribe}`, { headers: { Origin: "https://evil.example" } })).status()).toBe(403);
     expect((await (await host.get(`/api/admin/events/${event.id}/souvenir`)).json()).souvenir.delivery.contacts).toBe(1);
-    expect((await visitor.post(`/api/unsubscribe/${unsubscribe}`)).status()).toBe(200);
+    // The page's plain form, as without JavaScript: a redirect back to the page, which says it's done.
+    expect(await page.text()).toContain(`action="/api/unsubscribe/${unsubscribe}"`);
+    const posted = await visitor.post(`/api/unsubscribe/${unsubscribe}`, { form: {}, maxRedirects: 0 });
+    expect(posted.status()).toBe(303);
+    expect(posted.headers().location).toBe(`/unsubscribe/${unsubscribe}`);
+    expect(await (await visitor.get(`/unsubscribe/${unsubscribe}`)).text()).toContain("your address is deleted");
     expect((await (await host.get(`/api/admin/events/${event.id}/souvenir`)).json()).souvenir.delivery.contacts).toBe(0);
+    // The script's way answers JSON, the same once the address is gone.
+    expect(await (await visitor.post(`/api/unsubscribe/${unsubscribe}`)).json()).toEqual({ ok: true });
+    // The owners' list of recent emails never shows it.
+    expect(JSON.stringify(await (await host.get("/api/admin/mail")).json())).not.toContain("souvenir.lea");
 
     // Revoked, the link closes; publishing again makes a new one.
     expect((await host.delete(`/api/admin/events/${event.id}/shares/${link.id}`)).status()).toBe(200);

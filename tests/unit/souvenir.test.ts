@@ -173,7 +173,7 @@ describe("souvenir input", () => {
 
   it("fills the publish form from the event's gallery-link settings", () => {
     const defaults = { includePassword: false, allowDownload: true, expiresInDays: 30 };
-    expect(parsePublishInput({}, defaults)).toEqual({ ok: true, value: { password: null, includePassword: false, allowDownload: true, expiresInDays: 30, sendEmails: true } });
+    expect(parsePublishInput({}, defaults)).toEqual({ ok: true, value: { password: null, includePassword: false, allowDownload: true, expiresInDays: 30, sendEmails: true, resendNewLink: false } });
     expect(parsePublishInput({ password: "short" }, defaults)).toMatchObject({ ok: false, errors: { password: expect.any(String) } });
     expect(parsePublishInput({ password: 12345678 }, defaults)).toMatchObject({ ok: false });
     expect(parsePublishInput({ expiresInDays: -1 }, defaults)).toMatchObject({ ok: false });
