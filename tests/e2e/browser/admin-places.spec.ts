@@ -29,8 +29,11 @@ test.describe("QR codes per table", () => {
     await card.getByRole("button", { name: "Move Terrace up" }).focus();
     await page.keyboard.press("Enter");
     await expect(places.nth(1)).toContainText("Terrace");
-    await card.getByRole("button", { name: "Move Terrace up" }).click();
+    // The focus follows the place: its "up" arrow again, then "down" once at the top.
+    await expect(card.getByRole("button", { name: "Move Terrace up" })).toBeFocused();
+    await page.keyboard.press("Enter");
     await expect(places.nth(0)).toContainText("Terrace");
+    await expect(card.getByRole("button", { name: "Move Terrace down" })).toBeFocused();
     await expect(card.getByRole("status").first()).toHaveText("Terrace: position 1 of 3");
 
     // Table 2's card opens in a tab, ready to print, with its own code.
@@ -100,12 +103,20 @@ test.describe("QR codes per table", () => {
     await list.scrollIntoViewIfNeeded();
     await expect(list.getByRole("listitem")).toHaveCount(2);
     await expectNoSideScroll(page);
-    for (const button of await list.getByRole("button").all()) {
-      const box = (await button.boundingBox())!;
-      expect(box.height, await button.getAttribute("aria-label") ?? "").toBeGreaterThanOrEqual(44);
+    for (const control of [...(await list.getByRole("button").all()), ...(await list.getByRole("link").all())]) {
+      const box = (await control.boundingBox())!;
+      const name = (await control.getAttribute("aria-label")) ?? "";
+      expect(box.height, name).toBeGreaterThanOrEqual(44);
+      expect(box.width, name).toBeGreaterThanOrEqual(44);
     }
 
     // The keyboard keeps its place: back on "Rename" after a rename, on the next row after a delete.
+    // Escape cancels a rename.
+    await list.getByRole("button", { name: "Rename Table 1" }).click();
+    await list.getByRole("textbox", { name: "Name of the place" }).fill("Nope");
+    await page.keyboard.press("Escape");
+    await expect(list.getByRole("textbox")).toHaveCount(0);
+    await expect(list.getByRole("button", { name: "Rename Table 1" })).toBeFocused();
     await list.getByRole("button", { name: "Rename Table 1" }).click();
     await list.getByRole("textbox", { name: "Name of the place" }).fill("Table 9");
     await list.getByRole("button", { name: "Save" }).click();

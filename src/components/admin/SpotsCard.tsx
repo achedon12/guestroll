@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useLocale, useT } from "@/components/I18nProvider";
 import { useUnsavedChanges } from "./UnsavedChanges";
-import { Button, buttonClass, Card, CardTitle, Input, useConfirm } from "@/components/ui";
+import { Button, buttonClass, Card, CardTitle, cn, Input, useConfirm } from "@/components/ui";
 import { api } from "@/lib/client/api";
 import { pluralSuffix } from "@/lib/i18n/plural";
 import type { SpotDto } from "@/lib/spots";
@@ -29,7 +29,7 @@ export function SpotsCard({ eventId, initial }: { eventId: string; initial: Spot
   const [label, setLabel] = useState("");
   const [tables, setTables] = useState("");
   const [editing, setEditing] = useState<{ id: string; label: string } | null>(null);
-  // Said after a move: the buttons stay where they are, the place moves under them.
+  // Said after a move: the place moves to its new row, and the focus with it.
   const [said, setSaid] = useState("");
   const confirm = useConfirm();
   useUnsavedChanges(label.trim() !== "" || (editing !== null && editing.label !== spots.find((s) => s.id === editing.id)?.label));
@@ -47,6 +47,9 @@ export function SpotsCard({ eventId, initial }: { eventId: string; initial: Spot
     target.focus();
   });
   const renameId = (spot: string) => `${eventId}-rename-${spot}`;
+  const moveId = (spot: string, by: -1 | 1) => `${eventId}-move-${by < 0 ? "up" : "down"}-${spot}`;
+  // Touch-sized on a phone: the icon buttons are as wide as they are high.
+  const icon = cn(buttonClass("ghost", "sm"), "pointer-coarse:min-w-11");
   const closeEditing = () => {
     if (editing) focusLater(renameId(editing.id));
     setEditing(null);
@@ -93,10 +96,14 @@ export function SpotsCard({ eventId, initial }: { eventId: string; initial: Spot
 
   async function move(index: number, by: -1 | 1) {
     const to = index + by;
-    if (to < 0 || to >= spots.length) return;
+    // Not disabled while a request runs (the focused button would lose the focus): ignored.
+    if (busy || to < 0 || to >= spots.length) return;
     const before = spots;
     const next = [...spots];
     [next[index], next[to]] = [next[to], next[index]];
+    // The focus follows the place: the same arrow on its new row, the other one at an end.
+    const end = to === 0 || to === next.length - 1;
+    focusLater(moveId(next[to].id, end ? (-by as -1 | 1) : by));
     setSpots(next);
     const res = await run(() => api<{ spots: SpotDto[] }>(`/api/admin/events/${eventId}/spots`, { method: "PUT", body: { ids: next.map((s) => s.id) } }));
     if (!res.ok) return setSpots(before);
@@ -106,6 +113,7 @@ export function SpotsCard({ eventId, initial }: { eventId: string; initial: Spot
   }
 
   async function remove(spot: SpotDto) {
+    if (busy) return;
     if (!(await confirm({ title: t("admin.spots.deleteTitle", { spot: spot.label }), body: t("admin.spots.deleteBody"), confirmLabel: t("admin.spots.deleteButton"), tone: "danger" }))) return;
     const res = await run(() => api(`/api/admin/events/${eventId}/spots/${spot.id}`, { method: "DELETE" }));
     if (!res.ok) return;
@@ -138,11 +146,23 @@ export function SpotsCard({ eventId, initial }: { eventId: string; initial: Spot
               </span>
               {editing?.id === spot.id ? (
                 <form onSubmit={rename} className="flex min-w-0 flex-1 basis-56 items-center gap-2">
-                  <Input value={editing.label} maxLength={40} onChange={(e) => setEditing({ ...editing, label: e.target.value })} aria-label={t("admin.spots.label")} autoFocus className="h-8 py-1" />
-                  <Button type="submit" size="sm" variant="ghost" aria-label={t("common.save")} disabled={busy}>
+                  <Input
+                    value={editing.label}
+                    maxLength={40}
+                    onChange={(e) => setEditing({ ...editing, label: e.target.value })}
+                    onKeyDown={(e) => {
+                      if (e.key !== "Escape") return;
+                      e.preventDefault();
+                      closeEditing();
+                    }}
+                    aria-label={t("admin.spots.label")}
+                    autoFocus
+                    className="h-8 py-1"
+                  />
+                  <Button type="submit" size="sm" variant="ghost" className="pointer-coarse:min-w-11" aria-label={t("common.save")} disabled={busy}>
                     <Check className="size-4" aria-hidden />
                   </Button>
-                  <Button size="sm" variant="ghost" onClick={closeEditing} aria-label={t("common.cancel")}>
+                  <Button size="sm" variant="ghost" className="pointer-coarse:min-w-11" onClick={closeEditing} aria-label={t("common.cancel")}>
                     <X className="size-4" aria-hidden />
                   </Button>
                 </form>
@@ -156,13 +176,13 @@ export function SpotsCard({ eventId, initial }: { eventId: string; initial: Spot
                   {/* On a phone, a line of its own: printing and downloading on the left, ordering and editing on the right. */}
                   <span className="flex w-full flex-wrap items-center justify-between gap-1 sm:w-auto">
                     <span className="flex items-center gap-1">
-                      <a href={poster(spot.id)} target="_blank" className={buttonClass("ghost", "sm")} aria-label={t("admin.spots.printCardOf", { spot: spot.label })}>
+                      <a href={poster(spot.id)} target="_blank" className={icon} aria-label={t("admin.spots.printCardOf", { spot: spot.label })}>
                         <Printer className="size-4" aria-hidden />
                         <span className="hidden sm:inline">{t("admin.spots.printCard")}</span>
                       </a>
                       <Menu
                         label={t("admin.spots.downloadOf", { spot: spot.label })}
-                        triggerClassName={buttonClass("ghost", "sm")}
+                        triggerClassName={icon}
                         trigger={
                           <>
                             <Download className="size-4" aria-hidden />
@@ -177,16 +197,16 @@ export function SpotsCard({ eventId, initial }: { eventId: string; initial: Spot
                       />
                     </span>
                     <span className="flex items-center gap-1">
-                      <Button size="sm" variant="ghost" onClick={() => move(index, -1)} disabled={busy || index === 0} aria-label={t("admin.spots.moveUp", { spot: spot.label })}>
+                      <Button id={moveId(spot.id, -1)} size="sm" variant="ghost" className="pointer-coarse:min-w-11" onClick={() => move(index, -1)} disabled={index === 0} aria-disabled={busy || undefined} aria-label={t("admin.spots.moveUp", { spot: spot.label })}>
                         <ArrowUp className="size-4" aria-hidden />
                       </Button>
-                      <Button size="sm" variant="ghost" onClick={() => move(index, 1)} disabled={busy || index === spots.length - 1} aria-label={t("admin.spots.moveDown", { spot: spot.label })}>
+                      <Button id={moveId(spot.id, 1)} size="sm" variant="ghost" className="pointer-coarse:min-w-11" onClick={() => move(index, 1)} disabled={index === spots.length - 1} aria-disabled={busy || undefined} aria-label={t("admin.spots.moveDown", { spot: spot.label })}>
                         <ArrowDown className="size-4" aria-hidden />
                       </Button>
-                      <Button id={renameId(spot.id)} size="sm" variant="ghost" onClick={() => setEditing({ id: spot.id, label: spot.label })} aria-label={t("admin.spots.rename", { spot: spot.label })}>
+                      <Button id={renameId(spot.id)} size="sm" variant="ghost" className="pointer-coarse:min-w-11" onClick={() => setEditing({ id: spot.id, label: spot.label })} aria-label={t("admin.spots.rename", { spot: spot.label })}>
                         <Pencil className="size-4" aria-hidden />
                       </Button>
-                      <Button id={`${eventId}-delete-${spot.id}`} size="sm" variant="ghost" onClick={() => remove(spot)} disabled={busy} aria-label={t("admin.spots.delete", { spot: spot.label })}>
+                      <Button id={`${eventId}-delete-${spot.id}`} size="sm" variant="ghost" className="pointer-coarse:min-w-11" onClick={() => remove(spot)} aria-disabled={busy || undefined} aria-label={t("admin.spots.delete", { spot: spot.label })}>
                         <Trash2 className="size-4" aria-hidden />
                       </Button>
                     </span>
