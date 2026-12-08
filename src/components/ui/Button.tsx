@@ -25,7 +25,8 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 export const buttonClass = (variant: Variant = "primary", size: Size = "md", className?: string) =>
   cn(
-    "inline-flex items-center justify-center whitespace-nowrap font-medium transition-colors select-none",
+    // .btn: the admin raises it to 44 px on a touch screen (globals.css).
+    "btn inline-flex items-center justify-center whitespace-nowrap font-medium transition-colors select-none",
     "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink",
     "disabled:opacity-50 disabled:pointer-events-none",
     VARIANTS[variant],

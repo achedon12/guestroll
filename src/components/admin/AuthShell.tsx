@@ -8,7 +8,7 @@ import { Brand } from "@/components/Brand";
  */
 export function AuthShell({ appName, title, lead, children }: { appName: string; title: string; lead?: ReactNode; children: ReactNode }) {
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div data-admin className="flex min-h-dvh flex-col">
       <header className="mx-auto flex h-16 w-full max-w-6xl items-center px-5 sm:px-8">
         {/* A plain link: the home page is a page load away, and the sign-in page keeps next/link out of its script. */}
         {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- see above */}

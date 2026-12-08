@@ -207,4 +207,20 @@ test.describe("admin on a phone", () => {
       });
     }
   });
+  test("buttons, fields, filters and the theme switch are full touch targets", async ({ page, baseURL }) => {
+    const host = await admin(baseURL!);
+    const event = await createEvent(host);
+    await signInPage(page, baseURL!);
+    for (const path of ["/admin", "/admin/settings/team", "/admin/settings/account", `/admin/events/${event.id}?tab=photos`, `/admin/events/${event.id}?tab=share`]) {
+      await page.goto(path);
+      await expect(page.locator("main h1")).toBeVisible();
+      const small = await page.evaluate(() =>
+        [...document.querySelectorAll<HTMLElement>("main :is(.btn, .field, [role=tablist] > button, [role=radiogroup] > button)")]
+          .filter((el) => el.offsetParent !== null)
+          .map((el) => ({ name: el.textContent?.trim() || el.getAttribute("aria-label") || el.tagName, height: el.getBoundingClientRect().height }))
+          .filter((el) => el.height < 44),
+      );
+      expect(small, path).toEqual([]);
+    }
+  });
 });

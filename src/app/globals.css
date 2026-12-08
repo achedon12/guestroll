@@ -216,7 +216,7 @@ h3 {
  * page's script.
  */
 
-/* The top bar's links and its sign-out button: 44 px on a phone (icon only), a pill with its label from sm up. */
+/* The top bar's links and its sign-out button: 44 px on a phone, icon only below lg (labels from lg, sign-out's from xl). */
 .nav-pill {
   @apply flex h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-full px-3 text-[15px] transition-colors sm:h-10 sm:px-4;
   @apply focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink;
@@ -232,26 +232,76 @@ h3 {
   @apply mt-6 flex flex-col-reverse gap-2 min-[400px]:flex-row min-[400px]:flex-wrap-reverse min-[400px]:justify-end;
 }
 .dialog-actions > * {
-  @apply h-auto min-h-10 max-w-full py-2 text-center whitespace-normal;
+  @apply h-auto min-h-10 max-w-full py-2 text-center whitespace-normal pointer-coarse:min-h-11;
+}
+
+/*
+ * 44 px touch targets in the admin on a touch screen (data-admin on its layouts),
+ * without changing the shared controls on the guest pages: buttons and links
+ * drawn as buttons (.btn), text fields and selects (.field), segments, the
+ * theme switch and disclosure summaries. A mouse keeps the denser sizes.
+ */
+@media (pointer: coarse) {
+  [data-admin] :is(.btn, .field, [role="tablist"] > button, [role="radiogroup"] > button, summary) {
+    min-height: 2.75rem;
+  }
+  [data-admin] [role="radiogroup"] > button {
+    min-width: 2.75rem;
+  }
+}
+
+/*
+ * An accent button keeps an edge in the admin: an event's color can be as pale
+ * as the page (#f5f5f5 on white) or as dark as the dark theme (#111).
+ */
+[data-admin] .btn.bg-accent {
+  box-shadow: inset 0 0 0 1px var(--color-line);
+}
+
+/*
+ * Segmented controls in the admin (filters, layouts, settings): a sunken track
+ * of pills, the chosen one in ink like the top bar's current section. The
+ * guest pages keep their own look.
+ */
+[data-admin] .seg {
+  @apply gap-1 rounded-full bg-sunken p-1 ring-0;
+}
+/* One that wraps onto two rows keeps rounded corners, not a capsule. */
+[data-admin] .seg.flex-wrap {
+  @apply rounded-2xl;
+}
+[data-admin] .seg > button {
+  @apply rounded-full px-3.5;
+}
+[data-admin] .seg > :is([aria-selected="true"], [aria-checked="true"]) {
+  @apply bg-ink font-semibold text-canvas shadow-none;
+}
+
+/* The selection bar's count: its own row on a narrow phone, so the buttons keep 44 px without scrolling the page sideways. */
+.selection-count {
+  @apply mr-1 text-sm font-medium whitespace-nowrap tabular-nums max-[379px]:w-full max-[379px]:py-1.5 sm:mr-2;
 }
 
 /* In the components layer: a caller's utilities still win over these. */
 @layer components {
   /* A modal sheet: the home page's radius one step up, one light from above. */
   .dialog-sheet {
-    @apply m-auto w-[calc(100%-2rem)] overscroll-contain rounded-2xl bg-surface p-5 text-ink shadow-sheet ring-1 ring-line backdrop:bg-ink/45 sm:p-6;
+    @apply m-auto w-[calc(100%-2rem)] overscroll-contain rounded-2xl bg-surface p-5 text-ink shadow-sheet ring-1 ring-line backdrop:bg-black/50 sm:p-6;
   }
 
   /* An admin list with nothing in it yet (EmptyPanel). */
   .empty-panel {
     @apply flex flex-col items-center gap-4 rounded-xl border-2 border-dashed border-line-2 px-5 py-14 text-center;
   }
+  .empty-panel-compact {
+    @apply gap-3 rounded-lg px-4 py-8;
+  }
   .empty-panel > p {
     @apply max-w-md text-[15px] text-pretty text-ink-soft;
   }
   /* What will appear there, in the accent tile the home page uses for its features. */
   .empty-panel-icon {
-    @apply grid size-12 place-items-center rounded-xl bg-accent text-accent-ink ring-1 ring-black/10;
+    @apply grid size-12 place-items-center rounded-xl bg-accent text-accent-ink ring-1 ring-line ring-inset;
   }
 }
 

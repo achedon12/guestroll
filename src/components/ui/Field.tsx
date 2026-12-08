@@ -2,8 +2,9 @@ import { ChevronDown } from "lucide-react";
 import { useId, type ComponentProps, type ReactNode, type TextareaHTMLAttributes } from "react";
 import { cn } from "./cn";
 
+// .field: the admin raises it to 44 px on a touch screen (globals.css).
 const control =
-  "w-full rounded-md bg-surface px-3 py-2 text-[15px] text-ink ring-1 ring-line-2 placeholder:text-ink-faint " +
+  "field w-full rounded-md bg-surface px-3 py-2 text-[15px] text-ink ring-1 ring-line-2 placeholder:text-ink-faint " +
   "focus:outline-none focus:ring-2 focus:ring-ink aria-invalid:ring-danger";
 
 /** Spread on the control: ties it to the label, the hint or error, and marks it invalid. */

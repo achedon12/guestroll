@@ -7,9 +7,10 @@ import type { ComponentType, ReactNode } from "react";
  * than a variant of the shared EmptyState: it ships with the panels that use
  * it, not with every page (the guest pages included).
  */
-export function EmptyPanel({ icon: Icon, action, children }: { icon: ComponentType<{ className?: string }>; action?: ReactNode; children: ReactNode }) {
+/** `compact` inside a card, where the card already gives the space. */
+export function EmptyPanel({ icon: Icon, action, compact, children }: { icon: ComponentType<{ className?: string }>; action?: ReactNode; compact?: boolean; children: ReactNode }) {
   return (
-    <div className="empty-panel">
+    <div className={compact ? "empty-panel empty-panel-compact" : "empty-panel"}>
       <span aria-hidden className="empty-panel-icon">
         <Icon className="size-6" />
       </span>

@@ -71,7 +71,8 @@ export function SegmentedControl<T extends string>({ value, options, onChange, l
       aria-label={name}
       onKeyDown={composite ? onKeyDown : undefined}
       className={cn(
-        "max-w-full gap-0.5 rounded-lg bg-canvas p-0.5 ring-1 ring-line",
+        // .seg: the admin draws it as a track of pills (globals.css); the guest pages keep this look.
+        "seg max-w-full gap-0.5 rounded-lg bg-canvas p-0.5 ring-1 ring-line",
         fit ? "flex flex-wrap" : "flex overflow-x-auto",
         composite && "relative [scrollbar-width:none]",
         composite && !fit && edges.start && edges.end && "[mask-image:linear-gradient(to_right,transparent,black_2rem,black_calc(100%-2rem),transparent)]",

@@ -76,7 +76,7 @@ export function EventTabs({ tabs, current, label }: { tabs: EventTab[]; current:
           {label}
           {badge !== undefined && badge > 0 && (
             <>
-              <span aria-hidden className="ml-2 rounded-full bg-accent px-2 py-0.5 text-xs font-semibold text-accent-ink tabular-nums ring-1 ring-black/10">
+              <span aria-hidden className="ml-2 rounded-full bg-accent px-2 py-0.5 text-xs font-semibold text-accent-ink tabular-nums ring-1 ring-line ring-inset">
                 {badge}
               </span>
               {badgeLabel && <span className="sr-only">, {badgeLabel}</span>}

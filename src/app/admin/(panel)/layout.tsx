@@ -22,32 +22,35 @@ export default async function PanelLayout({ children }: { children: React.ReactN
   const t = await getT();
   const name = admin.name || admin.username;
   return (
-    <AdminProviders>
-      {/* The footer sits at the bottom of the screen on a short page, under the content on a long one. */}
-      <div className="flex min-h-dvh flex-col">
-        <AdminNav
-          appName={config.appName}
-          brand={<Brand name={config.appName} compact />}
-          tools={
-            <>
-              <LanguagePicker current={await getLocale()} />
-              <ThemeToggle initial={await getTheme()} />
-            </>
-          }
-          account={
-            <span className="ml-2 hidden max-w-44 items-center gap-2 text-sm text-ink-soft lg:flex" title={t(`admin.accounts.roles.${admin.role}`)}>
-              {/* The account's initial beside its name: the first letter, whatever the script. */}
-              <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-full bg-accent text-sm font-bold text-accent-ink ring-1 ring-black/10">
-                {[...name.trim()][0]?.toLocaleUpperCase() ?? "?"}
+    // data-admin: the admin's touch sizes (globals.css), the confirmation dialog included.
+    <div data-admin>
+      <AdminProviders>
+        {/* The footer sits at the bottom of the screen on a short page, under the content on a long one. */}
+        <div className="flex min-h-dvh flex-col">
+          <AdminNav
+            appName={config.appName}
+            brand={<Brand name={config.appName} compact />}
+            tools={
+              <>
+                <LanguagePicker current={await getLocale()} />
+                <ThemeToggle initial={await getTheme()} />
+              </>
+            }
+            account={
+              <span className="ml-2 hidden max-w-44 items-center gap-2 text-sm text-ink-soft xl:flex" title={t(`admin.accounts.roles.${admin.role}`)}>
+                {/* The account's initial beside its name: the first letter, whatever the script. */}
+                <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-full bg-accent text-sm font-bold text-accent-ink ring-1 ring-line ring-inset">
+                  {[...name.trim()][0]?.toLocaleUpperCase() ?? "?"}
+                </span>
+                <span className="truncate">{name}</span>
               </span>
-              <span className="truncate">{name}</span>
-            </span>
-          }
-        />
-        {admin.role === "owner" && update && <UpdateBanner version={update.version} />}
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-8 pb-16 sm:px-8 sm:pt-10">{children}</main>
-        <AdminFooter links={supportLinks(config.support)} t={t} />
-      </div>
-    </AdminProviders>
+            }
+          />
+          {admin.role === "owner" && update && <UpdateBanner version={update.version} />}
+          <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-8 pb-16 sm:px-8 sm:pt-10">{children}</main>
+          <AdminFooter links={supportLinks(config.support)} t={t} />
+        </div>
+      </AdminProviders>
+    </div>
   );
 }

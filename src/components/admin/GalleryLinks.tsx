@@ -4,7 +4,8 @@ import { Link2, Plus } from "lucide-react";
 import { useCallback, useState, type FormEvent } from "react";
 import { useT } from "@/components/I18nProvider";
 import { useUnsavedChanges } from "./UnsavedChanges";
-import { Badge, Button, Card, CardTitle, EmptyState, Field, Input, SegmentedControl, Switch, useConfirm } from "@/components/ui";
+import { Badge, Button, Card, CardTitle, Field, Input, SegmentedControl, Switch, useConfirm } from "@/components/ui";
+import { EmptyPanel } from "./EmptyPanel";
 import { ApiError, api } from "@/lib/client/api";
 import { errorText } from "@/lib/i18n/errors";
 import type { ShareDto } from "@/lib/shares";
@@ -137,7 +138,11 @@ export function GalleryLinks({ eventId, baseUrl, locale, initial }: { eventId: s
           {loadError}
         </p>
       )}
-      {shares.length === 0 && !created && <EmptyState className="rounded-lg py-6">{t("admin.gallery.empty")}</EmptyState>}
+      {shares.length === 0 && !created && (
+        <EmptyPanel icon={Link2} compact>
+          {t("admin.gallery.empty")}
+        </EmptyPanel>
+      )}
       {shares.length > 0 && (
         <ul role="list" className="divide-y divide-line rounded-lg ring-1 ring-line">
           {shares.map((share) => {
