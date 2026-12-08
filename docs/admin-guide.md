@@ -530,6 +530,17 @@ ends their access at once. The last owner can't be demoted or deleted.
   with Do Not Track, Global Privacy Control or an ad blocker isn't counted.
   Set with the `ANALYTICS_*` variables, the section is read-only (see
   [Configuration](configuration.md#analytics)). Not shown in a public demo.
+- **Anonymous statistics**: off until you turn it on. **Share anonymous
+  statistics** lets the instance tell Guestroll's maintainer, once a day, that
+  it exists: a random identifier, its version and its processor type
+  (`amd64`/`arm64`), nothing about your events, photos or guests. The section
+  shows the request exactly as sent. Turning it off deletes the identifier;
+  turning it on again makes a new one. The dashboard suggests it once, at its
+  end, to owners: **Share anonymous statistics** or **No thanks**, and it
+  doesn't come back either way. Set with `ANONYMOUS_STATS`, the switch is
+  read-only (see [Security](security.md#anonymous-statistics) and
+  [Configuration](configuration.md#anonymous-statistics)). Not shown in a
+  public demo.
 - **Support the project**: Guestroll has no paid plan and no ads; these
   buttons lead to its Ko-fi, PayPal and GitHub Sponsors pages. The same links
   sit in the footer of every admin page. Once an event is over with at least

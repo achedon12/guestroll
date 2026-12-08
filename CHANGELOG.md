@@ -11,6 +11,28 @@ always run on their own at startup; take a backup first all the same
 
 ## [Unreleased]
 
+### Upgrading
+
+- **New optional variables** for anonymous statistics: `ANONYMOUS_STATS` and
+  `STATS_URL` (see `docs/configuration.md`). Nothing is sent after the update:
+  sharing stays off until an owner turns it on. Like any setting, an invalid
+  value stops the server at startup with a `[config]` line naming it. No
+  database migration.
+
+### Added
+
+- **Opt-in anonymous statistics**, off by default. An owner can turn on
+  **Share anonymous statistics** in **Admin → Settings → System**, which shows
+  the exact request: once a day, a random identifier, the Guestroll version and
+  the processor type (`amd64`/`arm64`), sent to a service run by the
+  project's maintainer, which keeps them with the day for 400 days and doesn't
+  store IP addresses. Nothing about events, photos, guests, addresses or
+  emails. Turning it off deletes the identifier; turning it on again makes a
+  new one. The dashboard suggests it once to owners, and never again once
+  answered. `ANONYMOUS_STATS=true|false` decides instead of the owners (the
+  switch is then read-only), `STATS_URL` points it elsewhere. Never in a
+  public demo. See `docs/security.md#anonymous-statistics`.
+
 ## [0.8.0] - 2026-12-08
 
 ### Upgrading

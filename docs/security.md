@@ -151,6 +151,50 @@ formula (`=`, `+`, `-`, `@`) is kept as text.
 - A new version that doesn't pass its health check is replaced by the previous
   container automatically.
 
+## Anonymous statistics
+
+Opt-in and **off by default**: an instance sends nothing until an owner turns
+**Share anonymous statistics** on in **Admin → Settings → System** (the
+dashboard suggests it once to owners, and never again once answered), or
+`ANONYMOUS_STATS=true` is set ([Configuration](configuration.md#anonymous-statistics)).
+Never in a public demo.
+
+**What is sent**, at most once a day, by the server (never by a browser):
+
+```http
+POST https://stats.leoderoin.fr/v1/ping
+Content-Type: application/json
+User-Agent: guestroll/0.9.0
+
+{"instance":"0b7e3c1a-5d2f-4c8e-9a41-6f2d8b9e0c13","version":"0.9.0","arch":"amd64"}
+```
+
+- `instance`: a random UUID v4, made when sharing is turned on and stored in
+  the instance's settings. It is not derived from anything (no host name,
+  address, secret or network card). Turning sharing off deletes it; turning it
+  on again makes a new one, which can't be linked to the old.
+- `version`: the Guestroll version.
+- `arch`: `amd64`, `arm64` or `other`.
+
+Nothing else: no count of events, photos, guests or accounts, no address or
+domain, no name, no email, no setting. The `User-Agent` is fixed, so the
+runtime's own isn't sent either. The System settings show the request exactly
+as sent, with the instance's real identifier once there is one.
+
+**When**: at a random moment of each UTC day (the first one within half a
+minute of turning it on), from the scheduler. The request gives up after 5
+seconds and doesn't follow redirects; a failure is logged at debug level only
+and not retried before the next day. Nothing waits for it.
+
+**What the receiving service stores**: it is run by Guestroll's maintainer
+and keeps the identifier, the version, the processor type and the day of each
+ping, for 400 days. The IP address the request comes from is not stored. It
+is used to count instances and versions, nothing else.
+
+**To stop**: turn the switch off (the identifier is deleted at once), or set
+`ANONYMOUS_STATS=false`, which also deletes an identifier stored earlier and
+locks the switch. `STATS_URL` points the statistics at another receiver.
+
 ## Backups
 
 - Only owners download or restore backups. A backup holds everything,
@@ -357,7 +401,9 @@ stay `unsafe-inline` (React writes `style` attributes; a style can't run code).
 Served images, voice notes and SVG files carry their own sandboxing policy. By
 default the app loads nothing from third parties: no CDN, no fonts or
 analytics from elsewhere. The one exception is the instance's own analytics,
-when its admins turn them on (below).
+when its admins turn them on (below). The opt-in
+[anonymous statistics](#anonymous-statistics) are sent by the server and
+don't change the pages' policy.
 
 ## Web analytics
 
