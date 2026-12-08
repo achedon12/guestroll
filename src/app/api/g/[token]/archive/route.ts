@@ -2,7 +2,7 @@ import { track } from "@/lib/activity";
 import { archiveResponse } from "@/lib/archive";
 import { apiError } from "@/lib/http";
 import { incrementDownloads, listForArchive } from "@/lib/photos";
-import { canDownloadAlbum } from "@/lib/policy";
+import { canDownloadAlbum, captionsOpen } from "@/lib/policy";
 import { resolveShare } from "@/lib/shareAccess";
 
 export async function GET(_request: Request, { params }: RouteContext<"/api/g/[token]/archive">) {
@@ -13,5 +13,6 @@ export async function GET(_request: Request, { params }: RouteContext<"/api/g/[t
   const rows = listForArchive(access.event.id, access.share.favoritesOnly ? "favorites" : "visible");
   incrementDownloads(rows.map((p) => p.id));
   track("zip", access.event.id);
-  return archiveResponse(access.event, rows);
+  // Captions as the link shows them: only while the event shows captions.
+  return archiveResponse(access.event, rows, undefined, captionsOpen(access.event));
 }

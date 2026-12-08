@@ -64,7 +64,7 @@ export default async function GuestPage({ params, searchParams }: Props) {
       <GuestApp
         event={publicEvent}
         guestName={guest.name ?? null}
-        initialPhotos={reactionsOpen(event) ? withReactions(rows.map((p) => toPhotoDto(p, asGuest)), asGuest.guestId) : rows.map((p) => toPhotoDto(p, asGuest))}
+        initialPhotos={reactionsOpen(event) ? withReactions(rows.map((p) => toPhotoDto(p, asGuest, undefined, event)), asGuest.guestId) : rows.map((p) => toPhotoDto(p, asGuest, undefined, event))}
         initialCursor={rows.length === 48 ? rows[rows.length - 1].createdAt : null}
         closedReason={state.open ? null : state.reason === "locked" ? "closed" : state.reason}
         remaining={event.maxPhotosPerGuest > 0 ? Math.max(event.maxPhotosPerGuest - uploaded, 0) : null}

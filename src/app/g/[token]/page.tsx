@@ -42,7 +42,7 @@ export default async function SharedAlbumPage({ params }: Props) {
     body = (
       <SharedGallery
         token={token}
-        initialPhotos={rows.map((p) => ({ ...toPhotoDto(p, viewer), downloads: undefined }))}
+        initialPhotos={rows.map((p) => ({ ...toPhotoDto(p, viewer, undefined, event), downloads: undefined }))}
         initialCursor={rows.length === 60 ? rows[rows.length - 1].createdAt : null}
         total={countVisiblePhotos(event.id, share.favoritesOnly)}
         allowDownload={share.allowDownload}

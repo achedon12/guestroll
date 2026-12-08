@@ -82,13 +82,38 @@ export function photoFileName(index: number, photo: Pick<PhotoRow, "id" | "guest
 }
 
 /**
+ * One cell of a CSV row: quoted, quotes doubled, and a text a spreadsheet would
+ * run as a formula (`=`, `+`, `-`, `@`, a tab or a return first) kept as text
+ * with a leading apostrophe. A caption is the guest's words, not the hosts'.
+ */
+export function csvCell(value: string): string {
+  const safe = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
+  return `"${safe.replace(/"/g, '""')}"`;
+}
+
+/**
+ * `captions.csv` beside the photos: the file name each one has in the ZIP, who
+ * took it, and its caption, for the approved captions only (what guests could
+ * read). Null when none of these photos has one. UTF-8 with a byte order mark,
+ * so spreadsheets open accents and emoji right.
+ */
+export function captionsCsv(rows: PhotoRow[]): string | null {
+  const lines = rows.flatMap((photo, i) => (photo.caption && photo.captionStatus === "visible" ? [[photoFileName(i, photo), photo.guestName ?? "", photo.caption].map(csvCell).join(",")] : []));
+  if (lines.length === 0) return null;
+  return `\ufeff${["file", "name", "caption"].map(csvCell).join(",")}\r\n${lines.join("\r\n")}\r\n`;
+}
+
+/**
  * Streams the ZIP as it is built: a 2 GB album never sits in memory, and the
  * download starts immediately. JPEGs and videos are already compressed, so `store` skips
- * a pointless deflate pass.
+ * a pointless deflate pass. `captions`: add `captions.csv` (see `captionsCsv`).
  */
-export function archiveResponse(event: EventRow, rows: PhotoRow[], suffix?: string): Response {
+export function archiveResponse(event: EventRow, rows: PhotoRow[], suffix?: string, captions = false): Response {
   const zip = new ZipArchive({ store: true });
   zip.on("warning", (error: Error) => console.warn("[archive]", error));
+  const csv = captions ? captionsCsv(rows) : null;
+  // First, so it's there however the photos go: a few kilobytes of text.
+  if (csv) zip.append(csv, { name: "captions.csv" });
   // Files are opened one after the other, as the ZIP consumes them: with S3,
   // opening them all at once would hold one HTTP connection per photo.
   void (async () => {

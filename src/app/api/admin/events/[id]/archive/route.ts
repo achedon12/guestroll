@@ -15,5 +15,6 @@ export async function GET(request: Request, { params }: RouteContext<"/api/admin
   // From the page, an empty ZIP is a refusal it can explain, like the album; a script still gets the empty file.
   if (photos.length === 0 && search.has("dl")) return signalDownload(request, apiError("not_found"));
   track("zip", event.id);
-  return signalDownload(request, archiveResponse(event, photos, scope === "favorites" ? "favorites" : undefined));
+  // The hosts' ZIP keeps the approved captions whatever the event's setting: they're the hosts' to keep.
+  return signalDownload(request, archiveResponse(event, photos, scope === "favorites" ? "favorites" : undefined, true));
 }

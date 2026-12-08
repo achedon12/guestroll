@@ -18,7 +18,8 @@ export async function GET(request: Request, { params }: RouteContext<"/api/g/[to
   const rows = listPhotos(access.event, "album", { status: "visible", favorite: access.share.favoritesOnly, challengeId, before, limit: PAGE });
   const asLink = { admin: undefined, guestId: undefined };
   return NextResponse.json(
-    { photos: rows.map((p) => ({ ...toPhotoDto(p, asLink), downloads: undefined })), nextCursor: rows.length === PAGE ? rows[rows.length - 1].createdAt : null },
+    // Captions like guest names: the visible ones, while the event shows captions.
+    { photos: rows.map((p) => ({ ...toPhotoDto(p, asLink, undefined, access.event), downloads: undefined })), nextCursor: rows.length === PAGE ? rows[rows.length - 1].createdAt : null },
     { headers: { "Cache-Control": "private, no-store" } },
   );
 }

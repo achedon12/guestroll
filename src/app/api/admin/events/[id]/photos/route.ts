@@ -23,6 +23,7 @@ export async function GET(request: Request, { params }: Context) {
   const spotId = search.get("spot") ?? undefined;
   const loved = search.get("loved") === "1";
   const filters = {
+    captions: search.get("captions") === "pending",
     blurryBelow: flag === "blurry" ? blurryBelow : undefined,
     duplicates: flag === "duplicates",
     loved,
@@ -56,7 +57,10 @@ export async function GET(request: Request, { params }: Context) {
   });
 }
 
-/** Bulk actions: `{ action: "approve" | "hide" | "delete" | "favorite" | "unfavorite", ids: string[] }`. */
+/**
+ * Bulk actions: `{ action: "approve" | "hide" | "delete" | "favorite" | "unfavorite", ids: string[] }`.
+ * Approving also approves the photos' waiting captions.
+ */
 export async function POST(request: Request, { params }: Context) {
   const { event, denied } = await requireEventAdmin(request, (await params).id);
   if (denied) return denied;

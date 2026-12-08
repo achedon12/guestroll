@@ -1,0 +1,312 @@
+import fs from "node:fs";
+import path from "node:path";
+import { expect, test, type APIRequestContext } from "@playwright/test";
+import yauzl from "yauzl";
+import { admin, client, createEvent, photo } from "../helpers";
+
+const fixture = (name: string) => fs.readFileSync(path.join(__dirname, "../../fixtures", name));
+
+/** A photo with its caption, as the guest page sends it (a form field next to the file). */
+async function upload(api: APIRequestContext, slug: string, caption?: string, key?: string) {
+  return api.post(`/api/e/${slug}/photos`, {
+    headers: key ? { "Idempotency-Key": key } : {},
+    multipart: { photo: { name: "p.jpg", mimeType: "image/jpeg", buffer: await photo() }, ...(caption === undefined ? {} : { caption }) },
+  });
+}
+
+const edit = (api: APIRequestContext, slug: string, id: string, data: unknown) => api.patch(`/api/e/${slug}/photos/${id}`, { data: data as Record<string, unknown> });
+const hostEdit = (host: APIRequestContext, eventId: string, id: string, data: unknown) => host.patch(`/api/admin/events/${eventId}/photos/${id}`, { data: data as Record<string, unknown> });
+
+async function guestOf(baseURL: string, slug: string) {
+  const guest = await client(baseURL);
+  await guest.post(`/api/e/${slug}/join`);
+  return guest;
+}
+
+async function albumOf(host: APIRequestContext, eventId: string, query = "") {
+  return (await (await host.get(`/api/admin/events/${eventId}/photos${query}`)).json()) as { photos: { id: string; caption?: string; captionStatus?: string; status: string }[]; counts: Record<string, number> };
+}
+
+test.describe("guest captions", () => {
+  test("travel with the upload, plain and normalized, and show in the shared album", async ({ baseURL }) => {
+    const host = await admin(baseURL!);
+    const event = await createEvent(host, { sharedAlbum: "during" });
+    const alice = await guestOf(baseURL!, event.slug);
+
+    const res = await upload(alice, event.slug, "  Uncle\nTom's   <b>speech</b> 🥂\u202e ");
+    expect(res.status()).toBe(201);
+    const { photo: dto } = await res.json();
+    expect(dto).toMatchObject({ caption: "Uncle Tom's <b>speech</b> 🥂", captionStatus: "visible", captionEditable: true });
+
+    // Another guest reads the visible caption, never its state nor a way to change it.
+    const bob = await guestOf(baseURL!, event.slug);
+    const shared = (await (await bob.get(`/api/e/${event.slug}/photos?scope=all`)).json()).photos[0];
+    expect(shared.caption).toBe("Uncle Tom's <b>speech</b> 🥂");
+    expect(shared.captionStatus).toBeUndefined();
+    expect(shared.captionEditable).toBeUndefined();
+    // The guest page renders it as text.
+    const page = await (await bob.get(`/e/${event.slug}`)).text();
+    expect(page).not.toContain("<b>speech</b>");
+  });
+
+  test("an empty caption is none, and one past 140 code points is refused before anything is stored", async ({ baseURL }) => {
+    const host = await admin(baseURL!);
+    const event = await createEvent(host);
+    const guest = await guestOf(baseURL!, event.slug);
+
+    const blank = await upload(guest, event.slug, "   ");
+    expect(blank.status()).toBe(201);
+    expect((await blank.json()).photo.caption).toBeUndefined();
+    // 140 emoji: 280 UTF-16 units, 560 bytes, still 140 characters.
+    expect((await upload(guest, event.slug, "🎉".repeat(140))).status()).toBe(201);
+    const long = await upload(guest, event.slug, "a".repeat(141));
+    expect(long.status()).toBe(400);
+    expect((await long.json()).details).toEqual({ caption: "too_long" });
+    expect((await albumOf(host, event.id)).photos).toHaveLength(2);
+  });
+
+  test("a video carries its caption in a header", async ({ baseURL }) => {
+    const host = await admin(baseURL!);
+    const event = await createEvent(host, { allowVideos: true });
+    const guest = await guestOf(baseURL!, event.slug);
+    const poster = await photo();
+    const send = (caption: string) =>
+      guest.post(`/api/e/${event.slug}/photos`, {
+        headers: { "Content-Type": "application/vnd.guestroll.video", "X-Poster-Bytes": String(poster.length), "X-Caption": caption },
+        data: Buffer.concat([poster, fixture("clip.mov")]),
+      });
+    const res = await send(encodeURIComponent("Première danse 💃"));
+    expect(res.status()).toBe(201);
+    expect((await res.json()).photo.caption).toBe("Première danse 💃");
+    const broken = await send("%E0%A4%A");
+    expect(broken.status()).toBe(400);
+    expect((await broken.json()).details).toEqual({ caption: "invalid" });
+  });
+
+  test("the author adds, edits and removes it later; nobody else can", async ({ baseURL }) => {
+    const host = await admin(baseURL!);
+    const event = await createEvent(host, { sharedAlbum: "during" });
+    const alice = await guestOf(baseURL!, event.slug);
+    const { photo: dto } = await (await upload(alice, event.slug)).json();
+    expect(dto.caption).toBeUndefined();
+    expect(dto.captionEditable).toBe(true);
+
+    const added = await edit(alice, event.slug, dto.id, { caption: "First dance" });
+    expect(added.status()).toBe(200);
+    expect((await added.json()).photo).toMatchObject({ caption: "First dance", captionStatus: "visible" });
+    expect((await (await edit(alice, event.slug, dto.id, { caption: "First dance 💃" })).json()).photo.caption).toBe("First dance 💃");
+
+    // Another guest, a stranger, a gallery visitor: one answer, whatever the photo.
+    const bob = await guestOf(baseURL!, event.slug);
+    const stranger = await client(baseURL!);
+    for (const api of [bob, stranger]) {
+      const res = await edit(api, event.slug, dto.id, { caption: "Mine now" });
+      expect(res.status()).toBe(404);
+    }
+    expect((await edit(bob, event.slug, "no-such-photo", { caption: "x" })).status()).toBe(404);
+    // An admin's session alone isn't the guest.
+    expect((await edit(host, event.slug, dto.id, { caption: "From the admin session" })).status()).toBe(404);
+    // Another origin can't write it for her.
+    const forged = await alice.patch(`/api/e/${event.slug}/photos/${dto.id}`, { data: { caption: "x" }, headers: { Origin: "https://evil.example" } });
+    expect(forged.status()).toBe(403);
+
+    for (const body of [{}, { caption: 42 }, { caption: ["a"] }, { caption: { toString: "x" } }, { caption: "a".repeat(141) }]) {
+      expect((await edit(alice, event.slug, dto.id, body)).status(), JSON.stringify(body).slice(0, 40)).toBe(400);
+    }
+    const broken = await alice.patch(`/api/e/${event.slug}/photos/${dto.id}`, { headers: { "Content-Type": "application/json" }, data: '{"caption":' });
+    expect(broken.status()).toBe(400);
+    const polluted = await alice.patch(`/api/e/${event.slug}/photos/${dto.id}`, { headers: { "Content-Type": "application/json" }, data: '{"__proto__":{"caption":"x"}}' });
+    expect(polluted.status()).toBe(400);
+
+    expect((await albumOf(host, event.id)).photos[0].caption).toBe("First dance 💃");
+    const removed = await edit(alice, event.slug, dto.id, { caption: null });
+    expect((await removed.json()).photo.caption).toBeUndefined();
+    expect((await albumOf(host, event.id)).photos[0].caption).toBeUndefined();
+  });
+
+  test("with captions off, an upload keeps its photo and drops the words, and edits are refused", async ({ baseURL }) => {
+    const host = await admin(baseURL!);
+    const event = await createEvent(host, { guestCaptions: false, sharedAlbum: "during" });
+    const guest = await guestOf(baseURL!, event.slug);
+    const res = await upload(guest, event.slug, "Hello");
+    expect(res.status()).toBe(201);
+    const { photo: dto } = await res.json();
+    expect(dto.caption).toBeUndefined();
+    expect(dto.captionEditable).toBe(false);
+    const refused = await edit(guest, event.slug, dto.id, { caption: "Hello" });
+    expect(refused.status()).toBe(403);
+    expect((await refused.json()).error).toBe("captions_off");
+
+    // Turned off after the fact: the captions stay the hosts', guests read none.
+    await host.patch(`/api/admin/events/${event.id}`, { data: { guestCaptions: true } });
+    const later = (await (await upload(guest, event.slug, "Still here")).json()).photo;
+    expect(later.caption).toBe("Still here");
+    await host.patch(`/api/admin/events/${event.id}`, { data: { guestCaptions: false } });
+    const listed = (await (await guest.get(`/api/e/${event.slug}/photos?scope=all`)).json()).photos;
+    expect(listed.map((p: { caption?: string }) => p.caption)).toEqual([undefined, undefined]);
+    expect((await albumOf(host, event.id)).photos[0].caption).toBe("Still here");
+    expect((await host.patch(`/api/admin/events/${event.id}`, { data: { guestCaptions: "yes" } })).status()).toBe(400);
+  });
+
+  test("follow the moderation: in pre-moderation they wait, approving the photo approves them", async ({ baseURL }) => {
+    const host = await admin(baseURL!);
+    const event = await createEvent(host, { moderation: "pre", sharedAlbum: "during" });
+    const alice = await guestOf(baseURL!, event.slug);
+    const { photo: dto } = await (await upload(alice, event.slug, "Waiting")).json();
+    expect(dto).toMatchObject({ status: "pending", caption: "Waiting", captionStatus: "pending" });
+
+    expect((await albumOf(host, event.id)).counts.captions).toBe(1);
+    await host.post(`/api/admin/events/${event.id}/photos`, { data: { action: "approve", ids: [dto.id] } });
+    const approved = await albumOf(host, event.id);
+    expect(approved.photos[0]).toMatchObject({ status: "visible", captionStatus: "visible" });
+    expect(approved.counts.captions).toBe(0);
+
+    // A later change waits again, the photo stays in the album, and other guests see the photo without it.
+    await edit(alice, event.slug, dto.id, { caption: "Changed" });
+    const bob = await guestOf(baseURL!, event.slug);
+    const seen = (await (await bob.get(`/api/e/${event.slug}/photos?scope=all`)).json()).photos[0];
+    expect(seen.id).toBe(dto.id);
+    expect(seen.caption).toBeUndefined();
+    const toApprove = await albumOf(host, event.id, "?captions=pending");
+    expect(toApprove.photos.map((p) => p.id)).toEqual([dto.id]);
+    expect(toApprove.counts).toMatchObject({ all: 1, visible: 1, pending: 0, captions: 1 });
+
+    expect((await hostEdit(host, event.id, dto.id, { captionStatus: "visible" })).status()).toBe(200);
+    expect((await (await bob.get(`/api/e/${event.slug}/photos?scope=all`)).json()).photos[0].caption).toBe("Changed");
+  });
+
+  test("hosts hide, edit and remove a caption without touching the photo; a removed one stays removed", async ({ baseURL }) => {
+    const host = await admin(baseURL!);
+    const event = await createEvent(host, { sharedAlbum: "during" });
+    const alice = await guestOf(baseURL!, event.slug);
+    const bob = await guestOf(baseURL!, event.slug);
+    const { photo: dto } = await (await upload(alice, event.slug, "Rude words")).json();
+    const bobSees = async () => (await (await bob.get(`/api/e/${event.slug}/photos?scope=all`)).json()).photos[0];
+
+    const hidden = await hostEdit(host, event.id, dto.id, { captionStatus: "hidden" });
+    expect(await hidden.json()).toEqual({ caption: "Rude words", captionStatus: "hidden" });
+    expect((await bobSees()).caption).toBeUndefined();
+    const mine = (await (await alice.get(`/api/e/${event.slug}/photos`)).json()).photos[0];
+    expect(mine.caption).toBeUndefined();
+    expect(mine.captionEditable).toBe(false);
+    const locked = await edit(alice, event.slug, dto.id, { caption: "Sorry" });
+    expect(locked.status()).toBe(403);
+    expect((await locked.json()).error).toBe("caption_locked");
+
+    expect(await (await hostEdit(host, event.id, dto.id, { caption: "  Kind words " })).json()).toEqual({ caption: "Kind words", captionStatus: "visible" });
+    expect((await bobSees()).caption).toBe("Kind words");
+    expect(await (await hostEdit(host, event.id, dto.id, { caption: null })).json()).toEqual({ caption: null, captionStatus: "hidden" });
+    expect((await bobSees()).caption).toBeUndefined();
+    expect((await edit(alice, event.slug, dto.id, { caption: "Again" })).status()).toBe(403);
+    // Nothing left to show.
+    expect((await hostEdit(host, event.id, dto.id, { captionStatus: "visible" })).status()).toBe(404);
+
+    const photoNow = (await albumOf(host, event.id)).photos[0];
+    expect(photoNow.status).toBe("visible");
+    for (const body of [{}, { captionStatus: "pending" }, { caption: 1 }, { caption: "a".repeat(141) }]) {
+      expect((await hostEdit(host, event.id, dto.id, body)).status()).toBe(400);
+    }
+    expect((await hostEdit(host, event.id, "no-such-photo", { caption: "x" })).status()).toBe(404);
+    // A guest can't use the admin route, nor another event's admin path.
+    expect((await hostEdit(alice, event.id, dto.id, { caption: null })).status()).toBe(401);
+    const other = await createEvent(host);
+    expect((await hostEdit(host, other.id, dto.id, { caption: null })).status()).toBe(404);
+  });
+
+  test("a resend with the same key stores one photo and keeps its first caption", async ({ baseURL }) => {
+    const host = await admin(baseURL!);
+    const event = await createEvent(host);
+    const guest = await guestOf(baseURL!, event.slug);
+    const key = crypto.randomUUID();
+    const file = await photo();
+    const send = (caption?: string) =>
+      guest.post(`/api/e/${event.slug}/photos`, {
+        headers: { "Idempotency-Key": key },
+        multipart: { photo: { name: "p.jpg", mimeType: "image/jpeg", buffer: file }, ...(caption === undefined ? {} : { caption }) },
+      });
+
+    const first = await send("First words");
+    expect(first.status()).toBe(201);
+    // The phone lost the answer and sends again: same photo, same caption, whatever this one carries.
+    for (const caption of ["Other words", undefined, ""]) {
+      const again = await send(caption);
+      expect(again.status()).toBe(200);
+      expect(again.headers()["idempotent-replayed"]).toBe("true");
+      expect((await again.json()).photo.caption).toBe("First words");
+    }
+    expect((await albumOf(host, event.id)).photos).toHaveLength(1);
+
+    // A first attempt stored without words: the resend with the caption written since doesn't add it…
+    const bare = crypto.randomUUID();
+    const sendBare = (caption?: string) =>
+      guest.post(`/api/e/${event.slug}/photos`, { headers: { "Idempotency-Key": bare }, multipart: { photo: { name: "p.jpg", mimeType: "image/jpeg", buffer: file }, ...(caption === undefined ? {} : { caption }) } });
+    const { photo: stored } = await (await sendBare()).json();
+    const replay = await sendBare("Written meanwhile");
+    expect((await replay.json()).photo.caption).toBeUndefined();
+    // …the page sends it as an edit, as the queue does.
+    expect((await (await edit(guest, event.slug, stored.id, { caption: "Written meanwhile" })).json()).photo.caption).toBe("Written meanwhile");
+    expect((await albumOf(host, event.id)).photos).toHaveLength(2);
+  });
+
+  test("the photo counts and quotas don't change with captions", async ({ baseURL }) => {
+    const host = await admin(baseURL!);
+    const event = await createEvent(host, { maxPhotosPerGuest: 2 });
+    const guest = await guestOf(baseURL!, event.slug);
+    const { photo: a } = await (await upload(guest, event.slug, "One")).json();
+    await upload(guest, event.slug);
+    const before = (await albumOf(host, event.id)).counts;
+    await edit(guest, event.slug, a.id, { caption: "One, edited" });
+    await edit(guest, event.slug, a.id, { caption: null });
+    expect((await albumOf(host, event.id)).counts).toEqual(before);
+    // The quota counts photos: editing captions never uses it up, and it's still full.
+    expect((await upload(guest, event.slug, "Three")).status()).toBe(403);
+  });
+
+  test("the hosts' ZIP holds captions.csv; a gallery link's only while captions are on", async ({ baseURL }) => {
+    const host = await admin(baseURL!);
+    const event = await createEvent(host);
+    const guest = await guestOf(baseURL!, event.slug);
+    await upload(guest, event.slug, "=1+1 and a 🥂");
+    await upload(guest, event.slug);
+
+    const zip = await (await host.get(`/api/admin/events/${event.id}/archive`)).body();
+    const entries = await unzip(zip);
+    expect(entries.map((e) => e.name)).toHaveLength(3);
+    const csv = entries.find((e) => e.name === "captions.csv")!.body.toString("utf8");
+    expect(csv).toMatch(/^\ufeff"file","name","caption"\r\n"0001-guest-[0-9a-f]{8}\.jpg","","'=1\+1 and a 🥂"\r\n$/);
+    expect(entries.map((e) => e.name)).toContain(csv.split("\r\n")[1].split(",")[0].replace(/"/g, ""));
+
+    const { share, password } = await (await host.post(`/api/admin/events/${event.id}/shares`, { data: {} })).json();
+    const visitor = await client(baseURL!);
+    const token = share.token as string;
+    await visitor.post(`/api/g/${token}/unlock`, { data: { password } });
+    const linkZip = async () => (await unzip(await (await visitor.get(`/api/g/${token}/archive`)).body())).map((e) => e.name);
+    expect(await linkZip()).toContain("captions.csv");
+    await host.patch(`/api/admin/events/${event.id}`, { data: { guestCaptions: false } });
+    expect(await linkZip()).not.toContain("captions.csv");
+    expect((await (await visitor.get(`/api/g/${token}/photos`)).json()).photos.map((p: { caption?: string }) => p.caption)).toEqual([undefined, undefined]);
+  });
+});
+
+function unzip(zip: Buffer): Promise<{ name: string; body: Buffer }[]> {
+  return new Promise((resolve, reject) => {
+    yauzl.fromBuffer(zip, { lazyEntries: true }, (error, file) => {
+      if (error || !file) return reject(error);
+      const out: { name: string; body: Buffer }[] = [];
+      file.on("error", reject);
+      file.on("end", () => resolve(out));
+      file.on("entry", (entry: yauzl.Entry) => {
+        file.openReadStream(entry, (err, stream) => {
+          if (err || !stream) return reject(err);
+          const chunks: Buffer[] = [];
+          stream.on("data", (chunk: Buffer) => chunks.push(chunk));
+          stream.on("end", () => {
+            out.push({ name: entry.fileName, body: Buffer.concat(chunks) });
+            file.readEntry();
+          });
+        });
+      });
+      file.readEntry();
+    });
+  });
+}
