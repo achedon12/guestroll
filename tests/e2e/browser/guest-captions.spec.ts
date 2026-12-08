@@ -64,6 +64,8 @@ test.describe("a guest's caption", () => {
     await bob.locator("ul li button").first().tap();
     const viewer = bob.getByRole("dialog");
     await expect(viewer.getByText("Uncle Tom's speech 🥂")).toBeVisible();
+    // The whole screen: the caption dialog beside it in the page takes no room from it.
+    expect((await viewer.boundingBox())!.height).toBe(844);
     await expect(viewer.getByRole("button", { name: /caption/i })).toHaveCount(0);
     const heart = viewer.getByRole("button", { name: /^Love this photo/ });
     await heart.tap();
@@ -81,7 +83,7 @@ test.describe("a guest's caption", () => {
     await editor.getByLabel("Caption").fill("The cake");
     await editor.getByRole("button", { name: "Save" }).click();
     await expect(editor).toBeHidden();
-    await expect(page.getByText("The cake").first()).toBeVisible();
+    await expect(page.locator("p").filter({ hasText: "The cake" }).first()).toBeVisible();
     await page.getByRole("button", { name: "Edit the caption", exact: true }).click();
     await page.getByRole("dialog", { name: "Edit the caption" }).getByRole("button", { name: "Remove the caption" }).click();
     await expect(page.getByRole("button", { name: "Add a caption", exact: true })).toBeVisible();

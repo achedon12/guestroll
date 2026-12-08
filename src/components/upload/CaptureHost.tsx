@@ -61,6 +61,23 @@ export function CaptureHost({ event, spotId, doneChallenges, closedReason, remai
 
   return (
     <div className="space-y-5">
+      {/* First: the column's spacing goes to the boxes after it (a closed dialog has none), and its last child keeps none. */}
+      {event.captions && (
+        <CaptionDialog
+          open={captioned !== undefined}
+          preview={captioned?.preview ?? ""}
+          initial={captioned ? trayCaption(captioned) : ""}
+          reviewed={event.moderation === "pre"}
+          onClose={() => setCaptioning(null)}
+          onSave={async (caption) => {
+            if (!captioned) return null;
+            const saved = await queue.setCaption(captioned.id, caption);
+            if (!saved.ok) return saved.error;
+            if (saved.photo) onPhotoChange(saved.photo);
+            return null;
+          }}
+        />
+      )}
       {event.challenges.length > 0 && !closedReason && (
         <ChallengePicker challenges={event.challenges} value={challengeId} onChange={setChallengeId} done={doneChallenges} />
       )}
@@ -79,22 +96,6 @@ export function CaptureHost({ event, spotId, doneChallenges, closedReason, remai
       </section>
       {event.captureFilters && !closedReason && <FilterPicker value={filter} onChange={setFilter} />}
       <UploadTray items={items} onRetry={queue.retry} onDismiss={queue.dismiss} onCaption={event.captions ? (item) => setCaptioning(item.id) : undefined} />
-      {event.captions && (
-        <CaptionDialog
-          open={captioned !== undefined}
-          preview={captioned?.preview ?? ""}
-          initial={captioned ? trayCaption(captioned) : ""}
-          reviewed={event.moderation === "pre"}
-          onClose={() => setCaptioning(null)}
-          onSave={async (caption) => {
-            if (!captioned) return null;
-            const saved = await queue.setCaption(captioned.id, caption);
-            if (!saved.ok) return saved.error;
-            if (saved.photo) onPhotoChange(saved.photo);
-            return null;
-          }}
-        />
-      )}
     </div>
   );
 }

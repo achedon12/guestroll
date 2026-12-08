@@ -164,6 +164,23 @@ export function GuestApp({ event, guestName, initialPhotos, initialCursor, close
 
   return (
     <div className="space-y-9">
+      {/* First: the column's spacing goes to the boxes after it (a closed dialog has none), and its last child keeps none. */}
+      {event.captions && (
+        <CaptionDialog
+          open={captioning !== null}
+          preview={captioning ? mediaUrl(captioning.id, "thumb") : ""}
+          initial={captioning?.caption ?? ""}
+          reviewed={event.moderation === "pre"}
+          onClose={() => setCaptioning(null)}
+          onSave={async (caption) => {
+            if (!captioning) return null;
+            const saved = await sendCaption(event.slug, captioning.id, caption);
+            if (!saved.ok) return saved.error;
+            onPhotoChange(saved.photo);
+            return null;
+          }}
+        />
+      )}
       <CaptureHost event={event} spotId={spot?.id ?? null} doneChallenges={doneChallenges} closedReason={closedReason} remaining={remaining} sent={sent} onUploaded={onUploaded} onPhotoChange={onPhotoChange} listed={(id) => photos.find((p) => p.id === id)} />
       {spot && (
         <p className="-mt-6 flex items-center gap-1.5 text-sm text-ink-muted">
@@ -259,23 +276,6 @@ export function GuestApp({ event, guestName, initialPhotos, initialCursor, close
             setRemaining((n) => (n === null ? null : n + 1));
             setSent((n) => Math.max(n - 1, 0));
             setOpen(shown.length > 1 ? Math.min(open, shown.length - 2) : null);
-          }}
-        />
-      )}
-
-      {event.captions && (
-        <CaptionDialog
-          open={captioning !== null}
-          preview={captioning ? mediaUrl(captioning.id, "thumb") : ""}
-          initial={captioning?.caption ?? ""}
-          reviewed={event.moderation === "pre"}
-          onClose={() => setCaptioning(null)}
-          onSave={async (caption) => {
-            if (!captioning) return null;
-            const saved = await sendCaption(event.slug, captioning.id, caption);
-            if (!saved.ok) return saved.error;
-            onPhotoChange(saved.photo);
-            return null;
           }}
         />
       )}
