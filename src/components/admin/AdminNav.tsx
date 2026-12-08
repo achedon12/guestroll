@@ -2,12 +2,25 @@
 
 import { CalendarDays, LayoutDashboard, LogOut, Settings } from "lucide-react";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { useSyncExternalStore, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useT } from "@/components/I18nProvider";
 import { cn } from "@/components/ui";
 import { api } from "@/lib/client/api";
 import { useConfirmLeave } from "./UnsavedChanges";
+
+/** Whether a media query matches; false on the server (and so on the first paint). */
+function useMedia(query: string) {
+  return useSyncExternalStore(
+    (change) => {
+      const list = window.matchMedia(query);
+      list.addEventListener("change", change);
+      return () => list.removeEventListener("change", change);
+    },
+    () => window.matchMedia(query).matches,
+    () => false,
+  );
+}
 
 /**
  * The top bar. What doesn't change with the page (the brand, the language and
@@ -19,6 +32,9 @@ export function AdminNav({ appName, brand, tools, account }: { appName: string; 
   const pathname = usePathname();
   const router = useRouter();
   const confirmLeave = useConfirmLeave();
+  // Where a label is hidden (links below lg, signing out below xl), its tooltip says it instead.
+  const labelsShown = useMedia("(min-width: 64rem)");
+  const signOutShown = useMedia("(min-width: 80rem)");
 
   const links = [
     { href: "/admin", label: t("admin.dashboard"), icon: LayoutDashboard, active: pathname === "/admin" },
@@ -48,8 +64,7 @@ export function AdminNav({ appName, brand, tools, account }: { appName: string; 
               key={href}
               href={href}
               aria-current={active ? "page" : undefined}
-              // A tooltip for where only the icon shows (below lg).
-              title={label}
+              title={labelsShown ? undefined : label}
               className={cn("nav-pill", active ? "bg-ink font-semibold text-canvas" : "text-ink-soft hover:bg-sunken hover:text-ink")}
             >
               <Icon className="size-4.5 shrink-0" aria-hidden />
@@ -64,7 +79,7 @@ export function AdminNav({ appName, brand, tools, account }: { appName: string; 
         <button
           type="button"
           onClick={signOut}
-          title={t("admin.signOut")}
+          title={signOutShown ? undefined : t("admin.signOut")}
           className="nav-pill text-ink-soft hover:bg-sunken hover:text-ink"
         >
           <LogOut className="size-4.5 shrink-0" aria-hidden />

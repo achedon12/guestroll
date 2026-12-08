@@ -35,6 +35,8 @@ export function StatGrid({ totals, locale, links = {} }: { totals: Totals; local
                 className="underline decoration-line-2 decoration-2 underline-offset-4 after:absolute after:inset-0 hover:decoration-ink focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-ink"
               >
                 {formatNumber(totals[key], locale)}
+                {/* The link's name is the whole figure ("12 pending"), not the number alone. */}
+                <span className="sr-only"> {t(label)}</span>
               </Link>
             ) : bytes ? (
               formatBytes(totals[key], locale)
