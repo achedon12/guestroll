@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { simpleParser, type ParsedMail } from "mailparser";
 import { SMTPServer } from "smtp-server";
 import { SMTP_PORT } from "../../../playwright.config";
-import { admin, client, createEvent, joinAndUpload } from "../helpers";
+import { admin, client, createEvent, distinctPhoto, joinAndUpload } from "../helpers";
 
 // A real SMTP server the app talks to: what's asserted is what a mailbox would receive.
 const inbox: ParsedMail[] = [];
@@ -155,5 +155,85 @@ test.describe("invitations by email", () => {
     const mail = await waitForMail("new.host@example.test", /invites you/);
     expect(mail.text).toContain(res.url);
     expect(mail.text).toContain("You'll manage every event, as an owner.");
+  });
+});
+
+test.describe("souvenir album", () => {
+  test("hosts publish it: one thank-you per address, a link to the selection only, a way to delete the address", async ({ baseURL }) => {
+    const host = await admin(baseURL!);
+    const event = await createEvent(host, { collectGuestEmails: true, sharedAlbum: "during" });
+    const guest = await client(baseURL!);
+    const ids = await joinAndUpload(guest, event.slug, 3, distinctPhoto);
+    await guest.post(`/api/e/${event.slug}/contact`, { data: { email: "souvenir.lea@example.test" } });
+    // The same person on a second phone.
+    const second = await client(baseURL!);
+    await second.post(`/api/e/${event.slug}/join`);
+    await second.post(`/api/e/${event.slug}/contact`, { data: { email: "Souvenir.Lea@example.test" } });
+
+    // A guest can't reach the admin routes.
+    expect((await guest.post(`/api/admin/events/${event.id}/souvenir/publish`, { data: {} })).status()).toBe(401);
+    const made = await (await host.post(`/api/admin/events/${event.id}/souvenir`)).json();
+    expect(made.souvenir.photos).toHaveLength(3);
+    expect(made.souvenir.publishedAt).toBeNull();
+    expect(JSON.stringify(made)).not.toContain("souvenir.lea");
+    expect((await host.delete(`/api/admin/events/${event.id}/souvenir/photos/${ids[2]}`)).status()).toBe(200);
+    expect((await host.patch(`/api/admin/events/${event.id}/souvenir`, { data: { message: "Thank you for coming!" } })).status()).toBe(200);
+    expect((await host.patch(`/api/admin/events/${event.id}/souvenir`, { data: { size: 2 } })).status()).toBe(400);
+
+    const published = await host.post(`/api/admin/events/${event.id}/souvenir/publish`, { data: { includePassword: true } });
+    expect(published.status()).toBe(200);
+    const body = await published.json();
+    expect(body).toMatchObject({ publishedNow: true, queued: 1 });
+    const link = body.souvenir.link;
+    expect(link.password).toBeTruthy();
+
+    const mail = await waitForMail("souvenir.lea@example.test", /souvenir album/);
+    expect(mail.text).toContain("Thank you for coming!");
+    const token = mail.text!.match(/https?:\/\/\S+\/g\/([a-z0-9]+)/)![1];
+    expect(token).toBe(link.token);
+    expect(mail.text).toContain(link.password);
+
+    // A second publish writes to nobody.
+    expect((await (await host.post(`/api/admin/events/${event.id}/souvenir/publish`, { data: {} })).json()).queued).toBe(0);
+
+    const visitor = await client(baseURL!);
+    expect((await visitor.get(`/api/g/${token}/photos`)).status()).toBe(403);
+    expect((await visitor.post(`/api/g/${token}/unlock`, { data: { password: "wrong-password" } })).status()).toBe(401);
+    expect((await visitor.post(`/api/g/${token}/unlock`, { data: { password: link.password } })).status()).toBe(200);
+    const shown = (await (await visitor.get(`/api/g/${token}/photos`)).json()).photos;
+    expect(shown.map((p: { id: string }) => p.id).sort()).toEqual(ids.slice(0, 2).sort());
+    expect(JSON.stringify(shown)).not.toContain("@example.test");
+    // The removed photo stays out, even asked by its id; the guestbook isn't behind this link.
+    expect((await visitor.get(`/api/media/${ids[2]}?v=thumb`)).status()).toBe(404);
+    expect((await visitor.get(`/api/media/${ids[0]}?v=original`)).status()).toBe(200);
+    expect((await visitor.get(`/api/g/${token}/messages`)).status()).not.toBe(200);
+    const zip = await visitor.get(`/api/g/${token}/archive`);
+    expect(zip.headers()["content-type"]).toBe("application/zip");
+    expect(zip.headers()["content-disposition"]).toContain("souvenir");
+
+    // Delete my address: the page asks first, the POST deletes, another origin can't.
+    const unsubscribe = mail.text!.match(/https?:\/\/\S+\/unsubscribe\/(\S+)/)![1];
+    const page = await visitor.get(`/unsubscribe/${unsubscribe}`);
+    expect(page.status()).toBe(200);
+    expect(await page.text()).toContain("Delete my email address");
+    expect((await visitor.get(`/unsubscribe/${unsubscribe.slice(0, -2)}xx`)).status()).toBe(404);
+    expect((await visitor.post(`/api/unsubscribe/${unsubscribe}`, { headers: { Origin: "https://evil.example" } })).status()).toBe(403);
+    expect((await (await host.get(`/api/admin/events/${event.id}/souvenir`)).json()).souvenir.delivery.contacts).toBe(1);
+    expect((await visitor.post(`/api/unsubscribe/${unsubscribe}`)).status()).toBe(200);
+    expect((await (await host.get(`/api/admin/events/${event.id}/souvenir`)).json()).souvenir.delivery.contacts).toBe(0);
+
+    // Revoked, the link closes; publishing again makes a new one.
+    expect((await host.delete(`/api/admin/events/${event.id}/shares/${link.id}`)).status()).toBe(200);
+    expect((await visitor.get(`/api/g/${token}/photos`)).status()).toBe(404);
+    const again = await (await host.post(`/api/admin/events/${event.id}/souvenir/publish`, { data: {} })).json();
+    expect(again.souvenir.link.token).not.toBe(token);
+  });
+
+  test("publishing an album with no visible photo is refused", async ({ baseURL }) => {
+    const host = await admin(baseURL!);
+    const event = await createEvent(host);
+    const res = await host.post(`/api/admin/events/${event.id}/souvenir/publish`, { data: {} });
+    expect(res.status()).toBe(400);
+    expect((await res.json()).details).toMatchObject({ souvenir: "empty" });
   });
 });

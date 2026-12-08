@@ -42,11 +42,22 @@ export async function photo(): Promise<Buffer> {
   return sharp({ create: { width: 640, height: 480, channels: 3, background: { r: (seed * 47) % 255, g: 90, b: 160 } } }).jpeg().toBuffer();
 }
 
-export async function joinAndUpload(api: APIRequestContext, slug: string, count = 1) {
+/**
+ * A JPEG of random noise: unlike `photo()`, whose flat colours all look alike
+ * to the duplicate detection, no two of these are taken for one burst.
+ */
+export async function distinctPhoto(): Promise<Buffer> {
+  return sharp(randomBytes(64 * 48 * 3), { raw: { width: 64, height: 48, channels: 3 } })
+    .resize(640, 480, { kernel: "nearest" })
+    .jpeg()
+    .toBuffer();
+}
+
+export async function joinAndUpload(api: APIRequestContext, slug: string, count = 1, make: () => Promise<Buffer> = photo) {
   await api.post(`/api/e/${slug}/join`);
   const ids: string[] = [];
   for (let i = 0; i < count; i++) {
-    const res = await api.post(`/api/e/${slug}/photos`, { multipart: { photo: { name: "p.jpg", mimeType: "image/jpeg", buffer: await photo() } } });
+    const res = await api.post(`/api/e/${slug}/photos`, { multipart: { photo: { name: "p.jpg", mimeType: "image/jpeg", buffer: await make() } } });
     if (res.status() !== 201) throw new Error(`upload failed: ${res.status()} ${await res.text()}`);
     ids.push((await res.json()).photo.id);
   }
