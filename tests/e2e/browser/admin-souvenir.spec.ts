@@ -58,6 +58,8 @@ test.describe("souvenir album", () => {
     await expect(tiles).toHaveCount(3);
     await page.getByRole("button", { name: "Move photo 2 earlier" }).click();
     await expect(page.getByText("Moved to place 1")).toBeVisible();
+    // Keyboard users keep their place: at the first slot its "earlier" arrow is off, so the pin.
+    await expect(page.getByRole("button", { name: "Pin photo 1" })).toBeFocused();
     await expect(tiles.first().getByLabel("Pinned")).toBeVisible();
     await page.getByLabel("A word for the guests").fill("Thank you for being there!");
     await page.getByRole("button", { name: "Save the album settings" }).click();

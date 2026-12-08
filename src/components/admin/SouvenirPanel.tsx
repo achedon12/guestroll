@@ -34,14 +34,19 @@ export function SouvenirPanel({ eventId, baseUrl, initial }: { eventId: string; 
   const { run, pending } = useAction();
   const visible = state.photos.filter((p) => p.status === "visible").length;
   const url = state.link ? `${baseUrl}/g/${state.link.token}` : null;
-  // Focus to put back on a tile's button once the list renders again (a move, a removal).
+  // Focus to put back on a tile's button once the list renders again (a move, a removal):
+  // set after the answer is applied, so the effect sees the new order, buttons enabled.
   const refocus = useRef<string | null>(null);
   useEffect(() => {
-    const target = refocus.current && document.getElementById(refocus.current);
-    if (!target) return;
+    // Not while the action runs: the tile's buttons are disabled then, and can't take focus.
+    if (pending || !refocus.current) return;
+    const id = refocus.current;
     refocus.current = null;
-    target.focus();
-  });
+    let target = document.getElementById(id) as HTMLButtonElement | null;
+    // Moved to the first or last place, its arrow is now disabled: the pin, next to it.
+    if (target?.disabled) target = document.getElementById(id.replace(/^souvenir-(earlier|later)-/, "souvenir-pin-")) as HTMLButtonElement | null;
+    target?.focus();
+  }, [pending, state]);
 
   const apply = (res: { ok: boolean; value?: { souvenir: SouvenirState } }) => {
     if (res.ok && res.value) setState(res.value.souvenir);
@@ -59,24 +64,26 @@ export function SouvenirPanel({ eventId, baseUrl, initial }: { eventId: string; 
   async function move(photo: SouvenirPhotoDto, by: -1 | 1) {
     const at = state.photos.findIndex((p) => p.id === photo.id) + by;
     if (at < 0 || at >= state.photos.length) return;
-    refocus.current = tileButtonId(photo.id, by < 0 ? "earlier" : "later");
-    apply(
+    const ok = apply(
       await run(() => api<{ souvenir: SouvenirState }>(`/api/admin/events/${eventId}/souvenir/photos/${photo.id}`, { method: "PATCH", body: { position: at } }), {
         success: t("admin.souvenir.moved", { n: at + 1 }),
       }),
     );
+    if (ok) refocus.current = tileButtonId(photo.id, by < 0 ? "earlier" : "later");
   }
 
   async function pin(photo: SouvenirPhotoDto) {
-    refocus.current = tileButtonId(photo.id, "pin");
-    apply(await run(() => api<{ souvenir: SouvenirState }>(`/api/admin/events/${eventId}/souvenir/photos/${photo.id}`, { method: "PATCH", body: { pinned: !photo.pinned } })));
+    if (apply(await run(() => api<{ souvenir: SouvenirState }>(`/api/admin/events/${eventId}/souvenir/photos/${photo.id}`, { method: "PATCH", body: { pinned: !photo.pinned } })))) {
+      refocus.current = tileButtonId(photo.id, "pin");
+    }
   }
 
   async function remove(photo: SouvenirPhotoDto) {
     const index = state.photos.findIndex((p) => p.id === photo.id);
     const neighbour = state.photos[index + 1] ?? state.photos[index - 1];
-    refocus.current = neighbour ? tileButtonId(neighbour.id, "remove") : "souvenir-add";
-    apply(await run(() => api<{ souvenir: SouvenirState }>(`/api/admin/events/${eventId}/souvenir/photos/${photo.id}`, { method: "DELETE" }), { success: t("admin.souvenir.removed") }));
+    if (apply(await run(() => api<{ souvenir: SouvenirState }>(`/api/admin/events/${eventId}/souvenir/photos/${photo.id}`, { method: "DELETE" }), { success: t("admin.souvenir.removed") }))) {
+      refocus.current = neighbour ? tileButtonId(neighbour.id, "remove") : "souvenir-add";
+    }
   }
 
   const date = (ms: number) => new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(new Date(ms));
