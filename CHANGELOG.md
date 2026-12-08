@@ -18,6 +18,12 @@ always run on their own at startup; take a backup first all the same
   and backup ZIPs are built as before, and backups made by earlier versions
   still restore.
 
+### Fixed
+
+- `npm ci` on Node.js 22, the version Guestroll runs on, no longer warns that
+  a package requires Node.js 24 (`EBADENGINE`): the QR decoder used only by the
+  test suite stays on its last release that supports Node.js 22.
+
 ## [0.7.0] - 2026-12-08
 
 ### Upgrading

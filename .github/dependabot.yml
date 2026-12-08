@@ -22,6 +22,12 @@ updates:
         update-types:
           - minor
           - patch
+    # @zxing/library only decodes our QR codes in tests. From 0.22 it declares
+    # Node >= 24 (its own build tools moved there) while the project runs on
+    # Node 22 (.nvmrc, Docker image): stay on 0.21 until the project moves to 24.
+    ignore:
+      - dependency-name: "@zxing/library"
+        versions: [">= 0.22.0"]
 
   # The documentation website (VitePress), a separate package.
   - package-ecosystem: npm
