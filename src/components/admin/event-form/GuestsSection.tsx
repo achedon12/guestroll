@@ -39,6 +39,7 @@ export function GuestsSection({ form, set }: SectionProps) {
       {form.sharedAlbum !== "off" && (
         <Switch label={t("admin.form.guestReactions")} hint={t("admin.form.guestReactionsHint")} checked={form.guestReactions} onChange={(v) => set("guestReactions", v)} />
       )}
+      <Switch label={t("admin.form.guestCaptions")} hint={t("admin.form.guestCaptionsHint")} checked={form.guestCaptions} onChange={(v) => set("guestCaptions", v)} />
       <Switch label={t("admin.form.askGuestName")} checked={form.askGuestName} onChange={(v) => set("askGuestName", v)} />
     </FormSection>
   );

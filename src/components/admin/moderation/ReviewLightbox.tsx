@@ -9,6 +9,7 @@ import { Badge, Button, Dialog } from "@/components/ui";
 import { formatNumber } from "@/lib/format";
 import { pluralSuffix } from "@/lib/i18n/plural";
 import type { PhotoDto } from "@/lib/photos";
+import { ReviewCaption, type CaptionChange } from "./ReviewCaption";
 import type { BulkAction } from "./SelectionBar";
 
 interface ReviewLightboxProps {
@@ -20,6 +21,8 @@ interface ReviewLightboxProps {
   onIndex: (index: number) => void;
   onClose: () => void;
   onAction: (action: BulkAction, photo: PhotoDto) => void;
+  /** The hosts' hand on the photo's caption; resolves with whether it went through. */
+  onCaption: (change: CaptionChange, photo: PhotoDto) => Promise<boolean>;
 }
 
 /**
@@ -27,7 +30,7 @@ interface ReviewLightboxProps {
  * `h` hide, `f` favorite, Delete, ← and → to move. The parent moves on to the
  * next photo after an action.
  */
-export function ReviewLightbox({ photos, index, total, busy, onIndex, onClose, onAction }: ReviewLightboxProps) {
+export function ReviewLightbox({ photos, index, total, busy, onIndex, onClose, onAction, onCaption }: ReviewLightboxProps) {
   const t = useT();
   const locale = useLocale();
   const photo = index === null ? undefined : photos[index];
@@ -45,7 +48,7 @@ export function ReviewLightbox({ photos, index, total, busy, onIndex, onClose, o
     if (!photo) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.altKey || e.ctrlKey || e.metaKey || e.defaultPrevented) return;
-      if (e.target instanceof HTMLVideoElement || e.target instanceof HTMLInputElement) return;
+      if (e.target instanceof HTMLVideoElement || e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
       // The delete confirmation is open on top: its keys are its own.
       if (document.querySelectorAll("dialog[open]").length > 1) return;
       const actions: Record<string, () => void> = {
@@ -103,6 +106,7 @@ export function ReviewLightbox({ photos, index, total, busy, onIndex, onClose, o
               <span>{t("admin.moderation.review.original")}</span>
             </div>
           )}
+          <ReviewCaption photo={photo} busy={busy} onChange={(change) => onCaption(change, photo)} />
           <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
             <span className="flex gap-1">
               <Button variant="ghost" size="sm" onClick={() => onIndex(index! - 1)} disabled={index === 0} aria-label={t("common.previous")}>

@@ -25,6 +25,8 @@ interface LiveWallProps {
   joinUrl: string;
   initialStyle: WallStyle;
   challenges: AdminEvent["challenges"];
+  /** The event takes captions (`guestCaptions`): off, the wall shows none, as guests see none. */
+  initialCaptions: boolean;
 }
 
 /** Polls the admin APIs: the wall runs in a signed-in browser, so it sees exactly what the hosts approved. */
@@ -65,25 +67,28 @@ function useWallData(eventId: string, style: WallStyle) {
 }
 
 /** The hosts may change the wall from another tab: it picks the new settings up without a reload. */
-function useLiveStyle(eventId: string, initial: WallStyle) {
+function useLiveStyle(eventId: string, initial: WallStyle, initialCaptions: boolean) {
   const [style, setStyle] = useState(initial);
+  const [captions, setCaptions] = useState(initialCaptions);
   useEffect(() => {
     const timer = setInterval(async () => {
       const res = await fetch(`/api/admin/events/${eventId}`).catch(() => null);
       if (res?.ok) {
-        const next = ((await res.json()) as { event: AdminEvent }).event.wallStyle;
+        const event = ((await res.json()) as { event: AdminEvent }).event;
+        const next = event.wallStyle;
         setStyle((current) => (JSON.stringify(current) === JSON.stringify(next) ? current : next));
+        setCaptions(event.guestCaptions);
       }
     }, STYLE_POLL_MS);
     return () => clearInterval(timer);
   }, [eventId]);
-  return style;
+  return { style, captions };
 }
 
 /** Projector mode: new photos jump the queue so the room sees them within seconds. */
-export function LiveWall({ eventId, eventName, joinUrl, initialStyle, challenges }: LiveWallProps) {
+export function LiveWall({ eventId, eventName, joinUrl, initialStyle, challenges, initialCaptions }: LiveWallProps) {
   const t = useT();
-  const style = useLiveStyle(eventId, initialStyle);
+  const { style, captions } = useLiveStyle(eventId, initialStyle, initialCaptions);
   const { photos, messages, fresh } = useWallData(eventId, style);
   const [tick, setTick] = useState(0);
   const [current, setCurrent] = useState<Slide | null>(null);
@@ -147,6 +152,14 @@ export function LiveWall({ eventId, eventName, joinUrl, initialStyle, challenges
     return n > 0 ? n : null;
   };
 
+  // The guest's words, approved ones only (the wall reads the admin API, which has them all).
+  // The latest from the last poll: the hosts may have removed it since the slide was picked.
+  const words = useMemo(() => new Map(photos.map((p) => [p.id, p.captionStatus === "visible" ? p.caption : undefined])), [photos]);
+  const quote = (photo: PhotoDto): string | undefined => {
+    if (!style.showCaptions || !captions) return undefined;
+    return words.has(photo.id) ? words.get(photo.id) : photo.captionStatus === "visible" ? photo.caption : undefined;
+  };
+
   const message = messages.length ? messages[Math.floor(tick / 2) % messages.length] : null;
   const empty = photos.length === 0 && !(current?.kind === "message");
 
@@ -161,9 +174,9 @@ export function LiveWall({ eventId, eventName, joinUrl, initialStyle, challenges
         {empty ? (
           <p className="grid h-full place-items-center text-4xl font-semibold text-white/60">{t("admin.wall.waiting")}</p>
         ) : style.layout === "single" ? (
-          <SingleSlide slide={current ?? (photos[0] ? { kind: "photo", photo: photos[0] } : null)} caption={caption} hearts={hearts} />
+          <SingleSlide slide={current ?? (photos[0] ? { kind: "photo", photo: photos[0] } : null)} caption={caption} hearts={hearts} quote={quote} />
         ) : (
-          <TileWall layout={style.layout} photos={ordered} caption={caption} hearts={hearts} />
+          <TileWall layout={style.layout} photos={ordered} caption={caption} hearts={hearts} quote={quote} />
         )}
       </main>
 
@@ -185,6 +198,7 @@ export function LiveWall({ eventId, eventName, joinUrl, initialStyle, challenges
 }
 
 type Hearts = (p: PhotoDto) => number | null;
+type Quote = (p: PhotoDto) => string | undefined;
 
 /** The guests' hearts on a print: a small count, never who. */
 function HeartCount({ n, className }: { n: number; className?: string }) {
@@ -199,7 +213,7 @@ function HeartCount({ n, className }: { n: number; className?: string }) {
   );
 }
 
-function SingleSlide({ slide, caption, hearts }: { slide: Slide | null; caption: (p: PhotoDto) => string; hearts: Hearts }) {
+function SingleSlide({ slide, caption, hearts, quote }: { slide: Slide | null; caption: (p: PhotoDto) => string; hearts: Hearts; quote: Quote }) {
   if (!slide) return null;
   if (slide.kind === "message") {
     return (
@@ -213,6 +227,7 @@ function SingleSlide({ slide, caption, hearts }: { slide: Slide | null; caption:
   }
   const photo = slide.photo;
   const n = hearts(photo);
+  const words = quote(photo);
   return (
     <div className="relative grid h-full place-items-center">
       <img key={`bg-${photo.id}`} src={mediaUrl(photo.id, "display")} alt="" className="absolute inset-0 size-full scale-110 object-cover opacity-25 blur-3xl" />
@@ -220,9 +235,15 @@ function SingleSlide({ slide, caption, hearts }: { slide: Slide | null; caption:
       <figure key={photo.id} className="relative flex max-h-full animate-[wall-in_700ms_ease-out] flex-col bg-white p-[1.2vh] pb-0 shadow-2xl">
         {photo.video ? (
           // Muted: a projector's speakers would talk over the party.
-          <video src={mediaUrl(photo.id, "play")} poster={mediaUrl(photo.id, "display")} autoPlay muted loop playsInline className="max-h-[calc(100dvh-14rem)] max-w-[80vw] object-contain" />
+          <video src={mediaUrl(photo.id, "play")} poster={mediaUrl(photo.id, "display")} autoPlay muted loop playsInline className={cn("max-w-[80vw] object-contain", words ? "max-h-[calc(100dvh-14rem-10vh)]" : "max-h-[calc(100dvh-14rem)]")} />
         ) : (
-          <img src={mediaUrl(photo.id, "display")} alt="" className="max-h-[calc(100dvh-14rem)] max-w-[80vw] object-contain" />
+          <img src={mediaUrl(photo.id, "display")} alt="" className={cn("max-w-[80vw] object-contain", words ? "max-h-[calc(100dvh-14rem-10vh)]" : "max-h-[calc(100dvh-14rem)]")} />
+        )}
+        {/* The guest's words on the print's border, above the credit: two lines at most, read from the back of the room. */}
+        {words && (
+          <p dir="auto" className="line-clamp-2 max-w-[80vw] px-[4vh] pt-[1.5vh] text-center text-[clamp(1.25rem,3.2vh,2.5rem)] leading-tight font-semibold text-balance text-[#1a1b1d] [overflow-wrap:anywhere]">
+            “{words}”
+          </p>
         )}
         <figcaption className="relative flex h-[7vh] min-h-12 items-center justify-center px-4 text-[clamp(1rem,2.4vh,1.75rem)] font-semibold text-[#1a1b1d]">
           {caption(photo)}
@@ -235,22 +256,28 @@ function SingleSlide({ slide, caption, hearts }: { slide: Slide | null; caption:
 
 const TILE_COUNT = { mosaic: 5, grid: 15 } as const;
 
-function TileWall({ layout, photos, caption, hearts }: { layout: "mosaic" | "grid"; photos: PhotoDto[]; caption: (p: PhotoDto) => string; hearts: Hearts }) {
+function TileWall({ layout, photos, caption, hearts, quote }: { layout: "mosaic" | "grid"; photos: PhotoDto[]; caption: (p: PhotoDto) => string; hearts: Hearts; quote: Quote }) {
   const tiles = photos.slice(0, TILE_COUNT[layout]);
   return (
     <ul role="list" className={cn("grid h-full gap-3", layout === "mosaic" ? "grid-cols-4 grid-rows-2" : "grid-cols-5 grid-rows-3")}>
       {tiles.map((photo, i) => {
         const text = caption(photo);
         const n = hearts(photo);
+        const words = quote(photo);
         return (
           <li key={photo.id} className={cn("relative min-h-0 animate-[wall-in_700ms_ease-out] overflow-hidden rounded-lg bg-white/5", layout === "mosaic" && i === 0 && "col-span-2 row-span-2")}>
             {/* The whole photo, never cropped: the thumbnail is a square crop, so the display
                 copy is shown fitted, over a blurred copy of itself that fills the tile. */}
             <img src={mediaUrl(photo.id, "thumb")} alt="" className="absolute inset-0 size-full scale-110 object-cover opacity-40 blur-xl" />
             <img src={mediaUrl(photo.id, "display")} alt="" className="relative size-full object-contain" />
-            {text && (
-              <span className="absolute inset-x-0 bottom-0 truncate bg-gradient-to-t from-black/80 to-transparent px-3 pt-8 pb-2 text-[clamp(0.9rem,1.8vh,1.4rem)] font-semibold">
-                {text}
+            {(text || words) && (
+              <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent px-3 pt-8 pb-2 text-[clamp(0.9rem,1.8vh,1.4rem)] font-semibold">
+                {words && (
+                  <span dir="auto" className="line-clamp-2 leading-snug [overflow-wrap:anywhere]">
+                    “{words}”
+                  </span>
+                )}
+                {text && <span className={cn("block truncate", words && "font-normal text-white/75")}>{text}</span>}
               </span>
             )}
             {n !== null && <HeartCount n={n} className="absolute top-2 right-2 rounded-full bg-black/60 px-2.5 py-1 text-[clamp(0.9rem,1.8vh,1.4rem)]" />}

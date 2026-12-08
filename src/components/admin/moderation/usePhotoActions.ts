@@ -19,6 +19,13 @@ export const EFFECT: Record<Exclude<BulkAction, "delete">, Partial<PhotoDto>> = 
   unfavorite: { favorite: false },
 };
 
+/** An approved photo's waiting caption is approved with it (as the server does). */
+function withEffect(photo: PhotoDto, action: Exclude<BulkAction, "delete">): PhotoDto {
+  const next = { ...photo, ...EFFECT[action] };
+  // As the server does: only a photo approved for the first time takes its caption along.
+  return action === "approve" && photo.status === "pending" && photo.captionStatus === "pending" ? { ...next, captionStatus: "visible" } : next;
+}
+
 interface List {
   items: PhotoDto[];
   mutate: (change: (items: PhotoDto[]) => PhotoDto[]) => void;
@@ -68,7 +75,7 @@ export function usePhotoActions(eventId: string, filter: PhotoFilter, list: List
       list.mutate((items) =>
         action === "delete"
           ? items.filter((p) => !changed.has(p.id))
-          : items.map((p) => (changed.has(p.id) ? { ...p, ...EFFECT[action] } : p)).filter((p) => !changed.has(p.id) || matchesFilter(p, filter)),
+          : items.map((p) => (changed.has(p.id) ? withEffect(p, action) : p)).filter((p) => !changed.has(p.id) || matchesFilter(p, filter)),
       );
     setBusy(false);
     void list.refreshCounts();

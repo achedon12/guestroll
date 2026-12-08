@@ -56,6 +56,7 @@ export function WallSettings({ eventId, initial, hasChallenges, guestbook, heart
         {hasChallenges && <Switch label={t("admin.wallSettings.showChallenges")} checked={style.showChallenges} onChange={(v) => set("showChallenges", v)} />}
         {guestbook && <Switch label={t("admin.wallSettings.showMessages")} checked={style.showMessages} onChange={(v) => set("showMessages", v)} />}
         {(hearts || style.showHearts) && <Switch label={t("admin.wallSettings.showHearts")} checked={style.showHearts} onChange={(v) => set("showHearts", v)} />}
+        <Switch label={t("admin.wallSettings.showCaptions")} checked={style.showCaptions} onChange={(v) => set("showCaptions", v)} />
       </div>
       <StatusMessage message={message} />
     </Card>

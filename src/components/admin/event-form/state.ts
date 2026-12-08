@@ -30,6 +30,7 @@ export interface EventFormState {
   guestbookInGallery: boolean;
   sharedAlbum: "off" | "during" | "after";
   guestReactions: boolean;
+  guestCaptions: boolean;
   captureFilters: boolean;
   allowVideos: boolean;
   liveCamera: boolean;
@@ -82,6 +83,7 @@ export function initialState(event?: AdminEvent): EventFormState {
     guestbookInGallery: event?.guestbookInGallery ?? false,
     sharedAlbum: event?.sharedAlbum ?? "off",
     guestReactions: event?.guestReactions ?? true,
+    guestCaptions: event?.guestCaptions ?? true,
     captureFilters: event?.captureFilters ?? false,
     allowVideos: event?.allowVideos ?? false,
     liveCamera: event?.liveCamera ?? false,

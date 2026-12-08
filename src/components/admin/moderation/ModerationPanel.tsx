@@ -7,7 +7,7 @@ import { useLocale, useT } from "@/components/I18nProvider";
 import { Button, useNotice } from "@/components/ui";
 import { EmptyPanel } from "../EmptyPanel";
 import type { Challenge } from "@/lib/challenges";
-import { ApiError } from "@/lib/client/api";
+import { api, ApiError } from "@/lib/client/api";
 import { SELECT_MAX } from "@/lib/constants";
 import { errorText } from "@/lib/i18n/errors";
 import type { PhotoDto } from "@/lib/photos";
@@ -15,6 +15,7 @@ import { ImportPhotos } from "./ImportPhotos";
 import { ListError } from "./ListError";
 import { ModerationGrid, type GridKey } from "./ModerationGrid";
 import { ModerationToolbar } from "./ModerationToolbar";
+import type { CaptionChange } from "./ReviewCaption";
 import { SelectionBar, type BulkAction } from "./SelectionBar";
 import { matchesFilter, useAdminPhotos, type PhotoFilter } from "./useAdminPhotos";
 import { EFFECT, usePhotoActions } from "./usePhotoActions";
@@ -113,6 +114,25 @@ export function ModerationPanel({ eventId, pendingCount, challenges = [], spots 
       if (tiles?.length) tiles[Math.min(at, tiles.length - 1)].focus();
     });
   }
+  /**
+   * The hosts' hand on one caption, from the review: the photo stays where it
+   * is, unless it leaves the filter ("Captions to approve" once it's dealt with).
+   */
+  async function captionAction(change: CaptionChange, photo: PhotoDto): Promise<boolean> {
+    try {
+      const saved = await api<{ caption: string | null; captionStatus: PhotoDto["captionStatus"] | null }>(`/api/admin/events/${eventId}/photos/${photo.id}`, { method: "PATCH", body: change });
+      const next = { caption: saved.caption ?? undefined, captionStatus: saved.captionStatus ?? undefined };
+      list.mutate((items) => items.map((p) => (p.id === photo.id ? { ...p, ...next } : p)).filter((p) => p.id !== photo.id || matchesFilter(p, filter)));
+      const done = "captionStatus" in change ? (change.captionStatus === "hidden" ? "hidden" : photo.captionStatus === "pending" ? "approved" : "shown") : change.caption === null ? "removed" : "saved";
+      notice.success(t(`admin.moderation.caption.done.${done}`));
+      void list.refreshCounts();
+      return true;
+    } catch (error) {
+      notice.error(errorText(t, error instanceof ApiError ? error.code : undefined));
+      return false;
+    }
+  }
+
   // Past the last photo, the review is over.
   const reviewIndex = review !== null && review < photos.length ? review : null;
 
@@ -153,7 +173,7 @@ export function ModerationPanel({ eventId, pendingCount, challenges = [], spots 
         <ListError message={t("admin.moderation.loadFailed")} code={list.error} onRetry={list.reload} />
       ) : list.status === "ready" && photos.length === 0 ? (
         <EmptyPanel icon={Images}>
-          {t(filter === "favorites" ? "admin.moderation.noFavorites" : filter === "loved" ? "admin.moderation.noLoved" : filter === "blurry" ? "admin.moderation.noBlurry" : filter === "duplicates" ? "admin.moderation.noDuplicates" : "admin.moderation.empty")}
+          {t(filter === "favorites" ? "admin.moderation.noFavorites" : filter === "loved" ? "admin.moderation.noLoved" : filter === "captions" ? "admin.moderation.noCaptions" : filter === "blurry" ? "admin.moderation.noBlurry" : filter === "duplicates" ? "admin.moderation.noDuplicates" : "admin.moderation.empty")}
         </EmptyPanel>
       ) : (
         <ModerationGrid
@@ -177,7 +197,7 @@ export function ModerationPanel({ eventId, pendingCount, challenges = [], spots 
         </div>
       )}
 
-      {reviewed && <ReviewLightbox photos={photos} index={reviewIndex} total={total} busy={actions.busy} onIndex={openReview} onClose={closeReview} onAction={reviewAction} />}
+      {reviewed && <ReviewLightbox photos={photos} index={reviewIndex} total={total} busy={actions.busy} onIndex={openReview} onClose={closeReview} onAction={reviewAction} onCaption={captionAction} />}
 
       <SelectionBar count={selection.count} busy={actions.busy} onAction={(action) => void act(action, [...selection.selected])} onClear={selection.clear} />
     </div>

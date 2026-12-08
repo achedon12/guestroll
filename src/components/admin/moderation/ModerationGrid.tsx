@@ -1,7 +1,7 @@
 "use client";
 
 /* eslint-disable @next/next/no-img-element -- photos come from an auth-checked route, not a static asset */
-import { Clock, Copy, Focus, Heart, Maximize2, Play, Star } from "lucide-react";
+import { Clock, Copy, Focus, Heart, Maximize2, MessageSquareDot, MessageSquareOff, MessageSquareText, Play, Star } from "lucide-react";
 import { useImperativeHandle, useRef, useState, type KeyboardEvent, type MouseEvent, type Ref } from "react";
 import { formatDuration, mediaUrl } from "@/components/guest/PhotoGrid";
 import { useLocale, useT } from "@/components/I18nProvider";
@@ -49,6 +49,7 @@ export function ModerationGrid({ photos, selected, onToggle, onOpen, onPlay, onK
       (p.reactions ?? 0) > 0 && t(`admin.moderation.tile.hearts${pluralSuffix(locale, p.reactions!)}`, { n: formatNumber(p.reactions!, locale) }),
       p.blurry && t("admin.moderation.tile.blurry"),
       p.duplicateOf && t("admin.moderation.tile.duplicate"),
+      p.caption !== undefined && t(`admin.moderation.tile.caption${p.captionStatus === "pending" ? "Pending" : p.captionStatus === "hidden" ? "Hidden" : ""}`, { caption: p.caption }),
     ]
       .filter(Boolean)
       .join(", ");
@@ -149,8 +150,14 @@ export function ModerationGrid({ photos, selected, onToggle, onOpen, onPlay, onK
                 <Star className="size-3.5 fill-current" />
               </span>
             )}
-            {(photo.blurry || photo.duplicateOf) && (
+            {(photo.blurry || photo.duplicateOf || photo.caption !== undefined) && (
               <span className="pointer-events-none absolute right-1 bottom-1 flex gap-1" aria-hidden>
+                {/* A caption to read in the review; a dot when it waits for approval. */}
+                {photo.caption !== undefined && (
+                  <span className={cn("grid size-6 place-items-center rounded-full shadow-sm", photo.captionStatus === "pending" ? "bg-accent text-accent-ink" : "bg-surface text-ink")}>
+                    {photo.captionStatus === "pending" ? <MessageSquareDot className="size-3.5" /> : photo.captionStatus === "hidden" ? <MessageSquareOff className="size-3.5" /> : <MessageSquareText className="size-3.5" />}
+                  </span>
+                )}
                 {photo.blurry && (
                   <span className="grid size-6 place-items-center rounded-full bg-surface text-ink shadow-sm" title={t("admin.moderation.blurryBadge")}>
                     <Focus className="size-3.5" />
