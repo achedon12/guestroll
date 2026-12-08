@@ -44,4 +44,20 @@ test.describe("dashboard", () => {
     await expect(bar.getByRole("link", { name: "Events", exact: true })).toHaveAttribute("aria-current", "page");
     await expect(bar.getByRole("button", { name: "Sign out" })).toBeVisible();
   });
+  test("keeps every link of the top bar, the current one included, in view at tablet and laptop widths in German and French", async ({ page, baseURL }) => {
+    for (const locale of ["de", "fr"]) {
+      await signInPage(page, baseURL!, { locale });
+      for (const width of [768, 1024]) {
+        await page.setViewportSize({ width, height: 900 });
+        for (const path of ["/admin", "/admin/settings/account"]) {
+          await page.goto(path);
+          const nav = page.locator("header nav");
+          const { scrollWidth, clientWidth } = await nav.evaluate((el) => ({ scrollWidth: el.scrollWidth, clientWidth: el.clientWidth }));
+          expect(scrollWidth, `${locale} ${width} ${path}`).toBeLessThanOrEqual(clientWidth);
+          await expect(nav.locator("[aria-current=page]")).toBeInViewport({ ratio: 1 });
+          for (const link of await nav.getByRole("link").all()) await expect(link).toBeInViewport({ ratio: 1 });
+        }
+      }
+    }
+  });
 });

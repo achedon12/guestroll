@@ -42,7 +42,7 @@ export function AdminNav({ appName, brand, tools, account }: { appName: string; 
         <Link href="/admin" aria-label={appName} className="mr-1 flex min-h-11 items-center rounded-md px-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink sm:mr-4">
           {brand}
         </Link>
-        <nav className="flex flex-1 items-center gap-1 overflow-x-auto py-1">
+        <nav className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto py-1">
           {links.map(({ href, label, icon: Icon, active }) => (
             <Link
               key={href}
@@ -51,8 +51,8 @@ export function AdminNav({ appName, brand, tools, account }: { appName: string; 
               className={cn("nav-pill", active ? "bg-ink font-semibold text-canvas" : "text-ink-soft hover:bg-sunken hover:text-ink")}
             >
               <Icon className="size-4.5 shrink-0" aria-hidden />
-              {/* Hidden on phones, still the link's name for screen readers. */}
-              <span className="sr-only sm:not-sr-only">{label}</span>
+              {/* Icon only below lg (German and French labels don't fit beside the pickers), still the link's name for screen readers. */}
+              <span className="sr-only lg:not-sr-only">{label}</span>
             </Link>
           ))}
         </nav>
@@ -65,7 +65,7 @@ export function AdminNav({ appName, brand, tools, account }: { appName: string; 
           className="nav-pill text-ink-soft hover:bg-sunken hover:text-ink"
         >
           <LogOut className="size-4.5 shrink-0" aria-hidden />
-          <span className="sr-only sm:not-sr-only">{t("admin.signOut")}</span>
+          <span className="sr-only xl:not-sr-only">{t("admin.signOut")}</span>
         </button>
       </div>
     </header>
