@@ -12,8 +12,12 @@ export const MAX_SPOTS = 100;
 export const MAX_LABEL = 40;
 /** 10 characters over 31 symbols, about 50 bits: no code is found by trying. */
 export const SPOT_ID = /^[a-z0-9]{10}$/;
-/** Events whose place a guest's cookie remembers: the most recent ones. */
-const REMEMBERED_EVENTS = 20;
+/**
+ * Events whose place a guest's cookie remembers: the most recent ones. With the
+ * 50 events it may hold the access of, the cookie stays under the 4 KB browsers
+ * accept (see the guest session test).
+ */
+export const REMEMBERED_EVENTS = 10;
 
 export interface SpotDto {
   id: string;
@@ -75,6 +79,12 @@ function nextPosition(eventId: string): number {
   return last === null || last === undefined ? 0 : last + 1;
 }
 
+export class TooManySpots extends Error {
+  constructor() {
+    super(`At most ${MAX_SPOTS} places per event`);
+  }
+}
+
 export function createSpot(eventId: string, label: string): SpotRow {
   return createSpots(eventId, [label])[0];
 }
@@ -82,10 +92,13 @@ export function createSpot(eventId: string, label: string): SpotRow {
 /**
  * Places added at the end of the list, in this order ("Table 1" to "Table 12"
  * at once). Each gets a fresh random code; the primary key keeps them unique.
+ * Throws `TooManySpots` past `MAX_SPOTS`, checked in the same transaction as
+ * the insert, so two requests at once can't both squeeze in.
  */
 export function createSpots(eventId: string, labels: string[]): SpotRow[] {
   if (labels.length === 0) return [];
   return getDb().transaction(() => {
+    if (countSpots(eventId) + labels.length > MAX_SPOTS) throw new TooManySpots();
     const first = nextPosition(eventId);
     return getDb()
       .insert(spots)
@@ -148,14 +161,32 @@ export function spotCondition(column: SQLiteColumn, spotId: string | undefined):
   return spotId === NO_SPOT ? isNull(column) : eq(column, spotId);
 }
 
+/** The place ids a guest's cookie remembers, most recent last; anything else read as none. */
+function remembered(session: Pick<GuestSession, "spots">): string[] {
+  return Array.isArray(session.spots) ? session.spots.filter((id): id is string => typeof id === "string" && SPOT_ID.test(id)) : [];
+}
+
 /**
  * The place a guest is at: the code they just scanned (`at`) when it is one
- * of this event's, otherwise the one their cookie remembers for the event,
- * if that place still exists. Unknown or deleted codes mean no place, never
- * an error: the photo matters more than its tag.
+ * of this event's, otherwise the last one their cookie remembers among this
+ * event's places that still exist. Unknown or deleted codes mean no place,
+ * never an error: the photo matters more than its tag.
  */
 export function currentSpot(eventId: string, at: unknown, session: Pick<GuestSession, "spots">): SpotRow | undefined {
-  return getSpot(eventId, at) ?? getSpot(eventId, session.spots?.[eventId]);
+  const scanned = getSpot(eventId, at);
+  if (scanned) return scanned;
+  const ids = remembered(session);
+  if (ids.length === 0) return undefined;
+  const mine = new Map(
+    getDb()
+      .select()
+      .from(spots)
+      .where(and(eq(spots.eventId, eventId), inArray(spots.id, ids)))
+      .all()
+      .map((s) => [s.id, s]),
+  );
+  for (let i = ids.length - 1; i >= 0; i--) if (mine.has(ids[i])) return mine.get(ids[i]);
+  return undefined;
 }
 
 /**
@@ -165,15 +196,35 @@ export function currentSpot(eventId: string, at: unknown, session: Pick<GuestSes
  */
 export function uploadSpotId(event: Pick<EventRow, "id" | "boothKey">, at: unknown, session: GuestSession): string | null {
   if (isBooth(event, session)) return null;
+  // A code sent with the upload but no longer valid (a photo queued at a table
+  // deleted since) means no place, not the place the cookie remembers.
+  if (at !== undefined && at !== null && at !== "") return getSpot(event.id, at)?.id ?? null;
   return currentSpot(event.id, at, session)?.id ?? null;
 }
 
 /**
- * Remembers the place for this event in the guest's cookie (the caller saves
- * the session). Keyed by event id, not slug: a new event link keeps it. Only
- * the most recent events are kept, so the cookie stays small.
+ * Remembers the place in the guest's cookie (the caller saves the session).
+ * The cookie holds place ids only, which belong to one event each: a new event
+ * link keeps them, and they cost a few bytes. One place per event, for the
+ * `REMEMBERED_EVENTS` most recent events whose access the cookie still holds;
+ * places deleted since are dropped too.
  */
 export function rememberSpot(session: GuestSession, eventId: string, spotId: string): void {
-  const others = Object.entries(session.spots ?? {}).filter(([id]) => id !== eventId);
-  session.spots = Object.fromEntries([...others.slice(-(REMEMBERED_EVENTS - 1)), [eventId, spotId]]);
+  const ids = remembered(session).filter((id) => id !== spotId);
+  const unlocked = new Set(session.unlocked);
+  const owners = new Map(
+    ids.length === 0
+      ? []
+      : getDb()
+          .select({ id: spots.id, eventId: spots.eventId })
+          .from(spots)
+          .where(inArray(spots.id, ids))
+          .all()
+          .map((s) => [s.id, s.eventId]),
+  );
+  const kept = ids.filter((id) => {
+    const owner = owners.get(id);
+    return owner !== undefined && owner !== eventId && unlocked.has(owner);
+  });
+  session.spots = [...kept.slice(-(REMEMBERED_EVENTS - 1)), spotId];
 }

@@ -24,6 +24,12 @@ export async function POST(request: Request, { params }: RouteContext<"/api/e/[s
   const session = await getGuestSession();
   ensureGuestId(session);
   rememberSpot(session, event.id, spot.id);
-  await session.save();
+  try {
+    await session.save();
+  } catch (error) {
+    // A cookie too big to save: the place goes unremembered (uploads still send
+    // the code they were opened with), never a broken page for the guest.
+    console.warn("[spot] could not remember the place:", error instanceof Error ? error.message : error);
+  }
   return NextResponse.json({ spot: { id: spot.id, label: spot.label } });
 }

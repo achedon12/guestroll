@@ -73,35 +73,86 @@ describe("places of an event", () => {
     for (const at of [there.id, "unknown123", "", null, undefined, 42, ["x"], "../../etc", "a".repeat(5000)]) expect(spots.currentSpot(e.id, at, {})).toBeUndefined();
   });
 
+  it("stops at 100 places, checked with the insert", async () => {
+    const { spots, event } = await setup();
+    const e = event();
+    expect(() => spots.createSpots(e.id, Array.from({ length: 101 }, (_, i) => `Table ${i + 1}`))).toThrow(spots.TooManySpots);
+    expect(spots.countSpots(e.id)).toBe(0);
+    spots.createSpots(e.id, Array.from({ length: 100 }, (_, i) => `Table ${i + 1}`));
+    expect(() => spots.createSpot(e.id, "One more")).toThrow(spots.TooManySpots);
+    expect(spots.countSpots(e.id)).toBe(100);
+  });
+
   it("remembers the last place per event, switches on a new code, forgets a deleted one", async () => {
     const { spots, event } = await setup();
     const e = event();
+    const other = event();
     const [one, two] = spots.createSpots(e.id, ["Table 1", "Table 2"]);
-    const session: { spots?: Record<string, string> } = {};
+    const [elsewhere] = spots.createSpots(other.id, ["Bar"]);
+    const session: { unlocked?: string[]; spots?: string[] } = { unlocked: [e.id, other.id] };
     spots.rememberSpot(session, e.id, one.id);
-    // Reopened without the code's parameter: still table 1.
+    spots.rememberSpot(session, other.id, elsewhere.id);
+    // Reopened without the code's parameter: still table 1, and the other event keeps its own.
     expect(spots.currentSpot(e.id, null, session)?.id).toBe(one.id);
+    expect(spots.currentSpot(other.id, null, session)?.id).toBe(elsewhere.id);
     // The main code or an unknown one keeps it; another table's code wins.
     expect(spots.currentSpot(e.id, "unknown123", session)?.id).toBe(one.id);
     expect(spots.currentSpot(e.id, two.id, session)?.id).toBe(two.id);
     spots.rememberSpot(session, e.id, two.id);
+    expect(session.spots).toEqual([elsewhere.id, two.id]);
     expect(spots.currentSpot(e.id, null, session)?.id).toBe(two.id);
     spots.deleteSpot(e.id, two.id);
     expect(spots.currentSpot(e.id, null, session)).toBeUndefined();
+    // An upload sent with a code no longer valid gets no place, not the remembered one.
+    spots.rememberSpot(session, e.id, one.id);
+    expect(spots.uploadSpotId(e, two.id, session)).toBeNull();
+    expect(spots.uploadSpotId(e, null, session)).toBe(one.id);
+    // A cookie from before (or tampered with) reads as no place.
+    expect(spots.currentSpot(e.id, null, { spots: { [e.id]: one.id } as unknown as string[] })).toBeUndefined();
   });
 
-  it("keeps a small cookie: the places of the 20 most recent events", async () => {
-    const { spots } = await setup();
-    const session: { spots?: Record<string, string> } = {};
-    for (let i = 0; i < 30; i++) spots.rememberSpot(session, `event-${i}`, "abcdefghjk");
-    expect(Object.keys(session.spots!)).toHaveLength(20);
-    expect(session.spots!["event-29"]).toBe("abcdefghjk");
-    expect(session.spots!["event-0"]).toBeUndefined();
+  it("keeps a small cookie: one place for each of the 10 most recent events the guest still has access to", async () => {
+    const { spots, event } = await setup();
+    const events = Array.from({ length: 12 }, () => event());
+    const places = events.map((e) => spots.createSpots(e.id, ["Table 1"])[0]);
+    const session: { unlocked?: string[]; spots?: string[] } = { unlocked: events.map((e) => e.id) };
+    events.forEach((e, i) => spots.rememberSpot(session, e.id, places[i].id));
+    expect(session.spots).toEqual(places.slice(2).map((p) => p.id));
+    expect(session.spots).toHaveLength(spots.REMEMBERED_EVENTS);
     // The same event again moves to the end, not twice.
-    spots.rememberSpot(session, "event-15", "mnpqrstuvw");
-    expect(Object.keys(session.spots!)).toHaveLength(20);
-    expect(Object.keys(session.spots!).at(-1)).toBe("event-15");
+    spots.rememberSpot(session, events[5].id, places[5].id);
+    expect(session.spots).toHaveLength(10);
+    expect(session.spots!.at(-1)).toBe(places[5].id);
+    // Events whose access the cookie dropped, and deleted places, are left out at the next one remembered.
+    session.unlocked = events.slice(8).map((e) => e.id);
+    spots.deleteSpot(events[9].id, places[9].id);
+    spots.rememberSpot(session, events[11].id, places[11].id);
+    expect(session.spots).toEqual([places[8].id, places[10].id, places[11].id]);
   });
+
+  it("keeps the fullest guest cookie under the 4 KB browsers accept", async () => {
+    const { spots, event } = await setup();
+    const { sealData } = await import("iron-session");
+    const { randomToken } = await import("@/lib/security/ids");
+    // The most a guest cookie holds: 50 events' access (join, unlock, booth), a
+    // place for as many as are remembered, a few booths, the longest name.
+    const events = Array.from({ length: 50 }, () => event());
+    const unlocked = events.map((e) => e.id);
+    const session: { guestId: string; name: string; unlocked: string[]; booths: Record<string, string>; spots?: string[] } = {
+      guestId: crypto.randomUUID(),
+      // 40 UTF-16 units of 3 bytes each: the longest `parseGuestName` lets through.
+      name: "€".repeat(40),
+      unlocked,
+      booths: Object.fromEntries(unlocked.slice(0, 3).map((id) => [id, randomToken(24)])),
+    };
+    for (const e of events) spots.rememberSpot(session, e.id, spots.createSpots(e.id, ["Table 1"])[0].id);
+    expect(session.spots).toHaveLength(spots.REMEMBERED_EVENTS);
+    const seal = await sealData(session, { password: "x".repeat(48), ttl: 30 * 24 * 60 * 60 });
+    // As the browser gets it: name, value and attributes.
+    const cookie = `gr_guest=${seal}; Max-Age=2592000; Path=/; Expires=Thu, 01 Jan 2099 00:00:00 GMT; HttpOnly; Secure; SameSite=Lax`;
+    expect(cookie.length).toBeLessThan(4096);
+  });
+
 
   it("tags no photo of the booth, whatever its tablet scanned", async () => {
     const { spots, event, getDb, schema, eq } = await setup();
@@ -109,9 +160,9 @@ describe("places of an event", () => {
     const [table] = spots.createSpots(e.id, ["Table 1"]);
     getDb().update(schema.events).set({ boothKey: "booth-key-0123456789abcd" }).where(eq(schema.events.id, e.id)).run();
     const booth = { ...e, boothKey: "booth-key-0123456789abcd" };
-    const session = { booths: { [e.id]: "booth-key-0123456789abcd" }, spots: { [e.id]: table.id } };
+    const session = { booths: { [e.id]: "booth-key-0123456789abcd" }, spots: [table.id] };
     expect(spots.uploadSpotId(booth, table.id, session)).toBeNull();
-    expect(spots.uploadSpotId(booth, table.id, { spots: { [e.id]: table.id } })).toBe(table.id);
+    expect(spots.uploadSpotId(booth, table.id, { spots: [table.id] })).toBe(table.id);
   });
 
   it("keeps the photos and messages of a deleted place, with no place", async () => {
@@ -149,6 +200,10 @@ describe("places of an event", () => {
     expect([counts.all, counts.visible, counts.pending, counts.hidden]).toEqual([3, 1, 1, 1]);
     expect(photos.countPhotosByFilter(e.id, 0, { spotId: NO_SPOT }).all).toBe(2);
     expect(photos.listPhotoIds(event2, { spotId: NO_SPOT }, 100)).toHaveLength(2);
+    // The place filter's counts follow the status tab, as the list does, whatever place is selected.
+    expect(photos.countPhotosBySpot(e.id, {})).toEqual({ [one.id]: 3, [two.id]: 1, [NO_SPOT]: 2 });
+    expect(photos.countPhotosBySpot(e.id, { status: "visible", spotId: one.id })).toEqual({ [one.id]: 1, [two.id]: 1, [NO_SPOT]: 1 });
+    expect(photos.countPhotosBySpot(e.id, { status: "pending" })).toEqual({ [one.id]: 1 });
     // The admin's view of a photo names its place; a guest's doesn't.
     const [row] = photos.listPhotos(event2, "album", { spotId: two.id });
     expect(photos.toPhotoDto(row, { admin: { all: true } }).spotId).toBe(two.id);
@@ -159,12 +214,12 @@ describe("places of an event", () => {
     const { spots, events, event } = await setup();
     const e = event();
     const [table] = spots.createSpots(e.id, ["Table 1"]);
-    const session = { spots: { [e.id]: table.id } };
+    const session = { spots: [table.id] };
     const rotated = events.rotateSlug(e.id)!;
     expect(rotated.slug).not.toBe(e.slug);
     expect(events.getEventBySlug(rotated.slug)?.id).toBe(e.id);
     expect(spots.getSpot(rotated.id, table.id)?.label).toBe("Table 1");
-    // The guest's cookie is keyed by event, not by link.
+    // The guest's cookie holds place ids, not links.
     expect(spots.currentSpot(rotated.id, null, session)?.id).toBe(table.id);
   });
 

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { apiError, readJson, requireEventAdmin } from "@/lib/http";
-import { countSpots, createSpots, listSpots, MAX_SPOTS, parseSpotLabel, reorderSpots } from "@/lib/spots";
+import { createSpots, listSpots, MAX_SPOTS, parseSpotLabel, reorderSpots, TooManySpots } from "@/lib/spots";
 
 type Context = RouteContext<"/api/admin/events/[id]/spots">;
 
@@ -22,8 +22,13 @@ export async function POST(request: Request, { params }: Context) {
   if (raw.length === 0 || raw.length > MAX_SPOTS) return apiError("bad_request", { labels: "invalid" });
   const labels = raw.map(parseSpotLabel);
   if (labels.some((label) => label === null)) return apiError("bad_request", { label: "invalid" });
-  if (countSpots(event.id) + labels.length > MAX_SPOTS) return apiError("bad_request", { label: "too_many" });
-  const created = createSpots(event.id, labels as string[]).map((s) => ({ id: s.id, label: s.label, photos: 0 }));
+  let created;
+  try {
+    created = createSpots(event.id, labels as string[]).map((s) => ({ id: s.id, label: s.label, photos: 0 }));
+  } catch (error) {
+    if (error instanceof TooManySpots) return apiError("bad_request", { label: "too_many" });
+    throw error;
+  }
   return NextResponse.json(Array.isArray(body?.labels) ? { spots: created } : { spot: created[0] }, { status: 201 });
 }
 

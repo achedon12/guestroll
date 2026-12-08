@@ -46,7 +46,7 @@ export default async function GuestPage({ params, searchParams }: Props) {
   // phone scanned last: an unknown or deleted code is the plain event link.
   const spot = currentSpot(event.id, at, guest);
   // A new place to remember: the page can't set the cookie, the browser asks for it.
-  const rememberSpot = spot !== undefined && guest.spots?.[event.id] !== spot.id;
+  const rememberSpot = spot !== undefined && !(Array.isArray(guest.spots) && guest.spots.includes(spot.id));
   track("view", event.id, viewer.guestId);
   const publicEvent = toPublicEvent(event);
   // The album's language can differ from the instance default: this page
