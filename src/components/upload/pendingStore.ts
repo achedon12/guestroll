@@ -21,6 +21,11 @@ export interface PendingUpload {
   name: string;
   challengeId: string | null;
   filter: Filter;
+  /**
+   * What the guest wrote for it while it waited (null: they cleared it). Absent
+   * when they wrote nothing, and in files saved by earlier versions.
+   */
+  caption?: string | null;
   createdAt: number;
 }
 
@@ -66,6 +71,17 @@ export const scopeOf = (endpoint: string) => endpoint.split("?")[0];
 
 export async function savePending(upload: PendingUpload): Promise<void> {
   await run("readwrite", (store) => store.put(upload));
+}
+
+/** Changes a waiting file's record in place; a file already sent (or never saved) has none. */
+export async function updatePending(id: string, change: Pick<PendingUpload, "caption">): Promise<void> {
+  await run("readwrite", (store) => {
+    const request = store.get(id) as IDBRequest<PendingUpload | undefined>;
+    request.onsuccess = () => {
+      if (request.result) store.put({ ...request.result, ...change });
+    };
+    return request;
+  });
 }
 
 export async function removePending(id: string): Promise<void> {

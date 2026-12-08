@@ -4,9 +4,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { Filter, Frame } from "@/lib/effects";
 import type { PublicEvent } from "@/lib/events";
 import type { PhotoDto } from "@/lib/photos";
+import { CAPTION_HEADER, encodeCaptionHeader } from "@/lib/caption";
 import { newUploadKey, UPLOAD_KEY_HEADER } from "@/lib/uploadKey";
+import { sendCaption, type CaptionResult } from "@/components/guest/sendCaption";
 import { applyEffects } from "./applyEffects";
-import { claimResume, listPending, removePending, savePending, scopeOf } from "./pendingStore";
+import { claimResume, listPending, removePending, savePending, scopeOf, updatePending } from "./pendingStore";
 import { isVideoFile, videoPoster } from "./videoPoster";
 
 export type UploadStatus = "queued" | "compressing" | "uploading" | "done" | "error";
@@ -33,6 +35,15 @@ export interface UploadItem {
   progress: number;
   /** API error code (`too_large`, `quota_reached`…), translated by the UI. */
   error?: string;
+  /**
+   * What the guest wrote for it (normalized; null: they cleared it). Undefined
+   * until they write one. Sent with the file, or after it (see `setCaption`).
+   */
+  caption?: string | null;
+  /** Once sent: the photo as the server has it. Its caption is then changed on the server. */
+  photo?: PhotoDto;
+  /** The caption written while it was sending couldn't be saved after it. */
+  captionError?: string;
 }
 
 // Big enough to keep detail for prints, small enough to upload over a crowded
@@ -69,7 +80,7 @@ async function compress(file: File): Promise<File> {
 /** A photo goes as a form; a video as its poster then itself (see lib/video/receive.ts). */
 type Payload = { photo: File } | { video: File; poster: Blob };
 
-function send(url: string, key: string, payload: Payload, challengeId: string | null, onProgress: (ratio: number) => void): Promise<PhotoDto> {
+function send(url: string, key: string, payload: Payload, challengeId: string | null, caption: string | null, onProgress: (ratio: number) => void): Promise<PhotoDto> {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     let body: FormData | Blob;
@@ -77,6 +88,7 @@ function send(url: string, key: string, payload: Payload, challengeId: string | 
       body = new FormData();
       body.append("photo", payload.photo, payload.photo.name || "photo.jpg");
       if (challengeId) body.append("challenge", challengeId);
+      if (caption) body.append("caption", caption);
       xhr.open("POST", url);
     } else {
       body = new Blob([payload.poster, payload.video]);
@@ -85,6 +97,8 @@ function send(url: string, key: string, payload: Payload, challengeId: string | 
       xhr.open("POST", target.pathname + target.search);
       xhr.setRequestHeader("Content-Type", "application/vnd.guestroll.video");
       xhr.setRequestHeader("X-Poster-Bytes", String(payload.poster.size));
+      // A header, not the query string: the words stay out of logs.
+      if (caption) xhr.setRequestHeader(CAPTION_HEADER, encodeCaptionHeader(caption));
     }
     xhr.setRequestHeader(UPLOAD_KEY_HEADER, key);
     xhr.upload.onprogress = (e) => e.lengthComputable && onProgress(e.loaded / e.total);
@@ -115,6 +129,13 @@ function waitOnline(): Promise<void> {
 /**
  * Sequential upload queue. One file at a time matches the server's one-upload-
  * per-guest lock, keeps the phone responsive, and gives honest progress.
+ *
+ * A caption written while a file waits is saved with it (IndexedDB) and sent
+ * with it, under the same `Idempotency-Key`. A resend never changes the photo
+ * the server already stored, its caption included: when the photo the server
+ * answers with doesn't carry what the guest last wrote (written during the
+ * send, or the first attempt went through before they wrote it), the queue
+ * sends the caption on its own afterwards, as an edit.
  */
 export function useUploadQueue(endpoint: string, onUploaded: (photo: PhotoDto) => void, effects?: { frame: Frame; event: PublicEvent }) {
   const [items, setItems] = useState<UploadItem[]>([]);
@@ -122,6 +143,11 @@ export function useUploadQueue(endpoint: string, onUploaded: (photo: PhotoDto) =
   const running = useRef(false);
   const onUploadedRef = useRef(onUploaded);
   const effectsRef = useRef(effects);
+  // What the guest last wrote per item, read when its request is built and after it.
+  const captions = useRef(new Map<string, string | null>());
+  // Each item's first save to the store: a caption written right away waits for it.
+  const saving = useRef(new Map<string, Promise<void>>());
+  const sent = useRef(new Map<string, PhotoDto>());
   useEffect(() => {
     onUploadedRef.current = onUploaded;
     effectsRef.current = effects;
@@ -171,9 +197,17 @@ export function useUploadQueue(endpoint: string, onUploaded: (photo: PhotoDto) =
         await waitOnline();
         patch(item.id, { status: "uploading", progress: 0 });
         try {
-          const photo = await send(item.endpoint, item.id, payload, item.challengeId, (progress) => patch(item.id, { progress }));
+          let photo = await send(item.endpoint, item.id, payload, item.challengeId, captions.current.get(item.id) ?? null, (progress) => patch(item.id, { progress }));
           void removePending(item.id);
-          patch(item.id, { status: "done", progress: 1 });
+          const wanted = captions.current.get(item.id);
+          let captionError: string | undefined;
+          if (wanted !== undefined && wanted !== (photo.caption ?? null) && photo.captionEditable && item.endpoint) {
+            const saved = await sendCaption(slugOf(item.endpoint), photo.id, wanted);
+            if (saved.ok) photo = saved.photo;
+            else captionError = saved.error;
+          }
+          sent.current.set(item.id, photo);
+          patch(item.id, { status: "done", progress: 1, photo, captionError });
           onUploadedRef.current(photo);
           break;
         } catch (error) {
@@ -200,7 +234,10 @@ export function useUploadQueue(endpoint: string, onUploaded: (photo: PhotoDto) =
 
   const enqueue = useCallback(
     (added: UploadItem[]) => {
-      for (const item of added) queuedIds.add(item.id);
+      for (const item of added) {
+        queuedIds.add(item.id);
+        if (item.caption !== undefined) captions.current.set(item.id, item.caption);
+      }
       queue.current.push(...added);
       setItems((list) => [...added, ...list]);
       void run();
@@ -224,7 +261,7 @@ export function useUploadQueue(endpoint: string, onUploaded: (photo: PhotoDto) =
       }));
       // Saved before anything is sent: closing the page from here on loses nothing.
       for (const item of added) {
-        void savePending({ id: item.id, endpoint, scope: scopeOf(endpoint), file: item.file, name: item.file.name, challengeId, filter, createdAt: Date.now() });
+        saving.current.set(item.id, savePending({ id: item.id, endpoint, scope: scopeOf(endpoint), file: item.file, name: item.file.name, challengeId, filter, createdAt: Date.now() }));
       }
       enqueue(added);
     },
@@ -244,7 +281,7 @@ export function useUploadQueue(endpoint: string, onUploaded: (photo: PhotoDto) =
         pending.map<UploadItem>((p) => {
           const file = new File([p.file], p.name || "photo.jpg", { type: p.file.type });
           const video = isVideoFile(file);
-          return { id: p.id, file, endpoint: p.endpoint, resumed: true, challengeId: p.challengeId, filter: p.filter, preview: video ? "" : URL.createObjectURL(file), video, status: "queued", progress: 0 };
+          return { id: p.id, file, endpoint: p.endpoint, resumed: true, challengeId: p.challengeId, filter: p.filter, caption: p.caption, preview: video ? "" : URL.createObjectURL(file), video, status: "queued", progress: 0 };
         }),
       );
     })();
@@ -274,5 +311,33 @@ export function useUploadQueue(endpoint: string, onUploaded: (photo: PhotoDto) =
     });
   }, []);
 
-  return { items, add, retry, dismiss };
+  /**
+   * The guest's caption for one item (normalized by the caller; null clears
+   * it). Before the file is sent, saved with it; once sent, changed on the
+   * server, and the photo it answers with is returned for the page's lists.
+   */
+  const setCaption = useCallback(
+    async (id: string, caption: string | null): Promise<CaptionResult | { ok: true; photo?: undefined }> => {
+      const photo = sent.current.get(id);
+      if (photo) {
+        const saved = await sendCaption(slugOf(endpoint), photo.id, caption);
+        if (saved.ok) {
+          sent.current.set(id, saved.photo);
+          patch(id, { photo: saved.photo, caption: saved.photo.caption ?? null, captionError: undefined });
+        }
+        return saved;
+      }
+      captions.current.set(id, caption);
+      patch(id, { caption });
+      await saving.current.get(id);
+      await updatePending(id, { caption });
+      return { ok: true };
+    },
+    [endpoint, patch],
+  );
+
+  return { items, add, retry, dismiss, setCaption };
 }
+
+/** `/api/e/<slug>/photos?at=…` → `<slug>`. */
+const slugOf = (endpoint: string) => scopeOf(endpoint).split("/")[3];

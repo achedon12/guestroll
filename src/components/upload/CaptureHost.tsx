@@ -10,7 +10,8 @@ import type { Filter } from "@/lib/effects";
 import { FilterPicker } from "./FilterPicker";
 import { ChallengePicker } from "./ChallengePicker";
 import { ExposureCounter } from "./ExposureCounter";
-import { UploadTray } from "./UploadTray";
+import { CaptionDialog } from "@/components/guest/CaptionDialog";
+import { trayCaption, UploadTray } from "./UploadTray";
 import { useUploadQueue } from "./useUploadQueue";
 
 interface CaptureHostProps {
@@ -23,6 +24,10 @@ interface CaptureHostProps {
   remaining: number | null;
   sent: number;
   onUploaded: (photo: PhotoDto) => void;
+  /** A photo already sent changed: its caption, written from the tray. */
+  onPhotoChange: (photo: PhotoDto) => void;
+  /** The page's own copy of a photo it lists: changed from the viewer too, gone once deleted. */
+  listed: (id: string) => PhotoDto | undefined;
 }
 
 /**
@@ -30,7 +35,7 @@ interface CaptureHostProps {
  * capture component the event uses (see `capture/registry.ts`). Swapping the
  * capture component never touches the upload queue wired here.
  */
-export function CaptureHost({ event, spotId, doneChallenges, closedReason, remaining, sent, onUploaded }: CaptureHostProps) {
+export function CaptureHost({ event, spotId, doneChallenges, closedReason, remaining, sent, onUploaded, onPhotoChange, listed }: CaptureHostProps) {
   const t = useT();
   const [challengeId, setChallengeId] = useState<string | null>(null);
   const challenge = event.challenges.find((c) => c.id === challengeId);
@@ -47,6 +52,12 @@ export function CaptureHost({ event, spotId, doneChallenges, closedReason, remai
 
   // The challenge is read when the files are queued, so switching it later doesn't retag photos still uploading.
   const onFiles = (files: File[]) => queue.add(left === null ? files : files.slice(0, left), challenge?.id ?? null, event.captureFilters ? filter : "none");
+
+  // A sent photo's caption may change from the viewer below: the page's list is the one to read.
+  const items = queue.items.map((item) => (item.photo ? { ...item, photo: listed(item.photo.id) } : item));
+  // The print being captioned, by id: it keeps changing (progress) while the dialog is open.
+  const [captioning, setCaptioning] = useState<string | null>(null);
+  const captioned = items.find((i) => i.id === captioning);
 
   return (
     <div className="space-y-5">
@@ -67,7 +78,23 @@ export function CaptureHost({ event, spotId, doneChallenges, closedReason, remai
         )}
       </section>
       {event.captureFilters && !closedReason && <FilterPicker value={filter} onChange={setFilter} />}
-      <UploadTray items={queue.items} onRetry={queue.retry} onDismiss={queue.dismiss} />
+      <UploadTray items={items} onRetry={queue.retry} onDismiss={queue.dismiss} onCaption={event.captions ? (item) => setCaptioning(item.id) : undefined} />
+      {event.captions && (
+        <CaptionDialog
+          open={captioned !== undefined}
+          preview={captioned?.preview ?? ""}
+          initial={captioned ? trayCaption(captioned) : ""}
+          reviewed={event.moderation === "pre"}
+          onClose={() => setCaptioning(null)}
+          onSave={async (caption) => {
+            if (!captioned) return null;
+            const saved = await queue.setCaption(captioned.id, caption);
+            if (!saved.ok) return saved.error;
+            if (saved.photo) onPhotoChange(saved.photo);
+            return null;
+          }}
+        />
+      )}
     </div>
   );
 }

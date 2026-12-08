@@ -1,7 +1,7 @@
 "use client";
 
 /* eslint-disable @next/next/no-img-element -- photos come from an auth-checked route */
-import { ChevronLeft, ChevronRight, Download, Heart, Trash2, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Download, Heart, MessageSquareText, Trash2, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useT } from "@/components/I18nProvider";
 import { buttonClass } from "@/components/ui";
@@ -23,12 +23,14 @@ interface LightboxProps {
   onReact?: (photo: PhotoDto, on?: boolean) => void;
   /** Why the last heart didn't go through, shown under the button. */
   reactError?: string | null;
+  /** On the guest's own photos the server lets them caption: write, change or remove it. */
+  onCaption?: (photo: PhotoDto) => void;
 }
 
 /** Two taps closer than this are a double tap. */
 const DOUBLE_TAP_MS = 300;
 
-export function Lightbox({ photos, index, onIndex, canDownload, onDelete, onReact, reactError }: LightboxProps) {
+export function Lightbox({ photos, index, onIndex, canDownload, onDelete, onReact, reactError, onCaption }: LightboxProps) {
   const t = useT();
   const [confirming, setConfirming] = useState<string | null>(null);
   // A new key per double tap replays the big heart.
@@ -36,6 +38,7 @@ export function Lightbox({ photos, index, onIndex, canDownload, onDelete, onReac
   const lastTap = useRef<{ at: number; id: string } | null>(null);
   const photo = photos[index];
   const reactable = onReact !== undefined && photo?.reactions !== undefined;
+  const captionable = onCaption !== undefined && photo?.mine === true && photo.captionEditable === true;
 
   // Instagram's way: a double tap only ever adds the heart; taking it back is the button's job.
   const onPhotoTap = () => {
@@ -51,6 +54,8 @@ export function Lightbox({ photos, index, onIndex, canDownload, onDelete, onReac
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      // The caption dialog is open on top: its keys (Escape, arrows in the text) are its own.
+      if (document.querySelector("dialog[open]")) return;
       if (e.key === "Escape") onIndex(null);
       if (e.key === "ArrowRight") go(1);
       if (e.key === "ArrowLeft") go(-1);
@@ -118,10 +123,27 @@ export function Lightbox({ photos, index, onIndex, canDownload, onDelete, onReac
           </>
         )}
       </div>
-      {reactable && (
-        <div className="flex flex-col items-center gap-1 px-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
-          <HeartButton variant="viewer" reacted={photo.reacted ?? false} count={photo.reactions!} onToggle={() => onReact?.(photo)} />
-          {reactError && (
+      {(reactable || captionable || photo.caption) && (
+        <div className="flex flex-col items-center gap-2 px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+          {/* Under the photo, as on a print: plain text (never a link), in its own direction. */}
+          {photo.caption && (
+            <p className="max-w-prose text-center text-[15px] leading-snug text-pretty [overflow-wrap:anywhere]">
+              <span dir="auto">{photo.caption}</span>
+              {photo.captionStatus === "pending" && <span className="ml-2 text-sm whitespace-nowrap text-white/60">{t("guest.caption.pending")}</span>}
+            </p>
+          )}
+          {(reactable || captionable) && (
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              {captionable && (
+                <button type="button" onClick={() => onCaption?.(photo)} className={buttonClass("ghost", "md", "min-h-11 text-white hover:bg-white/10 hover:text-white")}>
+                  <MessageSquareText className="size-4" aria-hidden />
+                  {t(photo.caption ? "guest.caption.edit" : "guest.caption.add")}
+                </button>
+              )}
+              {reactable && <HeartButton variant="viewer" reacted={photo.reacted ?? false} count={photo.reactions!} onToggle={() => onReact?.(photo)} />}
+            </div>
+          )}
+          {reactable && reactError && (
             <p role="alert" className="text-sm text-[#ff8a7a]">
               {reactError}
             </p>
