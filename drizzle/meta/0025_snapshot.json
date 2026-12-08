@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "15993c67-09f2-4d82-8b66-24dce4829ee4",
+  "id": "ebc8b88f-b8d8-48c5-b373-c473b7c53f41",
   "prevId": "1e405a00-7323-46fd-b50d-a59c77ec1a76",
   "tables": {
     "account_events": {
@@ -103,12 +103,41 @@
           "notNull": false,
           "autoincrement": false
         },
+        "pending_email": {
+          "name": "pending_email",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "email_token_hash": {
+          "name": "email_token_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "email_token_expires_at": {
+          "name": "email_token_expires_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
         "password_hash": {
           "name": "password_hash",
           "type": "text",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
+        },
+        "password_login": {
+          "name": "password_login",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": true
         },
         "oidc_subject": {
           "name": "oidc_subject",

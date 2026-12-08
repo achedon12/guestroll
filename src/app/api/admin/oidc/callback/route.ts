@@ -55,13 +55,15 @@ export async function GET(request: Request) {
   // The provider may have its own second factor; an account that turned on Guestroll's still asks for it.
   if (hasTwoFactor(account)) {
     session.accountId = undefined;
-    session.pending = { accountId: account.id, version: account.sessionVersion, at: Date.now() };
+    session.pending = { accountId: account.id, version: account.sessionVersion, at: Date.now(), method: "sso" };
     await session.save();
     return NextResponse.redirect(`${origin}/admin/login?step=code`);
   }
   session.pending = undefined;
   session.accountId = account.id;
   session.version = account.sessionVersion;
+  session.authMethod = "sso";
+  session.authAt = Date.now();
   await session.save();
   touchLogin(account.id);
   track("login", null);

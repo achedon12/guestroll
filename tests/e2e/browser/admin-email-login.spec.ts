@@ -1,4 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
+import { simpleParser, type ParsedMail } from "mailparser";
+import { SMTPServer } from "smtp-server";
+import { SMTP_PORT } from "../../../playwright.config";
 import { messages } from "../../../src/lib/i18n/messages";
 import { startServer } from "../adminHelpers";
 import { ADMIN_EMAIL, ADMIN_PASSWORD, admin, client, uniqueSuffix } from "../helpers";
@@ -88,11 +91,15 @@ async function signInWithForm(page: Page, login: string, password = ADMIN_PASSWO
   await expect(page).toHaveURL(/\/admin$/);
 }
 
-/** An install upgraded from username sign-in: its owner has no email (no ADMIN_EMAIL either). */
+/**
+ * An install upgraded from username sign-in: its owner has no email (no
+ * ADMIN_EMAIL either), and email isn't set up: an owner sets its own address
+ * at once, after its password.
+ */
 test.describe("an account without an email yet", () => {
   let server: Awaited<ReturnType<typeof startServer>>;
   test.beforeAll(async () => {
-    server = await startServer(7, { ADMIN_EMAIL: "" });
+    server = await startServer(4, { ADMIN_EMAIL: "" });
   });
   test.afterAll(() => server?.stop());
 
@@ -135,5 +142,79 @@ test.describe("an account without an email yet", () => {
     expect((await api.post("/api/admin/login", { data: { email: "owner@example.test", password: ADMIN_PASSWORD } })).status()).toBe(200);
     await page.goto(`${server.url}/admin/settings/account`);
     await expect(page.getByText("You sign in with owner@example.test.")).toBeVisible();
+  });
+});
+
+/** The same account with email set up: the address counts only once the link sent to it is opened. */
+test.describe("a new sign-in address with email set up", () => {
+  const inbox: ParsedMail[] = [];
+  let sink: SMTPServer;
+  let server: Awaited<ReturnType<typeof startServer>>;
+  test.beforeAll(async () => {
+    sink = new SMTPServer({
+      authOptional: true,
+      disabledCommands: ["STARTTLS", "AUTH"],
+      onData(stream, _session, done) {
+        simpleParser(stream).then((mail) => {
+          inbox.push(mail);
+          done();
+        }, done);
+      },
+    });
+    await new Promise<void>((resolve) => sink.listen(SMTP_PORT + 1, "127.0.0.1", resolve));
+    server = await startServer(3, { ADMIN_EMAIL: "", SMTP_HOST: "127.0.0.1", SMTP_PORT: String(SMTP_PORT + 1), SMTP_FROM: "Guestroll <photos@example.test>", SMTP_ALLOW_PLAIN: "true" });
+  });
+  test.afterAll(async () => {
+    server?.stop();
+    await new Promise<void>((resolve) => (sink ? sink.close(resolve) : resolve()));
+  });
+
+  async function mailTo(to: string): Promise<ParsedMail> {
+    await expect.poll(() => inbox.some((m) => [m.to].flat().some((a) => a?.text.includes(to))), { timeout: 15_000 }).toBe(true);
+    return inbox.find((m) => [m.to].flat().some((a) => a?.text.includes(to)))!;
+  }
+
+  test("is confirmed by the link sent to it, from a page with a button; until then it signs nothing in", async ({ page }) => {
+    await page.goto(`${server.url}/admin/login`);
+    await fillSignIn(page, "en", "admin", ADMIN_PASSWORD);
+    const dialog = page.getByRole("dialog", { name: "Add your email address" });
+    await dialog.getByLabel("Email address").fill("Owner@Example.test");
+    await dialog.getByLabel("Current password").fill(ADMIN_PASSWORD);
+    await dialog.getByRole("button", { name: "Send the link" }).click();
+    await expect(dialog.getByRole("status")).toContainText("open the link sent to owner@example.test");
+    await dialog.getByRole("button", { name: "Close" }).click();
+    await expect(page.getByText("Confirm your new address: open the link sent to owner@example.test.")).toBeVisible();
+
+    // Pending: not a way in yet, the username still is.
+    const api = await client(server.url);
+    expect((await api.post("/api/admin/login", { data: { email: "owner@example.test", password: ADMIN_PASSWORD } })).status()).toBe(401);
+
+    const mail = await mailTo("owner@example.test");
+    expect(mail.subject).toBe("Confirm your sign-in address for Guestroll");
+    const link = /https?:\/\/[^\s"]+\/admin\/confirm-email\/[a-z0-9]{32}/.exec(mail.text ?? "")![0];
+    const confirmPage = await page.context().newPage();
+    // Opening the link alone (as a mail scanner would) changes nothing.
+    await confirmPage.goto(link.replace(/^https?:\/\/[^/]+/, server.url));
+    await expect(confirmPage.getByText("Your account will sign in with owner@example.test from now on.")).toBeVisible();
+    expect((await api.post("/api/admin/login", { data: { email: "owner@example.test", password: ADMIN_PASSWORD } })).status()).toBe(401);
+    await confirmPage.getByRole("button", { name: "Confirm this address" }).click();
+    await expect(confirmPage.getByRole("status")).toHaveText("Done: you now sign in with owner@example.test.");
+
+    expect((await api.post("/api/admin/login", { data: { email: "owner@example.test", password: ADMIN_PASSWORD } })).status()).toBe(200);
+    expect((await api.post("/api/admin/login", { data: { email: "admin", password: ADMIN_PASSWORD } })).status()).toBe(401);
+    // Used once.
+    await confirmPage.reload();
+    await expect(confirmPage.getByText("This link has expired, was already used")).toBeVisible();
+
+    // A later change tells the current address, and waits for the new one.
+    await page.goto(`${server.url}/admin/settings/account`);
+    await page.getByLabel("Email (sign-in)").fill("next@example.test");
+    await page.getByLabel("Current password").fill(ADMIN_PASSWORD);
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.getByText("Waiting for confirmation: next@example.test.")).toBeVisible();
+    expect((await mailTo("next@example.test")).subject).toBe("Confirm your sign-in address for Guestroll");
+    await expect.poll(() => inbox.filter((m) => [m.to].flat().some((a) => a?.text.includes("owner@example.test"))).length).toBe(2);
+    await page.getByRole("button", { name: "Cancel" }).click();
+    await expect(page.getByText("Waiting for confirmation")).toBeHidden();
   });
 });

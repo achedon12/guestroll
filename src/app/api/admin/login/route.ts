@@ -56,6 +56,8 @@ export async function POST(request: Request) {
   session.pending = undefined;
   session.accountId = account.id;
   session.version = account.sessionVersion;
+  session.authMethod = "password";
+  session.authAt = Date.now();
   await session.save();
   touchLogin(account.id);
   track("login", null);

@@ -362,7 +362,21 @@ export const accounts = sqliteTable(
      * account already had then), which signs in with its username.
      */
     email: text("email"),
+    /**
+     * A new address the account asked for itself, not confirmed yet: it signs
+     * nothing in, blocks no one and links no identity until the link sent to
+     * it is opened (`emailTokenHash`, sha256, until `emailTokenExpiresAt`).
+     */
+    pendingEmail: text("pending_email"),
+    emailTokenHash: text("email_token_hash"),
+    emailTokenExpiresAt: integer("email_token_expires_at"),
     passwordHash: text("password_hash").notNull(),
+    /**
+     * False for an account created by single sign-on, whose password is a
+     * random one nobody knows: it re-authenticates through its provider. True
+     * again once a password is set for it.
+     */
+    passwordLogin: integer("password_login", { mode: "boolean" }).notNull().default(true),
     /** `issuer|subject` of the single sign-on identity linked to this account; null without one. */
     oidcSubject: text("oidc_subject").unique(),
     role: text("role", { enum: ["owner", "organizer"] }).notNull(),

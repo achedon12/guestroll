@@ -49,6 +49,11 @@ function create() {
     // Setting it up or off from the settings, per account: its own budget, so a
     // fumbled setup doesn't lock the next sign-in.
     twoFactorSettings: new RateLimiter(10, MINUTE),
+    /**
+     * Confirmation links for a new sign-in address, per account: each one is
+     * an email to an address the account typed, and one to its current one.
+     */
+    emailConfirm: new RateLimiter(5, 60 * MINUTE),
     unlock: new RateLimiter(config.rateLimit.unlockPerMinute, MINUTE),
     /**
      * Wrong codes per event, across all clients, so rotating cookies or IPs

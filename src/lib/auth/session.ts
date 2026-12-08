@@ -10,8 +10,13 @@ export interface AdminSession {
   /** Must match `accounts.session_version`: a password change signs out every older cookie. */
   version?: number;
   /** Password checked, two-step code still to come: not signed in yet. */
-  pending?: { accountId: string; version: number; at: number };
+  pending?: { accountId: string; version: number; at: number; method?: AuthMethod };
+  /** How and when this session signed in: an account without a password re-authenticates by signing in again through its provider. */
+  authMethod?: AuthMethod;
+  authAt?: number;
 }
+
+export type AuthMethod = "password" | "sso";
 
 export interface GuestSession {
   guestId?: string;

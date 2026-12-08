@@ -145,8 +145,8 @@ test.describe("accounts", () => {
     expect((await moved.json()).account.email).toMatch(/^moved\.[a-z0-9]+@example\.test$/);
   });
 
-  test("everyone edits their own name; changing the email they sign in with asks for their password", async ({ baseURL }) => {
-    const { api, password } = await organizerOf(baseURL!, []);
+  test("everyone edits their own name; a new sign-in address asks for their password, then waits for its link", async ({ baseURL }) => {
+    const { api, password, account } = await organizerOf(baseURL!, []);
     const named = await api.patch("/api/admin/me", { data: { name: "Léa", role: "owner" } });
     expect((await named.json()).account).toMatchObject({ name: "Léa", role: "organizer" });
 
@@ -156,10 +156,18 @@ test.describe("accounts", () => {
     expect((await noPassword.json()).details).toEqual({ currentPassword: "required" });
     expect((await api.patch("/api/admin/me", { data: { email: next, currentPassword: "not-my-password" } })).status()).toBe(401);
     expect((await api.patch("/api/admin/me", { data: { email: ADMIN_EMAIL, currentPassword: password } })).status()).toBe(400);
+    // Email is set up on this instance: the address waits for the link sent to it.
     const changed = await api.patch("/api/admin/me", { data: { email: next, currentPassword: password } });
-    expect((await changed.json()).account.email).toBe(next.toLowerCase());
-    // The new address signs in; the session that changed it stays.
-    await signIn(baseURL!, next, password);
-    expect((await api.get("/api/admin/me")).status()).toBe(200);
+    expect(await changed.json()).toMatchObject({ confirming: true, account: { email: account.email, pendingEmail: next.toLowerCase() } });
+    expect((await (await client(baseURL!)).post("/api/admin/login", { data: { email: next, password } })).status()).toBe(401);
+    // Pending, it blocks no one: an owner can still invite that address.
+    const owner = await admin(baseURL!);
+    expect((await owner.post("/api/admin/invitations", { data: { email: next, role: "organizer", eventIds: [] } })).status()).toBe(201);
+    // An owner can't change their own address from Team, around the password and the link.
+    const me = (await (await owner.get("/api/admin/me")).json()).account;
+    const self = await owner.patch(`/api/admin/accounts/${me.id}`, { data: { email: `boss.${uniqueSuffix()}@example.test` } });
+    expect((await self.json()).details).toEqual({ email: "self" });
+    expect((await api.patch("/api/admin/me", { data: { cancelPendingEmail: true } })).ok()).toBe(true);
+    expect((await (await api.get("/api/admin/me")).json()).account.pendingEmail).toBeNull();
   });
 });

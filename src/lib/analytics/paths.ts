@@ -67,7 +67,7 @@ export function classifyPath(pathname: string): PageClass {
   if (first === "g" && rest.length === 1) return { scope: "guest", path: "/g/:link", title: title("gallery") };
 
   if (first === "admin") {
-    if (rest[0] === "invite") return "never";
+    if (rest[0] === "invite" || rest[0] === "confirm-email") return "never";
     if (rest[0] === "events" && rest.length === 3 && (rest[2] === "wall" || rest[2] === "poster")) return "never";
     const sub = rest.join("/");
     if (ADMIN_PAGES.has(sub)) return { scope: "admin", path: sub ? `/admin/${sub}` : "/admin", title: title(sub === "login" ? "sign-in" : "admin") };

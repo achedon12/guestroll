@@ -27,6 +27,8 @@ export async function POST(request: Request, { params }: RouteContext<"/api/admi
   session.pending = undefined;
   session.accountId = result.account.id;
   session.version = result.account.sessionVersion;
+  session.authMethod = "password";
+  session.authAt = Date.now();
   await session.save();
   touchLogin(result.account.id);
   return NextResponse.json({ ok: true }, { status: 201 });

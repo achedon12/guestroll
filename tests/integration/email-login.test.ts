@@ -209,6 +209,8 @@ describe("the migration to email sign-in", () => {
     const { readSetting } = await import("@/lib/settings");
     const emails = Object.fromEntries(listAccounts().map((a) => [a.username, a.email]));
     expect(emails).toEqual({ oldest: "lea@example.test", newer: null, newest: null, bob: "bob@example.test", blank: null, none: null });
+    // Addresses kept by the migration were set by the operator: confirmed, nothing pending; passwords stay usable.
+    expect(listAccounts().every((a) => a.pendingEmail === null && a.emailTokenHash === null && a.passwordLogin)).toBe(true);
 
     // Said once in the logs, at start.
     bootstrapAdmin();

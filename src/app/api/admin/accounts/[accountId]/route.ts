@@ -25,7 +25,13 @@ export async function PATCH(request: Request, { params }: Context) {
   if (!parsed.ok) return apiError("bad_request", parsed.errors);
   const { password, ...fields } = parsed.value;
 
-  if (fields.email && emailTaken(fields.email, account.id)) return apiError("bad_request", { email: "taken" });
+  // Unchanged: left alone, so an address the account is confirming stays pending.
+  if (fields.email === account.email) delete fields.email;
+  if (fields.email) {
+    if (emailTaken(fields.email, account.id)) return apiError("bad_request", { email: "taken" });
+    // Your own address changes from your account page, which re-authenticates (and confirms it by email).
+    if (account.id === admin.id) return apiError("bad_request", { email: "self" });
+  }
   if (fields.username && fields.username !== account.username) {
     if (passwordManagedByEnv(account)) return apiError("bad_request", { username: "managed_by_env" });
     if (getAccountByUsername(fields.username)) return apiError("bad_request", { username: "taken" });

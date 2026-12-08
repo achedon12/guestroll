@@ -107,6 +107,9 @@ export function resolveAccount(identity: Identity): Resolution {
   const linked = db.select().from(accounts).where(eq(accounts.oidcSubject, identity.subject)).get();
   if (linked) return { account: linked };
 
+  // Only ever on `accounts.email`, which holds confirmed addresses (set by an owner,
+  // the operator, an accepted invitation or an opened confirmation link): never on
+  // an address an account asked for and hasn't confirmed (`pending_email`).
   if (config.oidc.linkByEmail && identity.email && identity.emailVerified) {
     const byEmail = db
       .select()
@@ -128,8 +131,10 @@ export function resolveAccount(identity: Identity): Resolution {
     role: "organizer",
     eventIds: [],
     // Signs in through the provider only: a real hash (a fake one made bcrypt throw on a
-    // password attempt) of a random password nobody knows.
+    // password attempt) of a random password nobody knows, and marked as such: it
+    // re-authenticates through its provider (see PATCH /api/admin/me).
     passwordHash: hashPassword(randomToken(32)),
+    passwordLogin: false,
   });
   return { account: db.update(accounts).set({ oidcSubject: identity.subject }).where(eq(accounts.id, account.id)).returning().get() };
 }

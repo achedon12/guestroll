@@ -7,7 +7,8 @@ import { oidcEnabled } from "@/lib/auth/oidc";
 import { config } from "@/lib/config";
 import { LanguagePicker } from "@/components/LanguagePicker";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { getAccount } from "@/lib/accounts";
+import { getAccount, toAccountDto } from "@/lib/accounts";
+import { emailModeFor } from "@/lib/emailMode";
 import { passwordManagedByEnv } from "@/lib/auth/admin";
 import { recoveryCodesLeft } from "@/lib/auth/twoFactor";
 import { requireAdminPage } from "@/lib/auth/guard";
@@ -22,7 +23,14 @@ export default async function AccountSettingsPage({ searchParams }: { searchPara
   return (
     <>
       <SettingsSection id="profile" title={t("admin.profile.title")} description={t("admin.profile.lead")}>
-        <ProfileForm username={account.username} initialName={account.name} initialEmail={account.email} sso={Boolean(account.oidcSubject)} emailLocked={config.demo.enabled} />
+        <ProfileForm
+          username={account.username}
+          initialName={account.name}
+          initialEmail={account.email}
+          initialPending={toAccountDto(account).pendingEmail}
+          passwordLogin={account.passwordLogin}
+          emailMode={emailModeFor(account.role)}
+        />
       </SettingsSection>
       <SettingsSection id="password" title={t("admin.settingsPage.passwordTitle")} description={t("admin.settingsPage.passwordLead")}>
         {passwordManagedByEnv(account) ? <p className="rounded-lg bg-sunken p-3 text-sm text-ink-soft">{t("admin.settingsPage.managedByEnv")}</p> : <PasswordForm />}

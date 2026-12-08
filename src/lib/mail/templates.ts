@@ -223,6 +223,28 @@ export function pendingMail(c: Common & { event: string; accent: string; url: st
   );
 }
 
+/** To the new address an account asked to sign in with: the only way it becomes the sign-in address. */
+export function confirmEmailMail(c: Common & { email: string; url: string; expiresAt: number }): RenderedMail {
+  const m = mailMessages[c.locale];
+  const date = new Intl.DateTimeFormat(c.locale, { dateStyle: "long", timeStyle: "short" }).format(new Date(c.expiresAt));
+  return make(m, c, fill(m.confirmEmail.subject, { app: c.app }), {
+    title: m.confirmEmail.title,
+    paragraphs: [fill(m.confirmEmail.body, { app: c.app, email: c.email })],
+    cta: { label: m.confirmEmail.cta, url: c.url },
+    notes: [fill(m.confirmEmail.expires, { date })],
+  });
+}
+
+/** To the current address, when the account asks for another one. */
+export function emailChangeMail(c: Common & { email: string; url: string }): RenderedMail {
+  const m = mailMessages[c.locale];
+  return make(m, c, fill(m.emailChange.subject, { app: c.app }), {
+    title: m.emailChange.title,
+    paragraphs: [fill(m.emailChange.body, { app: c.app, email: c.email }), m.emailChange.warning],
+    cta: { label: m.emailChange.cta, url: c.url },
+  });
+}
+
 export function failedLoginsMail(c: Common & { url: string; count: number }): RenderedMail {
   const m = mailMessages[c.locale];
   return make(m, c, fill(m.failedLogins.subject, { app: c.app, count: c.count }), {
