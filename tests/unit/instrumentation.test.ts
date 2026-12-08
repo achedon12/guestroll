@@ -22,18 +22,29 @@ describe("server start", () => {
     expect(error).toHaveBeenCalledWith('[config] MAX_UPLOAD_MB must be an integer >= 1 (got "25.0")');
   });
 
-  it("exits with code 1 on an ADMIN_EMAIL that isn't an email address", async () => {
-    vi.resetModules();
-    vi.stubEnv("NEXT_RUNTIME", "nodejs");
-    vi.stubEnv("ADMIN_EMAIL", "admin");
-    const error = vi.spyOn(console, "error").mockImplementation(() => {});
-    const exit = vi.spyOn(process, "exit").mockImplementation(((code?: number) => {
-      throw new Error(`exit ${code}`);
-    }) as typeof process.exit);
-    const { register } = await import("@/instrumentation");
-    await expect(register()).rejects.toThrow("exit 1");
-    expect(exit).toHaveBeenCalledWith(1);
-    expect(error).toHaveBeenCalledWith('[config] ADMIN_EMAIL must be an email address (got "admin")');
+  it("keeps running on an ADMIN_EMAIL that isn't an email address, ignoring it, with a warning", async () => {
+    const env = await freshEnv({ NEXT_RUNTIME: "nodejs", ADMIN_EMAIL: "admin" });
+    delete (globalThis as { guestrollEmailWarned?: unknown }).guestrollEmailWarned;
+    try {
+      vi.doMock("@/lib/scheduler", () => ({ startScheduler: vi.fn() }));
+      vi.doMock("@/lib/backupSchedule", () => ({ startBackupSchedule: vi.fn() }));
+      vi.spyOn(console, "log").mockImplementation(() => {});
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+      const exit = vi.spyOn(process, "exit").mockImplementation(((code?: number) => {
+        throw new Error(`exit ${code}`);
+      }) as typeof process.exit);
+      const { register } = await import("@/instrumentation");
+      await expect(register()).resolves.toBeUndefined();
+      expect(exit).not.toHaveBeenCalled();
+      expect(warn).toHaveBeenCalledWith('[config] ADMIN_EMAIL must be an email address (got "admin"): ignored, as if unset (no sign-in address, no alerts to it).');
+      // Neither the owner's sign-in address nor where alerts go.
+      expect((await import("@/lib/accounts")).getAccountByUsername("admin")?.email).toBeNull();
+      expect((await import("@/lib/mail/settings")).getAdminEmail()).toBe("");
+    } finally {
+      vi.doUnmock("@/lib/scheduler");
+      vi.doUnmock("@/lib/backupSchedule");
+      env.cleanup();
+    }
   });
 
   it("exits with code 1 on an analytics tracker that isn't https", async () => {

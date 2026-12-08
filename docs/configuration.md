@@ -104,14 +104,16 @@ Each visitor gets, in this order:
 |---|---|---|
 | `ADMIN_USERNAME` | `admin` | Internal name of the owner account created on first start: the one `ADMIN_PASSWORD` and `ADMIN_EMAIL` apply to. People sign in with an email; this account signs in with its username only while it has no email (see below). |
 | `ADMIN_PASSWORD` | *(generated)* | Password of that owner account. When set, it wins on every start (and the account stays an owner): it is the way back in if every other password is lost. When empty, a password is generated on first start and printed once in the logs; change it in **Admin → Settings**. Other accounts are created from the admin. |
-| `ADMIN_EMAIL` | *(none)* | Also the sign-in address of that owner account while it has none of its own (see below). Must be an email address: anything else stops the server at start. |
+| `ADMIN_EMAIL` | *(none)* | Also the sign-in address of that owner account while it has none of its own (see below). A value that isn't an email address is ignored, as if unset (for sign-in and for alerts), with a `[config]` warning at start; the server keeps running. |
 
 ### Signing in
 
 The admin signs in with an **email address and a password**. Every account
 has its own address, one account per address (compared without case), set
 when the account is created or invited, and changed from **Settings → Your
-account** (the current password is asked) or by an owner in **Team**.
+account** (the current password is asked and, with email set up, the new
+address only counts once the link sent to it is opened) or by an owner in
+**Team**.
 
 The owner account created on first start (`ADMIN_USERNAME`) gets `ADMIN_EMAIL`
 as its sign-in address: on first start, and on any later start while it has no
@@ -130,6 +132,17 @@ Accounts made before sign-in moved to the email (Guestroll 0.8 and older) keep
 signing in with their **username**, typed in the same field, as long as they
 have no email: nobody is locked out by the upgrade. After signing in, they are
 asked to add one (it can wait); once added, the username no longer signs in.
+
+### Locked out of the admin
+
+- **Which address?** The first owner's sign-in address is the value of
+  `ADMIN_EMAIL` (unless it was changed in **Settings → Your account** since).
+  Once that account has an email, its username (`admin`) no longer signs in:
+  use the address.
+- **Which password?** Set `ADMIN_PASSWORD` and restart: it becomes that
+  account's password on every start, and the account stays an owner.
+- Two-step verification lost too? Sign in with a recovery code, or have
+  another owner reset it in **Team**.
 | `SESSION_SECRET` | *(generated)* | Key that signs and encrypts cookies, 32+ characters. When empty, one is generated and stored in `DATA_DIR/.session-secret`. Changing it signs everyone out. |
 | `TRUST_PROXY` | `false` | Read the client IP from `X-Forwarded-For` and the host from `X-Forwarded-Host`. Turn it on **only** behind a reverse proxy you control, or rate limits can be dodged with a forged header. |
 | `SECURE_COOKIES` | `true` in production | Cookies only travel over HTTPS. Set to `false` only to test over plain HTTP on a local network. |
@@ -175,7 +188,7 @@ same in **Admin → Settings → System**. When `ANALYTICS_PROVIDER` is set
 | `ANALYTICS_SITE_ID` | *(none)* | Matomo: the site's number (`1`). Umami: the website's ID (a UUID). Plausible: the domain the site was added with (`photos.example.com`). |
 | `ANALYTICS_SCOPE` | `home` | Which pages are counted, comma-separated: `home` (the root address), `admin` (sign-in, dashboard, events, settings), `guest` (albums `/e/…` and gallery links `/g/…`). |
 
-Like every setting, an invalid value stops the server at startup with a
+Like every setting (except `ADMIN_EMAIL`, which is ignored with a warning), an invalid value stops the server at startup with a
 `[config]` line naming the variable; so does `ANALYTICS_URL`,
 `ANALYTICS_SITE_ID` or `ANALYTICS_SCOPE` set without `ANALYTICS_PROVIDER`.
 With `ANALYTICS_PROVIDER=none`, the others are still checked when set.
@@ -325,7 +338,7 @@ stored encrypted (AES-256-GCM, key derived from `SESSION_SECRET`). When
 | `SMTP_USER` / `SMTP_PASSWORD` | *(none)* | Credentials, when the server asks for them. |
 | `SMTP_FROM` | `SMTP_USER` | Sender, e.g. `Guestroll <photos@example.com>`. |
 | `SMTP_ALLOW_PLAIN` | `false` | With a user set, the login is only sent once the connection is encrypted (implicit TLS or STARTTLS), so nobody on the path can strip STARTTLS and read it. `true` for a relay without TLS on the same machine or a trusted network. |
-| `ADMIN_EMAIL` | *(none)* | Where alerts and event summaries go. Settable in the admin when empty. Also the first owner's sign-in address while it has none (see [Signing in](#signing-in)); an invalid address stops the server at start. |
+| `ADMIN_EMAIL` | *(none)* | Where alerts and event summaries go. Settable in the admin when empty. Also the first owner's sign-in address while it has none (see [Signing in](#signing-in)). A value that isn't an email address is ignored, as if unset, with a `[config]` warning at start. |
 | `SCHEDULER_INTERVAL_SECONDS` | `60` | How often the background worker sends queued mail, closes scheduled events and checks alerts. `0` turns it off. |
 
 Emails wait in a queue in the database and are retried after 1, 5, 15 minutes,

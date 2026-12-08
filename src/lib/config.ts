@@ -41,14 +41,24 @@ function oneOf<T extends string>(name: string, allowed: readonly T[], fallback: 
 
 /**
  * An email address, trimmed and lowercase; unset or blank is "". Anything
- * else stops the server: the owner may sign in with it.
+ * else is ignored, as if unset, with one warning: before it was a sign-in
+ * address it was only where alerts go, and an odd value there must not stop
+ * an instance that ran with it.
  */
+const warnedEmail = globalThis as unknown as { guestrollEmailWarned?: Record<string, string> };
+
 function email(name: string): string {
   const raw = process.env[name];
   if (!raw?.trim()) return "";
   const value = parseEmail(raw);
-  if (!value) throw new Error(`${name} must be an email address (got "${raw}")`);
-  return value;
+  if (value) return value;
+  // Once per value and process: each server bundle evaluates this module on its own.
+  const seen = (warnedEmail.guestrollEmailWarned ??= {});
+  if (seen[name] !== raw) {
+    seen[name] = raw;
+    console.warn(`[config] ${name} must be an email address (got "${raw}"): ignored, as if unset (no sign-in address, no alerts to it).`);
+  }
+  return "";
 }
 
 /**
