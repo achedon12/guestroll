@@ -6,7 +6,7 @@ import { buttonClass } from "@/components/ui";
 import { oidcEnabled } from "@/lib/auth/oidc";
 import { getAdmin } from "@/lib/auth/admin";
 import { config } from "@/lib/config";
-import { DEMO_PASSWORD, DEMO_USERNAME } from "@/lib/demo/seed";
+import { DEMO_EMAIL, DEMO_PASSWORD } from "@/lib/demo/seed";
 import { getT } from "@/lib/i18n/server";
 
 export const dynamic = "force-dynamic";
@@ -34,7 +34,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           <p className="flex items-center gap-3 text-xs text-ink-muted before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">{t("admin.sso.or")}</p>
         </>
       )}
-      <LoginForm demo={config.demo.enabled ? { username: DEMO_USERNAME, password: DEMO_PASSWORD } : undefined} initialStep={step === "code" ? "code" : "password"} />
+      <LoginForm demo={config.demo.enabled ? { email: DEMO_EMAIL, password: DEMO_PASSWORD } : undefined} initialStep={step === "code" ? "code" : "password"} />
     </AuthShell>
   );
 }

@@ -2,7 +2,18 @@ import "server-only";
 import bcrypt from "bcryptjs";
 import { eq } from "drizzle-orm";
 import { cache } from "react";
-import { countAccounts, createAccount, getAccount, getAccountByUsername, hashPassword, accountEventIds, setAccountPassword } from "@/lib/accounts";
+import {
+  accountEventIds,
+  countAccounts,
+  createAccount,
+  emailTaken,
+  findAccountForLogin,
+  getAccount,
+  getAccountByUsername,
+  hashPassword,
+  setAccountPassword,
+  updateAccount,
+} from "@/lib/accounts";
 import { config } from "@/lib/config";
 import { getDb } from "@/lib/db/client";
 import { accounts, type AccountRow } from "@/lib/db/schema";
@@ -29,8 +40,9 @@ const LEGACY_VERSION_KEY = "admin_password_version";
 export const passwordManagedByEnv = (account: Pick<AccountRow, "username">): boolean =>
   Boolean(config.adminPassword) && account.username === config.adminUsername;
 
-function printGenerated(username: string, password: string) {
-  const lines = ["Guestroll admin account (shown once):", `username: ${username}`, `password: ${password}`, "Change it in Admin → Settings, or set ADMIN_PASSWORD."];
+function printGenerated(login: { email: string | null; username: string }, password: string) {
+  const signIn = login.email ? `email: ${login.email}` : `username: ${login.username}`;
+  const lines = ["Guestroll admin account (shown once):", signIn, `password: ${password}`, "Change it in Admin → Settings, or set ADMIN_PASSWORD."];
   const width = Math.max(...lines.map((l) => l.length)) + 4;
   const row = (text: string) => `  │  ${text.padEnd(width - 4)}  │`;
   console.log(["", `  ┌${"─".repeat(width)}┐`, ...lines.map(row), `  └${"─".repeat(width)}┘`, ""].join("\n"));
@@ -49,11 +61,16 @@ export function forgetBootstrap(): void {
  * generated and printed to the logs. There is no public "create the admin"
  * page that a stranger could reach first. Afterwards, ADMIN_PASSWORD keeps
  * that account's password in sync.
+ *
+ * That account (named by ADMIN_USERNAME) signs in with ADMIN_EMAIL while it
+ * has no email of its own and no other account uses that address.
  */
 export function bootstrapAdmin(): void {
   if (bootstrapped) return;
   bootstrapped = true;
+  reportClearedEmails();
   const username = config.adminUsername;
+  const email = config.adminEmail || null;
 
   if (countAccounts() === 0) {
     const legacy = readSetting(LEGACY_HASH_KEY);
@@ -63,9 +80,9 @@ export function bootstrapAdmin(): void {
     else {
       const generated = randomToken(16);
       passwordHash = hashPassword(generated);
-      printGenerated(username, generated);
+      printGenerated({ email, username }, generated);
     }
-    createAccount({ username, name: "", email: null, role: "owner", eventIds: [], passwordHash });
+    createAccount({ username, name: "", email, role: "owner", eventIds: [], passwordHash });
     deleteSetting(LEGACY_HASH_KEY);
     deleteSetting(LEGACY_VERSION_KEY);
     return;
@@ -74,22 +91,63 @@ export function bootstrapAdmin(): void {
   if (config.adminPassword) {
     const account = getAccountByUsername(username);
     if (!account) {
-      createAccount({ username, name: "", email: null, role: "owner", eventIds: [], passwordHash: hashPassword(config.adminPassword) });
+      const free = email && !emailTaken(email) ? email : null;
+      createAccount({ username, name: "", email: free, role: "owner", eventIds: [], passwordHash: hashPassword(config.adminPassword) });
     } else {
       if (!bcrypt.compareSync(config.adminPassword, account.passwordHash)) setAccountPassword(account.id, hashPassword(config.adminPassword));
       // The env account is the way back in: it is always an owner.
       if (account.role !== "owner") getDb().update(accounts).set({ role: "owner" }).where(eq(accounts.id, account.id)).run();
     }
   }
+  seedOwnerEmail();
 }
 
-// Compared against when the username doesn't exist, so a wrong username takes
-// as long as a wrong password and usernames can't be probed by timing.
+/**
+ * ADMIN_EMAIL becomes the sign-in address of the ADMIN_USERNAME owner while
+ * that account has none: an install upgraded from username sign-in signs in
+ * with the address it already set for alerts. Never replaces an address the
+ * account has, never takes one another account signs in with.
+ */
+function seedOwnerEmail(): void {
+  const email = config.adminEmail;
+  if (!email) return;
+  const account = getAccountByUsername(config.adminUsername);
+  if (!account || account.email || account.role !== "owner") return;
+  if (emailTaken(email, account.id)) {
+    console.warn(`[accounts] ADMIN_EMAIL (${email}) already signs another account in: "${account.username}" keeps signing in with its username until it gets an email.`);
+    return;
+  }
+  updateAccount(account.id, { email });
+  console.log(`[accounts] "${account.username}" now signs in with ${email} (ADMIN_EMAIL).`);
+}
+
+// Left by the migration that moved sign-in to the email (drizzle/0025).
+const CLEARED_EMAILS_KEY = "accounts_email_cleared";
+
+/** Says once, in the logs, which accounts lost an email they shared with an older account. */
+function reportClearedEmails(): void {
+  const raw = readSetting(CLEARED_EMAILS_KEY);
+  if (raw === undefined) return;
+  deleteSetting(CLEARED_EMAILS_KEY);
+  let cleared: { username: string; email: string }[] = [];
+  try {
+    cleared = JSON.parse(raw) as typeof cleared;
+  } catch {
+    return;
+  }
+  for (const { username, email } of cleared) {
+    console.warn(`[accounts] ${email} was the email of several accounts: the oldest keeps it; "${username}" lost it and signs in with its username until it adds another one.`);
+  }
+}
+
+// Compared against when no account matches, so an unknown email takes as long
+// as a wrong password and addresses can't be probed by timing.
 const DUMMY_HASH = bcrypt.hashSync("guestroll-dummy-password", 12);
 
-export async function verifyLogin(username: string, password: string): Promise<AccountRow | null> {
+/** `identifier`: an email, or the username of an account that has no email yet. */
+export async function verifyLogin(identifier: string, password: string): Promise<AccountRow | null> {
   bootstrapAdmin();
-  const account = getAccountByUsername(username);
+  const account = findAccountForLogin(identifier);
   const ok = await bcrypt.compare(password, account?.passwordHash ?? DUMMY_HASH);
   return ok && account ? account : null;
 }

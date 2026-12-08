@@ -14,7 +14,7 @@ import { useAction } from "./useAction";
 
 const ROLES = ["organizer", "owner"] as const;
 
-/** Invite someone by email: they pick their own username and password from the link. */
+/** Invite someone by email: they pick their password from the link, and sign in with that address. */
 export function InvitationsSection({ events, locale, initial }: { events: { id: string; name: string }[]; locale: string; initial: InvitationDto[] }) {
   const t = useT();
   const [pending, setPending] = useState<InvitationDto[]>(initial);
@@ -47,7 +47,9 @@ export function InvitationsSection({ events, locale, initial }: { events: { id: 
       setEventIds([]);
       await load();
     } catch (err) {
-      setError(err instanceof ApiError && err.details?.email ? t("admin.invitations.emailInvalid") : errorText(t, err instanceof ApiError ? err.code : undefined));
+      const detail = err instanceof ApiError ? err.details?.email : undefined;
+      if (detail === "taken") setError(t("admin.invitations.emailTaken"));
+      else setError(detail ? t("admin.invitations.emailInvalid") : errorText(t, err instanceof ApiError ? err.code : undefined));
     } finally {
       setBusy(false);
     }
@@ -64,8 +66,8 @@ export function InvitationsSection({ events, locale, initial }: { events: { id: 
   return (
     <SettingsSection id="invitations" title={t("admin.invitations.title")} description={t("admin.invitations.hint")}>
       <form onSubmit={invite} className="space-y-4">
-        <Field label={t("admin.accounts.email")} error={error}>
-          {(field) => <Input {...field} type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="lea@example.com" required />}
+        <Field label={t("admin.loginEmail")} error={error}>
+          {(field) => <Input {...field} type="email" inputMode="email" autoComplete="off" spellCheck={false} value={email} onChange={(e) => setEmail(e.target.value)} placeholder="lea@example.com" required />}
         </Field>
         <div className="space-y-2">
           <p className="text-sm font-medium">{t("admin.accounts.role")}</p>

@@ -15,7 +15,7 @@ export default async function InvitePage({ params }: { params: Promise<{ token: 
   const t = await getT();
   return (
     <AuthShell appName={config.appName} title={t("admin.invite.title", { app: config.appName })} lead={invitation ? t("admin.invite.hint", { email: invitation.email }) : t("admin.invite.invalid")}>
-      {invitation && <InviteForm token={token} />}
+      {invitation && <InviteForm token={token} email={invitation.email} />}
     </AuthShell>
   );
 }

@@ -1,9 +1,9 @@
 import "server-only";
 import bcrypt from "bcryptjs";
-import { and, asc, count, eq, ne, sql } from "drizzle-orm";
+import { and, asc, count, eq, isNull, ne, sql } from "drizzle-orm";
 import { getDb } from "@/lib/db/client";
 import { accountEvents, accounts, type AccountRole, type AccountRow } from "@/lib/db/schema";
-import { newId } from "@/lib/security/ids";
+import { newId, randomToken } from "@/lib/security/ids";
 
 /** What the admin UI may know about an account: never the hash. */
 export interface AccountDto {
@@ -41,6 +41,52 @@ export function toAccountDto(account: AccountRow): AccountDto {
 export const getAccount = (id: string) => getDb().select().from(accounts).where(eq(accounts.id, id)).get();
 export const getAccountByUsername = (username: string) =>
   getDb().select().from(accounts).where(eq(accounts.username, username.trim().toLowerCase())).get();
+/** Emails are stored trimmed and lowercase: `Lea@Example.com ` finds `lea@example.com`. */
+export const getAccountByEmail = (email: string) =>
+  getDb().select().from(accounts).where(eq(accounts.email, email.trim().toLowerCase())).get();
+
+/** What the sign-in field is compared on: trimmed, lowercase. Also the rate limiters' key. */
+export const normalizeLogin = (identifier: string) => identifier.trim().toLowerCase();
+
+/**
+ * The account a sign-in names: by its email or, for an account without one
+ * yet (made before sign-in moved to the email), by its username. Usernames
+ * can't contain `@`, so the two never collide.
+ */
+export function findAccountForLogin(identifier: string): AccountRow | undefined {
+  const login = normalizeLogin(identifier);
+  if (!login) return undefined;
+  if (login.includes("@")) return getAccountByEmail(login);
+  return getDb()
+    .select()
+    .from(accounts)
+    .where(and(eq(accounts.username, login), isNull(accounts.email)))
+    .get();
+}
+
+/** True when an account other than `exceptId` already signs in with this email. */
+export function emailTaken(email: string, exceptId?: string): boolean {
+  const other = getAccountByEmail(email);
+  return Boolean(other && other.id !== exceptId);
+}
+
+/** A free username made from an email (or any hint): accounts still have one, internally, but nobody types it anymore. */
+export function freeUsername(hint: string): string {
+  const wanted =
+    hint
+      .split("@")[0]
+      .toLowerCase()
+      .replace(/[^a-z0-9._-]/g, "")
+      .replace(/^[^a-z0-9]+/, "")
+      .slice(0, 24) || "user";
+  const base = wanted.length >= 2 ? wanted : `${wanted}user`;
+  let candidate = base;
+  while (getAccountByUsername(candidate)) candidate = `${base}-${randomToken(4)}`;
+  return candidate;
+}
+
+// The unique index compares bytes: one spelling per address.
+const normalizeEmail = (email: string | null | undefined) => email?.trim().toLowerCase() || null;
 export const listAccounts = () => getDb().select().from(accounts).orderBy(asc(accounts.createdAt)).all();
 export const countAccounts = () => getDb().select({ n: count() }).from(accounts).get()?.n ?? 0;
 
@@ -73,7 +119,7 @@ export function createAccount(input: AccountInput & { passwordHash: string }): A
   return getDb().transaction(() => {
     const row = getDb()
       .insert(accounts)
-      .values({ id: newId(), username: input.username, name: input.name, email: input.email, role: input.role, passwordHash: input.passwordHash })
+      .values({ id: newId(), username: input.username, name: input.name, email: normalizeEmail(input.email), role: input.role, passwordHash: input.passwordHash })
       .returning()
       .get();
     setEvents(row.id, input.role, input.eventIds);
@@ -84,6 +130,7 @@ export function createAccount(input: AccountInput & { passwordHash: string }): A
 export function updateAccount(id: string, input: Partial<AccountInput>): AccountRow | undefined {
   return getDb().transaction(() => {
     const { eventIds, ...fields } = input;
+    if (fields.email !== undefined) fields.email = normalizeEmail(fields.email);
     const row = Object.keys(fields).length
       ? getDb().update(accounts).set(fields).where(eq(accounts.id, id)).returning().get()
       : getAccount(id);

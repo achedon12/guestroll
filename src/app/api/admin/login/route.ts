@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { touchLogin } from "@/lib/accounts";
+import { normalizeLogin, touchLogin } from "@/lib/accounts";
 import { track } from "@/lib/activity";
 import { verifyLogin } from "@/lib/auth/admin";
 import { hasTwoFactor } from "@/lib/auth/twoFactor";
@@ -18,14 +18,17 @@ export async function POST(request: Request) {
     if (!perIp.allowed) return rateLimited(perIp.retryAfterMs);
   }
 
-  const body = (await readJson(request)) as { username?: unknown; password?: unknown } | undefined;
-  // Without a username, the owner created on first start: installs from before
-  // accounts existed keep signing in with the password alone.
-  const username = typeof body?.username === "string" && body.username.trim() ? body.username : config.adminUsername;
+  // `email`: an email address, or the username of an account that has none yet
+  // (made before sign-in moved to the email). `username` is its older name.
+  const body = (await readJson(request)) as { email?: unknown; username?: unknown; password?: unknown } | undefined;
+  const given = [body?.email, body?.username].find((v): v is string => typeof v === "string" && v.trim() !== "");
+  // Without either, the owner created on first start, while it has no email:
+  // installs from before accounts existed signed in with the password alone.
+  const identifier = normalizeLogin(given ?? config.adminUsername);
   const password = typeof body?.password === "string" ? body.password : "";
 
   // Taken before the password check, so parallel guesses all count; cleared on success.
-  const client = `${ip}:${username.trim().toLowerCase()}`;
+  const client = `${ip}:${identifier}`;
   for (const [limiter, key] of [
     [limiters.login, client],
     [limiters.loginFailures, ip],
@@ -34,7 +37,7 @@ export async function POST(request: Request) {
     if (!check.allowed) return rateLimited(check.retryAfterMs);
   }
 
-  const account = password ? await verifyLogin(username, password) : null;
+  const account = password ? await verifyLogin(identifier, password) : null;
   if (!account) {
     track("login_failed", null);
     return apiError("unauthorized");

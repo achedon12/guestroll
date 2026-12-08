@@ -1,4 +1,6 @@
+import { AddEmailPrompt } from "@/components/admin/AddEmailPrompt";
 import { AdminFooter } from "@/components/admin/AdminFooter";
+import { getAccount } from "@/lib/accounts";
 import { AdminNav } from "@/components/admin/AdminNav";
 import { AdminProviders } from "@/components/admin/AdminProviders";
 import { Brand } from "@/components/Brand";
@@ -47,6 +49,8 @@ export default async function PanelLayout({ children }: { children: React.ReactN
             }
           />
           {admin.role === "owner" && update && <UpdateBanner version={update.version} />}
+          {/* An account made before sign-in moved to the email: asked for one until it has it. */}
+          {!admin.email && !config.demo.enabled && <AddEmailPrompt username={admin.username} sso={Boolean(getAccount(admin.id)?.oidcSubject)} />}
           <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-8 pb-16 sm:px-8 sm:pt-10">{children}</main>
           <AdminFooter links={supportLinks(config.support)} t={t} />
         </div>

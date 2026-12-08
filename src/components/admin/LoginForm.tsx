@@ -7,17 +7,22 @@ import { Button, Field, Input, PasswordInput } from "@/components/ui";
 import { ApiError, api } from "@/lib/client/api";
 import { errorText } from "@/lib/i18n/errors";
 
-/** Username and password, then a code from the authenticator app when the account has one. */
-export function LoginForm({ demo, initialStep = "password" }: { demo?: { username: string; password: string }; initialStep?: "password" | "code" }) {
+/**
+ * Email and password, then a code from the authenticator app when the account
+ * has one. An account without an email yet (made before sign-in moved to the
+ * email) types its username in the same field.
+ */
+export function LoginForm({ demo, initialStep = "password" }: { demo?: { email: string; password: string }; initialStep?: "password" | "code" }) {
   const t = useT();
   const router = useRouter();
   // "code" when coming back from the identity provider with an account that has two-step verification.
   const [step, setStep] = useState<"password" | "code">(initialStep);
-  const [username, setUsername] = useState(demo?.username ?? "");
+  const [email, setEmail] = useState(demo?.email ?? "");
   const [password, setPassword] = useState(demo?.password ?? "");
   const [code, setCode] = useState("");
   const [recovery, setRecovery] = useState(false);
   const [error, setError] = useState<string>();
+  const [missing, setMissing] = useState<"email" | "password">();
   const [busy, setBusy] = useState(false);
 
   function done() {
@@ -25,12 +30,18 @@ export function LoginForm({ demo, initialStep = "password" }: { demo?: { usernam
     router.refresh();
   }
 
-  async function submitPassword(e: FormEvent) {
+  async function submitPassword(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    setBusy(true);
     setError(undefined);
+    const empty = !email.trim() ? "email" : !password ? "password" : undefined;
+    setMissing(empty);
+    if (empty) {
+      (e.currentTarget.elements.namedItem(empty) as HTMLInputElement | null)?.focus();
+      return;
+    }
+    setBusy(true);
     try {
-      const res = await api<{ ok: boolean; codeRequired?: boolean }>("/api/admin/login", { body: { username, password } });
+      const res = await api<{ ok: boolean; codeRequired?: boolean }>("/api/admin/login", { body: { email, password } });
       if (res.codeRequired) {
         setStep("code");
         setBusy(false);
@@ -38,7 +49,9 @@ export function LoginForm({ demo, initialStep = "password" }: { demo?: { usernam
       }
       done();
     } catch (err) {
-      setError(errorText(t, err instanceof ApiError ? err.code : undefined));
+      const reason = err instanceof ApiError ? err.code : undefined;
+      // One sentence whether the address exists or not.
+      setError(reason === "unauthorized" ? t("admin.loginFailed") : errorText(t, reason));
       setBusy(false);
     }
   }
@@ -97,18 +110,44 @@ export function LoginForm({ demo, initialStep = "password" }: { demo?: { usernam
     );
   }
 
+  // noValidate: an email field (keyboard, autofill), but an account without an
+  // email yet types its username in it, which the browser would refuse.
+  // Empty fields are checked in submitPassword instead.
   return (
-    <form onSubmit={submitPassword} className="space-y-5">
-      <Field label={t("admin.username")}>
+    <form onSubmit={submitPassword} noValidate className="space-y-5">
+      <Field
+        label={t("admin.loginEmail")}
+        hint={t("admin.loginLegacyHint")}
+        error={missing === "email" ? t("admin.loginEmailMissing") : undefined}
+      >
         {(field) => (
-          <Input {...field} autoComplete="username" autoCapitalize="none" spellCheck={false} value={username} onChange={(e) => setUsername(e.target.value)} placeholder="admin" autoFocus />
+          <Input
+            {...field}
+            type="email"
+            name="email"
+            inputMode="email"
+            autoComplete="username"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+            autoFocus
+          />
         )}
       </Field>
-      <Field label={t("admin.password")} error={error}>
+      <Field label={t("admin.password")} error={missing === "password" ? t("admin.loginPasswordMissing") : undefined}>
         {(field) => (
-          <PasswordInput {...field} autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+          <PasswordInput {...field} name="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
         )}
       </Field>
+      {/* About both fields, so under neither; announced when it appears. */}
+      {error && (
+        <p role="alert" className="text-sm text-danger">
+          {error}
+        </p>
+      )}
       <Button type="submit" size="lg" loading={busy} className="w-full">
         {t("admin.signIn")}
       </Button>

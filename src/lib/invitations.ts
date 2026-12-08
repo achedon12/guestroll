@@ -1,7 +1,7 @@
 import "server-only";
 import { createHash } from "node:crypto";
 import { and, asc, eq, gt, inArray, isNull } from "drizzle-orm";
-import { createAccount, getAccountByUsername, hashPassword } from "@/lib/accounts";
+import { createAccount, emailTaken, freeUsername, hashPassword } from "@/lib/accounts";
 import { getDb } from "@/lib/db/client";
 import { events, invitations, type AccountRow, type InvitationRow } from "@/lib/db/schema";
 import { newId, randomToken } from "@/lib/security/ids";
@@ -73,12 +73,13 @@ export type AcceptResult = { ok: true; account: AccountRow } | { ok: false; reas
  * people opening the same link can't both get in. Events deleted since the
  * invitation are simply left out.
  */
-export function acceptInvitation(token: string, input: { username: string; name: string; password: string }): AcceptResult {
+export function acceptInvitation(token: string, input: { name: string; password: string }): AcceptResult {
   const passwordHash = hashPassword(input.password);
   return getDb().transaction((): AcceptResult => {
     const invitation = findInvitation(token);
     if (!invitation) return { ok: false, reason: "invalid" };
-    if (getAccountByUsername(input.username)) return { ok: false, reason: "taken" };
+    // The account signs in with the invited address: refused (the link kept) if another account took it since.
+    if (emailTaken(invitation.email)) return { ok: false, reason: "taken" };
     const spent = getDb()
       .update(invitations)
       .set({ acceptedAt: Date.now() })
@@ -87,7 +88,7 @@ export function acceptInvitation(token: string, input: { username: string; name:
     if (spent.changes === 0) return { ok: false, reason: "invalid" };
     const wanted = JSON.parse(invitation.eventIds) as string[];
     const existing = wanted.length ? getDb().select({ id: events.id }).from(events).where(inArray(events.id, wanted)).all().map((e) => e.id) : [];
-    const account = createAccount({ username: input.username, name: input.name, email: invitation.email, role: invitation.role, eventIds: existing, passwordHash });
+    const account = createAccount({ username: freeUsername(invitation.email), name: input.name, email: invitation.email, role: invitation.role, eventIds: existing, passwordHash });
     return { ok: true, account };
   });
 }

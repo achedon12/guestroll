@@ -16,14 +16,17 @@ type Role = AccountDto["role"];
 const ROLES = ["organizer", "owner"] as const;
 
 interface Draft {
-  username: string;
   name: string;
+  /** What they sign in with. */
   email: string;
   role: Role;
   eventIds: string[];
 }
 
-const EMPTY: Draft = { username: "", name: "", email: "", role: "organizer", eventIds: [] };
+const EMPTY: Draft = { name: "", email: "", role: "organizer", eventIds: [] };
+
+/** An account in sentences: its display name, else its sign-in address, else (made before emails) its username. */
+const accountLabel = (account: AccountDto) => account.name || account.email || account.username;
 
 function fieldErrors(t: ReturnType<typeof useT>, err: unknown): Record<string, string> {
   if (!(err instanceof ApiError) || !err.details) return { form: errorText(t, err instanceof ApiError ? err.code : undefined) };
@@ -40,7 +43,7 @@ export function AccountsPanel({ selfId, events, locale, initial }: { selfId: str
   useUnsavedChanges(editing !== null && JSON.stringify(draft) !== JSON.stringify(opened));
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
-  const [secret, setSecret] = useState<{ username: string; password: string } | null>(null);
+  const [secret, setSecret] = useState<{ account: string; password: string } | null>(null);
   const confirm = useConfirm();
 
   const load = useCallback(
@@ -55,7 +58,7 @@ export function AccountsPanel({ selfId, events, locale, initial }: { selfId: str
     setErrors({});
     setSecret(null);
     setEditing(account?.id ?? "new");
-    const start = account ? { username: account.username, name: account.name, email: account.email ?? "", role: account.role, eventIds: account.eventIds } : EMPTY;
+    const start = account ? { name: account.name, email: account.email ?? "", role: account.role, eventIds: account.eventIds } : EMPTY;
     setDraft(start);
     setOpened(start);
   }
@@ -65,12 +68,12 @@ export function AccountsPanel({ selfId, events, locale, initial }: { selfId: str
     setBusy(true);
     setErrors({});
     try {
-      const body = { ...draft, email: draft.email || null };
+      const body = draft;
       const res =
         editing === "new"
           ? await api<{ account: AccountDto; password: string | null }>("/api/admin/accounts", { body })
           : await api<{ account: AccountDto; password: string | null }>(`/api/admin/accounts/${editing}`, { method: "PATCH", body });
-      if (res.password) setSecret({ username: res.account.username, password: res.password });
+      if (res.password) setSecret({ account: accountLabel(res.account), password: res.password });
       setEditing(null);
       await load();
     } catch (err) {
@@ -81,18 +84,18 @@ export function AccountsPanel({ selfId, events, locale, initial }: { selfId: str
   }
 
   async function resetPassword(account: AccountDto) {
-    const name = account.name || account.username;
+    const name = accountLabel(account);
     if (!(await confirm({ title: t("admin.accounts.resetTitle", { name }), body: t("admin.accounts.resetBody"), confirmLabel: t("admin.accounts.resetPassword"), tone: "danger" }))) return;
     try {
       const res = await api<{ password: string | null }>(`/api/admin/accounts/${account.id}`, { method: "PATCH", body: { resetPassword: true } });
-      if (res.password) setSecret({ username: account.username, password: res.password });
+      if (res.password) setSecret({ account: accountLabel(account), password: res.password });
     } catch (err) {
       setErrors(fieldErrors(t, err));
     }
   }
 
   async function resetTwoFactor(account: AccountDto) {
-    const name = account.name || account.username;
+    const name = accountLabel(account);
     if (!(await confirm({ title: t("admin.twoFactor.resetTitle", { name }), body: t("admin.twoFactor.resetBody"), confirmLabel: t("admin.twoFactor.reset"), tone: "danger" }))) return;
     try {
       await api(`/api/admin/accounts/${account.id}`, { method: "PATCH", body: { resetTwoFactor: true } });
@@ -104,7 +107,7 @@ export function AccountsPanel({ selfId, events, locale, initial }: { selfId: str
   }
 
   async function remove(account: AccountDto) {
-    const name = account.name || account.username;
+    const name = accountLabel(account);
     if (!(await confirm({ title: t("admin.accounts.deleteTitle", { name }), body: t("admin.accounts.deleteBody"), confirmLabel: t("admin.accounts.delete"), tone: "danger" }))) return;
     try {
       await api(`/api/admin/accounts/${account.id}`, { method: "DELETE" });
@@ -121,21 +124,25 @@ export function AccountsPanel({ selfId, events, locale, initial }: { selfId: str
   const form = (
     <form onSubmit={save} className="space-y-4 rounded-lg p-3 ring-1 ring-line">
       <div className="grid gap-4 sm:grid-cols-2 [&>*]:min-w-0">
-        <Field label={t("admin.accounts.username")} hint={t("admin.accounts.usernameHint")} error={errors.username}>
+        <Field label={t("admin.accounts.email")} hint={t("admin.accounts.emailHint")} error={errors.email}>
           {(field) => (
-            <Input {...field} value={draft.username} onChange={(e) => setDraft({ ...draft, username: e.target.value })} autoComplete="off" required />
+            <Input
+              {...field}
+              type="email"
+              inputMode="email"
+              autoComplete="off"
+              autoCapitalize="none"
+              spellCheck={false}
+              value={draft.email}
+              onChange={(e) => setDraft({ ...draft, email: e.target.value })}
+              required
+            />
           )}
         </Field>
         <Field label={t("admin.accounts.name")} error={errors.name}>
-          {(field) => <Input {...field} value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} maxLength={80} />}
+          {(field) => <Input {...field} value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} autoComplete="off" maxLength={80} />}
         </Field>
-        <div className="sm:col-span-2">
-          <Field label={t("admin.accounts.email")} hint={t("admin.accounts.emailHint")} error={errors.email}>
-            {(field) => (
-              <Input {...field} type="email" value={draft.email} onChange={(e) => setDraft({ ...draft, email: e.target.value })} />
-            )}
-          </Field>
-        </div>
+        {current && !current.email && <p className="text-sm text-ink-muted sm:col-span-2">{t("admin.accounts.noEmailHint", { username: current.username })}</p>}
       </div>
       <div className="space-y-2">
         <p className="text-sm font-medium">{t("admin.accounts.role")}</p>
@@ -196,7 +203,7 @@ export function AccountsPanel({ selfId, events, locale, initial }: { selfId: str
 
       {secret && (
         <div role="status" className="space-y-2 rounded-lg bg-sunken p-3">
-          <p className="text-sm font-medium">{t("admin.accounts.passwordOnce", { username: secret.username })}</p>
+          <p className="text-sm font-medium">{t("admin.accounts.passwordOnce", { account: secret.account })}</p>
           <CopyField value={secret.password} />
         </div>
       )}
@@ -216,11 +223,11 @@ export function AccountsPanel({ selfId, events, locale, initial }: { selfId: str
                 <UserRound className="size-4 shrink-0 text-ink-muted" aria-hidden />
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-medium">
-                    {account.name || account.username}
+                    {accountLabel(account)}
                     {account.id === selfId && <span className="font-normal text-ink-muted"> {t("admin.accounts.you")}</span>}
                   </p>
                   <p className="truncate text-sm text-ink-muted">
-                    {account.username}
+                    {account.email ?? t("admin.accounts.noEmail", { username: account.username })}
                     {", "}
                     {account.role === "organizer" ? t("admin.accounts.eventCount", { n: account.eventIds.length }) : t("admin.accounts.allEvents")}
                     {", "}

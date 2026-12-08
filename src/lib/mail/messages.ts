@@ -84,7 +84,7 @@ const en = {
   invite: {
     subject: "{inviter} invites you to {app}",
     title: "Join {app}",
-    body: "{inviter} gives you access to the admin of {app}, where the photos of your events arrive. Choose a username and a password to get in.",
+    body: "{inviter} gives you access to the admin of {app}, where the photos of your events arrive. Choose a password to get in: you will sign in with this email address.",
     events: "You'll manage:",
     allEvents: "You'll manage every event, as an owner.",
     cta: "Accept the invitation",
@@ -187,7 +187,7 @@ const fr: Strings<MailMessages> = {
   invite: {
     subject: "{inviter} vous invite sur {app}",
     title: "Rejoindre {app}",
-    body: "{inviter} vous donne accès à l'administration de {app}, où arrivent les photos de vos évènements. Choisissez un identifiant et un mot de passe pour entrer.",
+    body: "{inviter} vous donne accès à l'administration de {app}, où arrivent les photos de vos évènements. Choisissez un mot de passe pour entrer : vous vous connecterez avec cette adresse e-mail.",
     events: "Vous gérerez :",
     allEvents: "Vous gérerez tous les évènements, en tant que propriétaire.",
     cta: "Accepter l'invitation",
@@ -287,7 +287,7 @@ const it: Strings<MailMessages> = {
   invite: {
     subject: "{inviter} ti invita su {app}",
     title: "Unisciti a {app}",
-    body: "{inviter} ti dà accesso all'amministrazione di {app}, dove arrivano le foto dei tuoi eventi. Scegli un nome utente e una password per entrare.",
+    body: "{inviter} ti dà accesso all'amministrazione di {app}, dove arrivano le foto dei tuoi eventi. Scegli una password per entrare: accederai con questo indirizzo e-mail.",
     events: "Gestirai:",
     allEvents: "Gestirai tutti gli eventi, come proprietario.",
     cta: "Accetta l'invito",
@@ -387,7 +387,7 @@ const es: Strings<MailMessages> = {
   invite: {
     subject: "{inviter} te invita a {app}",
     title: "Únete a {app}",
-    body: "{inviter} te da acceso a la administración de {app}, donde llegan las fotos de tus eventos. Elige un usuario y una contraseña para entrar.",
+    body: "{inviter} te da acceso a la administración de {app}, donde llegan las fotos de tus eventos. Elige una contraseña para entrar: iniciarás sesión con esta dirección de correo.",
     events: "Gestionarás:",
     allEvents: "Gestionarás todos los eventos, como propietario.",
     cta: "Aceptar la invitación",
@@ -487,7 +487,7 @@ const de: Strings<MailMessages> = {
   invite: {
     subject: "{inviter} lädt dich zu {app} ein",
     title: "{app} beitreten",
-    body: "{inviter} gibt dir Zugang zur Verwaltung von {app}, wo die Fotos deiner Veranstaltungen ankommen. Wähle einen Benutzernamen und ein Passwort, um hineinzukommen.",
+    body: "{inviter} gibt dir Zugang zur Verwaltung von {app}, wo die Fotos deiner Veranstaltungen ankommen. Wähle ein Passwort, um hineinzukommen: Du meldest dich mit dieser E-Mail-Adresse an.",
     events: "Du verwaltest:",
     allEvents: "Du verwaltest alle Veranstaltungen, als Eigentümer.",
     cta: "Einladung annehmen",

@@ -22,7 +22,7 @@ export const recoveryCodesLeft = (account: AccountRow) => recoveryHashes(account
 export function startTwoFactor(account: AccountRow, issuer: string): { secret: string; uri: string } {
   const secret = newTotpSecret();
   getDb().update(accounts).set({ totpPending: seal(secret) }).where(eq(accounts.id, account.id)).run();
-  return { secret, uri: otpauthUri(secret, account.username, issuer) };
+  return { secret, uri: otpauthUri(secret, account.email ?? account.username, issuer) };
 }
 
 /** The first code turns it on; returns the recovery codes, shown once, or null for a wrong code. */

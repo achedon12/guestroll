@@ -22,7 +22,7 @@ export default async function AccountSettingsPage({ searchParams }: { searchPara
   return (
     <>
       <SettingsSection id="profile" title={t("admin.profile.title")} description={t("admin.profile.lead")}>
-        <ProfileForm username={account.username} initialName={account.name} initialEmail={account.email} />
+        <ProfileForm username={account.username} initialName={account.name} initialEmail={account.email} sso={Boolean(account.oidcSubject)} emailLocked={config.demo.enabled} />
       </SettingsSection>
       <SettingsSection id="password" title={t("admin.settingsPage.passwordTitle")} description={t("admin.settingsPage.passwordLead")}>
         {passwordManagedByEnv(account) ? <p className="rounded-lg bg-sunken p-3 text-sm text-ink-soft">{t("admin.settingsPage.managedByEnv")}</p> : <PasswordForm />}

@@ -219,22 +219,25 @@ const LONE_SURROGATE = /[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[
 export interface AccountFields {
   username?: string;
   name?: string;
-  email?: string | null;
+  /** What the account signs in with: once set, it can be changed, never emptied. */
+  email?: string;
   role?: "owner" | "organizer";
   eventIds?: string[];
   password?: string | null;
 }
 
 /**
- * Account form. `password` is optional on creation (null = generate one, shown
- * once) and on update (absent = unchanged).
+ * Account form. `email` is required on creation and can't be emptied on
+ * update: it is how the account signs in. `username` is optional (made from
+ * the email when absent). `password` is optional on creation (null = generate
+ * one, shown once) and on update (absent = unchanged).
  */
 export function parseAccountInput(input: unknown, partial: boolean): ValidationResult<AccountFields> {
   const body = (input ?? {}) as Record<string, unknown>;
   const errors: Record<string, string> = {};
   const value: AccountFields = {};
 
-  if (body.username !== undefined || !partial) {
+  if (body.username !== undefined) {
     const username = typeof body.username === "string" ? body.username.trim().toLowerCase() : "";
     if (!/^[a-z0-9][a-z0-9._-]{1,31}$/.test(username)) errors.username = "invalid";
     else value.username = username;
@@ -243,8 +246,8 @@ export function parseAccountInput(input: unknown, partial: boolean): ValidationR
     if (typeof body.name !== "string" || body.name.trim().length > 80) errors.name = "too_long";
     else value.name = body.name.trim();
   }
-  if (body.email !== undefined) {
-    if (body.email === null || body.email === "") value.email = null;
+  if (body.email !== undefined || !partial) {
+    if (body.email === undefined || body.email === null || (typeof body.email === "string" && !body.email.trim())) errors.email = "required";
     else {
       // parseEmail checks the length before its bounded regex: the open-ended one
       // this replaced backtracked quadratically, a megabyte body froze the server.

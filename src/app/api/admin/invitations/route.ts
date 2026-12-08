@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { emailTaken } from "@/lib/accounts";
 import { config } from "@/lib/config";
 import { parseEmail } from "@/lib/email";
 import { listEventNames } from "@/lib/events";
@@ -29,6 +30,8 @@ export async function POST(request: Request) {
   const eventIds = Array.isArray(body?.eventIds) ? body.eventIds.filter((id): id is string => typeof id === "string" && /^[0-9a-f-]{36}$/.test(id)).slice(0, 500) : [];
   const errors: Record<string, string> = {};
   if (!email) errors.email = "invalid";
+  // The invited person will sign in with this address: it must be free.
+  else if (emailTaken(email)) errors.email = "taken";
   if (!role) errors.role = "invalid";
   if (Object.keys(errors).length) return apiError("bad_request", errors);
 

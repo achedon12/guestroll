@@ -1,6 +1,6 @@
 import "server-only";
 import fsp from "node:fs/promises";
-import { createAccount, getAccountByUsername, hashPassword } from "@/lib/accounts";
+import { createAccount, emailTaken, getAccountByUsername, hashPassword, updateAccount } from "@/lib/accounts";
 import { bootstrapAdmin } from "@/lib/auth/admin";
 import { config } from "@/lib/config";
 import { closeDb, getDb } from "@/lib/db/client";
@@ -18,6 +18,8 @@ import { demoPhoto } from "./photos";
 
 /** Shown on the login page and in the demo banner: the demo is meant to be entered. */
 export const DEMO_USERNAME = "demo";
+/** What visitors sign in with: a reserved domain (a demo sends no email anyway). */
+export const DEMO_EMAIL = "demo@example.com";
 export const DEMO_PASSWORD = "guestroll-demo";
 export const DEMO_GALLERY_PASSWORD = "demo-gallery";
 
@@ -76,8 +78,12 @@ export async function seedDemo(): Promise<void> {
     throw new NotADemoError("DEMO_MODE is set on an instance that already has events: refusing to seed a public account on real data");
   }
   writeSetting(MARKER, "1");
-  if (!getAccountByUsername(DEMO_USERNAME)) {
-    createAccount({ username: DEMO_USERNAME, name: "Demo host", email: null, role: "owner", eventIds: [], passwordHash: hashPassword(DEMO_PASSWORD) });
+  const demo = getAccountByUsername(DEMO_USERNAME);
+  if (!demo) {
+    createAccount({ username: DEMO_USERNAME, name: "Demo host", email: DEMO_EMAIL, role: "owner", eventIds: [], passwordHash: hashPassword(DEMO_PASSWORD) });
+  } else if (!demo.email && !emailTaken(DEMO_EMAIL)) {
+    // Seeded before sign-in moved to the email.
+    updateAccount(demo.id, { email: DEMO_EMAIL });
   }
   const today = new Date().toISOString().slice(0, 10);
 

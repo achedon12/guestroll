@@ -40,6 +40,18 @@ function oneOf<T extends string>(name: string, allowed: readonly T[], fallback: 
 }
 
 /**
+ * An email address, trimmed and lowercase; unset or blank is "". Anything
+ * else stops the server: the owner may sign in with it.
+ */
+function email(name: string): string {
+  const raw = process.env[name];
+  if (!raw?.trim()) return "";
+  const value = parseEmail(raw);
+  if (!value) throw new Error(`${name} must be an email address (got "${raw}")`);
+  return value;
+}
+
+/**
  * HOME_PAGE only changes what the root URL looks like: a typo there must not
  * stop the instance (and every guest's page with it), unlike the settings
  * read by `oneOf`. It logs a warning and keeps the default.
@@ -58,6 +70,7 @@ function homePage(): "showcase" | "minimal" {
 }
 
 import { analyticsFromEnv } from "./analytics/settings";
+import { parseEmail } from "./email";
 import { CAPTURE_MODES, LOCALES } from "./constants";
 
 export { CAPTURE_MODES, LOCALES, type CaptureMode, type Locale } from "./constants";
@@ -147,8 +160,11 @@ export const config = {
     linkByEmail: bool("OIDC_LINK_BY_EMAIL", false),
   },
 
-  /** Recipient of admin alerts and summaries; Admin → Settings when unset. */
-  adminEmail: process.env.ADMIN_EMAIL?.trim() || "",
+  /**
+   * Recipient of admin alerts and summaries (Admin → Settings when unset), and
+   * the sign-in address given to the ADMIN_USERNAME owner while it has none.
+   */
+  adminEmail: email("ADMIN_EMAIL"),
 
   /** How often time-based work runs (event endings, alerts, the mail queue). 0 disables it. */
   schedulerIntervalMs: int("SCHEDULER_INTERVAL_SECONDS", 60, 0) * 1000,
