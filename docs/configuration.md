@@ -4,8 +4,12 @@ Guestroll is configured with environment variables only. Every variable is
 optional: an empty instance starts with safe defaults. A complete template is in
 [`.env.example`](../.env.example).
 
-Invalid values stop the server at startup with a message naming the variable,
-instead of running with a silent fallback.
+Invalid values stop the server at startup (exit code 1, with a `[config]` line
+naming the variable) instead of running with a silent fallback. Numbers are
+whole numbers written in digits (`25`, ` 25 `): `25MB`, `25.0`, `2.5`, `1e3`
+or `0x10` are invalid, not read as 25, 25, 2, 1 or 0. An empty value keeps the
+default. With `docker run --env-file`, keep comments on their own line:
+`MAX_UPLOAD_MB=25 # bigger` passes the comment as part of the value.
 
 ## Docker and network
 

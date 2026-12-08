@@ -5,11 +5,19 @@ import path from "node:path";
  * knobs lives in one file (mirrored in `.env.example` and `docs/configuration.md`).
  */
 
-function int(name: string, fallback: number, min = 0, max = Number.POSITIVE_INFINITY): number {
+/**
+ * A whole number written in digits (an optional sign, spaces around it
+ * ignored); unset or blank keeps the default. Anything else stops the server,
+ * like a value out of range: `1e3`, `25MB` or `2.5` are refused, not read as
+ * 1, 25 or 2 the way Number.parseInt would.
+ */
+export function int(name: string, fallback: number, min = 0, max = Number.POSITIVE_INFINITY): number {
   const raw = process.env[name];
-  if (raw === undefined || raw === "") return fallback;
-  const value = Number.parseInt(raw, 10);
-  if (!Number.isFinite(value) || value < min || value > max) {
+  const text = raw?.trim();
+  if (!text) return fallback;
+  // `+ 0` turns "-0" into 0.
+  const value = /^[+-]?\d+$/.test(text) ? Number(text) + 0 : Number.NaN;
+  if (!Number.isSafeInteger(value) || value < min || value > max) {
     const range = max === Number.POSITIVE_INFINITY ? `>= ${min}` : `between ${min} and ${max}`;
     throw new Error(`${name} must be an integer ${range} (got "${raw}")`);
   }

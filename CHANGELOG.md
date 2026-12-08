@@ -15,6 +15,24 @@ always run on their own at startup; take a backup first all the same
 
 - One migration runs at startup: a column and an index on the photos table, for
   the fix below. Photos already stored are not changed.
+- The number settings read by Guestroll (`MAX_UPLOAD_MB`,
+  `MAX_IMAGE_MEGAPIXELS`, `IMAGE_QUEUE_CONCURRENCY`, `IMAGE_QUEUE_WAITING`,
+  `MAX_VIDEO_MB`, `MAX_VIDEO_SECONDS`, `SMTP_PORT`,
+  `SCHEDULER_INTERVAL_SECONDS`, `BACKUP_KEEP` and `RATE_LIMIT_*`) must now be
+  whole numbers written in digits. A value such as `25MB`, `25.0`, `2.5`,
+  `1e3` or `0x10` was read as 25, 25, 2, 1 or 0 without a word; it now stops
+  the server at startup with a message naming the variable. So does an inline
+  comment in a file passed to `docker run --env-file`, which keeps it as part
+  of the value (`MAX_UPLOAD_MB=25 # bigger` used to read 25); Compose's
+  `env_file` strips such comments. Check these variables before updating.
+
+### Security
+
+- The ZIP library (archiver) moves to version 8, and its file-matching
+  dependency to a release on a fixed `minimatch`: the server no longer ships
+  packages with published advisories (`glob`, `minimatch`). Photo, guestbook
+  and backup ZIPs are built as before, and backups made by earlier versions
+  still restore.
 
 ### Changed
 
@@ -65,6 +83,27 @@ always run on their own at startup; take a backup first all the same
   limit or the upload rate limits, and isn't refused once uploads have closed.
   Uploads without the id (older pages still open, scripts) work as before; the
   `Idempotency-Key` header is described in `docs/api.md`.
+- `npm ci` on Node.js 22, the version Guestroll runs on, no longer warns that
+  a package requires Node.js 24 (`EBADENGINE`): the QR decoder used only by the
+  test suite stays on its last release that supports Node.js 22.
+- A number setting with letters or decimals after its digits (`3abc`, `2.5`,
+  `1e3`) is refused at startup instead of being cut to its first digits; one
+  with only spaces keeps its default.
+- **An invalid setting now stops the server**, as the documentation says:
+  the process exits with code 1 and a `[config]` line naming the variable.
+  It used to keep running and answer `500` on every page, the health check
+  included. An update through the one-click updater that hits such a setting
+  is now rolled back as soon as the new container exits, instead of after the
+  3-minute health timeout.
+- A ZIP or backup download cancelled halfway (closed tab, lost connection)
+  no longer keeps a file open on the server for good; a cancelled backup also
+  removes its temporary copy of the database from the data folder.
+- Restoring a backup no longer logs `MaxListenersExceededWarning`.
+- A backup leaves out files that Guestroll didn't store itself (dropped in the
+  uploads folder or the bucket by hand) and logs each one: the restore refused
+  any archive holding one.
+- `npm ci` no longer warns that better-sqlite3's install script isn't allowed:
+  `allowScripts` names the version in the lockfile.
 
 ## [0.7.0] - 2026-12-08
 

@@ -100,8 +100,12 @@ export async function updateContainer(docker, { container, version, log = () => 
 async function waitHealthy(docker, id, timeoutMs, pollMs, log) {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
-    const state = (await docker.inspect(id)).State;
+    const info = await docker.inspect(id);
+    const state = info.State;
     if (state.Status === "exited" || state.Status === "dead") throw new Error(`exited with code ${state.ExitCode}`);
+    // With a restart policy (compose's `unless-stopped`), a server that exits
+    // (an invalid setting) is started again and rarely seen as "exited".
+    if (state.Restarting || state.Status === "restarting" || info.RestartCount > 0) throw new Error("exited and was restarted");
     const health = state.Health?.Status;
     // Without a healthcheck, running for a few polls is the best signal there is.
     if (health === "healthy" || (!state.Health && state.Running)) return;

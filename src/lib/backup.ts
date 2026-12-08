@@ -4,8 +4,9 @@ import fsp from "node:fs/promises";
 import path from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
-import archiver from "archiver";
+import { ZipArchive } from "archiver";
 import yauzl from "yauzl";
+import { appendStream, ArchiveCancelled, finalizeArchive } from "@/lib/archive";
 import { forgetSessionSecret } from "@/lib/auth/secret";
 import { config } from "@/lib/config";
 import { closeDb, getDb, snapshotDb } from "@/lib/db/client";
@@ -32,17 +33,26 @@ export interface Manifest {
 
 export class BackupError extends Error {}
 
+// The shapes of key this app writes: the only ones a backup holds, and the
+// only ones a restore accepts from an archive.
+const SAFE_KEY = /^[0-9a-f-]{36}\/(?:messages\/)?[0-9a-z.-]+$/;
+
 const tmpPath = (name: string) => path.join(/*turbopackIgnore: true*/ config.dataDir, `.${name}-${newId()}.tmp`);
 
 /**
  * The backup archive as a stream. `done` settles once every file went in (and
  * the database snapshot is removed), or with the error that stopped it.
  */
-async function createArchive(): Promise<{ zip: archiver.Archiver; manifest: Manifest; done: Promise<void> }> {
+async function createArchive(): Promise<{ zip: ZipArchive; manifest: Manifest; done: Promise<void> }> {
   const dbCopy = tmpPath("backup-db");
   await snapshotDb(dbCopy);
   const files: { key: string; size: number }[] = [];
-  for await (const item of storage().list()) if (!item.key.startsWith(".")) files.push(item);
+  for await (const item of storage().list()) {
+    if (item.key.startsWith(".")) continue;
+    // Something else in the bucket or folder: a restore would refuse the whole archive.
+    if (SAFE_KEY.test(item.key)) files.push(item);
+    else console.warn(`[backup] skipped ${JSON.stringify(item.key)}: not a file Guestroll stores`);
+  }
   const manifest: Manifest = {
     app: "guestroll",
     version: pkg.version,
@@ -52,30 +62,31 @@ async function createArchive(): Promise<{ zip: archiver.Archiver; manifest: Mani
     bytes: files.reduce((n, f) => n + f.size, 0),
   };
 
-  const zip = archiver("zip", { zlib: { level: 1 } });
+  const zip = new ZipArchive({ zlib: { level: 1 } });
   zip.on("warning", (error: Error) => console.warn("[backup]", error));
   zip.append(JSON.stringify(manifest, null, 2), { name: "manifest.json" });
-  zip.file(dbCopy, { name: "guestroll.db" });
-  if (!config.sessionSecret && fs.existsSync(/*turbopackIgnore: true*/ config.secretFile)) zip.file(config.secretFile, { name: "session-secret" });
+  // Read here rather than with zip.file(): a file archiver opens itself stays
+  // open if the download is cancelled halfway through it.
+  if (!config.sessionSecret && fs.existsSync(/*turbopackIgnore: true*/ config.secretFile)) {
+    zip.append(await fsp.readFile(/*turbopackIgnore: true*/ config.secretFile), { name: "session-secret" });
+  }
 
   const done = (async () => {
+    await appendStream(zip, fs.createReadStream(/*turbopackIgnore: true*/ dbCopy), { name: "guestroll.db" });
     for (const file of files) {
+      if (zip.destroyed) throw new ArchiveCancelled();
       const opened = await storage().open(file.key).catch(() => null);
       if (!opened) continue;
       // Photos and voice notes are already compressed.
-      zip.append(opened.stream, { name: `uploads/${file.key}`, store: true });
-      await new Promise<void>((resolve, reject) => {
-        zip.once("entry", () => resolve());
-        opened.stream.once("error", reject);
-      });
+      await appendStream(zip, opened.stream, { name: `uploads/${file.key}`, store: true });
     }
-    // finalize() resolves once the archive is written, the lazily read snapshot included.
-    await zip.finalize();
+    await finalizeArchive(zip);
   })()
     .catch((error) => {
       zip.abort();
       throw error;
     })
+    // Cancelled or not, the snapshot goes.
     .finally(() => fsp.rm(dbCopy, { force: true }));
   return { zip, manifest, done };
 }
@@ -85,7 +96,9 @@ export const backupName = (createdAt: string) => `guestroll-backup-${createdAt.s
 
 export async function backupResponse(): Promise<Response> {
   const { zip, manifest, done } = await createArchive();
-  done.catch((error) => console.error("[backup]", error));
+  done.catch((error) => {
+    if (!(error instanceof ArchiveCancelled)) console.error("[backup]", error);
+  });
   const stamp = manifest.createdAt.slice(0, 16).replace(/[:T]/g, "-");
   return new Response(Readable.toWeb(zip) as ReadableStream, {
     headers: {
@@ -104,10 +117,22 @@ const readEntry = (zip: yauzl.ZipFile, entry: yauzl.Entry) =>
 
 async function* entries(zip: yauzl.ZipFile): AsyncIterable<yauzl.Entry> {
   while (true) {
+    // One set of listeners per entry, removed once it settles: left in place,
+    // they pile up past Node's limit of 10 (MaxListenersExceededWarning).
     const next = await new Promise<yauzl.Entry | null>((resolve, reject) => {
-      zip.once("entry", resolve);
-      zip.once("end", () => resolve(null));
-      zip.once("error", reject);
+      const settle = (entry: yauzl.Entry | null, error?: Error) => {
+        zip.off("entry", onEntry);
+        zip.off("end", onEnd);
+        zip.off("error", onError);
+        if (error) reject(error);
+        else resolve(entry);
+      };
+      const onEntry = (entry: yauzl.Entry) => settle(entry);
+      const onEnd = () => settle(null);
+      const onError = (error: Error) => settle(null, error);
+      zip.on("entry", onEntry);
+      zip.on("end", onEnd);
+      zip.on("error", onError);
       zip.readEntry();
     });
     if (!next) return;
@@ -121,8 +146,6 @@ async function streamToBuffer(stream: Readable): Promise<Buffer> {
   return Buffer.concat(chunks);
 }
 
-// Keys come from the archive: only accept the shapes this app writes.
-const SAFE_KEY = /^[0-9a-f-]{36}\/(?:messages\/)?[0-9a-z.-]+$/;
 
 /** Saves the uploaded body to a temporary file first: a backup can be several GB. */
 export async function saveUpload(body: ReadableStream<Uint8Array>): Promise<string> {

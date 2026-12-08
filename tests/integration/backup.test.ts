@@ -1,8 +1,9 @@
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
-import archiver from "archiver";
+import { ZipArchive } from "archiver";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { freshEnv } from "../helpers/env";
 
@@ -20,7 +21,7 @@ async function download(dir: string): Promise<string> {
 
 async function zipOf(dir: string, files: Record<string, string>): Promise<string> {
   const file = path.join(dir, `crafted-${Date.now()}.zip`);
-  const zip = archiver("zip");
+  const zip = new ZipArchive();
   const out = fs.createWriteStream(file);
   zip.pipe(out);
   for (const [name, body] of Object.entries(files)) zip.append(body, { name });
@@ -79,6 +80,83 @@ describe("backup and restore", () => {
     const { restoreBackup } = await import("@/lib/backup");
     await restoreBackup(backup);
     expect(open(readSetting("probe")!)).toBe("still readable");
+  });
+});
+
+describe("backup downloads", () => {
+  const openFds = () => (fs.existsSync("/proc/self/fd") ? fs.readdirSync("/proc/self/fd").length : null);
+  const snapshots = () => fs.readdirSync(env.dir).filter((name) => name.startsWith(".backup-db-"));
+  async function eventually(check: () => boolean): Promise<boolean> {
+    for (let i = 0; i < 100; i++) {
+      if (check()) return true;
+      await new Promise((r) => setTimeout(r, 20));
+    }
+    return check();
+  }
+
+  it("cancelled, closes its files and removes the database snapshot", async () => {
+    const events = await import("@/lib/events");
+    const files = await import("@/lib/storage/files");
+    const event = events.createEvent({ name: "Big" });
+    for (let i = 1; i <= 4; i++) {
+      const id = `00000000-0000-0000-0000-00000000000${i}`;
+      await files.writePhotoFiles(event.id, id, { original: crypto.randomBytes(2_000_000), display: Buffer.from("d"), thumb: Buffer.from("t") });
+    }
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { backupResponse } = await import("@/lib/backup");
+    const before = openFds();
+
+    for (let round = 0; round < 5; round++) {
+      const reader = (await backupResponse()).body!.getReader();
+      expect((await reader.read()).done).toBe(false);
+      await reader.cancel();
+    }
+
+    expect(await eventually(() => snapshots().length === 0)).toBe(true);
+    if (before !== null) expect(await eventually(() => openFds()! <= before)).toBe(true);
+    expect(error).not.toHaveBeenCalled();
+    error.mockRestore();
+    // A complete one still restores.
+    const { restoreBackup } = await import("@/lib/backup");
+    expect(await restoreBackup(await download(env.dir))).toMatchObject({ files: 12 });
+    expect(snapshots()).toEqual([]);
+  });
+
+  it("leaves out files Guestroll doesn't store, so the backup still restores", async () => {
+    const events = await import("@/lib/events");
+    const files = await import("@/lib/storage/files");
+    const event = events.createEvent({ name: "Stray" });
+    await files.writeLogo(event.id, Buffer.from("logo"));
+    // Dropped in the uploads folder by hand: a restore would refuse an archive holding it.
+    fs.writeFileSync(path.join(env.dir, "uploads", "notes about the party.txt"), "x");
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const backup = await download(env.dir);
+    expect(warn).toHaveBeenCalledWith('[backup] skipped "notes about the party.txt": not a file Guestroll stores');
+    warn.mockRestore();
+    const { restoreBackup } = await import("@/lib/backup");
+    expect(await restoreBackup(backup)).toMatchObject({ files: 1 });
+    expect((await files.readLogo(event.id))?.toString()).toBe("logo");
+  });
+
+  it("restores many files without piling up listeners", async () => {
+    const events = await import("@/lib/events");
+    const files = await import("@/lib/storage/files");
+    const event = events.createEvent({ name: "Many" });
+    for (let i = 10; i < 30; i++) {
+      await files.writePhotoFiles(event.id, `00000000-0000-0000-0000-0000000000${i}`, { original: Buffer.from(`o${i}`), display: Buffer.from("d"), thumb: Buffer.from("t") });
+    }
+    const warnings: Error[] = [];
+    const onWarning = (warning: Error) => warnings.push(warning);
+    process.on("warning", onWarning);
+    try {
+      const { restoreBackup } = await import("@/lib/backup");
+      expect(await restoreBackup(await download(env.dir))).toMatchObject({ files: 60 });
+      // Warnings are emitted on the next tick.
+      await new Promise((r) => setTimeout(r, 20));
+    } finally {
+      process.off("warning", onWarning);
+    }
+    expect(warnings.filter((w) => w.name === "MaxListenersExceededWarning")).toEqual([]);
   });
 });
 

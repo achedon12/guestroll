@@ -2,6 +2,15 @@ export async function register() {
   // Runs once at server start: opens the database (applying migrations),
   // prints the generated admin password on first boot, starts the scheduler.
   if (process.env.NEXT_RUNTIME === "nodejs") {
+    // An invalid setting must stop the process, not leave a server answering
+    // 500 on every route (health check included). First, before anything else
+    // reads the configuration.
+    try {
+      await import("@/lib/config");
+    } catch (error) {
+      console.error(`[config] ${(error as Error).message}`);
+      process.exit(1);
+    }
     // Before the bucket check below: it is the first outgoing connection.
     const { raiseConnectAttemptTimeout } = await import("@/lib/network");
     raiseConnectAttemptTimeout();
