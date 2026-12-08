@@ -5,7 +5,7 @@
 <h1 align="center">Guestroll</h1>
 
 <p align="center"><strong>Every guest's photos, in one place.</strong><br />
-Guests scan a QR code on the table, their phone's camera opens, and every photo lands in your private album.<br />
+Guests scan a QR code on the table, take photos or short videos, and everything lands in your private album.<br />
 Self-hosted. No app to install, no account to create.</p>
 
 <p align="center">
@@ -62,30 +62,41 @@ driven entirely by a `.env` file.
 
 ## What it does
 
-**For guests**: the camera opens straight from the QR code; uploads survive a
-crowded room's 4G (resized on the phone, queued, retried, resumed offline);
-they see their own photos, and the others' only if the hosts share the album; English, French, Italian, Spanish and German;
+**For guests**: the camera opens straight from the QR code, or a live camera
+inside the page when the event turns on *Open the camera on arrival*; photos
+and, if the hosts allow them, short videos; frames, filters and photo
+challenges; a guestbook for a few words or a voice note; uploads survive a
+crowded room's 4G (resized on the phone, queued, retried, resumed offline, and
+kept on the phone until sent); they see their own photos, and the others' only
+if the hosts share the album; English, French, Italian, Spanish and German;
 light and dark themes.
 
 **For hosts**: as many events as you like, each with its own link, QR code,
-color and logo; optional access code; moderation (publish then hide, or approve
-first); a **live wall** for a projector; a **QR code designer** whose presets are
-all scan-tested; a printable A4 table card; one-click ZIP of the whole album;
-stats; **gallery links** protected by a password; **automatic emails** at
-the end of an event (summary for you, album link for guests who opted in) and
-admin alerts, through your own SMTP server.
+color and logo; several admin accounts (owners and organizers); optional access
+code; moderation (publish then hide, or approve first) with a full-screen
+review and keyboard shortcuts; favorites; the photographer's shots imported
+into the same album; a **live wall** for a projector; a **QR code designer**
+whose presets are all scan-tested; a printable A4 table card; one-click ZIP of
+the whole album and a slideshow video; stats; **gallery links** protected by a
+password; **automatic emails** at the end of an event (summary for you, album
+link for guests who opted in) and admin alerts by email or webhook.
 
-| Guest page | Contact sheet | QR code designer |
+**For whoever runs it**: one container, SQLite and a folder of files in one
+volume, or photos in any S3-compatible bucket; backup and restore from the
+admin; updates shown in the admin with their release notes; a home page that
+presents Guestroll (or a minimal one, `HOME_PAGE=minimal`).
+
+| Guest page | Moderation | Live wall |
 |---|---|---|
-| ![Guest page](https://raw.githubusercontent.com/achedon12/guestroll/main/site/assets/img/guest-light.webp) | ![Moderation](https://raw.githubusercontent.com/achedon12/guestroll/main/site/assets/img/moderation-light.webp) | ![QR designer](https://raw.githubusercontent.com/achedon12/guestroll/main/site/assets/img/qr-light.webp) |
+| ![Guest page](https://raw.githubusercontent.com/achedon12/guestroll/main/docs/assets/screenshots/guest-phone.png) | ![Moderation](https://raw.githubusercontent.com/achedon12/guestroll/main/docs/assets/screenshots/moderation.png) | ![Live wall](https://raw.githubusercontent.com/achedon12/guestroll/main/docs/assets/screenshots/wall.png) |
 
 ## Tags
 
 | Tag | Meaning |
 |---|---|
 | `latest` | Newest release |
-| `0`, `0.4` | Newest release in that major / minor line |
-| `0.4.0` | An exact release: pin this in production |
+| `0`, `0.7` | Newest release in that major / minor line |
+| `0.7.0` | An exact release: pin this in production |
 
 Every tag is multi-arch: `linux/amd64` and `linux/arm64` (a Raspberry Pi 4/5
 works). Images carry provenance and an SBOM. The same tags are published on
@@ -102,12 +113,15 @@ Everything is an environment variable; all are optional.
 | `PORT` | `3000` | Listening port inside the container; the health check follows it |
 | `PUID` / `PGID` | `1001` | Owner of `/data`: match your host user for bind mounts |
 | `TZ` | `UTC` | Time zone of the stats, e.g. `Europe/Paris` |
-| `DEFAULT_LOCALE` | `en` | `en`, `fr`, `it` or `es`, when the browser's language isn't supported |
+| `DEFAULT_LOCALE` | `en` | `en`, `fr`, `it`, `es` or `de`, when the browser's language isn't supported |
 | `DETECT_BROWSER_LOCALE` | `true` | `false` to always start in `DEFAULT_LOCALE` |
 | `TRUST_PROXY` | `false` | `true` behind a reverse proxy you control |
 | `KEEP_ALIVE_TIMEOUT` | `130000` | Milliseconds idle connections stay open; keep it above your reverse proxy's idle timeout |
 | `MAX_UPLOAD_MB` | `25` | Largest accepted photo |
 | `MAX_VIDEO_MB` / `MAX_VIDEO_SECONDS` | `200` / `60` | Largest and longest accepted video, for events that take them |
+| `IMAGE_QUEUE_CONCURRENCY` / `IMAGE_QUEUE_WAITING` | `3` / `12` | Images processed at once, and how many may wait (keep the wait under your proxy's read timeout) |
+| `HOME_PAGE` | `showcase` | `minimal` for a home page with only the instance name and a button to the admin |
+| `SUPPORT_LINKS` | `on` | `off` removes the links to support the project from the home page and the admin |
 | `SESSION_SECRET` | generated | 32+ characters; stored in `/data` when generated |
 | `SMTP_HOST` / `SMTP_PORT` | none / `587` | Your SMTP server; turns email on (also settable in the admin) |
 | `SMTP_USER` / `SMTP_PASSWORD` / `SMTP_FROM` | none | Credentials and sender |
@@ -128,10 +142,16 @@ Full reference: [Configuration](https://github.com/achedon12/guestroll/wiki/Conf
 ## Privacy
 
 Photos are never public files: every request is checked against the guest's own
-cookie, guests never see each other's photos, and GPS and camera metadata are
-stripped from every photo. Videos are not re-encoded: they keep their metadata,
+cookie, guests see each other's photos only when the hosts share the album,
+and GPS and camera metadata are stripped from every photo. Videos are not re-encoded: they keep their metadata,
 the phone's location included when it recorded one. Details:
 [Security](https://github.com/achedon12/guestroll/wiki/Security).
+
+## Support the project
+
+Guestroll is free. If it made your event easier, you can support it on
+[Ko-fi](https://ko-fi.com/achedon12), [PayPal](https://www.paypal.me/achedon12)
+or [GitHub Sponsors](https://github.com/sponsors/achedon12).
 
 ## License
 
