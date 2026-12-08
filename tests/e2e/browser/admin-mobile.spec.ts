@@ -66,7 +66,7 @@ test.describe("admin on a phone", () => {
       ...["photos", "stats", "share", "settings"].map((tab) => `/admin/events/${event.id}?tab=${tab}`),
       ...["account", "team", "notifications", "data", "system"].map((area) => `/admin/settings/${area}`),
     ];
-    for (const locale of ["fr", "de", "es", "it"]) {
+    for (const locale of ["fr", "de", "es", "it", "en"]) {
       await signInPage(page, baseURL!, { locale });
       for (const width of [320, 390]) {
         await page.setViewportSize({ width, height: 700 });
@@ -75,7 +75,13 @@ test.describe("admin on a phone", () => {
           await page.waitForLoadState("networkidle");
           // Folded controls count too: open the QR designer's.
           const customize = page.locator("button[aria-controls][aria-expanded=false]").filter({ has: page.locator("svg.lucide-chevron-down") });
-          if (path.endsWith("tab=share")) await customize.first().click();
+          if (path.endsWith("tab=share")) {
+            await customize.first().click();
+            // The designer's title wraps at most once beside its save button.
+            const title = page.locator("div.space-y-6:has(> button[aria-controls]) > div:first-child > h3");
+            const lines = await title.evaluate((h) => h.getBoundingClientRect().height / parseFloat(getComputedStyle(h).lineHeight));
+            expect(lines, `${locale} ${width} QR title lines`).toBeLessThanOrEqual(2.1);
+          }
           const spills = await page.evaluate((screen) => {
             const scrolls = (el: Element) => ["auto", "scroll", "hidden", "clip"].includes(getComputedStyle(el).overflowX);
             const out: string[] = [];
@@ -93,6 +99,8 @@ test.describe("admin on a phone", () => {
               const card = el.parentElement?.closest(".rounded-xl.bg-surface.ring-1");
               const edge = card ? card.getBoundingClientRect().right : screen;
               if (box.right > edge + 1) out.push(`${el.tagName} "${(el.textContent ?? "").trim().slice(0, 30)}" ends at ${Math.round(box.right)} > ${Math.round(edge)}`);
+              // A choice whose label is cut ("Círculo" past its own edge).
+              if (el.matches("[role=radio], [role=tab]") && el.scrollWidth > el.clientWidth + 1) out.push(`${el.tagName} "${(el.textContent ?? "").trim()}" is cut (${el.scrollWidth} > ${el.clientWidth})`);
             }
             return out.slice(0, 5);
           }, width);

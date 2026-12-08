@@ -3,7 +3,7 @@
 import { Printer, RefreshCw } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useT } from "@/components/I18nProvider";
 import { Button, buttonClass, Card, CardTitle, Skeleton, useConfirm } from "@/components/ui";
 import { api } from "@/lib/client/api";
@@ -86,7 +86,9 @@ export function SharePanel({
   }
 
   const section = (id: Section) => ({ id, title: t(`admin.shareTab.sections.${id}`), hint: t(`admin.shareTab.hints.${id}`) });
-  const order = event.endedAt ? SECTIONS_ENDED : SECTIONS;
+  // Chosen once per visit: ending the event from this page must not move the
+  // card that just reported it (and its one-time gallery password) off screen.
+  const [order] = useState(() => (event.endedAt ? SECTIONS_ENDED : SECTIONS));
 
   const content: Record<Section, ReactNode> = {
     invite: (

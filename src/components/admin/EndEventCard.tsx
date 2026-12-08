@@ -2,7 +2,7 @@
 
 import { Flag } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useT } from "@/components/I18nProvider";
 import { Button, Card, CardTitle, useConfirm } from "@/components/ui";
 import { api } from "@/lib/client/api";
@@ -22,6 +22,18 @@ export function EndEventCard({ eventId, endedAt, purgeAt, locale }: { eventId: s
   const confirm = useConfirm();
   const { run, pending } = useAction();
   const [result, setResult] = useState<EndResult | null>(null);
+  // The button goes away once the event has ended: focus goes to what it did
+  // (the result, and the gallery password shown only this once), kept in view.
+  const [ended, setEnded] = useState(false);
+  const outcome = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!ended || !endedAt) return;
+    const target = outcome.current?.querySelector<HTMLElement>("[data-end-result]") ?? outcome.current;
+    if (!target) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    target.scrollIntoView({ block: "nearest", behavior: reduce ? "auto" : "smooth" });
+    target.focus({ preventScroll: true });
+  }, [ended, endedAt]);
 
   async function end() {
     const ok = await confirm({ title: t("admin.end.confirmTitle"), body: t("admin.end.confirmBody"), confirmLabel: t("admin.end.button"), tone: "danger" });
@@ -29,12 +41,13 @@ export function EndEventCard({ eventId, endedAt, purgeAt, locale }: { eventId: s
     const res = await run(() => api<{ result: EndResult | null }>(`/api/admin/events/${eventId}/end`, { method: "POST" }));
     if (!res.ok) return;
     setResult(res.value.result);
+    setEnded(true);
     router.refresh();
   }
 
   return (
     <Card className="flex flex-wrap items-center justify-between gap-4">
-      <div className="min-w-0 space-y-1">
+      <div ref={outcome} tabIndex={-1} className="min-w-0 space-y-1 focus:outline-none">
         <CardTitle as="h3" className="flex items-center gap-2">
           <Flag className="size-4" aria-hidden />
           {t("admin.end.title")}
@@ -48,7 +61,7 @@ export function EndEventCard({ eventId, endedAt, purgeAt, locale }: { eventId: s
           <p className="max-w-prose text-sm text-ink-muted">{t("admin.end.hint")}</p>
         )}
         {result && (
-          <p role="status" className="text-sm font-medium text-ok">
+          <p role="status" data-end-result tabIndex={-1} className="text-sm font-medium text-ok focus:outline-none">
             {t("admin.end.result", { summary: result.summaryQueued ? t("admin.end.queued") : t("admin.end.skipped"), count: result.galleryRecipients })}
           </p>
         )}

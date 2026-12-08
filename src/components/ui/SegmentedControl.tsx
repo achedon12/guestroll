@@ -18,10 +18,15 @@ interface SegmentedControlProps<T extends string> {
    * guest page's controls stay exactly as they are.
    */
   composite?: boolean;
+  /**
+   * A setting with a few options: equal columns whose labels wrap on a narrow
+   * card, instead of a row that scrolls and hides "Circle" past the edge.
+   */
+  fit?: boolean;
   className?: string;
 }
 
-export function SegmentedControl<T extends string>({ value, options, onChange, label, name, role = "radio", composite = false, className }: SegmentedControlProps<T>) {
+export function SegmentedControl<T extends string>({ value, options, onChange, label, name, role = "radio", composite = false, fit = false, className }: SegmentedControlProps<T>) {
   const tabs = role === "tabs";
   const list = useRef<HTMLDivElement>(null);
   const [edges, setEdges] = useState({ start: false, end: false });
@@ -64,11 +69,12 @@ export function SegmentedControl<T extends string>({ value, options, onChange, l
       aria-label={name}
       onKeyDown={composite ? onKeyDown : undefined}
       className={cn(
-        "flex max-w-full gap-0.5 overflow-x-auto rounded-lg bg-canvas p-0.5 ring-1 ring-line",
+        "max-w-full gap-0.5 rounded-lg bg-canvas p-0.5 ring-1 ring-line",
+        fit ? "grid auto-cols-fr grid-flow-col" : "flex overflow-x-auto",
         composite && "relative [scrollbar-width:none]",
-        composite && edges.start && edges.end && "[mask-image:linear-gradient(to_right,transparent,black_2rem,black_calc(100%-2rem),transparent)]",
-        composite && !edges.start && edges.end && "[mask-image:linear-gradient(to_right,black_calc(100%-2rem),transparent)]",
-        composite && edges.start && !edges.end && "[mask-image:linear-gradient(to_right,transparent,black_2rem)]",
+        composite && !fit && edges.start && edges.end && "[mask-image:linear-gradient(to_right,transparent,black_2rem,black_calc(100%-2rem),transparent)]",
+        composite && !fit && !edges.start && edges.end && "[mask-image:linear-gradient(to_right,black_calc(100%-2rem),transparent)]",
+        composite && !fit && edges.start && !edges.end && "[mask-image:linear-gradient(to_right,transparent,black_2rem)]",
         className,
       )}
     >
@@ -83,7 +89,8 @@ export function SegmentedControl<T extends string>({ value, options, onChange, l
             {...(composite ? { tabIndex: active ? 0 : -1, "data-option": option, "data-active": active || undefined } : {})}
             onClick={() => onChange(option)}
             className={cn(
-              "flex-1 shrink-0 rounded-md px-3 py-1.5 text-sm whitespace-nowrap transition-colors",
+              "rounded-md py-1.5 text-sm transition-colors",
+              fit ? "min-w-0 px-1.5 leading-tight [overflow-wrap:anywhere] sm:px-3" : "flex-1 shrink-0 px-3 whitespace-nowrap",
               composite && "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink",
               active ? "bg-surface font-medium text-ink shadow-sm" : "text-ink-muted hover:text-ink",
             )}

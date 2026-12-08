@@ -186,7 +186,7 @@ export function SlideshowExport({ eventId, eventName, eventDate, accent, hasFavo
       <div className="grid gap-5 md:grid-cols-[1fr_10rem] [&>*]:min-w-0">
         <div className="space-y-2">
           <p className="text-sm font-medium">{t("admin.slideshow.format")}</p>
-          <SegmentedControl composite name={t("admin.slideshow.format")} value={size} options={["landscape", "portrait"] as const} onChange={setSize} label={(v) => t(`admin.slideshow.formats.${v}`)} />
+          <SegmentedControl composite fit name={t("admin.slideshow.format")} value={size} options={["landscape", "portrait"] as const} onChange={setSize} label={(v) => t(`admin.slideshow.formats.${v}`)} />
         </div>
         <Field label={t("admin.wallSettings.seconds")}>
           {(field) => <Input {...field} type="number" min={2} max={8} value={perPhoto} onChange={(e) => setPerPhoto(Math.min(8, Math.max(2, Number(e.target.value) || 4)))} />}

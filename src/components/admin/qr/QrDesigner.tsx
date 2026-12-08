@@ -88,7 +88,7 @@ export function QrDesigner({ event, url }: QrDesignerProps) {
       <QrPreview svg={svg} style={style} url={url} downloadBase={`/api/admin/events/${event.id}/qr`} dirty={dirty} />
 
       <div className="min-w-0 space-y-6">
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <CardTitle as="h3">{t("admin.qr.title")}</CardTitle>
           <Button onClick={save} loading={busy} disabled={!dirty}>
             {savedOnce && !dirty && <Check className="size-4" aria-hidden />}
@@ -137,10 +137,10 @@ export function QrDesigner({ event, url }: QrDesignerProps) {
 
           <div className="grid gap-6 xl:grid-cols-2 [&>*]:min-w-0">
             <Row label={t("admin.qr.moduleShape")}>
-              <SegmentedControl composite name={t("admin.qr.moduleShape")} value={style.modules} options={MODULE_SHAPES} onChange={(v) => set("modules", v)} label={(v) => t(`admin.qr.shapes.${v}`)} />
+              <SegmentedControl composite fit name={t("admin.qr.moduleShape")} value={style.modules} options={MODULE_SHAPES} onChange={(v) => set("modules", v)} label={(v) => t(`admin.qr.shapes.${v}`)} />
             </Row>
             <Row label={t("admin.qr.eyeShape")}>
-              <SegmentedControl composite name={t("admin.qr.eyeShape")} value={style.eyes} options={EYE_SHAPES} onChange={(v) => set("eyes", v)} label={(v) => t(`admin.qr.shapes.${v}`)} />
+              <SegmentedControl composite fit name={t("admin.qr.eyeShape")} value={style.eyes} options={EYE_SHAPES} onChange={(v) => set("eyes", v)} label={(v) => t(`admin.qr.shapes.${v}`)} />
             </Row>
           </div>
 

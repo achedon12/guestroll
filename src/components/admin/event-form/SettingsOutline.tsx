@@ -35,6 +35,11 @@ export function SettingsOutline({ sections, wide = false }: { sections: OutlineS
   const ids = sections.map((s) => s.id).join(" ");
   // A jump wins over the observer until the scroll it started is over.
   const jumping = useRef(0);
+  // The observer's choice, re-run once a jump's lock is over: a short scroll (or none) fires
+  // no new intersection, and the section really on screen must still win.
+  const recheck = useRef<() => void>(() => {});
+  const unlock = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(unlock.current), []);
 
   useEffect(() => {
     const order = ids.split(" ");
@@ -60,6 +65,7 @@ export function SettingsOutline({ sections, wide = false }: { sections: OutlineS
       const el = document.getElementById(id);
       if (el) observer.observe(el);
     }
+    recheck.current = pick;
     const onScroll = () => {
       if (atBottom()) pick();
     };
@@ -73,6 +79,8 @@ export function SettingsOutline({ sections, wide = false }: { sections: OutlineS
   const jump = (id: string) => {
     setActive(id);
     jumping.current = Date.now() + 1_000;
+    window.clearTimeout(unlock.current);
+    unlock.current = window.setTimeout(() => recheck.current(), 1_050);
     goTo(id);
   };
 

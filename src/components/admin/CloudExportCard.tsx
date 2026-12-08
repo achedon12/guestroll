@@ -50,7 +50,7 @@ export function CloudExportCard({ eventId, hasFavorites, owner, initial }: { eve
         <>
           <div className="flex flex-wrap items-center gap-3">
             {hasFavorites && (
-              <SegmentedControl composite name={t("admin.album.photos")} value={scope} options={["visible", "favorites"] as const} onChange={setScope} label={(s) => t(`admin.album.scopes.${s}`)} />
+              <SegmentedControl composite fit name={t("admin.album.photos")} value={scope} options={["visible", "favorites"] as const} onChange={setScope} label={(s) => t(`admin.album.scopes.${s}`)} />
             )}
             <Button variant="secondary" onClick={send} loading={busy} disabled={Boolean(active)}>
               <CloudUpload className="size-4" aria-hidden />

@@ -55,11 +55,32 @@ test.describe("the QR & sharing tab", () => {
     await dialog.getByRole("button", { name: "End the event now" }).click();
     await expect(page.getByText(/^Ended /)).toBeVisible();
     expect((await (await host.get(`/api/admin/events/${event.id}`)).json()).event.endedAt).not.toBeNull();
+    // The sections stay where they were until the next visit: the result is in view, with the focus.
+    const outcome = page.locator("[data-end-result]");
+    await expect(outcome).toBeInViewport();
+    await expect(outcome).toBeFocused();
+    await expect(page.getByRole("heading", { level: 2 })).toHaveText(SECTIONS);
 
     // Once it's over, what comes after is what the hosts come for: first.
     await page.reload();
     await expect(page.getByRole("heading", { level: 2 })).toHaveText(["After the event", "Invite guests", "During the event", "Careful"]);
   });
+
+  for (const width of [390, 1440]) {
+    test(`at ${width} px, ending the event keeps its result in view with the focus`, async ({ page, baseURL }) => {
+      const event = await createEvent(await admin(baseURL!));
+      await page.setViewportSize({ width, height: width < 400 ? 844 : 900 });
+      await signInPage(page, baseURL!);
+      await page.goto(`/admin/events/${event.id}?tab=share`);
+      await page.getByRole("button", { name: "End the event now" }).click();
+      await page.getByRole("dialog", { name: "End the event now?" }).getByRole("button", { name: "End the event now" }).click();
+      const outcome = page.locator("[data-end-result]");
+      await expect(outcome).toHaveText(/^Summary: /);
+      await expect(page.getByText(/^Ended /)).toBeVisible();
+      await expect(outcome).toBeInViewport();
+      await expect(outcome).toBeFocused();
+    });
+  }
 
   test("the album says it's preparing, and a double click renders it once", async ({ page, baseURL }) => {
     const host = await admin(baseURL!);

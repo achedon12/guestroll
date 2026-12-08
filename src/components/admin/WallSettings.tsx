@@ -40,7 +40,7 @@ export function WallSettings({ eventId, initial, hasChallenges, guestbook }: { e
       <div className="grid gap-5 md:grid-cols-[1fr_10rem] [&>*]:min-w-0">
         <div className="space-y-2">
           <p className="text-sm font-medium">{t("admin.wallSettings.layout")}</p>
-          <SegmentedControl composite name={t("admin.wallSettings.layout")} value={style.layout} options={WALL_LAYOUTS} onChange={(v) => set("layout", v)} label={(v) => t(`admin.wallSettings.layouts.${v}`)} />
+          <SegmentedControl composite fit name={t("admin.wallSettings.layout")} value={style.layout} options={WALL_LAYOUTS} onChange={(v) => set("layout", v)} label={(v) => t(`admin.wallSettings.layouts.${v}`)} />
           <p className="text-xs text-ink-muted">{t(`admin.wallSettings.layoutHints.${style.layout}`)}</p>
         </div>
         <Field label={t("admin.wallSettings.seconds")}>

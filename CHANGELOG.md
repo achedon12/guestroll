@@ -103,9 +103,12 @@ always run on their own at startup; take a backup first all the same
   a new card to download every photo as a ZIP, and the QR designer's button
   reads *Save design*, then *Design saved*. *Generate a new link* sits alone in
   *Careful*, away from the poster. Once the event has ended, *After the event*
-  comes first. On phones and tablets the QR designer's controls fold behind
+  comes first from the next visit on; ending it from the tab leaves the
+  sections in place, with the result and the gallery password in view and
+  focused. On phones and tablets the QR designer's controls fold behind
   *Customize the design*, the code and its PNG and SVG downloads staying in
-  sight.
+  sight, and short choices (dot and corner shapes, the wall's layout, the
+  album's) wrap their labels instead of scrolling them out of sight.
 - Admin: the ZIP, the printable album and the backup say they're preparing
   until the file starts, can't be started twice by a double click, and show
   why when the server refuses (no photos yet, another album being made, a

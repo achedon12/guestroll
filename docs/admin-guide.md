@@ -94,7 +94,9 @@ live wall, ending the event), **After the event** (gallery links, the ZIP, the
 printable album, the slideshow video, sending to the cloud) and **Careful**
 (a new link). An outline beside the page jumps between them; on a phone or a
 tablet, a *Jump to* picker under the top bar does the same. Once the event has
-ended, *After the event* comes first.
+ended, *After the event* comes first the next time you open the tab; ending it
+from here keeps the page as it is, with the result (and the gallery password,
+shown only this once) in view.
 
 Downloads that take a while (the ZIP, the printable album, a backup) say
 they're preparing, then *Download started* once the file comes. The button
