@@ -19,8 +19,10 @@ interface SegmentedControlProps<T extends string> {
    */
   composite?: boolean;
   /**
-   * A setting with a few options: equal columns whose labels wrap on a narrow
-   * card, instead of a row that scrolls and hides "Circle" past the edge.
+   * A setting with a few options: when they don't fit on one row, they wrap to
+   * the next (never a row that scrolls "Circle" out of sight, never a word cut
+   * in two). Each option is as wide as its label; a label wider than the whole
+   * control, the last resort, breaks between words or hyphenates (<html lang>).
    */
   fit?: boolean;
   className?: string;
@@ -70,7 +72,7 @@ export function SegmentedControl<T extends string>({ value, options, onChange, l
       onKeyDown={composite ? onKeyDown : undefined}
       className={cn(
         "max-w-full gap-0.5 rounded-lg bg-canvas p-0.5 ring-1 ring-line",
-        fit ? "grid auto-cols-fr grid-flow-col" : "flex overflow-x-auto",
+        fit ? "flex flex-wrap" : "flex overflow-x-auto",
         composite && "relative [scrollbar-width:none]",
         composite && !fit && edges.start && edges.end && "[mask-image:linear-gradient(to_right,transparent,black_2rem,black_calc(100%-2rem),transparent)]",
         composite && !fit && !edges.start && edges.end && "[mask-image:linear-gradient(to_right,black_calc(100%-2rem),transparent)]",
@@ -90,7 +92,7 @@ export function SegmentedControl<T extends string>({ value, options, onChange, l
             onClick={() => onChange(option)}
             className={cn(
               "rounded-md py-1.5 text-sm transition-colors",
-              fit ? "min-w-0 px-1.5 leading-tight [overflow-wrap:anywhere] sm:px-3" : "flex-1 shrink-0 px-3 whitespace-nowrap",
+              fit ? "max-w-full flex-auto px-3 leading-tight hyphens-auto" : "flex-1 shrink-0 px-3 whitespace-nowrap",
               composite && "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink",
               active ? "bg-surface font-medium text-ink shadow-sm" : "text-ink-muted hover:text-ink",
             )}

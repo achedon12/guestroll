@@ -66,6 +66,36 @@ test.describe("the QR & sharing tab", () => {
     await expect(page.getByRole("heading", { level: 2 })).toHaveText(["After the event", "Invite guests", "During the event", "Careful"]);
   });
 
+  test("on a computer, no choice breaks a word in two", async ({ page, baseURL }) => {
+    const event = await createEvent(await admin(baseURL!));
+    for (const locale of ["en", "de", "fr"]) {
+      await signInPage(page, baseURL!, { locale });
+      for (const width of [1280, 1440]) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto(`/admin/events/${event.id}?tab=share`);
+        await page.waitForLoadState("networkidle");
+        // Each word of each choice sits on one line ("Round / ed" was the bug).
+        const split = await page.evaluate(() => {
+          const out: string[] = [];
+          for (const option of document.querySelectorAll("main [role=radio], main [role=tab]")) {
+            const walker = document.createTreeWalker(option, NodeFilter.SHOW_TEXT);
+            for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+              for (const match of (node.textContent ?? "").matchAll(/\S+/g)) {
+                const range = document.createRange();
+                range.setStart(node, match.index!);
+                range.setEnd(node, match.index! + match[0].length);
+                const lines = new Set([...range.getClientRects()].map((r) => Math.round(r.top)));
+                if (lines.size > 1) out.push(`"${match[0]}" in "${option.textContent}"`);
+              }
+            }
+          }
+          return out;
+        });
+        expect(split, `${locale} ${width}`).toEqual([]);
+      }
+    }
+  });
+
   for (const width of [390, 1440]) {
     test(`at ${width} px, ending the event keeps its result in view with the focus`, async ({ page, baseURL }) => {
       const event = await createEvent(await admin(baseURL!));
