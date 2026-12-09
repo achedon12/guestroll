@@ -14,6 +14,8 @@ import { readWallStyle, type WallStyle } from "@/lib/wall";
 import { copySpots } from "@/lib/spots";
 import { nudityAvailable } from "@/lib/moderation/nudity";
 import { readAutoModeration, type AutoModeration } from "@/lib/moderation/settings";
+import { readGuestPage, type GuestPageStyle } from "@/lib/guestPage/style";
+import { copyPageImages } from "@/lib/guestPage/images";
 
 /** What the guest page may know about an event: no hash, no internal settings. */
 export interface PublicEvent {
@@ -79,7 +81,7 @@ export function toPublicEvent(event: EventRow): PublicEvent {
   };
 }
 
-export type AdminEvent = Omit<EventRow, "accessCodeHash" | "qrStyle" | "challenges" | "wallStyle" | "autoModeration"> & {
+export type AdminEvent = Omit<EventRow, "accessCodeHash" | "qrStyle" | "challenges" | "wallStyle" | "autoModeration" | "guestPage"> & {
   autoModeration: AutoModeration;
   /** Whether this server can run the nudity check (see lib/moderation/nudity.ts). */
   nudityCheck: boolean;
@@ -87,16 +89,18 @@ export type AdminEvent = Omit<EventRow, "accessCodeHash" | "qrStyle" | "challeng
   qrStyle: QrStyle;
   challenges: Challenge[];
   wallStyle: WallStyle;
+  guestPage: GuestPageStyle;
   /** The server's limit, for the form to say what "short" means. */
   videoMaxSeconds: number;
 };
 
-export function toAdminEvent({ accessCodeHash, qrStyle, challenges, wallStyle, autoModeration, ...event }: EventRow): AdminEvent {
+export function toAdminEvent({ accessCodeHash, qrStyle, challenges, wallStyle, autoModeration, guestPage, ...event }: EventRow): AdminEvent {
   return {
     ...event,
     autoModeration: readAutoModeration(autoModeration),
     nudityCheck: nudityAvailable(),
     wallStyle: readWallStyle(wallStyle),
+    guestPage: readGuestPage(guestPage),
     hasAccessCode: accessCodeHash !== null,
     qrStyle: parseQrStyle(qrStyle ? JSON.parse(qrStyle) : null),
     challenges: readChallenges(challenges),
@@ -302,9 +306,14 @@ export function createEvent(input: Partial<EventInput> & { name: string }): Even
 }
 
 export function updateEvent(id: string, input: Partial<EventInput>): EventRow | undefined {
-  const { accessCode, ...rest } = input;
+  const { accessCode, guestPage, ...rest } = input;
   const accessCodeHash = hashCode(accessCode);
-  const patch = accessCodeHash === undefined ? rest : { ...rest, accessCodeHash };
+  const patch: Partial<EventRow> = accessCodeHash === undefined ? rest : { ...rest, accessCodeHash };
+  if (guestPage !== undefined) {
+    // The pictures are the upload route's: a request never sets or clears them here.
+    const stored = readGuestPage(getDb().select({ guestPage: events.guestPage }).from(events).where(eq(events.id, id)).get()?.guestPage);
+    patch.guestPage = JSON.stringify({ ...readGuestPage(guestPage), image: stored.image, card: stored.card });
+  }
   if (Object.keys(patch).length === 0) return getEventById(id);
   return getDb().update(events).set(patch).where(eq(events.id, id)).returning().get();
 }
@@ -327,8 +336,8 @@ export function checkAccessCode(event: EventRow, code: string): Promise<boolean>
 }
 
 /**
- * A new event with the same settings, look, QR style, logo, challenges and
- * organizers, and none of the photos, guests or links. Its own slug, so the
+ * A new event with the same settings, look, custom guest page (its pictures
+ * included), QR style, logo, challenges and organizers, and none of the photos, guests or links. Its own slug, so the
  * old QR code keeps pointing at the old event; uploads open, no closing time.
  */
 export async function duplicateEvent(source: EventRow, name: string): Promise<EventRow> {
@@ -345,6 +354,8 @@ export async function duplicateEvent(source: EventRow, name: string): Promise<Ev
     copySpots(source.id, row.id);
     return row;
   });
+  // The custom page's settings came with the row; its pictures are files of their own.
+  if (copy.guestPage) await copyPageImages(source.id, copy.id, readGuestPage(copy.guestPage));
   if (logoVersion) {
     const logo = await readLogo(source.id);
     if (logo) {

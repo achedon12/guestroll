@@ -46,6 +46,7 @@ Authenticated by the `gr_guest` cookie.
 | `PUT /api/e/:slug/photos/:id/reaction` | | `{ reacted: true, reactions }`: the guest's heart on a visible photo of a shared album (see below) |
 | `DELETE /api/e/:slug/photos/:id/reaction` | | `{ reacted: false, reactions }`: the heart taken back |
 | `GET /api/e/:slug/logo?v=<n>` | | The event logo (PNG), public with the slug |
+| `GET /api/e/:slug/page-image/<image\|card>.<width>.<avif\|webp>?v=<n>` | | A picture of the custom guest page, at one of its encoded widths (`guestPage.image.widths`): with the slug once the page is on, to the event's hosts only while it's off; `404` otherwise |
 | `GET /api/media/:id?v=thumb\|display\|original\|play[&download=1]` | | The image, if the viewer may see it. For a video, `thumb` and `display` are its poster, `original` the video as filmed, and `play` the same video for whoever may see its poster. `original` and `play` honour `Range`. |
 
 | `POST /api/e/:slug/contact` | `{ email }` | `{ email }`. Only on events that collect emails. |
@@ -146,6 +147,7 @@ Authenticated by the `gr_share` cookie, set by `unlock`.
 | Route | Body | Response |
 |---|---|---|
 | `POST /api/g/:token/unlock` | `{ password }` | `{ ok }`, or `invalid_code` |
+| `GET /api/g/:token/page-image/<image\|card>.<width>.<avif\|webp>?v=<n>` | | The same pictures behind the gallery link, once unlocked and while the custom page is on |
 | `GET /api/g/:token/photos?challenge=&before=<ms>` | | `{ photos, nextCursor }`, visible photos only; `403` until unlocked |
 | `GET /api/g/:token/messages?before=` | | `{ messages, nextCursor }`, when the hosts share the guestbook |
 | `GET /api/g/:token/archive` | | Streamed ZIP, if the link allows downloads |
@@ -208,6 +210,8 @@ deletion, accounts and email settings are for owners (`403` otherwise).
 | `POST /api/admin/events/:id/rotate` | | `{ event }` with a new slug |
 | `POST /api/admin/events/:id/logo` | multipart, field `logo` | `{ event }` |
 | `DELETE /api/admin/events/:id/logo` | | `{ event }` |
+| `POST /api/admin/events/:id/page-image/image\|card` | multipart, field `image` (15 MB at most) | `{ event }`: the custom guest page's picture or invitation, encoded in AVIF and WebP; `415` if it isn't an image |
+| `DELETE /api/admin/events/:id/page-image/image\|card` | | `{ event }` |
 | `GET /api/admin/events/:id/qr?format=svg\|png&size=512..4096&download=1&spot=<id>` | | The styled QR code; with `spot`, that place's code (`/e/<slug>?at=<id>`) captioned with its name |
 | `GET /api/admin/invitations` | | `{ invitations }`: pending ones (owners) |
 | `POST /api/admin/invitations` | `{ email, role, eventIds }` | `201 { invitation, url, emailed }`; `400 { email: "taken" }` for an address an account signs in with |
@@ -280,7 +284,12 @@ Event fields: `name`, `description`, `eventDate` (`YYYY-MM-DD`), `accentColor`
 `defaultLocale` (`en`|`fr`|`it`|`es`|`null`), `collectGuestEmails`,
 `notifyAdminSummary`, `emailGuestsGallery`, `galleryLinkDays` (0–3650),
 `galleryLinkDownload`, `galleryMailIncludesPassword`, `galleryLinkFavorites`, `guestbookEnabled`, `guestbookVoice`, `guestbookInGallery`, `sharedAlbum` (`off`\|`during`\|`after`), `guestReactions` (on by default, applies while the album is shared), `guestCaptions` (on by default for new events), `challenges` (list of `{ id?, label }` or strings; ids are kept, new ones assigned), `wallStyle` (object, see `src/lib/wall.ts`), `frame` (`none`\|`print`\|`border`\|`stamp`), `captureFilters`, `allowVideos`, `liveCamera`, `qrStyle` (object, see
-`src/lib/qr/style.ts`).
+`src/lib/qr/style.ts`), `guestPage` (object, see `src/lib/guestPage/style.ts`:
+`enabled`, `preset`, `headingFont`, `bodyFont`, `align`, `imageMode`,
+`focusX`, `focusY`, `onWall`, and `texts` keyed by `all` or a language, each
+with `title`, `subtitle`, `welcome`, `button`, `cardAlt`; a text over its limit
+is refused; `image` and `card` are set by their upload route only, and ignored
+here).
 
 Downloads: `archive`, `spots/qr`, `album` and `backup?download=1` take an optional
 `dl=<token>` (8 to 40 letters or digits). The response then sets the cookie

@@ -39,6 +39,11 @@ export const events = sqliteTable("events", {
   qrStyle: text("qr_style"),
   /** JSON, read through `readWallStyle`: null means the default wall. */
   wallStyle: text("wall_style"),
+  /**
+   * JSON, read through `readGuestPage`: the hosts' own guest page (picture,
+   * fonts, texts, invitation). Null, or `enabled: false`, is the standard page.
+   */
+  guestPage: text("guest_page"),
   /** Epoch ms of the last logo upload, null without a logo. Doubles as a cache-buster in URLs. */
   logoVersion: integer("logo_version"),
   // ---- After the event: what runs once uploads close (see lib/mail/automation.ts) ----

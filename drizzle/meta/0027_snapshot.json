@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "4bdb396a-a0f5-4bbf-80a8-8d362637ad46",
+  "id": "7b713d53-9efb-4c22-a678-32c287d2a529",
   "prevId": "30e49244-2c35-48ed-a9ef-2a3a5029a93c",
   "tables": {
     "account_events": {
@@ -566,6 +566,13 @@
           "notNull": false,
           "autoincrement": false
         },
+        "guest_page": {
+          "name": "guest_page",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
         "logo_version": {
           "name": "logo_version",
           "type": "integer",
@@ -744,14 +751,6 @@
           "notNull": true,
           "autoincrement": false,
           "default": false
-        },
-        "auto_moderation": {
-          "name": "auto_moderation",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "'{}'"
         },
         "created_at": {
           "name": "created_at",
@@ -1699,49 +1698,6 @@
           "notNull": false,
           "autoincrement": false
         },
-        "brightness": {
-          "name": "brightness",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "contrast": {
-          "name": "contrast",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "nudity": {
-          "name": "nudity",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "nudity_check": {
-          "name": "nudity_check",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "held": {
-          "name": "held",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": false
-        },
-        "reviewed_at": {
-          "name": "reviewed_at",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
         "upload_key": {
           "name": "upload_key",
           "type": "text",
@@ -1801,20 +1757,6 @@
           "name": "photos_spot_idx",
           "columns": [
             "spot_id"
-          ],
-          "isUnique": false
-        },
-        "photos_duplicate_idx": {
-          "name": "photos_duplicate_idx",
-          "columns": [
-            "duplicate_of"
-          ],
-          "isUnique": false
-        },
-        "photos_nudity_check_idx": {
-          "name": "photos_nudity_check_idx",
-          "columns": [
-            "nudity_check"
           ],
           "isUnique": false
         },

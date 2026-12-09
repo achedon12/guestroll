@@ -52,6 +52,7 @@ Three minutes: a guest taking photos, the hosts' admin, the QR code designer, th
 - 🔁 Uploads keep going on a weak 4G connection: resized on the phone, queued, retried, resumed when back online, and kept on the phone until sent, even if the guest closes the page.
 - 🎬 **Videos**, if the hosts turn them on: short clips filmed or picked from the library, kept as filmed, played in the album and on the wall.
 - 🙋 Optional name prompt so the hosts know who took what.
+- 🎨 **Your own guest page**, if the hosts want one: a background or header picture (always readable, the text keeps AA contrast), fonts that ship with the app, their own title, welcome and button in each language, the invitation at the top. Ready-made styles to start from; off, the page stays as it is.
 - 🖼️ **Frames and filters** applied on the phone: an instant-print border with the event name, the event's color, or a logo stamp; black & white, warm, vintage, vivid.
 - 📝 **Guestbook**: a few words or a voice note for the hosts, moderated, exported as a ZIP.
 - 🎯 **Photo challenges**: prompts guests pick before shooting ("The dance floor", "The cake"), with their progress.

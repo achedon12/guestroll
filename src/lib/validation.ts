@@ -5,6 +5,7 @@ import { FRAMES, type Frame } from "@/lib/effects";
 import { parseQrStyle } from "@/lib/qr/style";
 import { parseWallStyle } from "@/lib/wall";
 import { isAutoModerationInput, parseAutoModeration } from "@/lib/moderation/settings";
+import { parseGuestPageInput } from "@/lib/guestPage/style";
 
 /** Admin-editable event fields, already validated and normalised. */
 export interface EventInput {
@@ -46,6 +47,8 @@ export interface EventInput {
   wallStyle: string;
   /** Already normalised by `parseAutoModeration` and serialised. */
   autoModeration: string;
+  /** Already normalised by `parseGuestPageInput` and serialised, without its pictures (`updateEvent` keeps the stored ones). */
+  guestPage: string;
 }
 
 export type ValidationResult<T> = { ok: true; value: T } | { ok: false; errors: Record<string, string> };
@@ -168,6 +171,12 @@ export function parseEventInput(body: unknown, partial: boolean): ValidationResu
   if (has("autoModeration")) {
     if (isAutoModerationInput(src.autoModeration)) out.autoModeration = JSON.stringify(parseAutoModeration(src.autoModeration));
     else errors.autoModeration = "Expected an object of off | flag | hold by check";
+  }
+
+  if (has("guestPage")) {
+    const parsed = parseGuestPageInput(src.guestPage);
+    if (parsed.ok) out.guestPage = JSON.stringify(parsed.value);
+    else errors.guestPage = parsed.error;
   }
 
   if (has("qrStyle")) {

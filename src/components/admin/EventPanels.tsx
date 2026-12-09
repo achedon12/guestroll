@@ -14,3 +14,4 @@ export const StatsPanel = dynamic(() => import("./StatsPanel").then((m) => m.Sta
 export const SharePanel = dynamic(() => import("./SharePanel").then((m) => m.SharePanel));
 export const EventForm = dynamic(() => import("./event-form/EventForm").then((m) => m.EventForm));
 export const SouvenirPanel = dynamic(() => import("./SouvenirPanel").then((m) => m.SouvenirPanel));
+export const GuestPagePanel = dynamic(() => import("./guestPage/GuestPagePanel").then((m) => m.GuestPagePanel));
