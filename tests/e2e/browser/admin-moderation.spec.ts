@@ -128,7 +128,7 @@ test.describe("contact sheet", () => {
     await duplicates.click();
     await expect(duplicates).toHaveAttribute("aria-selected", "true");
     await expect(duplicates).toBeInViewport();
-    await page.getByRole("tab", { name: /^Alle/ }).click();
+    await page.getByRole("tab", { name: /^Alle \d/ }).click();
     await page.locator("[data-tile]").first().click();
     const bar = page.getByText("1 ausgewählt").locator("..");
     await expect(bar).toBeVisible();

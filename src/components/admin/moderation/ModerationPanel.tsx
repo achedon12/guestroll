@@ -232,7 +232,7 @@ export function ModerationPanel({ eventId, pendingCount, challenges = [], spots 
         </div>
       )}
 
-      {reviewed && <ReviewLightbox photos={photos} index={reviewIndex} total={total} places={places} busy={actions.busy} onIndex={openReview} onClose={closeReview} onAction={reviewAction} onCaption={captionAction} />}
+      {reviewed && <ReviewLightbox photos={photos} index={reviewIndex} total={total} places={places} busy={actions.busy} onIndex={openReview} onClose={closeReview} onAction={reviewAction} onCaption={captionAction} review={filter === "toReview"} />}
 
       <SelectionBar
         count={selection.count}

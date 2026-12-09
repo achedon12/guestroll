@@ -26,6 +26,8 @@ interface ReviewLightboxProps {
   onAction: (action: BulkAction, photo: PhotoDto) => void;
   /** The hosts' hand on the photo's caption; resolves with whether it went through. */
   onCaption: (change: CaptionChange, photo: PhotoDto) => Promise<boolean>;
+  /** Opened from "To review": Keep and Keep the best join the actions. */
+  review?: boolean;
 }
 
 /**
@@ -33,7 +35,7 @@ interface ReviewLightboxProps {
  * `h` hide, `f` favorite, Delete, ← and → to move. The parent moves on to the
  * next photo after an action.
  */
-export function ReviewLightbox({ photos, index, total, places, busy, onIndex, onClose, onAction, onCaption }: ReviewLightboxProps) {
+export function ReviewLightbox({ photos, index, total, places, busy, onIndex, onClose, onAction, onCaption, review = false }: ReviewLightboxProps) {
   const t = useT();
   const locale = useLocale();
   const photo = index === null ? undefined : photos[index];
@@ -149,19 +151,19 @@ export function ReviewLightbox({ photos, index, total, places, busy, onIndex, on
             </span>
             <span className="flex flex-wrap gap-2">
               {/* Flagged: keep it as it is (shown, if it was set aside), or keep the best of its group. */}
-              {!!photo.review?.flags.length && (
+              {review && !!photo.review?.flags.length && (
                 <Button size="sm" onClick={() => onAction("keep", photo)} disabled={busy}>
                   <CircleCheck className="size-4" aria-hidden />
                   {t("admin.moderation.keep")}
                 </Button>
               )}
-              {photo.review?.group && (
+              {review && photo.review?.group && (
                 <Button size="sm" variant="secondary" onClick={() => onAction("keepBest", photo)} disabled={busy}>
                   <Crown className="size-4" aria-hidden />
                   {t("admin.moderation.keepBest")}
                 </Button>
               )}
-              <Button size="sm" variant={photo.review?.flags.length ? "secondary" : "primary"} onClick={() => onAction("approve", photo)} disabled={busy} aria-keyshortcuts="a">
+              <Button size="sm" variant={review && photo.review?.flags.length ? "secondary" : "primary"} onClick={() => onAction("approve", photo)} disabled={busy} aria-keyshortcuts="a">
                 <Check className="size-4" aria-hidden />
                 {t("admin.moderation.approve")}
               </Button>
