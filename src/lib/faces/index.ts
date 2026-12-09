@@ -35,7 +35,7 @@ import {
 
 export const faceInstance = () => config.faceSearch;
 
-const globalForIndexer = globalThis as unknown as { guestrollFaceIndexing?: Promise<number> };
+const globalForIndexer = globalThis as unknown as { guestrollFaceIndexing?: Promise<number>; guestrollFaceIndexingAgain?: boolean };
 
 /** Visible photos (not videos) of the event the search may cover: from when it was turned on, or all of them once the hosts asked. */
 function candidates(eventId: string, since: number | null): { id: string; createdAt: number }[] {
@@ -104,6 +104,11 @@ export function purgeFaces(now = Date.now()): { events: number; photos: number }
 export function runFaceIndexing(budgetMs = 50_000, now = Date.now): Promise<number> {
   globalForIndexer.guestrollFaceIndexing ??= indexWaiting(budgetMs, now).finally(() => {
     globalForIndexer.guestrollFaceIndexing = undefined;
+    // Photos that arrived during the run (it lists them as it starts): one more.
+    if (globalForIndexer.guestrollFaceIndexingAgain) {
+      globalForIndexer.guestrollFaceIndexingAgain = false;
+      kickFaceIndexing();
+    }
   });
   return globalForIndexer.guestrollFaceIndexing;
 }
@@ -111,6 +116,10 @@ export function runFaceIndexing(budgetMs = 50_000, now = Date.now): Promise<numb
 /** Starts indexing soon, without waiting for the scheduler: after an upload or an approval. */
 export function kickFaceIndexing(): void {
   if (!faceInstance().enabled) return;
+  if (globalForIndexer.guestrollFaceIndexing) {
+    globalForIndexer.guestrollFaceIndexingAgain = true;
+    return;
+  }
   setTimeout(() => void runFaceIndexing().catch((error) => console.error("[faces]", error)), 0).unref?.();
 }
 

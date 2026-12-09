@@ -185,6 +185,18 @@ describe("find my photos", () => {
     expect(store.eventPrints(event.id)).toHaveLength(0);
   });
 
+  it("analyses a photo sent while a run is under way, without waiting for the next minute", async () => {
+    const { faces, store, event, add } = await setup();
+    faces.setFaceSearch(event.id, true);
+    await new Promise((r) => setTimeout(r, 1010 - (Date.now() % 1000)));
+    const first = await add(fixture("biden-2013"));
+    const running = faces.runFaceIndexing();
+    const second = await add(fixture("pence-2017"));
+    faces.kickFaceIndexing();
+    await running;
+    await vi.waitFor(() => expect(store.indexedPhotoIds(event.id)).toEqual(new Set([first.id, second.id])), { timeout: 10_000 });
+  });
+
   it("never forgets another event's prints, whatever ids the hosts of one event send", async () => {
     const { events, photos, faces, store, event } = await setup();
     const other = events.createEvent({ name: "Other party", sharedAlbum: "during" });
