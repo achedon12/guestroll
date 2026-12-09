@@ -33,7 +33,11 @@ const nextConfig: NextConfig = {
     },
   },
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      // The custom guest page's fonts: versioned names (lib/guestPage/fonts.ts), so a year-long cache is safe.
+      { source: "/fonts/page/:file*", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
+    ];
   },
 };
 

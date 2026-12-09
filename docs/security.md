@@ -64,6 +64,13 @@ formula (`=`, `+`, `-`, `@`) is kept as text.
   `no-store`, so no shared proxy or CDN keeps a copy.
 - **Rotating links.** "Generate a new link" changes the slug: the old QR code
   stops working immediately, e.g. after it leaked on social media.
+- **Custom guest page pictures** (a background, an invitation) are decoration,
+  not guests' photos: they leave through `/api/e/<slug>/page-image/…` to
+  anyone holding the event's link, like its name and logo (the access code
+  screen shows them), and through `/api/g/<token>/page-image/…` only once that
+  gallery link is unlocked. While the hosts' custom page is off, only the
+  event's hosts get them. Re-encoded on upload (no metadata), `private`
+  caching, never a file under `public/`.
 - **Optional access code** per event, hashed with bcrypt.
 - **Guests can take their photos back**, at any time, even after the event:
   deleting one removes its files, from the album, the gallery links and the

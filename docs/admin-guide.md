@@ -23,7 +23,7 @@ by up to 30 seconds; pending photos are always current.
 
 **New event** asks for a name and nothing else; every other setting has a
 default you can change later. Each event has its tabs: Photos, Guestbook
-(once you turn it on), Stats, QR & sharing and Settings.
+(once you turn it on), Stats, Souvenir, QR & sharing, Guest page and Settings.
 
 ### Photos
 
@@ -313,6 +313,50 @@ place's name is never in the address. What follows:
   caption ("Camille · Table 4"). Off by default.
 - Deleting a place keeps its photos and messages, under *No place*. A
   duplicated event gets the same places, in the same order, with new codes.
+
+### Guest page
+
+Off by default: until you turn on **Use a custom guest page**, guests see the
+standard page, and an event created before this tab existed looks exactly as it
+did. Prepare everything first: the preview beside the form shows the page on a
+phone, in the light and the dark theme, with your unsaved changes (one phone at
+a time on a narrow screen, with a switch). **Save** applies the settings;
+pictures are saved as soon as they're uploaded.
+
+Turned on, it applies to the guest page, its access code and name screens, the
+shared album, gallery links and the souvenir album, and, if you ask, the live
+wall.
+
+| Setting | What it does |
+|---|---|
+| Style | **Elegant**, **Festive**, **Minimal** or **Romantic**: a starting point that sets the fonts, the alignment and where the picture goes. Your texts and pictures stay. Change any of those afterwards and the style shows as unselected. |
+| Picture | A photo of the place or of you (JPEG, PNG, WebP, HEIC, AVIF, 15 MB at most). **Behind the page**, under a veil, or **Above the title**, as a banner. The two position sliders choose which part stays in view when it's cropped. |
+| Fonts | A title font and a text font from a short list (Playfair Display, Cormorant Garamond, Fraunces, Lora, Great Vibes, Pacifico, Nunito, Josefin Sans), or the app's own. Script faces are for titles only. |
+| Alignment | Left, or centered. |
+| Texts | **Title** (instead of the event name), **Subtitle** (a line under it), **Welcome message** (instead of the event's welcome message; web addresses become links), **Button text** (the page's main button), **Invitation description** (once there's an invitation). Plain text only, with a limit per field (80, 160, 600, 32 and 200 characters). |
+| Language | **All languages**, or one of them: a text written for a language replaces the *All languages* one for guests in that language. An empty field keeps the standard text, translated as usual. |
+| Invitation | An image of your invitation at the top of the guest page, shown whole, like a print. Write its description: it's what guests using a screen reader hear. |
+| Live wall | **Also on the live wall**: the wall takes the title font and the picture, under a dark veil. |
+
+**Readable whatever the picture.** Behind the page, the picture gets a veil of
+the page's own paper color, just opaque enough for every text to keep a
+contrast of 4.5:1 (WCAG AA) against the picture's darkest spot in the light
+theme and its brightest in the dark one. It's computed when you upload the
+picture; the tab says how strong it is in each theme.
+
+**Light for phones.** Pictures are converted to AVIF and WebP at the widths a
+phone or a screen asks for (480 to 1920 pixels, never wider than the
+original), without their metadata; each guest downloads one. Fonts are part
+of the app (open licenses, served by your instance, never by a font service)
+and a phone only downloads the ones the page uses. The page itself sends no
+more JavaScript than the standard one.
+
+**Who sees the pictures.** Anyone with the event's link, like its name and
+logo: the access code screen shows them too, so don't use a photo you'd keep
+private. Behind a gallery link, only once its password is entered. While the
+custom page is off, only you (and the event's other hosts) see them, in the
+preview. They're stored with the event's photos (on disk or in your bucket),
+duplicated with it, included in backups and deleted with it.
 
 ### Settings
 

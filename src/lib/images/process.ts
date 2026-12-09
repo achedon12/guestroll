@@ -4,6 +4,7 @@ import { fileTypeFromBuffer } from "file-type";
 import { config } from "@/lib/config";
 import { analyze, type Analysis } from "./analysis";
 import type { PhotoVariant } from "@/lib/policy";
+import { PAGE_IMAGE_FORMATS, PAGE_IMAGE_WIDTHS, type PageImageFormat } from "@/lib/guestPage/formats";
 
 const ACCEPTED = new Set(["image/jpeg", "image/png", "image/webp", "image/heic", "image/heif", "image/avif", "image/gif"]);
 
@@ -124,4 +125,62 @@ export function processLogo(input: Buffer): Promise<Buffer> {
       throw new InvalidImageError("Unreadable image");
     }
   });
+}
+
+export interface ProcessedPageImage {
+  files: { width: number; format: PageImageFormat; data: Buffer }[];
+  width: number;
+  height: number;
+  /** 0–255: the dark and bright ends of the picture (see lib/guestPage/veil.ts). */
+  tones: { dark: number; light: number };
+}
+
+/**
+ * Pictures of the hosts' guest page (the background, the invitation card):
+ * re-encoded in AVIF and WebP at the widths a page asks for, never wider than
+ * the picture itself, without metadata. Transparency is kept: an invitation may
+ * be a cut-out. `crisp` is for a card, whose small print must stay sharp.
+ */
+export function processPageImage(input: Buffer, { crisp = false } = {}): Promise<ProcessedPageImage> {
+  return withSlot(async () => {
+    let base: ReturnType<typeof sharp>;
+    let width: number;
+    let height: number;
+    try {
+      // Rotated into a buffer first: the dimensions read after are the upright ones.
+      const upright = await (await open(input)).rotate().toBuffer({ resolveWithObject: true });
+      ({ width, height } = upright.info);
+      base = sharp(upright.data, { limitInputPixels: config.maxImagePixels });
+    } catch (err) {
+      if (err instanceof InvalidImageError) throw err;
+      throw new InvalidImageError("Unreadable image");
+    }
+    const widths = PAGE_IMAGE_WIDTHS.filter((w, i) => i === 0 || w <= width);
+    const files = await Promise.all(
+      widths.flatMap((w) =>
+        PAGE_IMAGE_FORMATS.map(async (format) => {
+          const resized = base.clone().resize({ width: Math.min(w, width), withoutEnlargement: true });
+          const data = await (format === "avif" ? resized.avif({ quality: crisp ? 62 : 52, effort: 4 }) : resized.webp({ quality: crisp ? 85 : 76 })).toBuffer();
+          return { width: w, format, data };
+        }),
+      ),
+    );
+    return { files, width, height, tones: await imageTones(base) };
+  });
+}
+
+/** The 2nd percentile of each pixel's darkest channel and the 98th of its brightest; transparent pixels don't count. */
+async function imageTones(image: ReturnType<typeof sharp>): Promise<{ dark: number; light: number }> {
+  const { data, info } = await image.clone().resize(64, 64, { fit: "inside" }).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const lows: number[] = [];
+  const highs: number[] = [];
+  for (let i = 0; i < data.length; i += info.channels) {
+    if (data[i + 3] < 128) continue;
+    lows.push(Math.min(data[i], data[i + 1], data[i + 2]));
+    highs.push(Math.max(data[i], data[i + 1], data[i + 2]));
+  }
+  if (lows.length === 0) return { dark: 255, light: 0 };
+  lows.sort((a, b) => a - b);
+  highs.sort((a, b) => a - b);
+  return { dark: lows[Math.floor((lows.length - 1) * 0.02)], light: highs[Math.ceil((highs.length - 1) * 0.98)] };
 }

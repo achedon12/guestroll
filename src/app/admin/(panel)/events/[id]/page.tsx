@@ -1,7 +1,7 @@
 import { ExternalLink } from "lucide-react";
 import { DeleteEvent } from "@/components/admin/DeleteEvent";
 import { DuplicateEvent } from "@/components/admin/DuplicateEvent";
-import { EventForm, GuestbookPanel, ModerationPanel, SharePanel, SouvenirPanel, StatsPanel } from "@/components/admin/EventPanels";
+import { EventForm, GuestbookPanel, GuestPagePanel, ModerationPanel, SharePanel, SouvenirPanel, StatsPanel } from "@/components/admin/EventPanels";
 import { EventTabs } from "@/components/admin/EventTabs";
 import { SettingsOutline } from "@/components/admin/event-form/SettingsOutline";
 import { SettingsSection } from "@/components/admin/settings/SettingsSection";
@@ -27,7 +27,7 @@ import { souvenirState } from "@/lib/souvenir/page";
 import { eventUrl } from "@/lib/urls";
 import { requireEventAdminPage } from "@/lib/auth/guard";
 
-const TABS = ["photos", "guestbook", "stats", "souvenir", "share", "settings"] as const;
+const TABS = ["photos", "guestbook", "stats", "souvenir", "share", "page", "settings"] as const;
 type Tab = (typeof TABS)[number];
 
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string }> };
@@ -102,6 +102,7 @@ export default async function EventPage({ params, searchParams }: Props) {
           cloud={{ configured: getCloudSettings() !== null, exports: listExports(event.id).map(toCloudExportDto) }}
         />
       )}
+      {tab === "page" && <GuestPagePanel event={event} />}
       {/* The event is over and went well: last on the Share tab, so nothing moves when it appears (lib/supportPrompt.ts). */}
       {supportMoment && <SupportCard links={support} moment={supportMoment} className="mt-4" />}
       {tab === "settings" && (

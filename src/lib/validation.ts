@@ -4,6 +4,7 @@ import { parseChallenges } from "@/lib/challenges";
 import { FRAMES, type Frame } from "@/lib/effects";
 import { parseQrStyle } from "@/lib/qr/style";
 import { parseWallStyle } from "@/lib/wall";
+import { parseGuestPageInput } from "@/lib/guestPage/style";
 
 /** Admin-editable event fields, already validated and normalised. */
 export interface EventInput {
@@ -43,6 +44,8 @@ export interface EventInput {
   qrStyle: string;
   /** Already normalised by `parseWallStyle` and serialised. */
   wallStyle: string;
+  /** Already normalised by `parseGuestPageInput` and serialised, without its pictures (`updateEvent` keeps the stored ones). */
+  guestPage: string;
 }
 
 export type ValidationResult<T> = { ok: true; value: T } | { ok: false; errors: Record<string, string> };
@@ -160,6 +163,12 @@ export function parseEventInput(body: unknown, partial: boolean): ValidationResu
   if (has("wallStyle")) {
     if (typeof src.wallStyle === "object" && src.wallStyle !== null) out.wallStyle = JSON.stringify(parseWallStyle(src.wallStyle));
     else errors.wallStyle = "Expected an object";
+  }
+
+  if (has("guestPage")) {
+    const parsed = parseGuestPageInput(src.guestPage);
+    if (parsed.ok) out.guestPage = JSON.stringify(parsed.value);
+    else errors.guestPage = parsed.error;
   }
 
   if (has("qrStyle")) {

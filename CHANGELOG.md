@@ -11,6 +11,32 @@ always run on their own at startup; take a backup first all the same
 
 ## [Unreleased]
 
+### Added
+
+- **Custom guest page.** A new *Guest page* tab gives an event the hosts'
+  look, with a live preview on a phone in the light and the dark theme: a
+  picture behind the page or above the title (with a position to keep the
+  right part in view), a title font and a text font from eight open-licensed
+  faces that ship with the app, their own title, subtitle, welcome message
+  and button text, each optionally per language, and an invitation shown at
+  the top of the page. Four styles (Elegant, Festive, Minimal, Romantic) fill
+  in the fonts and the layout. It applies to the guest page, the access code
+  and name screens, the shared album, gallery links and the souvenir album,
+  and to the live wall if asked. Behind the page, the picture gets a veil
+  computed when it's uploaded so every text keeps AA contrast in both themes.
+  Pictures are stored like photos (disk or S3), re-encoded in AVIF and WebP
+  at a few widths without metadata, shown to whoever has the event's link (or
+  an unlocked gallery link), duplicated with the event and included in
+  backups. Fonts are served by the instance, never by a font service, and
+  only downloaded when a page uses them; the guest page sends no more
+  JavaScript than before.
+
+### Upgrading
+
+- Off for every event, existing or new: nothing changes for guests until the
+  hosts turn it on. The update adds a column to the events table (migration
+  `0026`).
+
 ## [0.10.0] - 2026-12-09
 
 ### Changed
