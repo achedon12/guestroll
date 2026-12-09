@@ -12,6 +12,8 @@ import { parseQrStyle, type QrStyle } from "@/lib/qr/style";
 import { readChallenges, type Challenge } from "@/lib/challenges";
 import { readWallStyle, type WallStyle } from "@/lib/wall";
 import { copySpots } from "@/lib/spots";
+import { nudityAvailable } from "@/lib/moderation/nudity";
+import { readAutoModeration, type AutoModeration } from "@/lib/moderation/settings";
 import { readGuestPage, type GuestPageStyle } from "@/lib/guestPage/style";
 import { copyPageImages } from "@/lib/guestPage/images";
 
@@ -79,7 +81,10 @@ export function toPublicEvent(event: EventRow): PublicEvent {
   };
 }
 
-export type AdminEvent = Omit<EventRow, "accessCodeHash" | "qrStyle" | "challenges" | "wallStyle" | "guestPage"> & {
+export type AdminEvent = Omit<EventRow, "accessCodeHash" | "qrStyle" | "challenges" | "wallStyle" | "autoModeration" | "guestPage"> & {
+  autoModeration: AutoModeration;
+  /** Whether this server can run the nudity check (see lib/moderation/nudity.ts). */
+  nudityCheck: boolean;
   hasAccessCode: boolean;
   qrStyle: QrStyle;
   challenges: Challenge[];
@@ -89,9 +94,11 @@ export type AdminEvent = Omit<EventRow, "accessCodeHash" | "qrStyle" | "challeng
   videoMaxSeconds: number;
 };
 
-export function toAdminEvent({ accessCodeHash, qrStyle, challenges, wallStyle, guestPage, ...event }: EventRow): AdminEvent {
+export function toAdminEvent({ accessCodeHash, qrStyle, challenges, wallStyle, autoModeration, guestPage, ...event }: EventRow): AdminEvent {
   return {
     ...event,
+    autoModeration: readAutoModeration(autoModeration),
+    nudityCheck: nudityAvailable(),
     wallStyle: readWallStyle(wallStyle),
     guestPage: readGuestPage(guestPage),
     hasAccessCode: accessCodeHash !== null,

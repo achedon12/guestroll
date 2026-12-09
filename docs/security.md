@@ -392,6 +392,18 @@ made later. `STATS_URL` points the statistics at another receiver.
 - Choosing to keep the password out of guests' emails means a forwarded email
   doesn't open the album.
 
+## Automatic checks
+
+The [automatic checks](admin-guide.md#automatic-checks) run on the server
+only: the photo never goes to a third party, and the nudity model is a file
+shipped in the image (`assets/models/nsfw-mobilenet-v2`, MIT, its SHA-256 in
+its `LICENSE`), loaded from disk, never fetched. It runs in a worker thread
+with a capped heap, on the 1600 px copy, one photo at a time; the thread ends
+a minute after the last photo. Flags, scores and the reasons are for the
+event's admins only: the guest and gallery-link answers never carry them, and
+a photo set aside is an ordinary pending photo to guests. Nothing is ever
+deleted by a check: **Keep the best** hides the other photos of a group.
+
 ## Uploads
 
 - Files are identified by their bytes, never by name or `Content-Type`; only

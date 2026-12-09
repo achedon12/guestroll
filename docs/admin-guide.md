@@ -34,12 +34,16 @@ The contact sheet of everything guests sent, newest first.
   *Captions* below), by
   challenge when the event has some, and by place when it has QR codes per table.
   Each filter shows how many photos it holds.
-- **Blurry** and **Duplicates** list what the server spotted from the pixels:
-  photos much less sharp than the rest of the event, and photos that repeat an
-  earlier one (a burst, the same shot sent twice; the first of a series isn't
-  marked). A small icon flags them on every view. They're hints: nothing is
-  hidden or deleted without you. Photos sent before this version are analysed
-  in the background, a few at a time.
+- **To review** lists what the [automatic checks](#automatic-checks) flagged,
+  for you only: filter it by reason (**Blurry**, **Too dark**,
+  **Overexposed**, **Pocket shots**, **Duplicates**, **Nudity**), each with a
+  count. Every flag says how sure the check is (a percentage on the tile and in
+  the review), and a crown marks the photo to keep in each group of
+  duplicates. Select photos, then **Keep** (the flags are dealt with; a photo
+  that was set aside is shown), **Hide**, **Keep the best** (for each group a
+  selected photo belongs to, the best photo is kept and the others are
+  hidden, never deleted) or **Delete**. The review full size has **Keep** and
+  **Keep the best** too. A flag never hides or deletes anything by itself.
 - Tap photos to select them (shift-click selects a range), then **Approve**,
   **Hide**, **Favorite**, **Unfavorite** or **Delete** from the bar at the
   bottom. **Select all** takes every photo of the filter, loaded or not, up to
@@ -102,6 +106,45 @@ The contact sheet of everything guests sent, newest first.
   guest can't change it or write another on that photo. Guests see approved
   captions under the photos of the shared album and of gallery links, and
   their own while they wait.
+
+#### Automatic checks
+
+The server looks at every photo it receives, on its own, with no outside
+service: the photo never leaves your server. **Settings → Uploads →
+Automatic checks** says what each check does for this event:
+
+| Check | Flags |
+|---|---|
+| Blurry photos | Much less sharp than the rest of the event (judged against the event's own photos: a dim party isn't flagged wholesale). |
+| Too dark or overexposed | Nearly black, or burnt white. A dim dance floor with its lights isn't "too dark". |
+| Pocket shots | Nearly uniform frames: the lens against a pocket, the table or a hand. They're reported as that alone, not as blurry and dark too. |
+| Duplicates and bursts | Photos that repeat another (a burst, the same shot sent twice), grouped. The crown marks the one to keep: your favorite, else the one with the most hearts, else the sharpest. |
+| Nudity | Possible nudity, from a small model run on the server (see below). Off by default. |
+
+Each check is **Off**, **Flag** (the photo shows under **To review**, for you
+only) or **Set aside** (it also waits as *pending* until you decide, even when
+the event publishes photos at once). The first four flag by default and set
+nothing aside; the nudity check is off. Guests never see a flag. A photo set
+aside counts in the pending badge and in the *photos to approve* alert, like
+any pending photo; approving it, or **Keep**, shows it.
+
+The checks run when a photo arrives. The nudity check runs just after, in the
+background, one photo at a time, and gives way to uploads: with it set to
+**Set aside**, a new photo waits as pending until it ran (a second or two), so
+guests never see a photo before it was checked. Photos already there when you
+turn a check on show a **Analyse N existing photos** button under **To
+review**; the progress shows next to it. Videos are not checked (their preview
+image comes from the guest's phone, and a clip of the same table is no
+duplicate): watch them as before.
+
+The nudity check is NSFWJS's MobileNetV2 (MIT licence), shipped inside the
+app (2.6 MB) and run by TensorFlow.js in WebAssembly, the same on a PC and a
+Raspberry Pi. Nothing is downloaded, ever. It is right about nine times out
+of ten: a flag to look at, not a verdict, and it can miss things. A photo
+whose check fails stays set aside for you to decide. While it runs, the
+check takes about 150 MB more memory, given back a minute after the last
+photo; `NUDITY_DETECTION=false` turns it off for the whole server (see
+[Configuration](configuration.md#uploads)).
 
 ### Guestbook
 

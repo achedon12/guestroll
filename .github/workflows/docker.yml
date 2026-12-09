@@ -80,6 +80,32 @@ jobs:
           test "$(curl -s -o /dev/null -w '%{http_code}' "$base/api/media/$id?v=thumb")" = 404
           test -n "$(find "$RUNNER_TEMP/data/uploads" -name '*.original.jpg')"
 
+      # The nudity model and its WebAssembly runtime must be in the image: a
+      # photo of an event that sets it aside is checked, then let through.
+      - name: Check a photo with the nudity model
+        run: |
+          base=http://127.0.0.1:4000
+          jar=$(mktemp)
+          curl -fsS -c "$jar" -b "$jar" -H "Origin: $base" -H 'Content-Type: application/json' \
+            -d '{"password":"ci-admin-password"}' "$base/api/admin/login"
+          event=$(curl -fsS -c "$jar" -b "$jar" -H "Origin: $base" -H 'Content-Type: application/json' \
+            -d '{"name":"CI checks","autoModeration":{"nudity":"hold"}}' "$base/api/admin/events")
+          event_id=$(echo "$event" | jq -r .event.id)
+          slug=$(echo "$event" | jq -r .event.slug)
+          curl -fsS -b "$jar" "$base/api/admin/events/$event_id/review" | jq -e '.nudity == true'
+          guest=$(mktemp)
+          curl -fsS -c "$guest" -b "$guest" -H "Origin: $base" -X POST "$base/api/e/$slug/join"
+          id=$(curl -fsS -c "$guest" -b "$guest" -H "Origin: $base" -F photo=@photo.jpg "$base/api/e/$slug/photos" | jq -r .photo.id)
+          for _ in $(seq 1 30); do
+            if curl -fsS -b "$guest" "$base/api/e/$slug/photos" | jq -e --arg id "$id" '.photos[] | select(.id == $id) | .status == "visible"' > /dev/null; then
+              curl -fsS -b "$jar" "$base/api/admin/events/$event_id/review" | jq -e '.waiting == 0 and .unchecked == 0'
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs guestroll
+          exit 1
+
       # What `docker pull` does to an instance in use: the latest release fills a
       # data folder, then this build starts on it. Migrations must apply and
       # nothing may be lost.

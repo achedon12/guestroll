@@ -17,6 +17,10 @@ export const EFFECT: Record<Exclude<BulkAction, "delete">, Partial<PhotoDto>> = 
   hide: { status: "hidden" },
   favorite: { favorite: true },
   unfavorite: { favorite: false },
+  // Out of "To review" (a photo set aside is shown too: see `withEffect`).
+  keep: { review: undefined },
+  // The whole group changes: the list is fetched again.
+  keepBest: { review: undefined },
 };
 
 /**
@@ -26,6 +30,7 @@ export const EFFECT: Record<Exclude<BulkAction, "delete">, Partial<PhotoDto>> = 
  */
 function withEffect(photo: PhotoDto, action: Exclude<BulkAction, "delete">, captionsApproved: ReadonlySet<string>): PhotoDto {
   const next = { ...photo, ...EFFECT[action] };
+  if (action === "keep" && photo.review?.held && photo.status === "pending") next.status = "visible";
   return captionsApproved.has(photo.id) ? { ...next, captionStatus: "visible" } : next;
 }
 
@@ -66,13 +71,17 @@ export function usePhotoActions(eventId: string, filter: PhotoFilter, list: List
     let done = ids;
     let ok = true;
     const captionsApproved = new Set<string>();
+    let hidden = 0;
     try {
       // Approving takes along the waiting captions the hosts were shown, those words only.
       const seen = action === "approve" ? (chunk: readonly string[]) => ({ captions: shownCaptions(current.current, chunk) }) : undefined;
       const n = await runBulk(`/api/admin/events/${eventId}/photos`, action, ids, seen, (result) => {
         if (Array.isArray(result.captionsApproved)) for (const id of result.captionsApproved) if (typeof id === "string") captionsApproved.add(id);
+        if (typeof result.hidden === "number") hidden += result.hidden;
       });
-      notice.success(t(`admin.moderation.done.${action}${pluralSuffix(locale, n)}`, { n }), !undoing && undo ? { label: t("admin.moderation.undo"), onClick: undo } : undefined);
+      // "Keep the best" says how many others went: the kept ones are the obvious part.
+      const shown = action === "keepBest" ? hidden : n;
+      notice.success(t(`admin.moderation.done.${action}${pluralSuffix(locale, shown)}`, { n: shown }), !undoing && undo ? { label: t("admin.moderation.undo"), onClick: undo } : undefined);
     } catch (error) {
       ok = false;
       const stopped = error instanceof BulkError ? error.done : 0;
@@ -84,7 +93,7 @@ export function usePhotoActions(eventId: string, filter: PhotoFilter, list: List
     // An undo can bring back photos the filter had dropped: then the list is fetched
     // again. Otherwise it changes in place, so an open review stays where it is.
     const loaded = new Set(current.current.map((p) => p.id));
-    if (undoing && !ids.every((id) => loaded.has(id))) list.reload();
+    if ((undoing && !ids.every((id) => loaded.has(id))) || action === "keepBest") list.reload();
     else
       list.mutate((items) =>
         action === "delete"

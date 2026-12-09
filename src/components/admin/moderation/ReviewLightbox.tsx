@@ -1,7 +1,7 @@
 "use client";
 
 /* eslint-disable @next/next/no-img-element -- photos come from an auth-checked route, not a static asset */
-import { Check, ChevronLeft, ChevronRight, EyeOff, Heart, MapPin, Star, StarOff, Trash2, X } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, CircleCheck, Crown, EyeOff, Heart, MapPin, Star, StarOff, Trash2, X } from "lucide-react";
 import { useEffect } from "react";
 import { mediaUrl } from "@/components/guest/PhotoGrid";
 import { useLocale, useT } from "@/components/I18nProvider";
@@ -9,6 +9,7 @@ import { Badge, Button, Dialog } from "@/components/ui";
 import { formatNumber } from "@/lib/format";
 import { pluralSuffix } from "@/lib/i18n/plural";
 import type { PhotoDto } from "@/lib/photos";
+import { flagText, REASON_ICONS } from "./flags";
 import { ReviewCaption, type CaptionChange } from "./ReviewCaption";
 import type { BulkAction } from "./SelectionBar";
 
@@ -25,6 +26,8 @@ interface ReviewLightboxProps {
   onAction: (action: BulkAction, photo: PhotoDto) => void;
   /** The hosts' hand on the photo's caption; resolves with whether it went through. */
   onCaption: (change: CaptionChange, photo: PhotoDto) => Promise<boolean>;
+  /** Opened from "To review": Keep and Keep the best join the actions. */
+  review?: boolean;
 }
 
 /**
@@ -32,7 +35,7 @@ interface ReviewLightboxProps {
  * `h` hide, `f` favorite, Delete, ← and → to move. The parent moves on to the
  * next photo after an action.
  */
-export function ReviewLightbox({ photos, index, total, places, busy, onIndex, onClose, onAction, onCaption }: ReviewLightboxProps) {
+export function ReviewLightbox({ photos, index, total, places, busy, onIndex, onClose, onAction, onCaption, review = false }: ReviewLightboxProps) {
   const t = useT();
   const locale = useLocale();
   const photo = index === null ? undefined : photos[index];
@@ -102,7 +105,24 @@ export function ReviewLightbox({ photos, index, total, places, busy, onIndex, on
                 {t(`admin.moderation.tile.hearts${pluralSuffix(locale, photo.reactions!)}`, { n: formatNumber(photo.reactions!, locale) })}
               </Badge>
             )}
-            {photo.blurry && <Badge>{t("admin.moderation.blurryBadge")}</Badge>}
+            {photo.review?.flags.length
+              ? photo.review.flags.map((flag) => {
+                  const Icon = REASON_ICONS[flag.reason];
+                  return (
+                    <Badge key={flag.reason} tone={flag.reason === "nudity" ? "danger" : "neutral"}>
+                      <Icon className="size-3.5" aria-hidden />
+                      {flagText(t, flag)}
+                    </Badge>
+                  );
+                })
+              : photo.blurry && <Badge>{t("admin.moderation.blurryBadge")}</Badge>}
+            {photo.review?.group && (
+              <Badge tone={photo.review.group.best ? "accent" : "neutral"}>
+                {photo.review.group.best && <Crown className="size-3.5" aria-hidden />}
+                {[t(`admin.moderation.auto.group${pluralSuffix(locale, photo.review.group.size)}`, { n: photo.review.group.size }), photo.review.group.best && t("admin.moderation.auto.best")].filter(Boolean).join(", ")}
+              </Badge>
+            )}
+            {photo.review?.held && <Badge tone="accent">{t("admin.moderation.auto.held")}</Badge>}
           </div>
           <div className="relative h-[65dvh] min-h-40 shrink bg-sunken">
             {photo.video ? (
@@ -130,7 +150,20 @@ export function ReviewLightbox({ photos, index, total, places, busy, onIndex, on
               </Button>
             </span>
             <span className="flex flex-wrap gap-2">
-              <Button size="sm" onClick={() => onAction("approve", photo)} disabled={busy} aria-keyshortcuts="a">
+              {/* Flagged: keep it as it is (shown, if it was set aside), or keep the best of its group. */}
+              {review && !!photo.review?.flags.length && (
+                <Button size="sm" onClick={() => onAction("keep", photo)} disabled={busy}>
+                  <CircleCheck className="size-4" aria-hidden />
+                  {t("admin.moderation.keep")}
+                </Button>
+              )}
+              {review && photo.review?.group && (
+                <Button size="sm" variant="secondary" onClick={() => onAction("keepBest", photo)} disabled={busy}>
+                  <Crown className="size-4" aria-hidden />
+                  {t("admin.moderation.keepBest")}
+                </Button>
+              )}
+              <Button size="sm" variant={review && photo.review?.flags.length ? "secondary" : "primary"} onClick={() => onAction("approve", photo)} disabled={busy} aria-keyshortcuts="a">
                 <Check className="size-4" aria-hidden />
                 {t("admin.moderation.approve")}
               </Button>

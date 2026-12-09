@@ -81,7 +81,9 @@ phone or a tablet; as many events as you like, each with its own link, QR code,
 color and logo; **a QR code per table or place**, each photo recorded with the
 table it came from; several admin accounts (owners and organizers); optional
 access code; moderation (publish then hide, or approve first) with a
-full-screen review and keyboard shortcuts; favorites, and a *Most loved* view of
+full-screen review and keyboard shortcuts; **automatic checks** run on the
+server (blurry, dark, pocket shots, duplicates, optional nudity model) that
+flag photos or set them aside, never delete; favorites, and a *Most loved* view of
 the guests' hearts; the photographer's shots imported
 into the same album; a **live wall** for a projector; a **QR code designer**
 whose presets are all scan-tested; a printable A4 table card; one-click ZIP of
