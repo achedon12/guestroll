@@ -51,7 +51,8 @@ export default async function GuestPage({ params, searchParams }: Props) {
   track("view", event.id, viewer.guestId);
   const booth = boothDevice(event, guest);
   // The photo booth's browser on the guest page: no captions (a shared kiosk, see captionWrite).
-  const publicEvent = { ...toPublicEvent(event), ...(booth ? { captions: false } : {}) };
+  // Nor "find my photos": whoever stands at the kiosk next would see the last search.
+  const publicEvent = { ...toPublicEvent(event), ...(booth ? { captions: false, faceSearch: null } : {}) };
   // The album's language can differ from the instance default: this page
   // provides its own messages instead of the root layout's.
   const [locale, theme] = await Promise.all([getLocale(event.defaultLocale), getTheme()]);

@@ -3,6 +3,7 @@ import { config } from "@/lib/config";
 import { apiError, rateLimited, requireEventAdmin } from "@/lib/http";
 import { ImageQueueFullError, InvalidImageError, processPhoto } from "@/lib/images/process";
 import { insertPhoto, toPhotoDto } from "@/lib/photos";
+import { kickFaceIndexing } from "@/lib/faces";
 import { newId } from "@/lib/security/ids";
 import { BodyTooLargeError, readBodyCapped } from "@/lib/security/request";
 import { deletePhotoFiles, writePhotoFiles } from "@/lib/storage/files";
@@ -54,6 +55,7 @@ export async function POST(request: Request, { params }: RouteContext<"/api/admi
       status: "visible",
       analysis: processed.analysis,
     });
+    if (event.faceSearch) kickFaceIndexing();
     return NextResponse.json({ photo: toPhotoDto(photo, { admin: admin.scope }) }, { status: 201 });
   } catch (error) {
     await deletePhotoFiles(event.id, id);

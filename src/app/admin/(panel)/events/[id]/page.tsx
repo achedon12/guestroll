@@ -1,7 +1,7 @@
 import { ExternalLink } from "lucide-react";
 import { DeleteEvent } from "@/components/admin/DeleteEvent";
 import { DuplicateEvent } from "@/components/admin/DuplicateEvent";
-import { EventForm, GuestbookPanel, ModerationPanel, SharePanel, SouvenirPanel, StatsPanel } from "@/components/admin/EventPanels";
+import { EventForm, FaceSearchSettings, GuestbookPanel, ModerationPanel, SharePanel, SouvenirPanel, StatsPanel } from "@/components/admin/EventPanels";
 import { EventTabs } from "@/components/admin/EventTabs";
 import { SettingsOutline } from "@/components/admin/event-form/SettingsOutline";
 import { SettingsSection } from "@/components/admin/settings/SettingsSection";
@@ -26,6 +26,7 @@ import { getStats } from "@/lib/stats";
 import { souvenirState } from "@/lib/souvenir/page";
 import { eventUrl } from "@/lib/urls";
 import { requireEventAdminPage } from "@/lib/auth/guard";
+import { faceStatus } from "@/lib/faces";
 
 const TABS = ["photos", "guestbook", "stats", "souvenir", "share", "settings"] as const;
 type Tab = (typeof TABS)[number];
@@ -116,6 +117,8 @@ export default async function EventPage({ params, searchParams }: Props) {
               { id: "challenges", label: t("admin.challenges.title") },
               { id: "guestbook", label: t("guestbook.title") },
               { id: "after", label: t("admin.form.sectionAfter") },
+              // Only where the instance allows it (FACE_SEARCH): elsewhere it would be a setting that does nothing.
+              ...(config.faceSearch.enabled ? [{ id: "faces", label: t("faces.admin.title") }] : []),
               ...(admin.role === "owner"
                 ? [
                     { id: "duplicate", label: t("admin.duplicate.title") },
@@ -127,6 +130,11 @@ export default async function EventPage({ params, searchParams }: Props) {
           {/* A readable width for the form on a wide screen, as the settings pages. */}
           <div className="min-w-0 max-w-5xl">
             <EventForm event={event} />
+            {config.faceSearch.enabled && (
+            <SettingsSection id="faces" title={t("faces.admin.title")} description={t("faces.admin.description")}>
+              <FaceSearchSettings eventId={event.id} eventName={event.name} initial={faceStatus(row)} />
+            </SettingsSection>
+            )}
             {admin.role === "owner" && (
               <>
                 <SettingsSection id="duplicate" title={t("admin.duplicate.title")} description={t("admin.duplicate.sectionHint")}>

@@ -1,6 +1,7 @@
 "use client";
 
-import { EyeOff, Heart, MapPin, Users } from "lucide-react";
+import { EyeOff, Heart, MapPin, ScanFace, Users, X } from "lucide-react";
+import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useT } from "@/components/I18nProvider";
 import { CaptureHost } from "@/components/upload/CaptureHost";
@@ -16,6 +17,11 @@ import { NamePrompt } from "./NamePrompt";
 import { mediaUrl, PhotoGrid } from "./PhotoGrid";
 import { captionFields, sendCaption } from "./sendCaption";
 import { useHearts } from "./useHearts";
+import { pluralSuffix } from "@/lib/i18n/plural";
+import type { Locale } from "@/lib/constants";
+
+// "Find my photos": its code is only fetched when a guest opens it.
+const FaceSearchDialog = dynamic(() => import("./FaceSearchDialog"), { ssr: false });
 
 interface GuestAppProps {
   event: PublicEvent;
@@ -51,8 +57,11 @@ export function GuestApp({ event, guestName, initialPhotos, initialCursor, close
   const [sent, setSent] = useState(sentCount);
   const [open, setOpen] = useState<number | null>(null);
   // The shared album: loaded the first time the guest opens it.
-  const [view, setView] = useState<"mine" | "all">("mine");
+  const [view, setView] = useState<"mine" | "all" | "found">("mine");
   const [album, setAlbum] = useState<{ photos: PhotoDto[]; cursor: number | null } | null>(null);
+  // "Find my photos": the dialog, and the photos the last search found (shown in place of the album).
+  const [finding, setFinding] = useState(false);
+  const [found, setFound] = useState<PhotoDto[]>([]);
   // From the photos loaded so far: a guest with hundreds of photos may see a tick appear only after "Load more".
   const doneChallenges = useMemo(() => new Set(photos.map((p) => p.challengeId).filter((id): id is string => Boolean(id))), [photos]);
 
@@ -117,6 +126,7 @@ export function GuestApp({ event, guestName, initialPhotos, initialCursor, close
     const apply = (list: PhotoDto[]) => list.map((p) => (p.id === id ? { ...p, ...change } : p));
     setPhotos(apply);
     setAlbum((a) => (a ? { ...a, photos: apply(a.photos) } : a));
+    setFound(apply);
   }, []);
   const hearts = useHearts(event.slug, patchPhoto, t);
   // The guest's own photo whose caption they're writing, from the viewer.
@@ -147,7 +157,7 @@ export function GuestApp({ event, guestName, initialPhotos, initialCursor, close
     setLoadingMore(false);
   }
 
-  async function showView(next: "mine" | "all") {
+  async function showView(next: "mine" | "all" | "found") {
     setView(next);
     setOpen(null);
     if (next === "all" && !album) {
@@ -158,8 +168,8 @@ export function GuestApp({ event, guestName, initialPhotos, initialCursor, close
     }
   }
 
-  const shown = view === "all" ? (album?.photos ?? []) : photos;
-  const shownCursor = view === "all" ? (album?.cursor ?? null) : cursor;
+  const shown = view === "found" ? found : view === "all" ? (album?.photos ?? []) : photos;
+  const shownCursor = view === "found" ? null : view === "all" ? (album?.cursor ?? null) : cursor;
 
   if (askName) {
     return (
@@ -205,9 +215,38 @@ export function GuestApp({ event, guestName, initialPhotos, initialCursor, close
         </p>
       )}
 
+      {event.faceSearch && (
+        <section className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl bg-surface p-4 ring-1 ring-line">
+          <ScanFace className="size-7 shrink-0 text-ink-muted" aria-hidden />
+          <div className="min-w-0 flex-1 basis-48 space-y-0.5">
+            <h2 className="text-lg font-bold tracking-tight">{t("faces.title")}</h2>
+            <p className="text-[15px] text-pretty text-ink-soft">{t("faces.lead")}</p>
+            <p className="text-xs text-ink-muted">{t("faces.optional")}</p>
+          </div>
+          <Button variant="secondary" onClick={() => setFinding(true)}>
+            {t("faces.open")}
+          </Button>
+          {finding && (
+            <FaceSearchDialog
+              slug={event.slug}
+              keepDays={event.faceSearch.keepDays}
+              onClose={() => setFinding(false)}
+              onFound={(list) => {
+                setFound(list);
+                setFinding(false);
+                setOpen(null);
+                setView("found");
+              }}
+            />
+          )}
+        </section>
+      )}
+
       <section className="space-y-4">
         <div className="space-y-1">
-          <h2 className="text-xl font-bold tracking-tight">{view === "all" ? t("guest.albumTitle") : t("guest.yourPhotos")}</h2>
+          <h2 className="text-xl font-bold tracking-tight">
+            {view === "found" ? t(`faces.found${pluralSuffix(locale as Locale, found.length)}`, { n: found.length }) : view === "all" ? t("guest.albumTitle") : t("guest.yourPhotos")}
+          </h2>
           <p className="flex items-center gap-1.5 text-sm text-ink-muted">
             {event.sharedAlbum === "off" ? <EyeOff className="size-3.5 shrink-0" aria-hidden /> : <Users className="size-3.5 shrink-0" aria-hidden />}
             {event.sharedAlbum === "off" ? t("guest.privateNotice") : event.albumShared ? t("guest.sharedNotice") : t("guest.sharedLaterNotice")}
@@ -220,7 +259,12 @@ export function GuestApp({ event, guestName, initialPhotos, initialCursor, close
           )}
         </div>
 
-        {event.albumShared && (
+        {view === "found" ? (
+          <Button variant="secondary" size="sm" onClick={() => showView("all")}>
+            <X className="size-4" aria-hidden />
+            {t("faces.close")}
+          </Button>
+        ) : event.albumShared && (
           <SegmentedControl
             role="tabs"
             name={t("guest.albumTitle")}
@@ -232,7 +276,7 @@ export function GuestApp({ event, guestName, initialPhotos, initialCursor, close
         )}
 
         {shown.length === 0 ? (
-          <EmptyState>{view === "all" ? (loadingMore ? t("common.loading") : t("guest.emptyAlbum")) : t("guest.emptyMine")}</EmptyState>
+          <EmptyState>{view === "found" ? t("faces.none") : view === "all" ? (loadingMore ? t("common.loading") : t("guest.emptyAlbum")) : t("guest.emptyMine")}</EmptyState>
         ) : (
           <>
             <PhotoGrid photos={shown} onOpen={setOpen} onReact={event.reactions ? (photo) => hearts.react(photo) : undefined} />
@@ -288,6 +332,7 @@ export function GuestApp({ event, guestName, initialPhotos, initialCursor, close
             if (!res?.ok) return;
             setPhotos((list) => list.filter((p) => p.id !== photo.id));
             setAlbum((a) => (a ? { ...a, photos: a.photos.filter((p) => p.id !== photo.id) } : a));
+            setFound((list) => list.filter((p) => p.id !== photo.id));
             // A deleted photo gives its slot back when there's a per-guest limit.
             setRemaining((n) => (n === null ? null : n + 1));
             setSent((n) => Math.max(n - 1, 0));

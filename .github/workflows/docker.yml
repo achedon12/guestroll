@@ -80,6 +80,23 @@ jobs:
           test "$(curl -s -o /dev/null -w '%{http_code}' "$base/api/media/$id?v=thumb")" = 404
           test -n "$(find "$RUNNER_TEMP/data/uploads" -name '*.original.jpg')"
 
+      # "Find my photos" runs its models with onnxruntime's WebAssembly build:
+      # every file it needs must be in the image, and run on Alpine (musl).
+      - name: Load the face models in the image
+        run: |
+          docker exec -w /app guestroll node --input-type=module -e "
+            import { readFileSync } from 'node:fs';
+            import * as ort from 'onnxruntime-web/wasm';
+            ort.env.wasm.numThreads = 1;
+            ort.env.logLevel = 'error';
+            const detector = await ort.InferenceSession.create(readFileSync('assets/faces/face_detection_yunet_2026may.onnx'), { logSeverityLevel: 3 });
+            await detector.run({ [detector.inputNames[0]]: new ort.Tensor('float32', new Float32Array(3 * 64 * 64), [1, 3, 64, 64]) });
+            const recognizer = await ort.InferenceSession.create(readFileSync('assets/faces/face_recognition_sface_2021dec_int8.onnx'), { logSeverityLevel: 3 });
+            const out = await recognizer.run({ [recognizer.inputNames[0]]: new ort.Tensor('float32', new Float32Array(3 * 112 * 112), [1, 3, 112, 112]) });
+            if (Object.values(out)[0].data.length !== 128) throw new Error('unexpected face print');
+            console.log('face models load and run');
+          "
+
       # What `docker pull` does to an instance in use: the latest release fills a
       # data folder, then this build starts on it. Migrations must apply and
       # nothing may be lost.

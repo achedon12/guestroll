@@ -89,6 +89,13 @@ export const events = sqliteTable("events", {
   souvenirSize: integer("souvenir_size").notNull().default(40),
   /** The selection may take videos too. Off: photos only. */
   souvenirVideos: integer("souvenir_videos", { mode: "boolean" }).notNull().default(false),
+  /**
+   * "Find my photos": guests may look for themselves with a selfie. Off by
+   * default, and only once the instance allows it (FACE_SEARCH). Set through
+   * its own route, never the event form: turning it on takes the hosts'
+   * acknowledgement. The prints themselves live in faces.db (see lib/faces).
+   */
+  faceSearch: integer("face_search", { mode: "boolean" }).notNull().default(false),
   createdAt: integer("created_at").notNull().default(now),
 });
 

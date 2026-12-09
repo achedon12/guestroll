@@ -57,6 +57,7 @@ Three minutes: a guest taking photos, the hosts' admin, the QR code designer, th
 - 🎯 **Photo challenges**: prompts guests pick before shooting ("The dance floor", "The cake"), with their progress.
 - 💬 **Captions**: a short line under their own photos ("Uncle Tom's speech"), following the event's moderation.
 - ❤️ **Hearts**: when the hosts share the album, guests put a heart on the photos they love. Counts only, never who gave them.
+- 🤳 **Find my photos**, if the server and the hosts turn it on: a guest takes a selfie and sees the album's photos they appear in. With their explicit consent, analysed on your server only, selfies never kept, face data deleted after the event.
 - 🔒 Guests see their own photos and can delete them; the hosts decide whether to share the album with everyone. The album belongs to the hosts.
 - 🌍 English, French, Italian, Spanish and German, picked from the phone's language, switchable on the page.
 - 🌗 Light and dark themes.

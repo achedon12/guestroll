@@ -7,6 +7,7 @@ import { canReadCaption, captionWrite, isEventAdmin, type AdminScope, type Viewe
 import { NO_SPOT } from "@/lib/constants";
 import { spotCondition } from "@/lib/spots";
 import { deletePhotoFiles } from "@/lib/storage/files";
+import { forgetPhotos } from "@/lib/faces/store";
 
 /** The client only ever receives ids and URLs that go back through `/api/media`. */
 export interface PhotoDto {
@@ -406,6 +407,8 @@ export function setPhotoStatus(ids: string[], eventId: string, status: PhotoRow[
 /** `setPhotoStatus`, with the ids of the photos whose caption was approved along. */
 export function changePhotoStatus(ids: string[], eventId: string, status: PhotoRow["status"], seen?: ReadonlyMap<string, string>): { changed: number; captionsApproved: string[] } {
   if (ids.length === 0) return { changed: 0, captionsApproved: [] };
+  // A photo hidden or sent back to review leaves the face search at once.
+  if (status !== "visible") forgetPhotos(ids);
   return getDb().transaction((tx) => {
     const firstLook =
       status === "visible" && seen && seen.size > 0
@@ -494,6 +497,7 @@ export async function deletePhotos(ids: string[], eventId: string): Promise<numb
     .where(and(eq(photos.eventId, eventId), inArray(photos.id, ids)))
     .returning({ id: photos.id })
     .all();
+  forgetPhotos(deleted.map((p) => p.id));
   await Promise.all(deleted.map((p) => deletePhotoFiles(eventId, p.id)));
   return deleted.length;
 }
@@ -524,6 +528,7 @@ export async function deleteGuestPhoto(photoId: string, eventId: string, guestId
     .where(and(eq(photos.id, photoId), eq(photos.eventId, eventId), eq(photos.guestId, guestId)))
     .returning({ id: photos.id })
     .get();
+  if (deleted) forgetPhotos([deleted.id]);
   if (deleted) await deletePhotoFiles(eventId, deleted.id);
   return Boolean(deleted);
 }

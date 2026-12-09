@@ -9,12 +9,14 @@ import { statsForForm } from "@/lib/anonymousStats/server";
 import { requireAdminPage } from "@/lib/auth/guard";
 import { config } from "@/lib/config";
 import { getLocale, getT } from "@/lib/i18n/server";
+import { pluralSuffix } from "@/lib/i18n/plural";
 import { updatesInfo } from "@/lib/updatesInfo";
 import pkg from "../../../../../../package.json";
 
 export default async function SystemSettingsPage() {
   await requireAdminPage({ owner: true });
-  const t = await getT();
+  const [t, locale] = await Promise.all([getT(), getLocale()]);
+  const faces = config.faceSearch;
   const rows: [string, string][] = [
     [t("admin.about.version"), pkg.version],
     [t("admin.about.language"), config.locale],
@@ -22,17 +24,18 @@ export default async function SystemSettingsPage() {
     [t("admin.about.maxUpload"), `${config.maxUploadBytes / 1024 / 1024} MB`],
     [t("admin.about.publicUrl"), config.publicUrl || "—"],
     [t("admin.about.timeZone"), config.timeZone],
+    [t("faces.admin.instance"), faces.enabled ? t(`faces.admin.instanceOn${pluralSuffix(locale, faces.keepDays)}`, { n: faces.keepDays }) : t("faces.admin.instanceDisabled")],
   ];
   const support = supportLinks(config.support);
   return (
     <>
-      <UpdatesCard locale={await getLocale()} initial={await updatesInfo()} />
+      <UpdatesCard locale={locale} initial={await updatesInfo()} />
       <SettingsSection id="about" title={t("admin.settingsPage.about")} description={t("admin.about.lead")}>
         <dl className="grid grid-cols-[minmax(8rem,auto)_1fr] gap-x-6 gap-y-2.5 text-sm">
           {rows.map(([k, v]) => (
             <div key={k} className="contents">
               <dt className="text-ink-muted">{k}</dt>
-              <dd className="truncate tabular-nums">{v}</dd>
+              <dd className="min-w-0 tabular-nums [overflow-wrap:anywhere]">{v}</dd>
             </div>
           ))}
         </dl>

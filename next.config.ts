@@ -22,8 +22,24 @@ const nextConfig: NextConfig = {
   // Native modules must stay out of the bundle so the standalone build ships their binaries.
   serverExternalPackages: ["better-sqlite3", "sharp", "heic-decode", "pdfkit"],
   // The local data folder holds photos and the session secret: never ship it in a build.
-  // Read from disk by the social preview images (src/lib/og.tsx).
-  outputFileTracingIncludes: { "/**": ["./assets/fonts/*.woff", "./assets/fonts/*.ttf"] },
+  outputFileTracingIncludes: {
+    "/**": [
+      // Read from disk by the social preview images (src/lib/og.tsx).
+      "./assets/fonts/*.woff",
+      "./assets/fonts/*.ttf",
+      // "Find my photos" (lib/faces): the models with their licences (MIT and Apache 2.0
+      // ask for them to go along), and the worker that runs them with onnxruntime's
+      // WebAssembly build. Loaded from disk, never bundled: unlisted, the standalone
+      // build wouldn't carry them.
+      "./assets/faces/*",
+      "./src/lib/faces/worker.mjs",
+      "./node_modules/onnxruntime-web/package.json",
+      "./node_modules/onnxruntime-web/dist/ort.wasm.bundle.min.mjs",
+      // Loaded by the bundle above under Node.js (in browsers it is inlined).
+      "./node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.mjs",
+      "./node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm",
+    ],
+  },
   outputFileTracingExcludes: { "*": ["data/**", "media/**", "tests/**"] },
   // The home page's screenshots are encoded already (scripts/brand/home-shots.mjs):
   // emitted as they are, under a hashed name, rather than through the image pipeline.

@@ -144,6 +144,165 @@ formula (`=`, `+`, `-`, `@`) is kept as text.
   tab; it is never sent to webhooks. Changing `SESSION_SECRET` makes it
   unreadable (the link still works with the password the guests have).
 
+## Find my photos
+
+A guest takes a selfie and sees the album's photos they appear in. Recognising
+people from their face is processing of **biometric data** (GDPR article 9):
+it needs the explicit consent of the people concerned, and the hosts who turn
+it on are responsible for it. Guestroll is built so that this is the only
+thing they have to bring.
+
+**Off unless two people turn it on.**
+
+- The server's administrator first allows it on the instance with
+  `FACE_SEARCH=true` (off by default, and always off in a public demo).
+- Then the hosts turn it on per event, in the event's settings. Before it
+  turns on they see what they take on (informing the guests, relying on their
+  explicit consent, leaving out those who object, answering requests) and
+  must tick a box saying they did. The server refuses the switch without that
+  acknowledgement.
+- It is not part of the event form, so saving the form, an update or
+  duplicating an event never turns it on. Existing events stay off.
+
+**The guest's consent.**
+
+- The guest page shows an optional card; nothing is analysed until a guest
+  opens it.
+- The dialog says, before anything happens:
+  - what is done and where (on this server only);
+  - that the selfie and its description are not kept;
+  - when the photos' face data is deleted;
+  - that saying no changes nothing else.
+- The consent box is never ticked in advance. Without it the camera doesn't
+  open, and the server refuses a search whose form doesn't carry the consent
+  (`consent=yes`), whatever the client.
+- Refusing, closing the dialog or never opening it sends nothing and changes
+  nothing: the album, the camera and every other feature work the same.
+- Consent is given for one search. There is nothing to withdraw afterwards
+  because nothing about the guest is kept.
+
+**The selfie is never stored.**
+
+- It is read into memory, its one face is turned into a print (128 numbers)
+  and compared with the event's prints. Then the image buffer is overwritten
+  with zeros, and the print too once the comparison is done.
+- It never touches the disk, the photo storage, the logs or any queue. Only
+  the matching photos' identifiers go back to the guest, never the prints or
+  how close they were.
+- Keeping it any longer would serve nothing: a new search takes a new selfie.
+
+**The photos' face prints.**
+
+- They are kept in a separate SQLite file, `DATA_DIR/faces.db`:
+  - file mode 0600;
+  - SQLite's `secure_delete` on, so deleted prints are overwritten rather than
+    left in free pages;
+  - no write-ahead log.
+- It is never part of a backup (the backup holds `guestroll.db` and the
+  uploads only), the ZIP exports, gallery links, webhooks or any API answer.
+  A restore deletes it: the restored photos are analysed again only for the
+  events that still have the search on.
+- A print says which photo it comes from, nothing about the guest who took it.
+- They are deleted:
+  - when the hosts turn the search off for the event (at once);
+  - when the instance's `FACE_SEARCH` is turned off (at the next start, or the
+    next minute);
+  - `FACE_SEARCH_KEEP_DAYS` days after the event ends (7 by default, from 0 to
+    90);
+  - with the event, and when the album stops being shared;
+  - with a photo when it is hidden, deleted or goes back to pending.
+
+  The checks run every minute. When no event has prints left, the file itself
+  is deleted.
+
+**What is analysed.**
+
+- Only photos the guests can already see in the shared album: approved
+  ones, never pending or hidden ones, never videos.
+- With the album not shared (the default), nothing is analysed: a guest
+  could only find their own photos.
+- Photos sent before the hosts turned the search on are only analysed if the
+  hosts ask (*Analyse them too*): the information given to guests can then
+  cover them.
+- A search only answers with photos that the guest's own album view would
+  show at that moment, through the same access checks. Pending, hidden,
+  another event's photos and videos never come back.
+
+**Who can search.** Only a guest who joined the event, on their own device:
+
+- the access code applies;
+- the photo booth can't search (a shared kiosk);
+- admin sessions and gallery links can't search either;
+- the request must come from the album's own page (same-origin check).
+
+**Limits against enumeration.** A search costs a selfie that the server finds
+exactly one clear, frontal face in, large enough (80 px or more). A picture of
+a group is refused (`several_faces`). The searches are limited:
+
+| Limit | Value |
+|---|---|
+| Per guest | 5 per 10 minutes |
+| Per IP | 20 per 10 minutes |
+| Per event | 60 per 10 minutes |
+
+At most 200 photos come back.
+
+**A cautious threshold.** Two faces count as the same person above a cosine
+similarity of 0.5. OpenCV recommends 0.363 for this model; Guestroll's is
+stricter, missing a photo rather than showing someone else's. On the test
+portraits:
+
+- the same person years apart scores 0.62 to 0.83;
+- different people score 0.32 at most.
+
+Faces narrower than 40 px in the photo (resized to 1600 px) and unsure
+detections are left out: too small to tell.
+
+**The models.** Everything runs inside the server, offline. Both models ship
+in the image (`assets/faces`, with their licences), and nothing is downloaded
+at run time.
+
+| Part | What | Licence | Size |
+|---|---|---|---|
+| Detector | YuNet (OpenCV Zoo, 2026 release) | MIT | 0.2 MB |
+| Face prints | SFace, int8 (OpenCV Zoo) | Apache 2.0 | 9.9 MB |
+| Runtime | onnxruntime-web, WebAssembly build | MIT | 15 MB |
+
+Both models allow commercial use and redistribution. They were trained on
+public research datasets (WIDER FACE for YuNet; CASIA-WebFace and MS-Celeb-1M
+for SFace), whose own terms cover the datasets themselves, not the published
+weights.
+
+The WebAssembly build is the same file on `amd64` and `arm64`, glibc and musl
+(the image is Alpine), with no native binary to compile.
+
+Options that were not kept:
+
+- InsightFace's ArcFace models: weights for non-commercial research only.
+- dlib's face recognition: one of its required models (68 landmarks) is
+  non-commercial.
+- face-api.js: unmaintained, and tied to TensorFlow.js.
+- onnxruntime-node: native binaries for glibc only, so not the Alpine image.
+
+**Cost.** The image grows by about 25 MB. The models run in a worker thread,
+one photo at a time, behind a bounded queue (24 waiting; a search goes before
+indexing, and past the limit a search gets a 429). The worker stops after a
+minute without work, which frees its memory.
+
+Measured on one core of a laptop (Ryzen AI 5 PRO 340), Node.js 22:
+
+| Step | Time |
+|---|---|
+| Loading both models | 0.3 s, once per worker |
+| Finding faces in a photo | about 25 ms |
+| One face's print | about 150 ms |
+| A photo of 4 people | about 0.65 s |
+| A search | under 0.5 s |
+
+The worker with both models loaded adds about 220 MB of memory while it runs.
+Photos are analysed in the background, one at a time, right after each upload
+or approval and every minute, never holding up an upload.
+
 ## Updates
 
 - The update check is one anonymous `GET` to GitHub's API every 12 hours

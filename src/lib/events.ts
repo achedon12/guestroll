@@ -7,7 +7,8 @@ import { config } from "@/lib/config";
 import { eventSlug, newId } from "@/lib/security/ids";
 import { deleteEventFiles, readLogo, writeLogo } from "@/lib/storage/files";
 import type { EventInput } from "@/lib/validation";
-import { albumShared, captionsOpen, reactionsOpen, type AdminScope } from "@/lib/policy";
+import { albumShared, captionsOpen, faceSearchOpen, reactionsOpen, type AdminScope } from "@/lib/policy";
+import { dropFacesDb, forgetEvent, storedEventIds } from "@/lib/faces/store";
 import { parseQrStyle, type QrStyle } from "@/lib/qr/style";
 import { readChallenges, type Challenge } from "@/lib/challenges";
 import { readWallStyle, type WallStyle } from "@/lib/wall";
@@ -45,6 +46,11 @@ export interface PublicEvent {
   captions: boolean;
   /** Null when the event takes photos only. */
   videos: { maxSeconds: number; maxBytes: number } | null;
+  /**
+   * "Find my photos" is open to guests now, with how many days after the event
+   * the prints are kept (for the consent text); null when it isn't.
+   */
+  faceSearch: { keepDays: number } | null;
 }
 
 export function toPublicEvent(event: EventRow): PublicEvent {
@@ -74,6 +80,7 @@ export function toPublicEvent(event: EventRow): PublicEvent {
     reactions: reactionsOpen(event),
     captions: captionsOpen(event),
     videos: event.allowVideos ? { maxSeconds: config.maxVideoSeconds, maxBytes: config.maxVideoBytes } : null,
+    faceSearch: faceSearchOpen(event, config.faceSearch) ? { keepDays: config.faceSearch.keepDays } : null,
   };
 }
 
@@ -311,6 +318,9 @@ export function rotateSlug(id: string): EventRow | undefined {
 
 export async function deleteEvent(id: string): Promise<boolean> {
   const deleted = getDb().delete(events).where(eq(events.id, id)).returning({ id: events.id }).get();
+  // Its face prints at once, not at the next scheduler pass.
+  forgetEvent(id);
+  if (deleted && storedEventIds().length === 0) dropFacesDb();
   if (deleted) await deleteEventFiles(id);
   return Boolean(deleted);
 }
@@ -329,8 +339,9 @@ export async function duplicateEvent(source: EventRow, name: string): Promise<Ev
   const copy = getDb().transaction(() => {
     const row = getDb()
       .insert(events)
-      // No booth key: the old booth link must not open the copy.
-      .values({ ...settings, id: newId(), slug: eventSlug(name), name, uploadsOpen: true, uploadsCloseAt: null, endedAt: null, logoVersion: null, boothKey: null })
+      // No booth key: the old booth link must not open the copy. No face search: the
+      // hosts turn it on again, acknowledging their duties for this event too.
+      .values({ ...settings, id: newId(), slug: eventSlug(name), name, uploadsOpen: true, uploadsCloseAt: null, endedAt: null, logoVersion: null, boothKey: null, faceSearch: false })
       .returning()
       .get();
     const organizers = getDb().select({ accountId: accountEvents.accountId }).from(accountEvents).where(eq(accountEvents.eventId, source.id)).all();

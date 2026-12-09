@@ -268,6 +268,16 @@ export const config = {
    * in a demo. See lib/anonymousStats.
    */
   anonymousStats: statsFromEnv(),
+  /**
+   * "Find my photos": a guest takes a selfie and sees the album's photos they
+   * appear in. Faces are biometric data: off unless FACE_SEARCH is on, then
+   * off for every event until its hosts turn it on. Never in a public demo.
+   * Prints are deleted FACE_SEARCH_KEEP_DAYS after the event ends. See lib/faces.
+   */
+  faceSearch: {
+    enabled: bool("FACE_SEARCH", false) && !bool("DEMO_MODE", false),
+    keepDays: int("FACE_SEARCH_KEEP_DAYS", 7, 0, 90),
+  },
   /** Time zone of scheduled backups (and of stats): the container's TZ. */
   timeZone: process.env.TZ?.trim() || "UTC",
 
