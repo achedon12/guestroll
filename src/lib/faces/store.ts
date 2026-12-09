@@ -118,17 +118,21 @@ export function eventPrints(eventId: string): { photoId: string; print: Float32A
   return rows.map((r) => ({ photoId: r.photo_id, print: bufferToPrint(r.print) }));
 }
 
-/** Forgets photos (deleted, hidden, back to pending): their prints and the fact they were looked at. */
-export function forgetPhotos(photoIds: readonly string[]): number {
+/**
+ * Forgets photos of one event (deleted, hidden, back to pending): their prints
+ * and the fact they were looked at. Ids often come from a request: matched on
+ * the event too, so an id of another event's photo removes nothing.
+ */
+export function forgetPhotos(eventId: string, photoIds: readonly string[]): number {
   const db = facesDb();
   if (!db || photoIds.length === 0) return 0;
   let removed = 0;
   db.transaction(() => {
-    const prints = db.prepare("delete from face_prints where photo_id = ?");
-    const photos = db.prepare("delete from face_photos where photo_id = ?");
+    const prints = db.prepare("delete from face_prints where event_id = ? and photo_id = ?");
+    const photos = db.prepare("delete from face_photos where event_id = ? and photo_id = ?");
     for (const id of photoIds) {
-      prints.run(id);
-      removed += photos.run(id).changes;
+      prints.run(eventId, id);
+      removed += photos.run(eventId, id).changes;
     }
   })();
   return removed;

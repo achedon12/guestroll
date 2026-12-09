@@ -185,6 +185,29 @@ describe("find my photos", () => {
     expect(store.eventPrints(event.id)).toHaveLength(0);
   });
 
+  it("never forgets another event's prints, whatever ids the hosts of one event send", async () => {
+    const { events, photos, faces, store, event } = await setup();
+    const other = events.createEvent({ name: "Other party", sharedAlbum: "during" });
+    faces.setFaceSearch(event.id, true);
+    faces.setFaceSearch(other.id, true);
+    const theirs = photos.insertPhoto({ id: "00000000-0000-4000-8000-0000000000ff", eventId: other.id, guestId: "g", guestName: null, width: 10, height: 10, bytes: 1, status: "visible" });
+    store.savePhotoPrints(other.id, theirs.id, [new Float32Array(128).fill(0.1)]);
+
+    // The other event's photo id, sent to this event's moderation and deletion.
+    expect(photos.setPhotoStatus([theirs.id], event.id, "hidden")).toBe(0);
+    expect(photos.setPhotoStatus([theirs.id], event.id, "pending")).toBe(0);
+    expect(await photos.deletePhotos([theirs.id], event.id)).toBe(0);
+    expect(await photos.deleteGuestPhoto(theirs.id, event.id, "g")).toBe(false);
+    expect(store.forgetPhotos(event.id, [theirs.id])).toBe(0);
+    faces.purgeFaces();
+    expect(store.eventPrints(other.id)).toHaveLength(1);
+    expect(store.indexedPhotoIds(other.id).has(theirs.id)).toBe(true);
+
+    // Its own hosts can.
+    photos.setPhotoStatus([theirs.id], other.id, "hidden");
+    expect(store.eventPrints(other.id)).toHaveLength(0);
+  });
+
   it("deletes every print when the hosts turn it off, the event is deleted, or the instance stops allowing it", async () => {
     const { faces, store, event, add, events } = await setup();
     faces.setFaceSearch(event.id, true);

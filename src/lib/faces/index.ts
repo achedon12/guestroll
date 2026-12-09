@@ -91,7 +91,7 @@ export function purgeFaces(now = Date.now()): { events: number; photos: number }
         .all())
         kept.add(row.id);
     }
-    photosPurged += forgetPhotos(indexed.filter((id) => !kept.has(id)));
+    photosPurged += forgetPhotos(eventId, indexed.filter((id) => !kept.has(id)));
   }
   if (storedEventIds().length === 0) dropFacesDb();
   return { events: eventsPurged, photos: photosPurged };
