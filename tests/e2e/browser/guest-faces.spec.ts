@@ -91,7 +91,7 @@ test.describe("find my photos, as a guest", () => {
     const page = await phone(browser, "dark");
     const searches: string[] = [];
     page.on("request", (r) => {
-      if (r.url().includes("/faces")) searches.push(r.url());
+      if (new URL(r.url()).pathname.endsWith("/faces")) searches.push(r.url());
     });
     await page.goto(`${server.url}/e/${event.slug}`);
     await page.getByRole("button", { name: "Find my photos" }).click();
