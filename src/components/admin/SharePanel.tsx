@@ -18,11 +18,13 @@ import { WallSettings } from "./WallSettings";
 import { SpotsCard } from "./SpotsCard";
 import { AlbumPdfCard } from "./AlbumPdfCard";
 import { CloudExportCard } from "./CloudExportCard";
+import { LibrarySyncCard } from "./LibrarySyncCard";
 import { BoothCard } from "./BoothCard";
 import { useAction } from "./useAction";
 import type { SpotDto } from "@/lib/spots";
 import type { ShareDto } from "@/lib/shares";
 import type { CloudExportDto } from "@/lib/cloud/export";
+import type { LibraryTargetDto } from "@/lib/library/types";
 
 // The designer brings the QR encoder (about 25 KB gzip): it loads with this tab
 // only, not with every tab of the event page. Rendered on the server as before.
@@ -61,6 +63,7 @@ export function SharePanel({
   owner,
   shares,
   cloud,
+  library,
 }: {
   event: AdminEvent;
   url: string;
@@ -71,6 +74,8 @@ export function SharePanel({
   owner: boolean;
   shares: ShareDto[];
   cloud: { configured: boolean; exports: CloudExportDto[] };
+  /** Owners only: null for organizers. */
+  library: LibraryTargetDto[] | null;
 }) {
   const t = useT();
   const router = useRouter();
@@ -134,6 +139,7 @@ export function SharePanel({
         </div>
         <SlideshowExport eventId={event.id} eventName={event.name} eventDate={event.eventDate} accent={event.accentColor} hasFavorites={hasFavorites} />
         <CloudExportCard eventId={event.id} hasFavorites={hasFavorites} owner={owner} initial={cloud} />
+        {library && <LibrarySyncCard eventId={event.id} initial={library} />}
       </ShareSection>
     ),
     careful: (

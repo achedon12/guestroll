@@ -1,0 +1,1 @@
+ALTER TABLE `events` ADD `face_search` integer DEFAULT false NOT NULL;

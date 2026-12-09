@@ -478,6 +478,65 @@ export const cloudExports = sqliteTable(
   (t) => [index("cloud_exports_event_idx").on(t.eventId, t.createdAt)],
 );
 
+/**
+ * Library sync (see lib/library): what an event sends to one of the photo
+ * libraries the owners set up (Immich, a Nextcloud). One row per event and
+ * destination, made when an owner first saves it; off until then.
+ */
+export const librarySyncTargets = sqliteTable(
+  "library_sync_targets",
+  {
+    eventId: text("event_id")
+      .notNull()
+      .references(() => events.id, { onDelete: "cascade" }),
+    destination: text("destination", { enum: ["immich", "webdav"] }).notNull(),
+    enabled: integer("enabled", { mode: "boolean" }).notNull().default(false),
+    /** New photos go as they are published. Off: only "Send now" sends. */
+    auto: integer("auto", { mode: "boolean" }).notNull().default(true),
+    scope: text("scope", { enum: ["visible", "favorites"] }).notNull().default("visible"),
+    videos: integer("videos", { mode: "boolean" }).notNull().default(true),
+    /** Immich: the album's name (empty: no album). WebDAV: the event's folder under the destination's. */
+    album: text("album").notNull().default(""),
+    /** Immich: the id of that album once found or created, null until then (or after a rename). */
+    remoteAlbumId: text("remote_album_id"),
+    createdAt: integer("created_at").notNull().default(now),
+    updatedAt: integer("updated_at").notNull().default(now),
+  },
+  (t) => [primaryKey({ columns: [t.eventId, t.destination] })],
+);
+
+/**
+ * One photo on its way to (or already in) one destination: the record that
+ * keeps the sync from ever sending it twice, restarts included. `sent` rows are
+ * kept for as long as the photo exists; nothing is ever deleted on the other side.
+ */
+export const librarySyncItems = sqliteTable(
+  "library_sync_items",
+  {
+    destination: text("destination", { enum: ["immich", "webdav"] }).notNull(),
+    photoId: text("photo_id")
+      .notNull()
+      .references(() => photos.id, { onDelete: "cascade" }),
+    eventId: text("event_id")
+      .notNull()
+      .references(() => events.id, { onDelete: "cascade" }),
+    status: text("status", { enum: ["pending", "sent", "failed"] }).notNull().default("pending"),
+    attempts: integer("attempts").notNull().default(0),
+    nextAttemptAt: integer("next_attempt_at").notNull().default(now),
+    lastError: text("last_error"),
+    /** Immich: the asset's id. WebDAV: the file's path under the root. */
+    remoteId: text("remote_id"),
+    sentAt: integer("sent_at"),
+    createdAt: integer("created_at").notNull().default(now),
+    updatedAt: integer("updated_at").notNull().default(now),
+  },
+  (t) => [
+    primaryKey({ columns: [t.destination, t.photoId] }),
+    index("library_sync_items_due_idx").on(t.status, t.nextAttemptAt),
+    index("library_sync_items_event_idx").on(t.eventId, t.destination, t.status),
+  ],
+);
+
 export type EventRow = typeof events.$inferSelect;
 export type PhotoRow = typeof photos.$inferSelect;
 export type SpotRow = typeof spots.$inferSelect;
@@ -493,3 +552,5 @@ export type AccountRow = typeof accounts.$inferSelect;
 export type InvitationRow = typeof invitations.$inferSelect;
 export type CloudExportRow = typeof cloudExports.$inferSelect;
 export type AccountRole = AccountRow["role"];
+export type LibrarySyncTargetRow = typeof librarySyncTargets.$inferSelect;
+export type LibrarySyncItemRow = typeof librarySyncItems.$inferSelect;

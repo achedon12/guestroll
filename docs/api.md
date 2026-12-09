@@ -219,6 +219,12 @@ deletion, accounts and email settings are for owners (`403` otherwise).
 | `POST /api/admin/events/:id/cloud` | `{ scope: "visible" \| "favorites" }` | `202 { export }`: queued, sent in the background |
 | `GET/PUT/DELETE /api/admin/cloud` | `{ url, user, password, folder, autoExport }` | The WebDAV settings (owners; the password is never returned) |
 | `POST /api/admin/cloud/test` | same body | `{ ok, message? }` |
+| `GET/PUT/DELETE /api/admin/library/immich` | `{ url, apiKey }` | The Immich destination of the photo library sync (owners; the key is never returned, `{ library: { immich: { url, hasApiKey }, webdav } }`); an empty key keeps the saved one for the same address |
+| `GET/PUT/DELETE /api/admin/library/webdav` | `{ url, user, password, folder }` | The Nextcloud / WebDAV destination, same rules |
+| `POST /api/admin/library/:destination/test` | same body | `{ ok, version?, user? }` or `{ ok: false, message }` |
+| `GET /api/admin/events/:id/library` | | `{ targets }`: per destination, the event's settings and `sent`, `pending`, `failed`, `lastError` (owners) |
+| `PUT /api/admin/events/:id/library` | `{ destination: "immich" \| "webdav", enabled, auto, scope: "visible" \| "favorites", videos, album }` | `{ targets }` |
+| `POST /api/admin/events/:id/library/sync` | `{ destination }` | `202 { queued, targets }`: *Send now*, sent in the background |
 | `POST /api/admin/events/:id/booth` | | `{ boothKey }`: turns the photo booth on, or replaces its link |
 | `DELETE /api/admin/events/:id/booth` | | `{ ok }`: turns it off |
 | `GET /api/admin/events/:id/spots` | | `{ spots: [{ id, label, photos }] }` in the hosts' order; `photos` leaves hidden ones out |

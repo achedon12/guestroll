@@ -145,6 +145,14 @@ export const config = {
   webhookAllowPrivate: bool("WEBHOOK_ALLOW_PRIVATE", false),
   /** Same, for the cloud export: a Nextcloud at home is a common case. */
   cloudAllowPrivate: bool("CLOUD_ALLOW_PRIVATE", false),
+  /**
+   * The photo library sync (Immich, Nextcloud) may reach private networks:
+   * 10/8, 172.16/12, 192.168/16, 100.64/10, fc00::/7. On by default: that's
+   * where these servers run (a Docker network is 172.x).
+   */
+  libraryAllowLan: bool("LIBRARY_ALLOW_LAN", true),
+  /** …and the host's loopback (127/8, ::1), for a server next to Guestroll with `network_mode: host`. Off by default. */
+  libraryAllowLoopback: bool("LIBRARY_ALLOW_LOOPBACK", false),
 
   /** Lets a relay without TLS receive the SMTP login (same machine or trusted network only). */
   smtpAllowPlain: bool("SMTP_ALLOW_PLAIN", false),

@@ -64,6 +64,19 @@ describe("int (integer settings)", () => {
   });
 });
 
+describe("LIBRARY_ALLOW_LAN and LIBRARY_ALLOW_LOOPBACK", () => {
+  it("let the library sync reach the LAN but not the loopback by default, and both can change", async () => {
+    vi.resetModules();
+    vi.stubEnv("LIBRARY_ALLOW_LAN", "");
+    vi.stubEnv("LIBRARY_ALLOW_LOOPBACK", "");
+    expect((await import("@/lib/config")).config).toMatchObject({ libraryAllowLan: true, libraryAllowLoopback: false });
+    vi.resetModules();
+    vi.stubEnv("LIBRARY_ALLOW_LAN", "false");
+    vi.stubEnv("LIBRARY_ALLOW_LOOPBACK", "true");
+    expect((await import("@/lib/config")).config).toMatchObject({ libraryAllowLan: false, libraryAllowLoopback: true });
+  });
+});
+
 describe("ADMIN_EMAIL", () => {
   it("is trimmed and lowercased: the owner may sign in with it", async () => {
     vi.resetModules();
