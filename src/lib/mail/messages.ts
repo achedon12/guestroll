@@ -81,6 +81,12 @@ const en = {
     body: "The automatic backup couldn't be written. Your photos are still there, but there is no fresh copy of them: check where backups go, then run one by hand from the settings.",
     cta: "Open the settings",
   },
+  librarySync: {
+    subject: "{app}: photos couldn't be sent to {destination}",
+    title: "Some photos didn't reach your library.",
+    body: "{app} tried several times over a few hours to send photos of {event} to {destination}, and gave up on them. They are safe here. Check the destination in the settings, then use Send now on the event to try again.",
+    cta: "Open the event",
+  },
   invite: {
     subject: "{inviter} invites you to {app}",
     title: "Join {app}",
@@ -198,6 +204,12 @@ const fr: Strings<MailMessages> = {
     body: "La sauvegarde automatique n'a pas pu être écrite. Vos photos sont toujours là, mais il n'en existe pas de copie récente : vérifiez la destination des sauvegardes, puis lancez-en une à la main depuis les réglages.",
     cta: "Ouvrir les réglages",
   },
+  librarySync: {
+    subject: "{app} : des photos n'ont pas pu être envoyées vers {destination}",
+    title: "Des photos ne sont pas arrivées dans votre photothèque.",
+    body: "{app} a essayé plusieurs fois, pendant quelques heures, d'envoyer des photos de {event} vers {destination}, puis a abandonné. Elles sont en sécurité ici. Vérifiez la destination dans les réglages, puis utilisez « Envoyer maintenant » sur l'événement pour réessayer.",
+    cta: "Ouvrir l'événement",
+  },
   invite: {
     subject: "{inviter} vous invite sur {app}",
     title: "Rejoindre {app}",
@@ -311,6 +323,12 @@ const it: Strings<MailMessages> = {
     title: "Il backup automatico non è stato fatto.",
     body: "Non è stato possibile scrivere il backup automatico. Le foto ci sono ancora, ma non ne esiste una copia recente: controlla la destinazione dei backup, poi avviane uno a mano dalle impostazioni.",
     cta: "Apri le impostazioni",
+  },
+  librarySync: {
+    subject: "{app}: alcune foto non sono state inviate a {destination}",
+    title: "Alcune foto non sono arrivate nella tua libreria.",
+    body: "{app} ha provato più volte, per qualche ora, a inviare foto di {event} a {destination}, poi ha rinunciato. Sono al sicuro qui. Controlla la destinazione nelle impostazioni, poi usa «Invia ora» sull'evento per riprovare.",
+    cta: "Apri l'evento",
   },
   invite: {
     subject: "{inviter} ti invita su {app}",
@@ -426,6 +444,12 @@ const es: Strings<MailMessages> = {
     body: "No se ha podido escribir la copia automática. Tus fotos siguen ahí, pero no hay una copia reciente: revisa el destino de las copias y lanza una a mano desde los ajustes.",
     cta: "Abrir los ajustes",
   },
+  librarySync: {
+    subject: "{app}: no se han podido enviar fotos a {destination}",
+    title: "Algunas fotos no han llegado a tu fototeca.",
+    body: "{app} ha intentado varias veces, durante unas horas, enviar fotos de {event} a {destination}, y se ha rendido. Están a salvo aquí. Revisa el destino en los ajustes y usa «Enviar ahora» en el evento para volver a intentarlo.",
+    cta: "Abrir el evento",
+  },
   invite: {
     subject: "{inviter} te invita a {app}",
     title: "Únete a {app}",
@@ -539,6 +563,12 @@ const de: Strings<MailMessages> = {
     title: "Das Backup von letzter Nacht hat nicht stattgefunden.",
     body: "Das automatische Backup konnte nicht geschrieben werden. Deine Fotos sind noch da, aber es gibt keine aktuelle Kopie davon: Prüfe, wohin die Backups gehen, und führe dann in den Einstellungen eines von Hand aus.",
     cta: "Einstellungen öffnen",
+  },
+  librarySync: {
+    subject: "{app}: Fotos konnten nicht an {destination} gesendet werden",
+    title: "Einige Fotos sind nicht in deiner Mediathek angekommen.",
+    body: "{app} hat über einige Stunden mehrmals versucht, Fotos von {event} an {destination} zu senden, und es dann aufgegeben. Sie sind hier sicher. Prüfe das Ziel in den Einstellungen und nutze dann „Jetzt senden“ beim Event, um es erneut zu versuchen.",
+    cta: "Event öffnen",
   },
   invite: {
     subject: "{inviter} lädt dich zu {app} ein",

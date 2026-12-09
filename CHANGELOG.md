@@ -11,6 +11,32 @@ always run on their own at startup; take a backup first all the same
 
 ## [Unreleased]
 
+### Added
+
+- **Photo library sync: send an event's photos to Immich or Nextcloud.**
+  Owners set up an Immich server (address and API key) and a Nextcloud or any
+  WebDAV folder (address, username, app password, folder) in
+  **Settings → Data → Photo library**, each with *Test the connection*. Then,
+  per event, from its *QR & sharing* tab: turn a destination on, name the
+  Immich album (created, or reused when one has that name) or the Nextcloud
+  folder, choose all published photos or the favorites only, with or without
+  videos. New photos go on their own within a minute or so of being published
+  (approved or starred later included); **Send now** catches up the rest and
+  retries the failed ones. The originals are sent; pending and hidden photos
+  never leave. Guestroll records what it sent to each destination, so a
+  restart or a second *Send now* never makes a duplicate, and it never deletes
+  anything there: a photo hidden or deleted afterwards stays in the library.
+  A server away is retried after 1, 5 and 15 minutes, 1 and 6 hours; after six
+  failures the photo is marked as failed and the owners get one alert a day
+  per destination, by email and through webhooks subscribed to the new
+  *Photos couldn't reach a photo library*. The event's card shows what was
+  sent, is waiting and failed, with the last error. Servers on private
+  networks are allowed (`LIBRARY_ALLOW_LAN`, on by default); the server's own
+  loopback only with `LIBRARY_ALLOW_LOOPBACK=true`; link-local addresses and
+  cloud metadata never. See the new [Photo library sync](docs/photo-library.md) guide and
+  [Security](docs/security.md#photo-library-sync). Off for every event until
+  an owner turns it on.
+
 ## [0.10.0] - 2026-12-09
 
 ### Changed

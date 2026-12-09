@@ -252,6 +252,15 @@ again.
   needs no video encoder: keep the tab open while the progress bar runs.
   Photos far from the video's shape are shown whole on a blurred backdrop
   instead of being cropped.
+- **Send to your photo library** (owners, once Immich or a Nextcloud is set
+  up in *Settings → Data*): per destination, **Send to Immich** or **Send to
+  Nextcloud / WebDAV**, the album (created or reused) or folder, all published
+  photos or the favorites only, videos or not, and **Send new photos
+  automatically**. **Send now** catches up: every published photo not sent yet,
+  and the failed ones again. The card shows how many were sent, are waiting and
+  failed, with the last error. Photos waiting for approval or hidden never
+  leave; a photo hidden or deleted after it was sent stays in the library,
+  nothing is ever deleted there. Details: [Photo library sync](photo-library.md).
 - **Live wall**: a full-screen slideshow for a projector or a TV. New photos
   jump the queue and appear within five seconds; in between, it cycles through
   the latest ones. Only visible photos are shown, so with *Approve each photo
@@ -528,6 +537,12 @@ ends their access at once. The last owner can't be demoted or deleted.
   from the event's *QR & sharing* tab (*Send the album*, with its progress),
   or on its own when the event ends if you turn that on. The transfer runs in
   the background; sending again updates the folder.
+- **Photo library**: an Immich server (its address and an API key) and a
+  Nextcloud or any WebDAV folder (address, username, app password, folder),
+  each with **Test the connection**. Addresses on your local network work.
+  Each event then sends its photos there as they are published, once you turn
+  it on from its *QR & sharing* tab. Step-by-step setup:
+  [Photo library sync](photo-library.md).
 
 ### System (owners)
 

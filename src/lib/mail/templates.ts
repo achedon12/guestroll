@@ -284,6 +284,16 @@ export function backupFailedMail(c: Common & { url: string; error: string }): Re
   });
 }
 
+export function librarySyncFailedMail(c: Common & { url: string; error: string; destination: string; event: string }): RenderedMail {
+  const m = mailMessages[c.locale];
+  return make(m, c, fill(m.librarySync.subject, { app: c.app, destination: c.destination }), {
+    title: m.librarySync.title,
+    paragraphs: [fill(m.librarySync.body, { app: c.app, destination: c.destination, event: c.event })],
+    notes: [c.error],
+    cta: { label: m.librarySync.cta, url: c.url },
+  });
+}
+
 export function updateAvailableMail(c: Common & { url: string; version: string; current: string }): RenderedMail {
   const m = mailMessages[c.locale];
   return make(m, c, fill(m.update.subject, { app: c.app, version: c.version }), {
