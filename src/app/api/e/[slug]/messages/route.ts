@@ -68,7 +68,8 @@ async function post(request: Request, { params }: Context, hold: MemoryHold) {
   if (!event.guestbookEnabled) return apiError("forbidden");
 
   const session = await getGuestSession();
-  const guestId = ensureGuestId(session);
+  const guestId = ensureGuestId(session, request, event.id);
+  if (typeof guestId !== "string") return rateLimited(guestId.retryAfterMs);
   await session.save();
   const viewer = { ...(await getViewer()), guestId };
   const state = uploadState(event, viewer, 0);

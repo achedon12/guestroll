@@ -12,7 +12,8 @@ export async function POST(request: Request, { params }: RouteContext<"/api/e/[s
   if (!event) return apiError("not_found");
 
   const session = await getGuestSession();
-  const guestId = ensureGuestId(session);
+  const guestId = ensureGuestId(session, request, event.id);
+  if (typeof guestId !== "string") return rateLimited(guestId.retryAfterMs);
   const clientKey = `${clientIp(request)}:${guestId}`;
 
   const attempt = limiters.unlock.consume(clientKey);

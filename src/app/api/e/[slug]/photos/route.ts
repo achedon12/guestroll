@@ -77,7 +77,8 @@ export async function POST(
 
   const session = await getGuestSession();
   const isNewGuest = !session.guestId;
-  const guestId = ensureGuestId(session);
+  const guestId = ensureGuestId(session, request, event.id);
+  if (typeof guestId !== "string") return rateLimited(guestId.retryAfterMs);
   // Persist the id now: early returns below must not leave the browser without one.
   if (isNewGuest) await session.save();
   const viewer = { ...(await getViewer()), guestId, booth: boothDevice(event, session) };

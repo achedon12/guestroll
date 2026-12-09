@@ -79,6 +79,19 @@ async function app(extraEnv: Record<string, string> = {}) {
     });
     return res.status;
   };
+  const guestRoute = await import("@/app/api/e/[slug]/guest/route");
+  const nameFresh = async (slug: string, headers: Record<string, string> = {}, guestId?: string) => {
+    who.viewer = { guestId, unlocked: [] };
+    const res = await guestRoute.POST(
+      new Request(`${ORIGIN}/api/e/${slug}/guest`, {
+        method: "POST",
+        headers: { origin: ORIGIN, host: "photos.example.test", "content-type": "application/json", ...headers },
+        body: JSON.stringify({ name: "Lou" }),
+      }),
+      { params: Promise.resolve({ slug }) },
+    );
+    return res.status;
+  };
   const gamesRoute = await import("@/app/api/e/[slug]/games/route");
   const vote = async (slug: string, photoId: unknown, headers: Record<string, string> = {}) => {
     const res = await voteRoute.POST(
@@ -96,7 +109,7 @@ async function app(extraEnv: Record<string, string> = {}) {
     return { status: res.status, json: (await res.json()) as Record<string, any> };
   };
 
-  return { events, photos, games, rules, reactions, spots, getDb, schema, eq, challenges, event, reload, add, setStatus, join, joinFresh, who, vote, state };
+  return { events, photos, games, rules, reactions, spots, getDb, schema, eq, challenges, event, reload, add, setStatus, join, joinFresh, nameFresh, who, vote, state };
 }
 
 describe("challenge leaderboard", () => {
@@ -385,32 +398,59 @@ describe("the guests' vote API", () => {
     const { party, p1, join, vote, games } = await voting();
     let accepted = 0;
     let limited = 0;
-    for (let i = 0; i < 130; i++) {
+    for (let i = 0; i < 310; i++) {
       join(`direct-${i}`, party.id);
       const { status } = await vote(party.slug, p1.id);
       if (status === 200) accepted++;
       if (status === 429) limited++;
     }
-    expect(accepted).toBe(120);
+    expect(accepted).toBe(300);
     expect(limited).toBe(10);
-    expect(games.gamesState(party).vote!.total).toBe(120);
+    expect(games.gamesState(party).vote!.total).toBe(300);
   });
 
-  it("limits the guest sessions made by joining, per event and per address", async () => {
-    const perIp = await voting({ TRUST_PROXY: "true" });
-    const fromOne = [];
-    for (let i = 0; i < 62; i++) fromOne.push(await perIp.joinFresh(perIp.party.slug, { "x-forwarded-for": "203.0.113.9" }));
-    expect(fromOne.slice(0, 60).every((s) => s === 200)).toBe(true);
-    expect(fromOne.slice(60)).toEqual([429, 429]);
-    // Another address still joins.
-    expect(await perIp.joinFresh(perIp.party.slug, { "x-forwarded-for": "203.0.113.10" })).toBe(200);
+  it("never spends the event's ballots on refused ones", async () => {
+    const { party, p1, add, join, vote, who, games } = await voting();
+    const outside = add(party.id, "cleo");
+    // Hundreds of guests sending a photo outside the vote, and fresh sessions that may not vote yet...
+    for (let i = 0; i < 320; i++) {
+      join(`noise-${i}`, party.id);
+      who.since = i % 2 ? Date.now() : undefined;
+      expect((await vote(party.slug, i % 2 ? p1.id : outside.id)).status).toBe(i % 2 ? 403 : 404);
+    }
+    // ...and a real guest still votes.
+    join("real", party.id);
+    who.since = undefined;
+    expect((await vote(party.slug, p1.id)).status).toBe(200);
+    expect(games.gamesState(party).vote!.total).toBe(1);
   });
 
-  it("limits the guest sessions made by joining an event without an address", async () => {
+  it("limits new guest sessions per address, on every route that makes one", async () => {
+    const { party, joinFresh, nameFresh } = await voting({ TRUST_PROXY: "true" });
+    const from = { "x-forwarded-for": "203.0.113.9" };
+    const statuses = [];
+    for (let i = 0; i < 60; i++) statuses.push(i % 2 ? await joinFresh(party.slug, from) : await nameFresh(party.slug, from));
+    expect(statuses.every((s) => s === 200)).toBe(true);
+    expect(await joinFresh(party.slug, from)).toBe(429);
+    expect(await nameFresh(party.slug, from)).toBe(429);
+    // Another address still joins, and so does a guest who already has a session.
+    expect(await joinFresh(party.slug, { "x-forwarded-for": "203.0.113.10" })).toBe(200);
+    expect(await nameFresh(party.slug, from, "known")).toBe(200);
+  });
+
+  it("keeps a much higher ceiling of new guest sessions per event", async () => {
     const { party, joinFresh } = await voting();
     const statuses = [];
-    for (let i = 0; i < 302; i++) statuses.push(await joinFresh(party.slug));
-    expect(statuses.slice(0, 300).every((s) => s === 200)).toBe(true);
-    expect(statuses.slice(300)).toEqual([429, 429]);
+    for (let i = 0; i < 1_002; i++) statuses.push(await joinFresh(party.slug));
+    expect(statuses.slice(0, 1_000).every((s) => s === 200)).toBe(true);
+    expect(statuses.slice(1_000)).toEqual([429, 429]);
+  });
+
+  it("limits how often a guest changes their name", async () => {
+    const { party, nameFresh } = await voting();
+    const statuses = [];
+    for (let i = 0; i < 22; i++) statuses.push(await nameFresh(party.slug, {}, "same-guest"));
+    expect(statuses.slice(0, 20).every((s) => s === 200)).toBe(true);
+    expect(statuses.slice(20)).toEqual([429, 429]);
   });
 });

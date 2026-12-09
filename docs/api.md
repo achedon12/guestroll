@@ -36,7 +36,7 @@ Authenticated by the `gr_guest` cookie.
 
 | Route | Body | Response |
 |---|---|---|
-| `POST /api/e/:slug/join` | none | `{ ok }`. Events without an access code only. `429` past 300 new guest sessions a minute per event (60 per address behind `TRUST_PROXY`) |
+| `POST /api/e/:slug/join` | none | `{ ok }`. Events without an access code only. `429` past 60 new guest sessions a minute per address (behind `TRUST_PROXY`) or 1,000 per event; the same limit applies wherever a first request makes a guest session |
 | `POST /api/e/:slug/unlock` | `{ code }` | `{ ok }` |
 | `POST /api/e/:slug/guest` | `{ name }` | `{ name }`. Stored in the cookie. |
 | `POST /api/e/:slug/spot` | `{ at }` (a place's code) | `{ spot: { id, label } }`: remembered in the cookie (one place per event, for the 10 most recent events; a cookie too full skips it), so later photos, videos and messages from this browser carry it; `{ spot: null }` for a code that isn't one of the event's places, which changes nothing. Needs access to the event |

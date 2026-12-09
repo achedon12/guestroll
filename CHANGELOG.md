@@ -77,12 +77,14 @@ always run on their own at startup; take a backup first all the same
     voted for what is never recorded. Only guest sessions made before the
     vote opened may vote, or later ones once ten minutes old and with a photo
     sent, so a new cookie is no new ballot. Rate limited per guest, per event
-    and per address, with a stricter per-event limit without `TRUST_PROXY`.
+    and per address (a lower per-event limit without `TRUST_PROXY`), counting
+    accepted ballots only.
   - The wall gives the games a slide now and then in every layout. Every game
     counts published photos only, and can be reset without deleting a photo.
 - `/api/metrics` reports `guestroll_game_ballots` and `guestroll_game_bingos`.
-- Joining an event without an access code is limited to 300 new guest
-  sessions a minute per event (60 per address behind `TRUST_PROXY`).
+- New guest sessions are limited wherever one is made: 60 a minute per
+  address behind `TRUST_PROXY`, 1,000 per event. A guest can change their
+  name 20 times a minute.
 
 ## [0.10.0] - 2026-12-09
 

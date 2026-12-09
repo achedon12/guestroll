@@ -7,6 +7,7 @@ import { canVote, castBallot, gamesOf } from "@/lib/games";
 import { apiError, rateLimited, readJson } from "@/lib/http";
 import { canEnterEvent } from "@/lib/policy";
 import { limiters } from "@/lib/security/limiters";
+import type { RateLimiter } from "@/lib/security/rateLimit";
 import { clientIp, isSameOrigin } from "@/lib/security/request";
 
 /**
@@ -26,15 +27,9 @@ export async function POST(request: Request, { params }: RouteContext<"/api/e/[s
   const session = await getGuestSession();
   if (boothDevice(event, session)) return apiError("forbidden");
 
-  const ip = clientIp(request);
-  for (const check of [
-    limiters.vote.consume(viewer.guestId),
-    limiters.votePerEvent.consume(event.id),
-    // No address to key on without TRUST_PROXY: a stricter ceiling per event instead.
-    ip === "direct" ? limiters.votePerEventDirect.consume(event.id) : limiters.votePerIp.consume(ip),
-  ]) {
-    if (check && !check.allowed) return rateLimited(check.retryAfterMs);
-  }
+  // Per guest first: it only ever slows down the one who keeps trying.
+  const mine = limiters.vote.consume(viewer.guestId);
+  if (!mine.allowed) return rateLimited(mine.retryAfterMs);
 
   const photoId = ((await readJson(request)) as { photoId?: unknown } | undefined)?.photoId;
   if (typeof photoId !== "string" || photoId.length > 64) return apiError("bad_request", { photoId: "invalid" });
@@ -43,7 +38,25 @@ export async function POST(request: Request, { params }: RouteContext<"/api/e/[s
   // so throwing the cookie away for a fresh one is no way to vote again.
   if (!canVote(event.id, viewer.guestId, session)) return apiError("vote_not_eligible");
 
+  // The shared buckets (the event's, the address's) are only spent on a ballot
+  // that counts: refused ones are given back, so a flood of invalid requests
+  // can't use them up and lock the real guests out. Without TRUST_PROXY there is
+  // no address to key on: a stricter ceiling per event stands in for it.
+  const ip = clientIp(request);
+  const shared: [RateLimiter, string][] = [[limiters.votePerEvent, event.id], ip === "direct" ? [limiters.votePerEventDirect, event.id] : [limiters.votePerIp, ip]];
+  const taken: [RateLimiter, string][] = [];
+  for (const [limiter, key] of shared) {
+    const check = limiter.consume(key);
+    if (!check.allowed) {
+      for (const [l, k] of taken) l.refund(k);
+      return rateLimited(check.retryAfterMs);
+    }
+    taken.push([limiter, key]);
+  }
   const result = castBallot(event.id, viewer.guestId, photoId);
-  if (result !== "ok") return apiError(result);
+  if (result !== "ok") {
+    for (const [l, k] of taken) l.refund(k);
+    return apiError(result);
+  }
   return NextResponse.json({ voted: true }, { headers: { "Cache-Control": "private, no-store" } });
 }
