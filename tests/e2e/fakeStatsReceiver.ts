@@ -8,9 +8,12 @@ import path from "node:path";
 /**
  * A stand-in for the anonymous statistics receiver: an https server on
  * 127.0.0.1 with a certificate made for the run, following the receiver's
- * contract (`POST /v1/ping`, JSON with exactly instance, version and arch:
- * 204, anything else: 400), and recording every request it gets, headers
- * and body included.
+ * contract as Guestroll sends it (`POST /v1/ping`, JSON with exactly
+ * instance, version, arch and the seven usage fields, each one of its
+ * documented values: 204, anything else: 400), and recording every request
+ * it gets, headers and body included. Stricter than the real receiver, which
+ * drops an unknown usage value: here it fails the test, so the suite proves
+ * nothing else is sent.
  *
  * The app under test trusts the certificate through NODE_EXTRA_CA_CERTS
  * (`env`), Node's own setting: STATS_URL keeps its production rules (https
@@ -26,15 +29,28 @@ export interface StatsRequest {
 
 const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
-/** The receiver's validation: exactly the three keys, each in its form. */
+const KEYS = ["instance", "version", "arch", "deploy", "updater", "storage", "mail", "sso", "backups", "events"];
+
+/** The validation: exactly the ten keys, each in its form, booleans as JSON booleans. */
 function valid(request: StatsRequest): boolean {
   if (request.method !== "POST" || request.path !== "/v1/ping") return false;
   if (!String(request.headers["content-type"] ?? "").startsWith("application/json")) return false;
   try {
     const body = JSON.parse(request.body) as Record<string, unknown>;
     if (!body || typeof body !== "object" || Array.isArray(body)) return false;
-    if (Object.keys(body).sort().join() !== "arch,instance,version") return false;
-    return UUID_V4.test(String(body.instance)) && /^\d+\.\d+\.\d+$/.test(String(body.version)) && ["amd64", "arm64", "other"].includes(String(body.arch));
+    if (Object.keys(body).sort().join() !== [...KEYS].sort().join()) return false;
+    const oneOf = (value: unknown, values: string[]) => typeof value === "string" && values.includes(value);
+    return (
+      typeof body.instance === "string" &&
+      UUID_V4.test(body.instance) &&
+      typeof body.version === "string" &&
+      /^\d+\.\d+\.\d+$/.test(body.version) &&
+      oneOf(body.arch, ["amd64", "arm64", "other"]) &&
+      oneOf(body.deploy, ["docker", "other"]) &&
+      oneOf(body.storage, ["local", "s3"]) &&
+      oneOf(body.events, ["0", "1-5", "6-20", "21+"]) &&
+      [body.updater, body.mail, body.sso, body.backups].every((value) => typeof value === "boolean")
+    );
   } catch {
     return false;
   }

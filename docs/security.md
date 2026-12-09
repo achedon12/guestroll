@@ -165,13 +165,16 @@ off in **Admin → Settings → System** or `ANONYMOUS_STATS=false` is set
 at startup with one log line:
 
 ```
-[stats] anonymous statistics are on (once a day: version, arch, random id) — set ANONYMOUS_STATS=false to turn them off
+[stats] anonymous statistics are on (once a day: version, arch, random id, coarse usage) — set ANONYMOUS_STATS=false to turn them off
 ```
 
 and the dashboard tells owners once, at their first visit to it on this
 version (not on an event's day or while uploads close within 24 hours: then at
-the next visit after), with **See the details**, **Turn off** and **OK**. An
-owner's "off" is stored for good: restarts and later upgrades don't turn it
+the next visit after), with **See the details**, **Turn off** and **OK**. When
+what is sent changes (0.10.0 added the usage fields), the notice shows once
+more to owners while sharing is on, even to an owner who turned it on
+explicitly; with `ANONYMOUS_STATS` set, never. An owner's "off" is stored for
+good: restarts and later upgrades don't turn it
 back on. Never in a public demo, and off by default outside production
 (`npm run dev`, tests, scripts) unless `ANONYMOUS_STATS=true`.
 
@@ -180,9 +183,9 @@ back on. Never in a public demo, and off by default outside production
 ```http
 POST https://stats.leoderoin.fr/v1/ping
 Content-Type: application/json
-User-Agent: guestroll/0.9.0
+User-Agent: guestroll/0.10.0
 
-{"instance":"0b7e3c1a-5d2f-4c8e-9a41-6f2d8b9e0c13","version":"0.9.0","arch":"amd64"}
+{"instance":"0b7e3c1a-5d2f-4c8e-9a41-6f2d8b9e0c13","version":"0.10.0","arch":"amd64","deploy":"docker","updater":false,"storage":"local","mail":true,"sso":false,"backups":true,"events":"1-5"}
 ```
 
 - `instance`: a random UUID v4, made at the first start with sharing on (or
@@ -192,9 +195,24 @@ User-Agent: guestroll/0.9.0
   can't be linked to the old.
 - `version`: the Guestroll version.
 - `arch`: `amd64`, `arm64` or `other`.
+- `deploy`: `docker` in the official image (it sets `GUESTROLL_DEPLOY=docker`),
+  `other` otherwise. Nothing on the disk is looked at.
+- `updater`: `true` when the optional updater container is configured
+  (`UPDATER_URL` and `UPDATER_TOKEN`), `false` otherwise.
+- `storage`: `local` or `s3`, from `STORAGE_DRIVER`.
+- `mail`: `true` when SMTP is configured (in the environment or the admin),
+  `false` otherwise.
+- `sso`: `true` when single sign-on (OpenID Connect) is on, `false` otherwise.
+- `backups`: `true` when scheduled backups are on, `false` otherwise.
+- `events`: how many events the instance holds, archived ones included, only
+  as one of `0`, `1-5`, `6-20` or `21+`. Never the number itself.
 
-Nothing else: no count of events, photos, guests or accounts, no address or
-domain, no name, no email, no setting. The `User-Agent` is fixed, so the
+Each field is read when the ping is made; one that can't be read is sent as
+its plainest value (`other`, `false`, `local` or `0`).
+
+Nothing else: no exact count of anything (events are only reported as 0, 1–5,
+6–20 or more than 20), no photo, guest or account count, no address or
+domain, no name, no email, no other setting. The `User-Agent` is fixed, so the
 runtime's own isn't sent either. Besides these, the request only carries the
 standard headers every HTTP client adds (`Host`, `Content-Length`, `Accept`,
 `Accept-Encoding`…), nothing about the instance. The System settings show the
@@ -210,9 +228,11 @@ most once a day) and is not retried before the next day. Nothing waits for
 it.
 
 **What the receiving service stores**: it is run by Guestroll's maintainer
-and keeps the identifier, the version, the processor type and the day of each
-ping, for 400 days. The IP address the request comes from is not stored. It
-is used to count instances and versions, nothing else. With `STATS_URL`
+and keeps the identifier, the version, the processor type, the seven usage
+fields above (`deploy`, `updater`, `storage`, `mail`, `sso`, `backups`,
+`events`) and the day of each ping, for 400 days. The IP address the request
+comes from is not stored. It is used to count instances and versions and to
+see how they are deployed and used, nothing else. With `STATS_URL`
 pointing elsewhere, what is kept is up to whoever runs that service.
 
 **To stop**: turn the switch off, or click **Turn off** on the dashboard's

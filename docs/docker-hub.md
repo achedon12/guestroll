@@ -137,7 +137,7 @@ Everything is an environment variable; all are optional.
 | `SMTP_USER` / `SMTP_PASSWORD` / `SMTP_FROM` | none | Credentials and sender |
 | `ADMIN_EMAIL` | none | The first owner's sign-in address (while it has none of its own), and where alerts and event summaries go. Ignored, with a warning, when it isn't an email address |
 | `ANALYTICS_PROVIDER` / `ANALYTICS_URL` / `ANALYTICS_SITE_ID` | none | Your own Matomo, Plausible or Umami (also settable in the admin); off when unset |
-| `ANONYMOUS_STATS` | on | Once a day, a random id, the version and the processor type for the project's maintainer; `false` turns it off (also in the admin) |
+| `ANONYMOUS_STATS` | on | Once a day, a random id, the version, the processor type and a few coarse usage indications for the project's maintainer; `false` turns it off (also in the admin) |
 | `STORAGE_DRIVER` | `local` | `s3` to keep photos in an S3-compatible bucket (`S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`) |
 
 Full reference: [Configuration](https://github.com/achedon12/guestroll/wiki/Configuration).
@@ -158,7 +158,9 @@ cookie, guests see each other's photos only when the hosts share the album,
 and GPS and camera metadata are stripped from every photo. Videos are not re-encoded: they keep their metadata,
 the phone's location included when it recorded one. Once a day, the instance
 sends anonymous statistics to the project's maintainer: a random identifier,
-the version and the processor type, nothing else. They are on by default:
+the version, the processor type and a few coarse usage indications
+(deployment, storage, which optional features are configured, a bucketed
+event count), nothing else. They are on by default:
 set `ANONYMOUS_STATS=false`, or turn them off in **Admin → Settings → System**.
 Details: [Security](https://github.com/achedon12/guestroll/wiki/Security).
 

@@ -11,6 +11,24 @@ always run on their own at startup; take a backup first all the same
 
 ## [Unreleased]
 
+### Changed
+
+- **Anonymous statistics carry seven coarse usage fields.** Besides the
+  random identifier, the version and the processor type, the daily ping now
+  says `deploy` (`docker` in the official image, `other` otherwise),
+  `updater` (the updater container is configured), `storage` (`local` or
+  `s3`), `mail` (SMTP is configured), `sso` (single sign-on is on),
+  `backups` (scheduled backups are on), each `true` or `false` where not
+  stated, and `events`, the number of events only as a range: `0`, `1-5`,
+  `6-20` or `21+`. Never an exact count, an address, a name, an email or
+  free text. A field that can't be read is sent as its plainest value. The
+  official image sets `GUESTROLL_DEPLOY=docker` for `deploy`. The System
+  settings show the new body as sent, and the docs list every field.
+  Because what is sent changed, the dashboard's notice shows **once more**
+  to owners while sharing is on, this time also to owners who had turned it
+  on themselves; never while `ANONYMOUS_STATS` decides. Opting out works as
+  before.
+
 ## [0.9.0] - 2026-12-08
 
 ### Upgrading
