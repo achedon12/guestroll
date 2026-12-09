@@ -23,7 +23,30 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ["better-sqlite3", "sharp", "heic-decode", "pdfkit"],
   // The local data folder holds photos and the session secret: never ship it in a build.
   // Read from disk by the social preview images (src/lib/og.tsx).
-  outputFileTracingIncludes: { "/**": ["./assets/fonts/*.woff", "./assets/fonts/*.ttf"] },
+  // The nudity check's thread (lib/moderation/nudity.ts) loads its own file, its
+  // model and TensorFlow.js from disk, outside the bundle: only the files it runs.
+  outputFileTracingIncludes: {
+    "/**": [
+      "./assets/fonts/*.woff",
+      "./assets/fonts/*.ttf",
+      "./assets/models/nsfw-mobilenet-v2/*",
+      "./src/lib/moderation/nudity-worker.cjs",
+      "./node_modules/@tensorflow/tfjs-core/package.json",
+      "./node_modules/@tensorflow/tfjs-core/dist/tf-core.node.js",
+      "./node_modules/@tensorflow/tfjs-layers/package.json",
+      "./node_modules/@tensorflow/tfjs-layers/dist/tf-layers.node.js",
+      "./node_modules/@tensorflow/tfjs-backend-cpu/package.json",
+      "./node_modules/@tensorflow/tfjs-backend-cpu/dist/tf-backend-cpu.node.js",
+      "./node_modules/@tensorflow/tfjs-backend-wasm/package.json",
+      "./node_modules/@tensorflow/tfjs-backend-wasm/dist/tf-backend-wasm.node.js",
+      "./node_modules/@tensorflow/tfjs-backend-wasm/dist/*.wasm",
+      "./node_modules/seedrandom/**",
+      "./node_modules/node-fetch/**",
+      "./node_modules/whatwg-url/**",
+      "./node_modules/tr46/**",
+      "./node_modules/webidl-conversions/**",
+    ],
+  },
   outputFileTracingExcludes: { "*": ["data/**", "media/**", "tests/**"] },
   // The home page's screenshots are encoded already (scripts/brand/home-shots.mjs):
   // emitted as they are, under a hashed name, rather than through the image pipeline.

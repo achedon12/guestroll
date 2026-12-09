@@ -1,0 +1,61 @@
+name: arm64
+
+# The automatic checks on an arm64 processor (a Raspberry Pi, an Ampere
+# server): the nudity model runs in WebAssembly, and this proves it on a native
+# arm64 runner, not under QEMU (which crashed there before). Only when what it
+# depends on changes, so the other builds don't wait for it.
+on:
+  push:
+    branches: [main, develop]
+    paths:
+      - src/lib/moderation/**
+      - src/lib/images/**
+      - assets/models/**
+      - tests/integration/autoModeration.test.ts
+      - tests/unit/moderation.test.ts
+      - package.json
+      - package-lock.json
+      - next.config.ts
+      - .github/workflows/arm64.yml
+  pull_request:
+    paths:
+      - src/lib/moderation/**
+      - src/lib/images/**
+      - assets/models/**
+      - tests/integration/autoModeration.test.ts
+      - tests/unit/moderation.test.ts
+      - package.json
+      - package-lock.json
+      - next.config.ts
+      - .github/workflows/arm64.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  moderation:
+    name: Automatic checks on arm64
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci --no-audit --no-fund
+
+      - name: Processor
+        run: node -p 'process.arch' | grep -qx arm64
+
+      - name: Sharpness, hash, groups and the nudity model
+        run: npx vitest run tests/unit/moderation.test.ts tests/integration/autoModeration.test.ts

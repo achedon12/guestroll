@@ -36,6 +36,39 @@ always run on their own at startup; take a backup first all the same
   cloud metadata never. See the new [Photo library sync](docs/photo-library.md) guide and
   [Security](docs/security.md#photo-library-sync). Off for every event until
   an owner turns it on.
+- **Automatic checks.** The server looks at every photo it receives, with no
+  outside service: blurry photos, too dark or overexposed ones, pocket shots
+  (nearly uniform frames), duplicates and bursts (grouped, with the photo to
+  keep marked), and, if the hosts turn it on, possible nudity from a small
+  model shipped inside the app (NSFWJS MobileNetV2, MIT, 2.6 MB, run in
+  WebAssembly on amd64 and arm64; nothing is downloaded). Per event, in
+  **Settings → Uploads → Automatic checks**, each check is off, flags the
+  photo, or sets it aside as pending until the hosts approve it. Flagged
+  photos go to a new **To review** filter, by reason, each flag with how sure
+  the check is; **Keep**, **Hide** and **Keep the best** (of each group of
+  duplicates; the others are hidden, never deleted) act on a selection. Photos
+  set aside count as pending in the badge and the *photos to approve* alert.
+  The nudity check runs in the background, one photo at a time, behind the
+  uploads; photos already there are analysed with **Analyse existing
+  photos**. Videos are not checked. Guests never see a flag.
+- `NUDITY_DETECTION` (default `true`): `false` takes the nudity check away
+  from every event.
+
+### Changed
+
+- The **Blurry** and **Duplicates** filters of the photos are now reasons
+  under **To review**, next to the new ones. Existing events flag as before
+  and set nothing aside; the nudity check stays off until the hosts turn it
+  on.
+
+### Upgrading
+
+- Photos sent before this version are measured for exposure in the
+  background, a few at a time; **Analyse existing photos** under **To
+  review** does an event at once.
+- The image is about 11 MB larger (TensorFlow.js and the model). The nudity
+  check takes about 150 MB of memory while it runs, only on events that use
+  it; set `NUDITY_DETECTION=false` on a device short of memory.
 
 ## [0.10.0] - 2026-12-09
 

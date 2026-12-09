@@ -124,7 +124,7 @@ test.describe("contact sheet", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await signInPage(page, baseURL!, { locale: "de" });
     await page.goto(`/admin/events/${event.id}?tab=photos`);
-    const duplicates = page.getByRole("tab", { name: /^Duplikate/ });
+    const duplicates = page.getByRole("tab", { name: /^Zu prüfen/ });
     await duplicates.click();
     await expect(duplicates).toHaveAttribute("aria-selected", "true");
     await expect(duplicates).toBeInViewport();

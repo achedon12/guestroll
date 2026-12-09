@@ -4,6 +4,7 @@ import { parseChallenges } from "@/lib/challenges";
 import { FRAMES, type Frame } from "@/lib/effects";
 import { parseQrStyle } from "@/lib/qr/style";
 import { parseWallStyle } from "@/lib/wall";
+import { isAutoModerationInput, parseAutoModeration } from "@/lib/moderation/settings";
 
 /** Admin-editable event fields, already validated and normalised. */
 export interface EventInput {
@@ -43,6 +44,8 @@ export interface EventInput {
   qrStyle: string;
   /** Already normalised by `parseWallStyle` and serialised. */
   wallStyle: string;
+  /** Already normalised by `parseAutoModeration` and serialised. */
+  autoModeration: string;
 }
 
 export type ValidationResult<T> = { ok: true; value: T } | { ok: false; errors: Record<string, string> };
@@ -160,6 +163,11 @@ export function parseEventInput(body: unknown, partial: boolean): ValidationResu
   if (has("wallStyle")) {
     if (typeof src.wallStyle === "object" && src.wallStyle !== null) out.wallStyle = JSON.stringify(parseWallStyle(src.wallStyle));
     else errors.wallStyle = "Expected an object";
+  }
+
+  if (has("autoModeration")) {
+    if (isAutoModerationInput(src.autoModeration)) out.autoModeration = JSON.stringify(parseAutoModeration(src.autoModeration));
+    else errors.autoModeration = "Expected an object of off | flag | hold by check";
   }
 
   if (has("qrStyle")) {
