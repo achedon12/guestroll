@@ -172,6 +172,25 @@ describe("favorites-only links", () => {
   });
 });
 
+describe("photos put to the vote", () => {
+  it("are shown to every guest of the event, as stills, never their original", () => {
+    expect(canViewPhoto(event(), photo({ inVote: true }), guest(), "thumb")).toBe(true);
+    expect(canViewPhoto(event(), photo({ inVote: true }), guest(), "display")).toBe(true);
+    expect(canViewPhoto(event(), photo({ inVote: true }), guest(), "original")).toBe(false);
+    expect(canViewPhoto(event(), photo({ inVote: true, mediaType: "video/mp4" }), guest(), "play")).toBe(false);
+    // Without the vote, the private album stays private.
+    expect(canViewPhoto(event(), photo(), guest(), "thumb")).toBe(false);
+  });
+
+  it("never to someone who didn't join the event, and never once moderated away", () => {
+    expect(canViewPhoto(event(), photo({ inVote: true }), stranger, "thumb")).toBe(false);
+    expect(canViewPhoto(event(), photo({ inVote: true }), { guestId: "g", unlocked: ["event-2"] }, "thumb")).toBe(false);
+    expect(canViewPhoto(event(), photo({ inVote: true, status: "hidden" }), guest(), "thumb")).toBe(false);
+    expect(canViewPhoto(event(), photo({ inVote: true, status: "pending" }), guest(), "thumb")).toBe(false);
+    expect(canViewPhoto(event(), photo({ inVote: true, eventId: "event-2" }), guest(), "thumb")).toBe(false);
+  });
+});
+
 describe("souvenir links", () => {
   const souvenir = (allowDownload: boolean): Viewer => ({ unlocked: [], shares: [{ shareId: "s", eventId: "event-1", allowDownload, favoritesOnly: false, souvenir: true }] });
 

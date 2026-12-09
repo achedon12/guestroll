@@ -72,6 +72,15 @@ formula (`=`, `+`, `-`, `@`) is kept as text.
   event's hosts get them. Re-encoded on upload (no metadata), `private`
   caching, never a file under `public/`.
 - **Optional access code** per event, hashed with bcrypt.
+- **Live games show names and counts, not photos**, with one exception the
+  hosts make on purpose: the photos they put to a "photo of the night" vote
+  (published ones, never videos) are shown to every guest of the event, as
+  thumbnails, while the vote is open, then only the winner. Never the
+  originals, and nothing once the game is off or reset. The vote never records
+  who voted for what: a keyed hash (HMAC with the session secret) of the vote
+  and the guest session stops a second ballot, and the choice only adds one to
+  the photo's count, in another table. Guests without a name never appear on
+  the leaderboard. Everything counts published photos only.
 - **Guests can take their photos back**, at any time, even after the event:
   deleting one removes its files, from the album, the gallery links and the
   wall. Only the browser that sent it can (same guest cookie).
@@ -492,6 +501,7 @@ made later. `STATS_URL` points the statistics at another receiver.
 | Uploads | 30 per minute per guest, 300 per event, 120 per address (behind `TRUST_PROXY`), plus the per-guest quota |
 | Guestbook | 10 messages per minute per guest, 60 per event, 30 per address (behind `TRUST_PROXY`) |
 | Hearts | 60 per minute per guest, 1,200 per event, 240 per address (behind `TRUST_PROXY`) |
+| Photo-of-the-night ballots | 5 per minute per guest, 600 per event, 60 per address (behind `TRUST_PROXY`), on top of one ballot per guest session |
 | Captions | 20 changes per minute per guest, 400 per event, 80 per address (behind `TRUST_PROXY`); one sent with a photo counts with the upload |
 | Gallery link password | 10 attempts per minute per IP and link |
 | Test email | 5 per minute |
@@ -516,6 +526,13 @@ behind NAT) shares the 240 a minute of that address, which a real crowd tapping
 hearts stays well under. Joining has no limit of its own: it would not lower
 that ceiling, and could hold up real guests arriving together. An access code
 keeps strangers from joining at all.
+
+The photo-of-the-night vote is the same trade-off. One ballot per guest session
+is enforced by the database, but a session is a cookie: a script that joins
+again and again can cast up to 600 ballots a minute on an event without an
+access code (60 behind `TRUST_PROXY`, per address). It can tilt a party game,
+nothing more: the hosts see the tally grow and close the vote; an access code
+keeps strangers out.
 
 The per-event ceiling on wrong codes is a deliberate trade-off: someone flooding
 wrong codes can make real guests wait up to a minute, but can't brute-force a

@@ -2,7 +2,7 @@ import "server-only";
 import { count, sql, sum } from "drizzle-orm";
 import { lastRun } from "@/lib/backupSchedule";
 import { getDb } from "@/lib/db/client";
-import { cloudExports, events, messages, outbox, photos, webhookDeliveries } from "@/lib/db/schema";
+import { cloudExports, events, gameBingos, gameVoteBallots, messages, outbox, photos, webhookDeliveries } from "@/lib/db/schema";
 import { storage } from "@/lib/storage";
 import { currentVersion } from "@/lib/updates";
 
@@ -58,6 +58,8 @@ export async function collectMetrics(now = Date.now()): Promise<Metric[]> {
   const mailRows = db.select({ status: outbox.status, n: count() }).from(outbox).groupBy(outbox.status).all();
   const hookRows = db.select({ status: webhookDeliveries.status, n: count() }).from(webhookDeliveries).groupBy(webhookDeliveries.status).all();
   const cloudRows = db.select({ status: cloudExports.status, n: count() }).from(cloudExports).groupBy(cloudExports.status).all();
+  const ballots = db.select({ n: count() }).from(gameVoteBallots).get();
+  const bingos = db.select({ n: count() }).from(gameBingos).get();
   const disk = await storage().capacity().catch(() => null);
   const backup = lastRun();
   const memory = process.memoryUsage();
@@ -75,6 +77,8 @@ export async function collectMetrics(now = Date.now()): Promise<Metric[]> {
     { name: "guestroll_mail_queue", help: "Emails in the outgoing queue, by state.", type: "gauge", samples: byStatus(mailRows, ["pending", "sent", "failed"] as const) },
     { name: "guestroll_webhook_queue", help: "Webhook deliveries, by state.", type: "gauge", samples: byStatus(hookRows, ["pending", "sent", "failed"] as const) },
     { name: "guestroll_cloud_exports", help: "Albums sent to the cloud, by state.", type: "gauge", samples: byStatus(cloudRows, ["pending", "running", "done", "failed"] as const) },
+    { name: "guestroll_game_ballots", help: "Ballots in the photo-of-the-night votes kept (a reset removes a vote's).", type: "gauge", samples: [{ value: ballots?.n ?? 0 }] },
+    { name: "guestroll_game_bingos", help: "Photo bingos made by guests (a reset removes an event's).", type: "gauge", samples: [{ value: bingos?.n ?? 0 }] },
     ...(disk
       ? [
           { name: "guestroll_storage_free_bytes", help: "Free space on the photos' disk.", type: "gauge" as const, samples: [{ value: disk.free }] },

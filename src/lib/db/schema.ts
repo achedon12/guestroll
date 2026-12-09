@@ -94,6 +94,8 @@ export const events = sqliteTable("events", {
   souvenirSize: integer("souvenir_size").notNull().default(40),
   /** The selection may take videos too. Off: photos only. */
   souvenirVideos: integer("souvenir_videos", { mode: "boolean" }).notNull().default(false),
+  /** JSON, read through `readGames`: the live games (leaderboard, bingo, vote). Null: every game off. */
+  games: text("games"),
   createdAt: integer("created_at").notNull().default(now),
 });
 
@@ -533,6 +535,74 @@ export const librarySyncItems = sqliteTable(
     index("library_sync_items_due_idx").on(t.status, t.nextAttemptAt),
     index("library_sync_items_event_idx").on(t.eventId, t.destination, t.status),
   ],
+);
+
+/**
+ * A "photo of the night" vote the hosts started. One event runs one at a time:
+ * its latest row is the current vote, open until the hosts close it.
+ */
+export const gameVotes = sqliteTable(
+  "game_votes",
+  {
+    id: text("id").primaryKey(),
+    eventId: text("event_id")
+      .notNull()
+      .references(() => events.id, { onDelete: "cascade" }),
+    status: text("status", { enum: ["open", "closed"] }).notNull().default("open"),
+    /** How the hosts picked the photos: their favorites, the most loved, or by hand. */
+    source: text("source", { enum: ["favorites", "loved", "manual"] }).notNull(),
+    /** Set when closed: the candidate with the most votes, null without any vote. */
+    winnerPhotoId: text("winner_photo_id").references(() => photos.id, { onDelete: "set null" }),
+    createdAt: integer("created_at").notNull().default(now),
+    closedAt: integer("closed_at"),
+  },
+  (t) => [index("game_votes_event_idx").on(t.eventId, t.createdAt)],
+);
+
+/** The photos of a vote, in the hosts' order, with their tally. A deleted photo leaves the vote. */
+export const gameVotePhotos = sqliteTable(
+  "game_vote_photos",
+  {
+    voteId: text("vote_id")
+      .notNull()
+      .references(() => gameVotes.id, { onDelete: "cascade" }),
+    photoId: text("photo_id")
+      .notNull()
+      .references(() => photos.id, { onDelete: "cascade" }),
+    position: integer("position").notNull(),
+    votes: integer("votes").notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.voteId, t.photoId] }), index("game_vote_photos_photo_idx").on(t.photoId)],
+);
+
+/**
+ * Who voted, never for what: a keyed hash of the guest session per vote (see
+ * lib/games/vote.ts) makes a second ballot from the same session fail on the
+ * primary key, while the choice itself only adds one to a tally in
+ * `gameVotePhotos`. Nothing links a ballot to a photo.
+ */
+export const gameVoteBallots = sqliteTable(
+  "game_vote_ballots",
+  {
+    voteId: text("vote_id")
+      .notNull()
+      .references(() => gameVotes.id, { onDelete: "cascade" }),
+    voterKey: text("voter_key").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.voteId, t.voterKey] })],
+);
+
+/** A guest's bingo, recorded the first time it is seen: the wall announces it once. */
+export const gameBingos = sqliteTable(
+  "game_bingos",
+  {
+    eventId: text("event_id")
+      .notNull()
+      .references(() => events.id, { onDelete: "cascade" }),
+    guestId: text("guest_id").notNull(),
+    createdAt: integer("created_at").notNull().default(now),
+  },
+  (t) => [primaryKey({ columns: [t.eventId, t.guestId] })],
 );
 
 export type EventRow = typeof events.$inferSelect;

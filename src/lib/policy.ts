@@ -43,6 +43,12 @@ export interface PolicyPhoto {
    * caller only for a viewer holding a souvenir link; absent means no.
    */
   inSouvenir?: boolean;
+  /**
+   * One of the photos of the event's open "photo of the night" vote, or the
+   * closed vote's winner (see `isVotePhoto`). Looked up by the caller only for
+   * a viewer nothing else lets see the photo; absent means no.
+   */
+  inVote?: boolean;
 }
 
 export interface CaptionPhoto extends PolicyPhoto {
@@ -164,6 +170,9 @@ export function canViewPhoto(event: PolicyEvent, photo: PolicyPhoto, viewer: Vie
   if (sharesFor(event, viewer).some((s) => shareShows(s, photo) && (variant !== "original" || s.allowDownload))) return true;
   if (!canEnterEvent(event, viewer) || photo.status === "hidden") return false;
   if (viewer.guestId !== undefined && photo.guestId === viewer.guestId) return true;
+  // The hosts put it to the vote: every guest of the event sees it to vote, as a
+  // still (the vote takes photos only), never the original. Published only.
+  if (photo.inVote === true && photo.status === "visible" && (variant === "thumb" || variant === "display")) return true;
   // A shared album shows the others' visible photos, never their originals: downloading
   // full-size copies of everyone's photos stays the hosts' and gallery links' business.
   return albumShared(event) && photo.status === "visible" && variant !== "original";

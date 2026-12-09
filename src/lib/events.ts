@@ -12,6 +12,8 @@ import { parseQrStyle, type QrStyle } from "@/lib/qr/style";
 import { readChallenges, type Challenge } from "@/lib/challenges";
 import { readWallStyle, type WallStyle } from "@/lib/wall";
 import { copySpots } from "@/lib/spots";
+import { guestGames } from "@/lib/games";
+import { readGames, type GamesSettings } from "@/lib/games/rules";
 import { readGuestPage, type GuestPageStyle } from "@/lib/guestPage/style";
 import { copyPageImages } from "@/lib/guestPage/images";
 
@@ -47,6 +49,8 @@ export interface PublicEvent {
   captions: boolean;
   /** Null when the event takes photos only. */
   videos: { maxSeconds: number; maxBytes: number } | null;
+  /** The live games guests can see: the page loads its games card only when one is on. */
+  games: { bingo: boolean; leaderboard: boolean; vote: boolean };
 }
 
 export function toPublicEvent(event: EventRow): PublicEvent {
@@ -76,22 +80,25 @@ export function toPublicEvent(event: EventRow): PublicEvent {
     reactions: reactionsOpen(event),
     captions: captionsOpen(event),
     videos: event.allowVideos ? { maxSeconds: config.maxVideoSeconds, maxBytes: config.maxVideoBytes } : null,
+    games: guestGames(event),
   };
 }
 
-export type AdminEvent = Omit<EventRow, "accessCodeHash" | "qrStyle" | "challenges" | "wallStyle" | "guestPage"> & {
+export type AdminEvent = Omit<EventRow, "accessCodeHash" | "qrStyle" | "challenges" | "wallStyle" | "guestPage" | "games"> & {
   hasAccessCode: boolean;
   qrStyle: QrStyle;
   challenges: Challenge[];
   wallStyle: WallStyle;
   guestPage: GuestPageStyle;
+  games: GamesSettings;
   /** The server's limit, for the form to say what "short" means. */
   videoMaxSeconds: number;
 };
 
-export function toAdminEvent({ accessCodeHash, qrStyle, challenges, wallStyle, guestPage, ...event }: EventRow): AdminEvent {
+export function toAdminEvent({ accessCodeHash, qrStyle, challenges, wallStyle, guestPage, games, ...event }: EventRow): AdminEvent {
   return {
     ...event,
+    games: readGames(games),
     wallStyle: readWallStyle(wallStyle),
     guestPage: readGuestPage(guestPage),
     hasAccessCode: accessCodeHash !== null,

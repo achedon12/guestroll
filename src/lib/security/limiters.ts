@@ -86,6 +86,12 @@ function create() {
     caption: new RateLimiter(20, MINUTE),
     captionPerEvent: new RateLimiter(400, MINUTE),
     captionPerIp: new RateLimiter(80, MINUTE),
+    // "Photo of the night" ballots: one counts per guest session, the rest is a
+    // script trying again. The event and address ceilings stop one that joins
+    // again and again (a fresh session each time) from stuffing the ballot box.
+    vote: new RateLimiter(5, MINUTE),
+    votePerEvent: new RateLimiter(600, MINUTE),
+    votePerIp: new RateLimiter(60, MINUTE),
     // A test email per click is plenty; this stops a stuck button from spamming.
     mailTest: new RateLimiter(5, MINUTE),
   };

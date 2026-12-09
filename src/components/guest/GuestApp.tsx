@@ -1,6 +1,7 @@
 "use client";
 
 import { EyeOff, Heart, MapPin, Users } from "lucide-react";
+import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useT } from "@/components/I18nProvider";
 import { CaptureHost } from "@/components/upload/CaptureHost";
@@ -35,6 +36,9 @@ interface GuestAppProps {
    */
   spot: { id: string; label: string; remember?: boolean } | null;
 }
+
+// Only events with a game on fetch it: every other guest page stays as light as before.
+const GamesCard = dynamic(() => import("@/components/games/GamesCard").then((m) => m.GamesCard), { ssr: false });
 
 const skipKey = (slug: string) => `guestroll:skip-name:${slug}`;
 /** Where pages kept the place before the guest's cookie did. */
@@ -258,6 +262,8 @@ export function GuestApp({ event, guestName, initialPhotos, initialCursor, close
           </div>
         )}
       </section>
+
+      {(event.games.bingo || event.games.leaderboard || event.games.vote) && <GamesCard slug={event.slug} refresh={sent} named={Boolean(name)} />}
 
       {event.guestbookEnabled && (
         <GuestbookCard slug={event.slug} voice={event.guestbookVoice} locale={locale} initialMessages={initialMessages} disabled={closedReason === "closed"} />

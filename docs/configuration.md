@@ -171,7 +171,7 @@ scrape_configs:
 ```
 
 It reports events (total, open), photos by status and their size, guests,
-guestbook messages, the email, webhook and cloud export queues, the photos'
+guestbook messages, photo-of-the-night ballots and bingos, the email, webhook and cloud export queues, the photos'
 disk, the last scheduled backup, the version, memory and uptime. Nothing that
 names an event or a person.
 
