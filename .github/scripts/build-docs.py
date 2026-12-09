@@ -34,7 +34,7 @@ def releases() -> list[str]:
 
 def index_page(version: str, docs: pathlib.Path) -> str:
     """A home page for the first releases, whose docs had none."""
-    order = ['getting-started', 'admin-guide', 'customization', 'deployment', 'configuration', 'security', 'api', 'architecture', 'development']
+    order = ['getting-started', 'admin-guide', 'photo-library', 'customization', 'deployment', 'configuration', 'security', 'api', 'architecture', 'development']
     pages = sorted((p for p in docs.glob('*.md') if p.stem in order), key=lambda p: order.index(p.stem))
     titles = []
     for page in pages:

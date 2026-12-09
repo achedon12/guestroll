@@ -84,3 +84,70 @@ export function publicLookup(
     else callback(null, addresses[0].address, addresses[0].family);
   });
 }
+
+// ---- The local network allowed (library sync: an Immich or a Nextcloud at home) ----
+
+// What stays refused even then: "this host" (0.0.0.0/8), link-local (169.254/16,
+// where every cloud's metadata service answers), multicast and reserved ranges,
+// and a metadata address that sits outside link-local.
+const forbiddenOnLanV4 = new BlockList();
+for (const [net, prefix] of [
+  ["0.0.0.0", 8],
+  ["169.254.0.0", 16],
+  ["224.0.0.0", 4],
+  ["240.0.0.0", 4],
+] as const) {
+  forbiddenOnLanV4.addSubnet(net, prefix, "ipv4");
+}
+forbiddenOnLanV4.addAddress("100.100.100.200", "ipv4"); // Alibaba Cloud's metadata
+
+/**
+ * Whether an address stays out of reach when the local network is allowed:
+ * loopback, 10/8, 172.16/12, 192.168/16, CGNAT and IPv6 unique-local pass;
+ * link-local (cloud metadata), "this host", multicast and reserved don't.
+ */
+export function isForbiddenOnLan(address: string): boolean {
+  const family = isIP(address);
+  if (family === 4) return forbiddenOnLanV4.check(address, "ipv4");
+  if (family !== 6) return true;
+  const g = groups(address);
+  if (!g) return true;
+  const zeros = (n: number) => g.slice(0, n).every((x) => x === 0);
+  if (zeros(5) && (g[5] === 0xffff || g[5] === 0)) {
+    // `::` is "this host", `::1` loopback; anything else is an IPv4 address in disguise.
+    if (g[5] === 0 && g[6] === 0 && g[7] <= 1) return g[7] === 0;
+    return forbiddenOnLanV4.check(v4(g[6], g[7]), "ipv4");
+  }
+  if (g[0] === 0x64 && g[1] === 0xff9b && g.slice(2, 6).every((x) => x === 0)) return forbiddenOnLanV4.check(v4(g[6], g[7]), "ipv4");
+  if (g[0] === 0x2002) return forbiddenOnLanV4.check(v4(g[1], g[2]), "ipv4");
+  // AWS's IPv6 metadata address, fd00:ec2::254, inside the unique-local range allowed otherwise.
+  if (g[0] === 0xfd00 && g[1] === 0xec2 && g.slice(2, 7).every((x) => x === 0) && g[7] === 0x254) return true;
+  // Link-local fe80::/10, multicast ff00::/8.
+  return (g[0] & 0xffc0) === 0xfe80 || (g[0] & 0xff00) === 0xff00;
+}
+
+export class ForbiddenAddressError extends Error {
+  constructor(host: string) {
+    super(`${host} is a link-local or reserved address (like a cloud's metadata service): refused`);
+  }
+}
+
+/** Throws for a URL whose host is written as an address `isForbiddenOnLan` refuses. */
+export function assertLanHost(url: URL): void {
+  const host = url.hostname.replace(/^\[|\]$/g, "");
+  if (isIP(host) && isForbiddenOnLan(host)) throw new ForbiddenAddressError(host);
+}
+
+/** `publicLookup`'s twin for the local network: checks the very addresses it connects to. */
+export function lanLookup(
+  hostname: string,
+  options: LookupOptions,
+  callback: (error: NodeJS.ErrnoException | null, address: string | LookupAddress[], family?: number) => void,
+): void {
+  lookup(hostname, { ...options, all: true }, (error, addresses) => {
+    if (error) return callback(error, "");
+    if (addresses.length === 0 || addresses.some((a) => isForbiddenOnLan(a.address))) return callback(new ForbiddenAddressError(hostname), "");
+    if (options.all) callback(null, addresses);
+    else callback(null, addresses[0].address, addresses[0].family);
+  });
+}

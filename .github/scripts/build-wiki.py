@@ -21,6 +21,7 @@ SITE = 'https://achedon12.github.io/guestroll'
 PAGES = {
     'getting-started.md': ('Getting-started', 'Getting started'),
     'admin-guide.md': ('Admin-guide', 'Admin guide'),
+    'photo-library.md': ('Photo-library-sync', 'Photo library sync'),
     'customization.md': ('Customization', 'Customization'),
     'deployment.md': ('Deployment', 'Deployment'),
     'configuration.md': ('Configuration', 'Configuration'),
@@ -30,7 +31,7 @@ PAGES = {
     'development.md': ('Development', 'Development'),
     'design-prompt.md': ('Design-prompt', 'Design notes'),
 }
-GUIDE = ['getting-started.md', 'admin-guide.md', 'customization.md', 'deployment.md', 'configuration.md', 'security.md']
+GUIDE = ['getting-started.md', 'admin-guide.md', 'photo-library.md', 'customization.md', 'deployment.md', 'configuration.md', 'security.md']
 REFERENCE = ['api.md', 'architecture.md', 'development.md', 'design-prompt.md']
 
 LINK = re.compile(r'\]\(([^)\s]+)\)')

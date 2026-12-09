@@ -10,6 +10,7 @@ import { countMessages } from "@/lib/messages";
 import { purgeDate } from "@/lib/retention";
 import { listExports, toCloudExportDto } from "@/lib/cloud/export";
 import { getCloudSettings } from "@/lib/cloud/settings";
+import { listTargets } from "@/lib/library/sync";
 import { listShareLinks, toShareDto } from "@/lib/shares";
 import { countFavorites, countPending, countPendingInScope, countVisiblePhotos } from "@/lib/photos";
 import { SupportCard } from "@/components/support/SupportCard";
@@ -100,6 +101,7 @@ export default async function EventPage({ params, searchParams }: Props) {
           // Read with the tab, not fetched by its cards once loaded.
           shares={listShareLinks(event.id).map(toShareDto)}
           cloud={{ configured: getCloudSettings() !== null, exports: listExports(event.id).map(toCloudExportDto) }}
+          library={admin.role === "owner" && !config.demo.enabled ? listTargets(row) : null}
         />
       )}
       {/* The event is over and went well: last on the Share tab, so nothing moves when it appears (lib/supportPrompt.ts). */}

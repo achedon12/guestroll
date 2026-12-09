@@ -86,7 +86,7 @@ describe("admin guards", () => {
   });
 
   it("instance-wide routes are for owners only", () => {
-    for (const dir of ["api/admin/mail", "api/admin/accounts", "api/admin/invitations", "api/admin/cloud", "api/admin/webhooks", "api/admin/backup", "api/admin/updates", "api/admin/analytics", "api/admin/anonymous-stats"]) {
+    for (const dir of ["api/admin/mail", "api/admin/accounts", "api/admin/invitations", "api/admin/cloud", "api/admin/library", "api/admin/webhooks", "api/admin/backup", "api/admin/updates", "api/admin/analytics", "api/admin/anonymous-stats"]) {
       for (const route of files(path.join(root, dir), "route.ts")) {
         const source = fs.readFileSync(route, "utf8");
         const handlers = source.match(/export async function (GET|POST|PATCH|DELETE|PUT)/g) ?? [];
@@ -96,9 +96,19 @@ describe("admin guards", () => {
     }
   });
 
+  it("an event's photo library sync is for owners only, and closed on a demo", () => {
+    for (const route of files(path.join(root, "api/admin/events/[id]/library"), "route.ts")) {
+      const source = fs.readFileSync(route, "utf8");
+      const handlers = source.match(/export async function (GET|POST|PATCH|DELETE|PUT)/g) ?? [];
+      expect(source.match(/if \(admin\.role !== "owner"\) return apiError\("forbidden"\);/g)?.length, rel(route)).toBe(handlers.length);
+      const mutations = handlers.filter((h) => !h.endsWith("GET")).length;
+      expect(source.match(/if \(config\.demo\.enabled\) return apiError/g)?.length ?? 0, rel(route)).toBe(mutations);
+    }
+  });
+
   it("routes a public demo must not serve declare it themselves", () => {
     // Declared per route rather than matched on the URL: no path spelling slips past.
-    for (const dir of ["api/admin/mail", "api/admin/webhooks", "api/admin/accounts", "api/admin/invitations", "api/admin/cloud", "api/admin/backup/run", "api/admin/backup/retention", "api/admin/backup/schedule", "api/admin/backup/restore", "api/admin/backup/stored", "api/admin/updates/check", "api/admin/updates/apply", "api/admin/password", "api/admin/me/two-factor"]) {
+    for (const dir of ["api/admin/mail", "api/admin/webhooks", "api/admin/accounts", "api/admin/invitations", "api/admin/cloud", "api/admin/library", "api/admin/backup/run", "api/admin/backup/retention", "api/admin/backup/schedule", "api/admin/backup/restore", "api/admin/backup/stored", "api/admin/updates/check", "api/admin/updates/apply", "api/admin/password", "api/admin/me/two-factor"]) {
       for (const route of files(path.join(root, dir), "route.ts")) {
         const source = fs.readFileSync(route, "utf8");
         const handlers = source.match(/export async function (GET|POST|PATCH|DELETE|PUT)/g) ?? [];

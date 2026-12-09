@@ -102,7 +102,7 @@ export default defineConfig({
     siteTitle: 'Guestroll',
 
     nav: [
-      { text: 'Guide', link: '/getting-started', activeMatch: '^/(getting-started|admin-guide|customization)' },
+      { text: 'Guide', link: '/getting-started', activeMatch: '^/(getting-started|admin-guide|photo-library|customization)' },
       { text: 'Self-hosting', link: '/deployment', activeMatch: '^/(deployment|configuration|security)' },
       { text: 'Reference', link: '/api', activeMatch: '^/(api|architecture|development|design-prompt)' },
       {
@@ -123,6 +123,7 @@ export default defineConfig({
         items: [
           ...page('Getting started', '/getting-started'),
           ...page('Admin guide', '/admin-guide'),
+          ...page('Photo library sync', '/photo-library'),
           ...page('Customization', '/customization'),
         ],
       },
