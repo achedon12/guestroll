@@ -8,6 +8,7 @@ import { cleanTempFiles } from "@/lib/backup";
 import { analysePending } from "@/lib/images/backfill";
 import { runExports } from "@/lib/cloud/export";
 import { enqueueAutomatic, runLibrarySync } from "@/lib/library/sync";
+import { runBooks } from "@/lib/book";
 import { runRetention } from "@/lib/retention";
 import { maybeCheckForUpdate } from "@/lib/updates";
 import { maybeSendStats } from "@/lib/anonymousStats/server";
@@ -21,6 +22,8 @@ export async function tick(now = Date.now()): Promise<void> {
   await runRetention(now);
   await cleanTempFiles();
   await analysePending();
+  // Photo books queued before a restart, or left by one: written in the background, never awaited.
+  void runBooks();
   // A public demo sends nothing out: queued mails and webhooks stay queued, reset at night.
   if (config.demo.enabled) return;
   // Mails are queued even without SMTP, so configuring it later still delivers them.

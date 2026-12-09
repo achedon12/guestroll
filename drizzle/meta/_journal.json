@@ -197,6 +197,13 @@
       "when": 1796827664191,
       "tag": "0027_guest_page",
       "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "6",
+      "when": 1796829210642,
+      "tag": "0028_moments_photo_book",
+      "breakpoints": true
     }
   ]
 }

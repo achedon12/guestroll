@@ -1,4 +1,5 @@
-Fonts embedded in the generated social preview images (`opengraph-image.tsx`).
+Fonts embedded in the generated social preview images (`opengraph-image.tsx`)
+and in the photo books (PDF, `src/lib/book/render.ts`).
 next/og needs the font files themselves at render time, and the Docker image
 has no network access to fetch them.
 

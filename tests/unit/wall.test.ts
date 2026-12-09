@@ -18,6 +18,10 @@ describe("wall style", () => {
     expect(DEFAULT_WALL.showPlaces).toBe(false);
     expect(parseWallStyle({ showPlaces: true }).showPlaces).toBe(true);
     expect(parseWallStyle({ showPlaces: 1 }).showPlaces).toBe(false);
+    // The moment going on: off until the hosts turn it on.
+    expect(DEFAULT_WALL.showMoment).toBe(false);
+    expect(parseWallStyle({ showMoment: true }).showMoment).toBe(true);
+    expect(parseWallStyle({ showMoment: "yes" }).showMoment).toBe(false);
   });
 
   it("keeps valid choices and clamps the pace", () => {

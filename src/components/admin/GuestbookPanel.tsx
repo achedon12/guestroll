@@ -5,12 +5,13 @@ import { useCallback, useMemo, useState } from "react";
 import { MessageCard } from "@/components/guestbook/MessageCard";
 import { EmptyPanel } from "./EmptyPanel";
 import { useLocale, useT } from "@/components/I18nProvider";
-import { Button, buttonClass, cn, SegmentedControl, useConfirm, useNotice } from "@/components/ui";
+import { Button, buttonClass, cn, SegmentedControl, Select, useConfirm, useNotice } from "@/components/ui";
 import { api } from "@/lib/client/api";
 import { BulkError, runBulk } from "@/lib/client/bulk";
 import { errorText } from "@/lib/i18n/errors";
 import { pluralSuffix } from "@/lib/i18n/plural";
 import type { MessageDto } from "@/lib/messages";
+import { NO_MOMENT } from "@/lib/moments";
 import { ListError } from "./moderation/ListError";
 import { SelectionBar, type BulkAction } from "./moderation/SelectionBar";
 import { useCursorList, type Cursor } from "./moderation/useCursorList";
@@ -21,10 +22,12 @@ type Filter = (typeof FILTERS)[number];
 type Page = { messages: MessageDto[]; nextCursor: number | null; nextCursorId?: string | null };
 
 /** The guests' messages: read, listen, approve, hide or delete, and download the whole book. */
-export function GuestbookPanel({ eventId, locale }: { eventId: string; locale: string }) {
+/** `moments`: the programme, earliest first; a moment filter once there is one (messages by when they were written). */
+export function GuestbookPanel({ eventId, locale, moments = [] }: { eventId: string; locale: string; moments?: { id: string; label: string }[] }) {
   const t = useT();
   const uiLocale = useLocale();
   const [filter, setFilter] = useState<Filter>("all");
+  const [momentId, setMomentId] = useState("");
   const [busy, setBusy] = useState(false);
   const notice = useNotice();
   const confirm = useConfirm();
@@ -33,6 +36,7 @@ export function GuestbookPanel({ eventId, locale }: { eventId: string; locale: s
     async (cursor: Cursor | null, signal: AbortSignal) => {
       const query = new URLSearchParams();
       if (filter !== "all") query.set("status", filter);
+      if (momentId) query.set("moment", momentId);
       if (cursor) {
         query.set("before", String(cursor.before));
         if (cursor.beforeId) query.set("beforeId", cursor.beforeId);
@@ -40,9 +44,9 @@ export function GuestbookPanel({ eventId, locale }: { eventId: string; locale: s
       const page = await api<Page>(`/api/admin/events/${eventId}/messages?${query}`, { signal });
       return { items: page.messages, next: page.nextCursor === null ? null : { before: page.nextCursor, beforeId: page.nextCursorId ?? null } };
     },
-    [eventId, filter],
+    [eventId, filter, momentId],
   );
-  const list = useCursorList(load, `${eventId}:${filter}`);
+  const list = useCursorList(load, `${eventId}:${filter}:${momentId}`);
   const messages = list.items;
   const order = useMemo(() => messages.map((m) => m.id), [messages]);
   const selection = useSelection(order);
@@ -97,6 +101,24 @@ export function GuestbookPanel({ eventId, locale }: { eventId: string; locale: s
             setFilter(f);
           }}
         />
+        {moments.length > 0 && (
+          <Select
+            aria-label={t("admin.moments.filter")}
+            value={momentId}
+            onChange={(e) => {
+              selection.clear();
+              setMomentId(e.target.value);
+            }}
+            className="h-11 w-auto max-w-56 py-1 text-sm sm:h-9"
+          >
+            <option value="">{t("admin.moments.allMoments")}</option>
+            {[...moments, { id: NO_MOMENT, label: t("admin.moments.none") }].map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.label}
+              </option>
+            ))}
+          </Select>
+        )}
         <a href={`/api/admin/events/${eventId}/messages/archive`} className={buttonClass("secondary", "sm")}>
           <Download className="size-4" aria-hidden />
           {t("guestbook.download")}

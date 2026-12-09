@@ -14,6 +14,8 @@ import { readWallStyle, type WallStyle } from "@/lib/wall";
 import { copySpots } from "@/lib/spots";
 import { readGuestPage, type GuestPageStyle } from "@/lib/guestPage/style";
 import { copyPageImages } from "@/lib/guestPage/images";
+import { eventMomentRanges } from "@/lib/eventMoments";
+import { readMoments, type Moment, type MomentRange } from "@/lib/moments";
 
 /** What the guest page may know about an event: no hash, no internal settings. */
 export interface PublicEvent {
@@ -47,6 +49,8 @@ export interface PublicEvent {
   captions: boolean;
   /** Null when the event takes photos only. */
   videos: { maxSeconds: number; maxBytes: number } | null;
+  /** The hosts' programme, as instants; empty until they write one (no moment filter then). */
+  moments: MomentRange[];
 }
 
 export function toPublicEvent(event: EventRow): PublicEvent {
@@ -76,10 +80,14 @@ export function toPublicEvent(event: EventRow): PublicEvent {
     reactions: reactionsOpen(event),
     captions: captionsOpen(event),
     videos: event.allowVideos ? { maxSeconds: config.maxVideoSeconds, maxBytes: config.maxVideoBytes } : null,
+    moments: eventMomentRanges(event),
   };
 }
 
-export type AdminEvent = Omit<EventRow, "accessCodeHash" | "qrStyle" | "challenges" | "wallStyle" | "guestPage"> & {
+export type AdminEvent = Omit<EventRow, "accessCodeHash" | "qrStyle" | "challenges" | "wallStyle" | "guestPage" | "moments"> & {
+  moments: Moment[];
+  /** The programme as instants, in the event's zone (see lib/moments.ts). */
+  momentRanges: MomentRange[];
   hasAccessCode: boolean;
   qrStyle: QrStyle;
   challenges: Challenge[];
@@ -89,7 +97,7 @@ export type AdminEvent = Omit<EventRow, "accessCodeHash" | "qrStyle" | "challeng
   videoMaxSeconds: number;
 };
 
-export function toAdminEvent({ accessCodeHash, qrStyle, challenges, wallStyle, guestPage, ...event }: EventRow): AdminEvent {
+export function toAdminEvent({ accessCodeHash, qrStyle, challenges, wallStyle, guestPage, moments, ...event }: EventRow): AdminEvent {
   return {
     ...event,
     wallStyle: readWallStyle(wallStyle),
@@ -98,6 +106,8 @@ export function toAdminEvent({ accessCodeHash, qrStyle, challenges, wallStyle, g
     qrStyle: parseQrStyle(qrStyle ? JSON.parse(qrStyle) : null),
     challenges: readChallenges(challenges),
     videoMaxSeconds: config.maxVideoSeconds,
+    moments: readMoments(moments),
+    momentRanges: eventMomentRanges({ moments, timeZone: event.timeZone }),
   };
 }
 

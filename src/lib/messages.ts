@@ -87,7 +87,11 @@ export function countMessages(eventId: string): number {
 }
 
 /** `"book"`: the whole guestbook (admins, or a link with `status: "visible"`); a guest id: that guest's own, hidden excluded. */
-export function listMessages(event: EventRow, who: "book" | { guestId?: string }, options: { status?: MessageRow["status"]; before?: number; beforeId?: string; limit?: number } = {}): MessageRow[] {
+export function listMessages(
+  event: EventRow,
+  who: "book" | { guestId?: string },
+  options: { status?: MessageRow["status"]; before?: number; beforeId?: string; limit?: number; moment?: SQL } = {},
+): MessageRow[] {
   const filters: SQL[] = [eq(messages.eventId, event.id)];
   if (who === "book") {
     if (options.status) filters.push(eq(messages.status, options.status));
@@ -95,6 +99,7 @@ export function listMessages(event: EventRow, who: "book" | { guestId?: string }
     if (!who.guestId) return [];
     filters.push(eq(messages.guestId, who.guestId), ne(messages.status, "hidden"));
   }
+  if (options.moment) filters.push(options.moment);
   // `beforeId` (admin only): the same composite cursor as `listPhotos`, so messages sharing a millisecond aren't skipped.
   if (options.before)
     filters.push(options.beforeId ? or(lt(messages.createdAt, options.before), and(eq(messages.createdAt, options.before), lt(messages.id, options.beforeId)))! : lt(messages.createdAt, options.before));

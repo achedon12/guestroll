@@ -112,7 +112,7 @@ test.describe("the QR & sharing tab", () => {
     });
   }
 
-  test("the album says it's preparing, and a double click renders it once", async ({ page, baseURL }) => {
+  test("the ZIP says it's preparing, and a double click starts it once", async ({ page, baseURL }) => {
     const host = await admin(baseURL!);
     const event = await createEvent(host);
     await importPhotos(host, event.id, 2);
@@ -123,20 +123,20 @@ test.describe("the QR & sharing tab", () => {
     await page.addInitScript(() => {
       const click = HTMLAnchorElement.prototype.click;
       HTMLAnchorElement.prototype.click = function (this: HTMLAnchorElement) {
-        if (this.href.includes("/album?")) (window as unknown as { albumRequests: number }).albumRequests = ((window as unknown as { albumRequests?: number }).albumRequests ?? 0) + 1;
+        if (this.href.includes("/archive?")) (window as unknown as { zipRequests: number }).zipRequests = ((window as unknown as { zipRequests?: number }).zipRequests ?? 0) + 1;
         return click.call(this);
       };
     });
     await page.reload();
-    const button = page.getByRole("button", { name: "Download the PDF" });
+    const button = page.getByRole("region", { name: "After the event" }).getByRole("button", { name: "Download the ZIP" });
     const download = page.waitForEvent("download");
     await button.dblclick();
-    await expect(page.getByRole("status").filter({ hasText: "Preparing your PDF…" })).toBeVisible();
+    await expect(page.getByRole("status").filter({ hasText: /Preparing/ })).toBeVisible();
     await expect(button).toBeDisabled();
-    expect((await download).suggestedFilename()).toMatch(/\.pdf$/);
+    expect((await download).suggestedFilename()).toMatch(/\.zip$/);
     await expect(page.getByRole("status").filter({ hasText: "Download started" })).toBeVisible();
     await expect(button).toBeEnabled();
-    expect(await page.evaluate(() => (window as unknown as { albumRequests?: number }).albumRequests)).toBe(1);
+    expect(await page.evaluate(() => (window as unknown as { zipRequests?: number }).zipRequests)).toBe(1);
   });
 
   test("a refused download says why, and the ZIP card downloads the photos", async ({ page, baseURL }) => {
@@ -144,19 +144,17 @@ test.describe("the QR & sharing tab", () => {
     const empty = await createEvent(host);
     await signInPage(page, baseURL!);
     await page.goto(`/admin/events/${empty.id}?tab=share`);
-    // A refusal saves nothing: no album.json or archive.json in Downloads. The browser
+    // A refusal saves nothing: no archive.json in Downloads. The browser
     // opens a download for the click and cancels it on the empty answer.
     const saved: Promise<string | null>[] = [];
     page.on("download", (d) => saved.push(d.failure()));
-    await page.getByRole("button", { name: "Download the PDF" }).click();
-    await expect(page.getByRole("alert").filter({ hasText: "No photos to put in the album yet." })).toBeVisible();
     await page.getByRole("button", { name: "Download the ZIP" }).click();
     await expect(page.getByRole("alert").filter({ hasText: "No photos to put in the ZIP yet." })).toBeVisible();
     // Signed out meanwhile: the session, not a password, is what to fix.
     await page.context().clearCookies({ name: "gr_admin" });
-    await page.getByRole("button", { name: "Download the PDF" }).click();
+    await page.getByRole("button", { name: "Download the ZIP" }).click();
     await expect(page.getByRole("alert").filter({ hasText: "Your session ended. Sign in again, then retry." })).toBeVisible();
-    expect(await Promise.all(saved)).toEqual(["canceled", "canceled", "canceled"]);
+    expect(await Promise.all(saved)).toEqual(["canceled", "canceled"]);
     await signInPage(page, baseURL!);
 
     const event = await createEvent(host);

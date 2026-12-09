@@ -16,7 +16,7 @@ import { GalleryLinks } from "./GalleryLinks";
 import { SlideshowExport } from "./SlideshowExport";
 import { WallSettings } from "./WallSettings";
 import { SpotsCard } from "./SpotsCard";
-import { AlbumPdfCard } from "./AlbumPdfCard";
+import { PhotoBookCard } from "./PhotoBookCard";
 import { CloudExportCard } from "./CloudExportCard";
 import { LibrarySyncCard } from "./LibrarySyncCard";
 import { BoothCard } from "./BoothCard";
@@ -25,6 +25,7 @@ import type { SpotDto } from "@/lib/spots";
 import type { ShareDto } from "@/lib/shares";
 import type { CloudExportDto } from "@/lib/cloud/export";
 import type { LibraryTargetDto } from "@/lib/library/types";
+import type { PhotoBookDto } from "@/lib/book";
 
 // The designer brings the QR encoder (about 25 KB gzip): it loads with this tab
 // only, not with every tab of the event page. Rendered on the server as before.
@@ -64,6 +65,10 @@ export function SharePanel({
   shares,
   cloud,
   library,
+  moments = [],
+  books = [],
+  hasSouvenir = false,
+  hasMessages = false,
 }: {
   event: AdminEvent;
   url: string;
@@ -76,6 +81,12 @@ export function SharePanel({
   cloud: { configured: boolean; exports: CloudExportDto[] };
   /** Owners only: null for organizers. */
   library: LibraryTargetDto[] | null;
+  /** The programme's moments, earliest first (empty without one). */
+  moments?: { id: string; label: string }[];
+  books?: PhotoBookDto[];
+  hasSouvenir?: boolean;
+  /** The guestbook holds a visible written message: the book may print them. */
+  hasMessages?: boolean;
 }) {
   const t = useT();
   const router = useRouter();
@@ -126,17 +137,15 @@ export function SharePanel({
     ),
     during: (
       <ShareSection key="during" {...section("during")}>
-        <WallSettings eventId={event.id} initial={event.wallStyle} hasChallenges={event.challenges.length > 0} guestbook={event.guestbookEnabled} hearts={event.sharedAlbum !== "off" && event.guestReactions} hasPlaces={spots.length > 0} />
+        <WallSettings eventId={event.id} initial={event.wallStyle} hasChallenges={event.challenges.length > 0} guestbook={event.guestbookEnabled} hearts={event.sharedAlbum !== "off" && event.guestReactions} hasPlaces={spots.length > 0} hasMoments={moments.length > 0} />
         <EndEventCard eventId={event.id} endedAt={event.endedAt} purgeAt={purgeAt} locale={locale} />
       </ShareSection>
     ),
     after: (
       <ShareSection key="after" {...section("after")}>
         <GalleryLinks eventId={event.id} baseUrl={url.slice(0, url.indexOf("/e/"))} locale={locale} initial={shares} />
-        <div className="grid gap-4 lg:grid-cols-2 [&>*]:min-w-0">
-          <ArchiveCard eventId={event.id} hasFavorites={hasFavorites} hasPlaces={spots.length > 0} />
-          <AlbumPdfCard eventId={event.id} hasFavorites={hasFavorites} />
-        </div>
+        <ArchiveCard eventId={event.id} hasFavorites={hasFavorites} hasPlaces={spots.length > 0} hasMoments={moments.length > 0} />
+        <PhotoBookCard eventId={event.id} moments={moments} hasFavorites={hasFavorites} hasSouvenir={hasSouvenir} hasMessages={hasMessages} initial={books} />
         <SlideshowExport eventId={event.id} eventName={event.name} eventDate={event.eventDate} accent={event.accentColor} hasFavorites={hasFavorites} />
         <CloudExportCard eventId={event.id} hasFavorites={hasFavorites} owner={owner} initial={cloud} />
         {library && <LibrarySyncCard eventId={event.id} initial={library} />}

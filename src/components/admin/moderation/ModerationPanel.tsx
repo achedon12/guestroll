@@ -27,14 +27,15 @@ const ReviewLightbox = dynamic(() => import("./ReviewLightbox").then((m) => m.Re
 
 /** The contact sheet: filter, select (click, shift-click, keys), review one by one, act in bulk. */
 /** `spots`: the event's places with their photos, hidden ones left out; `unplaced`: the photos sent from none. */
-export function ModerationPanel({ eventId, pendingCount, challenges = [], spots = [], unplaced = 0 }: { eventId: string; pendingCount: number; challenges?: Challenge[]; spots?: SpotDto[]; unplaced?: number }) {
+export function ModerationPanel({ eventId, pendingCount, challenges = [], spots = [], unplaced = 0, moments = [] }: { eventId: string; pendingCount: number; challenges?: Challenge[]; spots?: SpotDto[]; unplaced?: number; moments?: { id: string; label: string }[] }) {
   const t = useT();
   const locale = useLocale();
   const notice = useNotice();
   const [filter, setFilter] = useState<PhotoFilter>(pendingCount > 0 ? "pending" : "all");
   const [challengeId, setChallengeId] = useState("");
   const [spotId, setSpotId] = useState("");
-  const list = useAdminPhotos(eventId, filter, challengeId, spotId);
+  const [momentId, setMomentId] = useState("");
+  const list = useAdminPhotos(eventId, filter, challengeId, spotId, momentId);
   // The tile and the review name the place; filtered on one, it goes without saying.
   const places = useMemo(() => new Map(spotId ? [] : spots.map((s) => [s.id, s.label])), [spots, spotId]);
   const photos = list.items;
@@ -176,6 +177,10 @@ export function ModerationPanel({ eventId, pendingCount, challenges = [], spots 
         placeCounts={list.places}
         spotId={spotId}
         onSpot={(id) => changeFilter(() => setSpotId(id))}
+        moments={moments}
+        momentCounts={list.moments}
+        momentId={momentId}
+        onMoment={(id) => changeFilter(() => setMomentId(id))}
       >
         <ImportPhotos eventId={eventId} onImported={list.reload} />
         {photos.length > 0 && (

@@ -7,6 +7,7 @@ import { buttonClass, SegmentedControl, Select, StatusMessage } from "@/componen
 import type { Challenge } from "@/lib/challenges";
 import type { PhotoCounts } from "@/lib/photos";
 import { NO_SPOT } from "@/lib/constants";
+import { NO_MOMENT } from "@/lib/moments";
 import { useDownload } from "../DownloadButton";
 import { Menu } from "./Menu";
 import type { PhotoFilter } from "./useAdminPhotos";
@@ -32,12 +33,18 @@ interface ModerationToolbarProps {
   placeCounts?: Record<string, number> | null;
   spotId: string;
   onSpot: (id: string) => void;
+  /** The programme's moments, earliest first; empty without one (no filter then). */
+  moments?: { id: string; label: string }[];
+  /** Moment id (or `none`) → photos under the other filters. */
+  momentCounts?: Record<string, number> | null;
+  momentId?: string;
+  onMoment?: (id: string) => void;
   /** Import, select all: the actions next to the download menu. */
   children: ReactNode;
 }
 
 /** Filters (with their counts) on the left; import, selection and downloads on the right. */
-export function ModerationToolbar({ eventId, filter, counts, onFilter, challenges, challengeId, onChallenge, spots, unplaced, placeCounts, spotId, onSpot, children }: ModerationToolbarProps) {
+export function ModerationToolbar({ eventId, filter, counts, onFilter, challenges, challengeId, onChallenge, spots, unplaced, placeCounts, spotId, onSpot, moments = [], momentCounts, momentId = "", onMoment, children }: ModerationToolbarProps) {
   const t = useT();
   const locale = useLocale();
   const archive = `/api/admin/events/${eventId}/archive`;
@@ -81,7 +88,7 @@ export function ModerationToolbar({ eventId, filter, counts, onFilter, challenge
         </div>
       </div>
       <StatusMessage message={download.state.phase === "done" && !download.state.ok ? download.state : undefined} />
-      {(challenges.length > 0 || spots.length > 0) && (
+      {(challenges.length > 0 || spots.length > 0 || moments.length > 0) && (
         <div className="flex flex-wrap items-center gap-2">
           {challenges.length > 0 && (
             <Select aria-label={t("admin.challenges.filter")} value={challengeId} onChange={(e) => onChallenge(e.target.value)} className="h-8 w-auto max-w-56 py-1 text-sm">
@@ -102,6 +109,16 @@ export function ModerationToolbar({ eventId, filter, counts, onFilter, challenge
                 </option>
               ))}
               <option value={NO_SPOT}>{t("admin.spots.option", { spot: t("admin.spots.noSpot"), n: (placeCounts ? (placeCounts[NO_SPOT] ?? 0) : unplaced).toLocaleString(locale) })}</option>
+            </Select>
+          )}
+          {moments.length > 0 && (
+            <Select aria-label={t("admin.moments.filter")} value={momentId} onChange={(e) => onMoment?.(e.target.value)} className="h-8 w-auto max-w-56 py-1 text-sm">
+              <option value="">{t("admin.moments.allMoments")}</option>
+              {[...moments, { id: NO_MOMENT, label: t("admin.moments.none") }].map((m) => (
+                <option key={m.id} value={m.id}>
+                  {momentCounts ? t("admin.spots.option", { spot: m.label, n: (momentCounts[m.id] ?? 0).toLocaleString(locale) }) : m.label}
+                </option>
+              ))}
             </Select>
           )}
         </div>

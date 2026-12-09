@@ -11,6 +11,7 @@ import { formatNumber } from "@/lib/format";
 import type { MessageDto } from "@/lib/messages";
 import type { PhotoDto } from "@/lib/photos";
 import type { WallStyle } from "@/lib/wall";
+import { momentAt, type MomentRange } from "@/lib/moments";
 
 const POLL_MS = 5_000;
 const STYLE_POLL_MS = 20_000;
@@ -31,6 +32,8 @@ interface LiveWallProps {
   places?: { id: string; label: string }[];
   /** The custom guest page's picture behind the wall, when the hosts carry their page over to it (drawn by the server). */
   backdrop?: ReactNode;
+  /** The programme, for the moment going on now when the wall shows it. */
+  moments?: MomentRange[];
 }
 
 /** Polls the admin APIs: the wall runs in a signed-in browser, so it sees exactly what the hosts approved. */
@@ -71,9 +74,10 @@ function useWallData(eventId: string, style: WallStyle) {
 }
 
 /** The hosts may change the wall from another tab: it picks the new settings up without a reload. */
-function useLiveStyle(eventId: string, initial: WallStyle, initialCaptions: boolean) {
+function useLiveStyle(eventId: string, initial: WallStyle, initialCaptions: boolean, initialMoments: MomentRange[]) {
   const [style, setStyle] = useState(initial);
   const [captions, setCaptions] = useState(initialCaptions);
+  const [moments, setMoments] = useState(initialMoments);
   useEffect(() => {
     const timer = setInterval(async () => {
       const res = await fetch(`/api/admin/events/${eventId}`).catch(() => null);
@@ -82,17 +86,18 @@ function useLiveStyle(eventId: string, initial: WallStyle, initialCaptions: bool
         const next = event.wallStyle;
         setStyle((current) => (JSON.stringify(current) === JSON.stringify(next) ? current : next));
         setCaptions(event.guestCaptions);
+        setMoments((current) => (JSON.stringify(current) === JSON.stringify(event.momentRanges) ? current : event.momentRanges));
       }
     }, STYLE_POLL_MS);
     return () => clearInterval(timer);
   }, [eventId]);
-  return { style, captions };
+  return { style, captions, moments };
 }
 
 /** Projector mode: new photos jump the queue so the room sees them within seconds. */
-export function LiveWall({ eventId, eventName, joinUrl, initialStyle, challenges, initialCaptions, places = [], backdrop }: LiveWallProps) {
+export function LiveWall({ eventId, eventName, joinUrl, initialStyle, challenges, initialCaptions, places = [], backdrop, moments: initialMoments = [] }: LiveWallProps) {
   const t = useT();
-  const { style, captions } = useLiveStyle(eventId, initialStyle, initialCaptions);
+  const { style, captions, moments } = useLiveStyle(eventId, initialStyle, initialCaptions, initialMoments);
   const { photos, messages, fresh } = useWallData(eventId, style);
   const [tick, setTick] = useState(0);
   const [current, setCurrent] = useState<Slide | null>(null);
@@ -173,12 +178,28 @@ export function LiveWall({ eventId, eventName, joinUrl, initialStyle, challenges
 
   const message = messages.length ? messages[Math.floor(tick / 2) % messages.length] : null;
   const empty = photos.length === 0 && !(current?.kind === "message");
+  // The clock, read every half minute: the wall moves from "Cocktail" to "Dinner" on its own.
+  const [clock, setClock] = useState<number | null>(null);
+  useEffect(() => {
+    if (!style.showMoment) return;
+    const read = () => setClock(Date.now());
+    const first = setTimeout(read, 0);
+    const timer = setInterval(read, 30_000);
+    return () => {
+      clearTimeout(first);
+      clearInterval(timer);
+    };
+  }, [style.showMoment]);
+  const now = style.showMoment && clock !== null ? momentAt(moments, clock) : null;
 
   return (
     <div className="relative isolate flex h-dvh w-full flex-col overflow-hidden bg-black text-white">
       {backdrop}
       <header className="flex shrink-0 items-baseline justify-between gap-6 px-10 pt-7 pb-4">
-        <p className="gp-title truncate text-4xl font-extrabold tracking-tight [font-stretch:80%]">{eventName}</p>
+        <p className="gp-title min-w-0 truncate text-4xl font-extrabold tracking-tight [font-stretch:80%]">
+          {eventName}
+          {now && <span className="ml-4 font-semibold text-white/70">· {now.label}</span>}
+        </p>
         {!style.showQr && <p className="shrink-0 text-xl text-white/60">{joinUrl.replace(/^https?:\/\//, "")}</p>}
       </header>
 

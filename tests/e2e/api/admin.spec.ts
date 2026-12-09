@@ -39,7 +39,7 @@ test.describe("admin API", () => {
     for (const path of routes) expect((await anon.get(path)).status(), path).toBe(401);
     // The download routes refuse too: without a token, 401; with one, "no content" (nothing to
     // save in Downloads) and the reason in the token's cookie.
-    for (const path of [`/api/admin/events/${event.id}/archive`, `/api/admin/events/${event.id}/album`, "/api/admin/backup?download=1"]) {
+    for (const path of [`/api/admin/events/${event.id}/archive`, `/api/admin/events/${event.id}/books/00000000-0000-4000-8000-000000000000`, "/api/admin/backup?download=1"]) {
       expect((await anon.get(path)).status(), path).toBe(401);
       const res = await anon.get(`${path}${path.includes("?") ? "&" : "?"}dl=abcdefgh123`);
       expect(res.status(), path).toBe(204);

@@ -59,13 +59,13 @@ test.describe("accounts", () => {
     const theirs = await createEvent(owner, { name: "Theirs" });
     const mine = await createEvent(owner, { name: "Mine" });
     const { api } = await organizerOf(baseURL!, [mine.id]);
-    for (const path of ["/photos?counts=1", "/photos?ids=1", "/messages", "/spots", "/album", "/archive?favorites=1", "/messages/archive"]) {
+    for (const path of ["/photos?counts=1", "/photos?ids=1", "/messages", "/spots", "/books", "/moments", "/archive?favorites=1", "/messages/archive"]) {
       expect((await api.get(`/api/admin/events/${theirs.id}${path}`)).status(), path).toBe(404);
     }
     // From the page (a download token): no file, and the same "not found" as for a missing event.
-    const album = await api.get(`/api/admin/events/${theirs.id}/album?dl=abcdefgh123`);
-    expect(album.status()).toBe(204);
-    expect(album.headers()["set-cookie"]).toContain("gr_dl_abcdefgh123=not_found");
+    const book = await api.get(`/api/admin/events/${theirs.id}/books/00000000-0000-4000-8000-000000000000?dl=abcdefgh123`);
+    expect(book.status()).toBe(204);
+    expect(book.headers()["set-cookie"]).toContain("gr_dl_abcdefgh123=not_found");
     for (const [method, path] of [
       ["post", "/rotate"],
       ["post", "/end"],
@@ -73,6 +73,8 @@ test.describe("accounts", () => {
       ["post", "/spots"],
       ["post", "/shares"],
       ["post", "/photos"],
+      ["post", "/books"],
+      ["put", "/moments"],
     ] as const) {
       expect((await api[method](`/api/admin/events/${theirs.id}${path}`, { data: {} })).status(), `${method} ${path}`).toBe(404);
     }

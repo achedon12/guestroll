@@ -85,7 +85,9 @@ full-screen review and keyboard shortcuts; favorites, and a *Most loved* view of
 the guests' hearts; the photographer's shots imported
 into the same album; a **live wall** for a projector; a **QR code designer**
 whose presets are all scan-tested; a printable A4 table card; one-click ZIP of
-the whole album and a slideshow video; stats; **gallery links** protected by a
+the whole album, a slideshow video and a print-ready **photo book** (PDF);
+**moments** from the event's programme, photos sorted by when they were
+taken; stats; **gallery links** protected by a
 password; **automatic emails** at the end of an event (summary for you, album
 link for guests who opted in); a **souvenir album** made when the event ends,
 a best of the party that the hosts review and publish to the guests with a

@@ -16,6 +16,7 @@ import { NamePrompt } from "./NamePrompt";
 import { mediaUrl, PhotoGrid } from "./PhotoGrid";
 import { captionFields, sendCaption } from "./sendCaption";
 import { useHearts } from "./useHearts";
+import { MomentChips } from "@/components/shared/MomentChips";
 
 interface GuestAppProps {
   event: PublicEvent;
@@ -53,6 +54,9 @@ export function GuestApp({ event, guestName, initialPhotos, initialCursor, close
   // The shared album: loaded the first time the guest opens it.
   const [view, setView] = useState<"mine" | "all">("mine");
   const [album, setAlbum] = useState<{ photos: PhotoDto[]; cursor: number | null } | null>(null);
+  // The shared album's moment filter, once the hosts wrote a programme ("" is every moment).
+  const [momentId, setMomentId] = useState("");
+  const momentRef = useRef("");
   // From the photos loaded so far: a guest with hundreds of photos may see a tick appear only after "Load more".
   const doneChallenges = useMemo(() => new Set(photos.map((p) => p.challengeId).filter((id): id is string => Boolean(id))), [photos]);
 
@@ -107,7 +111,8 @@ export function GuestApp({ event, guestName, initialPhotos, initialCursor, close
     // A new visible photo can take hearts at once (a resend's real count comes with the next page).
     const photo = event.reactions && uploaded.status === "visible" && uploaded.reactions === undefined ? { ...uploaded, reactions: 0, reacted: false } : uploaded;
     setPhotos((list) => [photo, ...list]);
-    setAlbum((a) => (a && photo.status === "visible" ? { ...a, photos: [photo, ...a.photos] } : a));
+    // Filtered on a moment, the new photo may belong to another: the next load sorts it.
+    setAlbum((a) => (a && photo.status === "visible" && !momentRef.current ? { ...a, photos: [photo, ...a.photos] } : a));
     setRemaining((n) => (n === null ? null : Math.max(n - 1, 0)));
     setSent((n) => n + 1);
   }, [event.reactions]);
@@ -125,6 +130,7 @@ export function GuestApp({ event, guestName, initialPhotos, initialCursor, close
 
   async function fetchPage(scope: "mine" | "all", before: number | null) {
     const query = new URLSearchParams(scope === "all" ? { scope: "all" } : {});
+    if (scope === "all" && momentRef.current) query.set("moment", momentRef.current);
     if (before !== null) query.set("before", String(before));
     const res = await fetch(`/api/e/${event.slug}/photos?${query}`).catch(() => null);
     return res?.ok ? ((await res.json()) as { photos: PhotoDto[]; nextCursor: number | null }) : null;
@@ -156,6 +162,18 @@ export function GuestApp({ event, guestName, initialPhotos, initialCursor, close
       setAlbum(data ? { photos: data.photos, cursor: data.nextCursor } : { photos: [], cursor: null });
       setLoadingMore(false);
     }
+  }
+
+  async function pickMoment(id: string) {
+    setMomentId(id);
+    momentRef.current = id;
+    setOpen(null);
+    setLoadingMore(true);
+    const data = await fetchPage("all", null);
+    // Another chip was picked meanwhile: its answer owns the grid.
+    if (momentRef.current !== id) return;
+    setAlbum(data ? { photos: data.photos, cursor: data.nextCursor } : { photos: [], cursor: null });
+    setLoadingMore(false);
   }
 
   const shown = view === "all" ? (album?.photos ?? []) : photos;
@@ -230,6 +248,7 @@ export function GuestApp({ event, guestName, initialPhotos, initialCursor, close
             label={(v) => (v === "mine" ? t("guest.yourPhotos") : t("guest.albumTitle"))}
           />
         )}
+        {view === "all" && <MomentChips moments={event.moments} value={momentId} onChange={pickMoment} />}
 
         {shown.length === 0 ? (
           <EmptyState>{view === "all" ? (loadingMore ? t("common.loading") : t("guest.emptyAlbum")) : t("guest.emptyMine")}</EmptyState>

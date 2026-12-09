@@ -49,7 +49,7 @@ export default async function SharedAlbumPage({ params }: Props) {
     body = <ShareUnlock token={token} />;
   } else if (share.souvenir) {
     // The hosts' best of: their order, their words, no guestbook (it stays with the full album's links).
-    body = <SouvenirGallery token={token} photos={souvenirPhotoDtos(event)} message={event.souvenirMessage} allowDownload={share.allowDownload} hearts={reactionsOpen(event)} />;
+    body = <SouvenirGallery token={token} photos={souvenirPhotoDtos(event)} message={event.souvenirMessage} allowDownload={share.allowDownload} hearts={reactionsOpen(event)} moments={publicEvent.moments} />;
   } else {
     const rows = listPhotos(event, "album", { status: "visible", favorite: share.favoritesOnly, limit: 60 });
     const viewer = { admin: undefined, guestId: undefined };
@@ -61,6 +61,7 @@ export default async function SharedAlbumPage({ params }: Props) {
         total={countVisiblePhotos(event.id, share.favoritesOnly)}
         allowDownload={share.allowDownload}
         challenges={publicEvent.challenges}
+        moments={publicEvent.moments.map(({ id, label }) => ({ id, label }))}
       />
     );
     if (event.guestbookInGallery) {

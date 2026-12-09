@@ -78,7 +78,21 @@ async function compress(file: File): Promise<File> {
 }
 
 /** A photo goes as a form; a video as its poster then itself (see lib/video/receive.ts). */
-type Payload = { photo: File } | { video: File; poster: Blob };
+type Payload = { photo: File; taken: string | null } | { video: File; poster: Blob };
+
+/**
+ * The date the photo was taken, read from the file before compression drops
+ * its EXIF (GPS and all): that date alone is sent, so the hosts' programme
+ * sorts a photo picked from the gallery by when it was shot, not sent.
+ */
+async function takenDate(file: File): Promise<string | null> {
+  try {
+    const { EXIF_SCAN_BYTES, readExifDate } = await import("@/lib/exifDate");
+    return readExifDate(new Uint8Array(await file.slice(0, EXIF_SCAN_BYTES).arrayBuffer()));
+  } catch {
+    return null;
+  }
+}
 
 function send(url: string, key: string, payload: Payload, challengeId: string | null, caption: string | null, onProgress: (ratio: number) => void): Promise<PhotoDto> {
   return new Promise((resolve, reject) => {
@@ -89,6 +103,7 @@ function send(url: string, key: string, payload: Payload, challengeId: string | 
       body.append("photo", payload.photo, payload.photo.name || "photo.jpg");
       if (challengeId) body.append("challenge", challengeId);
       if (caption) body.append("caption", caption);
+      if (payload.taken) body.append("taken", payload.taken);
       xhr.open("POST", url);
     } else {
       body = new Blob([payload.poster, payload.video]);
@@ -184,7 +199,7 @@ export function useUploadQueue(endpoint: string, onUploaded: (photo: PhotoDto) =
       patch(item.id, { status: "compressing", error: undefined });
       let payload: Payload;
       try {
-        payload = item.video ? await prepareVideo(item) : { photo: await preparePhoto(item) };
+        payload = item.video ? await prepareVideo(item) : { photo: await preparePhoto(item), taken: await takenDate(item.file) };
       } catch (error) {
         // Checked on the phone, before sending 100 MB the server would refuse.
         const code = error instanceof Refused ? error.message : "generic";

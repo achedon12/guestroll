@@ -1,13 +1,15 @@
 "use client";
 
 import { Download, Play } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Lightbox } from "@/components/guest/Lightbox";
 import { PhotoGrid } from "@/components/guest/PhotoGrid";
 import { useT } from "@/components/I18nProvider";
 import { Button, buttonClass, EmptyState } from "@/components/ui";
 import type { PhotoDto } from "@/lib/photos";
 import { Slideshow } from "./Slideshow";
+import { MomentChips } from "./MomentChips";
+import { momentAt, shotTime, type MomentRange } from "@/lib/moments";
 
 interface SouvenirGalleryProps {
   token: string;
@@ -17,13 +19,20 @@ interface SouvenirGalleryProps {
   allowDownload: boolean;
   /** The event shows hearts: their counts, read-only. */
   hearts: boolean;
+  /** The programme, as instants: the moment filter, when the album spans several. */
+  moments?: MomentRange[];
 }
 
 /** The souvenir album behind its link: the hosts' best of, in their order, with a slideshow. */
-export function SouvenirGallery({ token, photos, message, allowDownload, hearts }: SouvenirGalleryProps) {
+export function SouvenirGallery({ token, photos: all, message, allowDownload, hearts, moments = [] }: SouvenirGalleryProps) {
   const t = useT();
   const [open, setOpen] = useState<number | null>(null);
   const [showing, setShowing] = useState(false);
+  // One page of 100 photos at most: the moment filter runs here, on what the page already has.
+  const [momentId, setMomentId] = useState("");
+  const momentOf = useMemo(() => new Map(all.map((p) => [p.id, momentAt(moments, shotTime(p))?.id ?? ""])), [all, moments]);
+  const present = moments.filter((m) => all.some((p) => momentOf.get(p.id) === m.id));
+  const photos = momentId ? all.filter((p) => momentOf.get(p.id) === momentId) : all;
   const stills = photos.some((p) => !p.video);
 
   return (
@@ -55,6 +64,10 @@ export function SouvenirGallery({ token, photos, message, allowDownload, hearts 
           )}
         </div>
       </div>
+      <MomentChips moments={present.length > 1 ? present : []} value={momentId} onChange={(id) => {
+        setOpen(null);
+        setMomentId(id);
+      }} />
       {photos.length === 0 ? (
         <EmptyState>{t("souvenir.empty")}</EmptyState>
       ) : (

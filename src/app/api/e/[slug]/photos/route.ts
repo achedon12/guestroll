@@ -31,6 +31,7 @@ import {
 } from "@/lib/security/request";
 import { storageFull } from "@/lib/storage";
 import { getSpot, uploadSpotId } from "@/lib/spots";
+import { eventMomentRanges, momentCondition, takenFields } from "@/lib/eventMoments";
 import { boothDevice, isBooth } from "@/lib/booth";
 import { deletePhotoFiles, writePhotoFiles, writeVideoFiles } from "@/lib/storage/files";
 import { isUploadKey, UPLOAD_KEY_HEADER } from "@/lib/uploadKey";
@@ -55,7 +56,9 @@ export async function GET(
     Number(new URL(request.url).searchParams.get("before")) || undefined;
   // `scope=all`: the whole shared album, when the hosts share it; otherwise the guest's own photos.
   const shared = new URL(request.url).searchParams.get("scope") === "all" && albumShared(event);
-  const rows = listPhotos(event, { ...asGuest, shared }, { before, limit: 48 });
+  // `moment`: the photos of one moment of the programme (the shared album's filter).
+  const moment = momentCondition(eventMomentRanges(event), new URL(request.url).searchParams.get("moment") ?? undefined);
+  const rows = listPhotos(event, { ...asGuest, shared }, { before, moment, limit: 48 });
   const dtos = rows.map((p) => toPhotoDto(p, asGuest, undefined, event));
   return NextResponse.json(
     {
@@ -163,6 +166,8 @@ async function receive(
   let file: File | null = null;
   let challengeId: string | null = null;
   let caption: ReturnType<typeof parseCaption> = { ok: true, caption: null };
+  // The date the phone read from the photo before re-encoding it (see lib/exifDate.ts).
+  let taken: string | null = null;
   try {
     const body = await readBodyCapped(
       request,
@@ -181,6 +186,8 @@ async function receive(
       : null;
     const written = form.get("caption");
     if (written !== null) caption = typeof written === "string" ? parseCaption(written) : { ok: false, error: "invalid" };
+    const exif = form.get("taken");
+    taken = typeof exif === "string" ? exif.slice(0, 40) : null;
   } catch (error) {
     if (error instanceof ServerBusyError) return rateLimited(2_000);
     return apiError(
@@ -202,7 +209,7 @@ async function receive(
     throw error;
   }
 
-  return await store(event, guestId, session, viewer, processed, challengeId, uploadSpotId(event, new URL(request.url).searchParams.get("at"), session), uploadKey, caption.caption);
+  return await store(event, guestId, session, viewer, processed, challengeId, uploadSpotId(event, new URL(request.url).searchParams.get("at"), session), uploadKey, caption.caption, taken);
 }
 
 async function receiveVideo(
@@ -290,6 +297,7 @@ async function store(
   spotId: string | null,
   uploadKey: string | null,
   caption: string | null,
+  taken: string | null = null,
 ) {
   const id = newId();
   await writePhotoFiles(event.id, id, processed.files);
@@ -309,6 +317,8 @@ async function store(
       spotId: spotId && getSpot(event.id, spotId) ? spotId : null,
       uploadKey,
       ...captionFields(event, session, caption),
+      // The file's own date first, else the one the phone read before re-encoding it.
+      ...takenFields(event, processed.exifDate ?? taken),
       analysis: processed.analysis,
     });
   } catch (error) {

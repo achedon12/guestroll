@@ -77,6 +77,8 @@ Three minutes: a guest taking photos, the hosts' admin, the QR code designer, th
 - ⏰ Uploads close on a schedule, with an optional per-guest photo limit.
 - 📦 One-click ZIP of the whole album, streamed (works for albums of several GB).
 - 🎬 **Slideshow video**: an MP4 of the album with transitions and your music, made in the browser, 16:9 or 9:16.
+- 📖 **Photo book**: a print-ready PDF (A4, A5 or 21 × 21 cm, optional bleed) with a cover in your colors, a section per moment, 1 to 4 photos per page never cropped, at 300 dpi.
+- 🕰️ **Moments**: write the programme (ceremony, cocktail, dinner, party) and photos sort themselves by when they were taken, with a filter everywhere and one ZIP folder per moment.
 - 📊 Stats: uploads over time, views, downloads, storage, top photographers.
 - 🔑 **Gallery links**: a private link + password to the album, for family or for guests afterwards. Expiry, view-only or downloads, revocable.
 - 🎁 **Souvenir album**: a best of the party made when the event ends (your favorites, the guests' hearts, the sharpest shots, spread over guests and tables). Review it, then publish it with a password-protected link and a thank-you email to the guests.
