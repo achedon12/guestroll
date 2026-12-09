@@ -7,6 +7,7 @@ import {
   canEnterEvent,
   canJoinFreely,
   canViewPhoto,
+  canViewPageImage,
   holdsSouvenirLink,
   canReact,
   reactionsOpen,
@@ -263,5 +264,29 @@ describe("hearts", () => {
     expect(canReact(during, photo(), link)).toBe(false);
     expect(canReact(during, photo(), admin)).toBe(false);
     expect(canReact({ ...during, guestReactions: false }, photo(), guest())).toBe(false);
+  });
+});
+
+describe("custom guest page pictures", () => {
+  const on = { id: "event-1", enabled: true };
+  const off = { id: "event-1", enabled: false };
+  const organizer: Viewer = { admin: { all: false, eventIds: ["event-1"] }, unlocked: [] };
+  const otherOrganizer: Viewer = { admin: { all: false, eventIds: ["event-2"] }, unlocked: [] };
+
+  it("show wherever the page does once the hosts turned it on: the event's link, an unlocked gallery link", () => {
+    expect(canViewPageImage(on, stranger, "event")).toBe(true);
+    expect(canViewPageImage(on, stranger, "share-open")).toBe(true);
+  });
+
+  it("stay hidden behind a gallery link's password, as the event's name does", () => {
+    expect(canViewPageImage(on, stranger, "share-locked")).toBe(false);
+  });
+
+  it("stay hidden while the page is off, except to its own hosts, previewing it", () => {
+    for (const via of ["event", "share-open", "share-locked"] as const) expect(canViewPageImage(off, stranger, via)).toBe(false);
+    expect(canViewPageImage(off, guest(), "event")).toBe(false);
+    expect(canViewPageImage(off, otherOrganizer, "event")).toBe(false);
+    expect(canViewPageImage(off, organizer, "event")).toBe(true);
+    expect(canViewPageImage(off, admin, "event")).toBe(true);
   });
 });

@@ -41,6 +41,7 @@ export const EVENT_FIELD_ERRORS = {
   defaultLocale: "admin.fieldErrors.invalid",
   wallStyle: "admin.fieldErrors.invalid",
   qrStyle: "admin.fieldErrors.invalid",
+  guestPage: "admin.fieldErrors.invalid",
 } as const satisfies Record<string, MessageKey>;
 
 /** The fields with a message slot in the form; a refusal of any other is said in the save bar. */

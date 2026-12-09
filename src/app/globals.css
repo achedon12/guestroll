@@ -51,9 +51,13 @@
 @layer base {
   :root {
     color-scheme: light;
+    --gp-dark: 0;
   }
-  :root[data-theme="dark"] {
+  /* .theme-dark: a dark island in any page (the admin's preview of a guest page). */
+  :root[data-theme="dark"],
+  .theme-dark {
     color-scheme: dark;
+    --gp-dark: 1;
     --color-canvas: #121314;
     --color-surface: #1b1c1e;
     --color-sunken: #25272a;
@@ -73,6 +77,7 @@
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
       color-scheme: dark;
+      --gp-dark: 1;
       --color-canvas: #121314;
       --color-surface: #1b1c1e;
       --color-sunken: #25272a;
@@ -90,6 +95,56 @@
       --color-heart: #ff6286;
     }
   }
+  /* A light island in any page, whatever the visitor's theme: the @theme values again. */
+  .theme-light {
+    color-scheme: light;
+    --gp-dark: 0;
+    --color-canvas: #f2f3f0;
+    --color-surface: #ffffff;
+    --color-sunken: #e8eae5;
+    --color-sunken-2: #dcdfd8;
+    --color-line: #dadcd6;
+    --color-line-2: #c2c6bd;
+    --color-ink: #1a1b1d;
+    --color-ink-soft: #45484c;
+    --color-ink-muted: #63676b;
+    --color-ink-faint: #9a9ea2;
+    --color-stamp: #ff6a13;
+    --color-danger: #c8321e;
+    --color-danger-on-ink: #ff8a7a;
+    --color-ok: #1e7f48;
+    --color-heart: #d01f4b;
+  }
+  .theme-light,
+  .theme-dark {
+    background: var(--color-canvas);
+    color: var(--color-ink);
+  }
+}
+
+/*
+ * The hosts' custom guest page (lib/guestPage): classes and variables set by
+ * pageLook only when they turned it on. Outside any layer, so they win over the
+ * utilities the pages' titles carry (the app's own narrow, tight cut).
+ */
+.gp-body {
+  font-family: var(--gp-body);
+}
+.gp-head :is(h1, h2, .gp-title) {
+  font-family: var(--gp-heading);
+  font-weight: var(--gp-heading-weight);
+  letter-spacing: var(--gp-heading-tracking);
+  font-stretch: normal;
+}
+.gp-head h1 {
+  line-height: 1.08;
+}
+/*
+ * The veil over a background picture: the page's own paper, as opaque as the
+ * picture needs for AA text in this theme (lib/guestPage/veil.ts computes both).
+ */
+.gp-veil {
+  background-color: color-mix(in srgb, var(--color-canvas) calc((var(--gp-veil-light, 0) * (1 - var(--gp-dark)) + var(--gp-veil-dark, 0) * var(--gp-dark)) * 100%), transparent);
 }
 
 html,

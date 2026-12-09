@@ -71,7 +71,9 @@ challenges; a short caption under their photos; a guestbook for a few words or
 a voice note; uploads survive a crowded room's 4G (resized on the phone, queued,
 retried, resumed offline, kept on the phone until sent, and stored once even
 when sent twice); they see their own photos, and the others' only if the hosts
-share the album, where they can put a heart on the ones they love; English,
+share the album, where they can put a heart on the ones they love; a page in
+the hosts' style if they want one (picture, fonts, their words, the
+invitation); English,
 French, Italian, Spanish and German; light and dark themes.
 
 **For hosts**: an admin redesigned in the home page's style, at ease on a

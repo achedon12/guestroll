@@ -98,6 +98,19 @@ export function isEventAdmin(eventId: string, viewer: Pick<Viewer, "admin">): bo
   return Boolean(scope && (scope.all || scope.eventIds.includes(eventId)));
 }
 
+/**
+ * The pictures of the hosts' custom guest page (its background, its invitation
+ * card). They're the page's decoration, not guests' photos, and show wherever
+ * the page does: through the event's link to anyone who has it, as the event's
+ * name and logo, the access-code screen included; through a gallery link only
+ * once that link is unlocked, as the gallery's title. Nobody sees them while the
+ * custom page is off, except its hosts, previewing it.
+ */
+export function canViewPageImage(event: { id: string; enabled: boolean }, viewer: Pick<Viewer, "admin">, via: "event" | "share-open" | "share-locked"): boolean {
+  if (isEventAdmin(event.id, viewer)) return true;
+  return event.enabled && via !== "share-locked";
+}
+
 const sharesFor = (event: PolicyEvent, viewer: Viewer) => viewer.shares?.filter((s) => s.eventId === event.id) ?? [];
 
 /**
