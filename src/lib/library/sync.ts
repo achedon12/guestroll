@@ -229,7 +229,7 @@ async function sendToImmich(pass: Pass, target: LibrarySyncTargetRow, photo: Pho
   if (!pass.immich) {
     const settings = getImmichSettings()!;
     const version = await serverVersion(settings);
-    pass.immich = { settings, legacy: version !== null && version.major < 3 };
+    pass.immich = { settings, legacy: version.major < 3 };
   }
   const { settings, legacy } = pass.immich;
   const asset = await uploadAsset(settings, file, {
@@ -307,7 +307,8 @@ async function processItem(pass: Pass, item: LibrarySyncItemRow, now: number): P
     pass.broken.add(item.destination);
     return "failed";
   } finally {
-    file?.stream.destroy();
+    // Unread (the destination failed first): closed quietly, its own late errors included.
+    file?.stream.on("error", () => {}).destroy();
   }
 }
 

@@ -101,13 +101,19 @@ Koofr…
 
 ## Servers at home
 
-The library sync reaches servers on your local network (`192.168.x.x`,
-`10.x.x.x`, a `.local` or Docker name, the host itself): that's where Immich and
+The library sync reaches servers on your private network (`192.168.x.x`,
+`10.x.x.x`, a Docker network's `172.x`, a `.local` name): that's where Immich and
 Nextcloud usually run. With Docker, use an address the Guestroll container can
 reach: the server's LAN address, or the other container's name on a shared
 network (`http://immich-server:2283`), not `localhost`, which is the Guestroll
-container itself. See [Security](security.md#photo-library-sync) for what stays
-refused.
+container itself.
+
+Two settings of the server change this (see [Configuration](configuration.md)):
+`LIBRARY_ALLOW_LAN=false` limits the sync to public addresses, and
+`LIBRARY_ALLOW_LOOPBACK=true` lets it reach `127.0.0.1` for an Immich on the
+same host when Guestroll runs with `network_mode: host` (refused by default).
+See [Security](security.md#photo-library-sync) for what stays refused whatever
+they say.
 
 An `https://` server needs a certificate Node trusts. For a home certificate
 authority, give its certificate to the container with

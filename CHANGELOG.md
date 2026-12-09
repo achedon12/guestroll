@@ -30,9 +30,10 @@ always run on their own at startup; take a backup first all the same
   failures the photo is marked as failed and the owners get one alert a day
   per destination, by email and through webhooks subscribed to the new
   *Photos couldn't reach a photo library*. The event's card shows what was
-  sent, is waiting and failed, with the last error. Servers on the local
-  network are allowed (link-local addresses and cloud metadata stay refused);
-  see the new [Photo library sync](docs/photo-library.md) guide and
+  sent, is waiting and failed, with the last error. Servers on private
+  networks are allowed (`LIBRARY_ALLOW_LAN`, on by default); the server's own
+  loopback only with `LIBRARY_ALLOW_LOOPBACK=true`; link-local addresses and
+  cloud metadata never. See the new [Photo library sync](docs/photo-library.md) guide and
   [Security](docs/security.md#photo-library-sync). Off for every event until
   an owner turns it on.
 

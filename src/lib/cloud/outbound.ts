@@ -2,16 +2,20 @@ import "server-only";
 import { request as httpRequest } from "node:http";
 import { request as httpsRequest } from "node:https";
 import type { Readable } from "node:stream";
-import { assertLanHost, assertPublicHost, lanLookup, publicLookup } from "@/lib/security/addresses";
+import { config } from "@/lib/config";
+import { assertLibraryHost, assertPublicHost, libraryLookup, publicLookup } from "@/lib/security/addresses";
 
 /**
  * Which addresses an owner's URL may reach:
  * - `public`: the internet only (webhooks, the cloud export by default);
- * - `lan`: the local network too, never link-local (cloud metadata) or reserved
- *   ranges (the library sync, whose servers usually sit at home);
+ * - `lan`: the library sync's rule: private networks too unless
+ *   LIBRARY_ALLOW_LAN=false, the loopback only with LIBRARY_ALLOW_LOOPBACK=true,
+ *   never link-local (cloud metadata) or reserved ranges;
  * - `any`: no check (`CLOUD_ALLOW_PRIVATE=true`).
  */
 export type Network = "public" | "lan" | "any";
+
+const libraryNetwork = () => ({ lan: config.libraryAllowLan, loopback: config.libraryAllowLoopback });
 
 export interface OutboundRequest {
   url: URL;
@@ -34,18 +38,19 @@ export interface OutboundResponse {
 /**
  * One request with node:http(s), whose `lookup` checks the address it connects
  * to (a name can't answer differently between a check and the connection).
- * Redirects aren't followed: the caller sees the 3xx.
+ * Redirects are never followed, so a server can't bounce a request to an
+ * address it may not reach: the caller sees the 3xx and reports it.
  */
 export function outbound({ url, method, headers = {}, body, network, timeoutMs, keepBody = 0 }: OutboundRequest): Promise<OutboundResponse> {
   return new Promise((resolve, reject) => {
     try {
       if (network === "public") assertPublicHost(url);
-      if (network === "lan") assertLanHost(url);
+      if (network === "lan") assertLibraryHost(url, libraryNetwork());
     } catch (error) {
       return reject(error);
     }
     const size = typeof body === "string" ? Buffer.byteLength(body) : Buffer.isBuffer(body) ? body.length : body?.size;
-    const lookup = network === "public" ? publicLookup : network === "lan" ? lanLookup : undefined;
+    const lookup = network === "public" ? publicLookup : network === "lan" ? libraryLookup(libraryNetwork()) : undefined;
     const send = url.protocol === "https:" ? httpsRequest : httpRequest;
     const timedOut = () => req.destroy(new Error(`${url.host} didn't answer in time`));
     const req = send(url, { method, headers: { ...(size !== undefined ? { "Content-Length": size } : {}), ...headers }, timeout: timeoutMs, ...(lookup ? { lookup } : {}) }, (res) => {

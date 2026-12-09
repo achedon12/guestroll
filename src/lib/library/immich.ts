@@ -30,13 +30,17 @@ const uploadTimeout = (bytes: number) => Math.max(120_000, Math.ceil(bytes / 250
 
 export const PERMISSIONS = "asset.upload, album.create, album.read, albumAsset.create, user.read";
 
-function failure(status: number, body: unknown): ImmichError {
+/**
+ * The error as the owner reads it. `echo` adds the server's own short
+ * `message` (Immich's errors carry one): only once the address answered as
+ * Immich. Before that, nothing of whatever server sits there is repeated.
+ */
+function failure(status: number, body: unknown, echo: boolean): ImmichError {
   if (status === 401) return new ImmichError(status, "The API key was refused (HTTP 401)");
   if (status === 403) return new ImmichError(status, `The API key lacks a permission: give it ${PERMISSIONS} (HTTP 403)`);
   if (status >= 300 && status < 400) return new ImmichError(status, `This address redirects elsewhere (HTTP ${status}): use the final address, often https`);
   if (status === 404) return new ImmichError(status, "No Immich API at this address (HTTP 404)");
-  // Immich's errors carry a short `message` (a string, or a list of them for validation).
-  const raw = (body as { message?: unknown } | null)?.message;
+  const raw = echo ? (body as { message?: unknown } | null)?.message : undefined;
   const text = (Array.isArray(raw) ? raw.join(", ") : typeof raw === "string" ? raw : "").replace(/\s+/g, " ").slice(0, 150);
   return new ImmichError(status, `Immich answered HTTP ${status}${text ? `: ${text}` : ""}`);
 }
@@ -49,7 +53,7 @@ const parse = (body: Buffer): unknown => {
   }
 };
 
-async function api<T>(server: ImmichSettings, method: string, path: string, json?: unknown): Promise<T> {
+async function api<T>(server: ImmichSettings, method: string, path: string, json?: unknown, echo = true): Promise<T> {
   const res = await outbound({
     url: new URL(`${server.url}/api${path}`),
     method,
@@ -60,30 +64,29 @@ async function api<T>(server: ImmichSettings, method: string, path: string, json
     keepBody: 4_000_000,
   });
   const data = parse(res.body);
-  if (res.status < 200 || res.status >= 300) throw failure(res.status, data);
+  if (res.status < 200 || res.status >= 300) throw failure(res.status, data, echo);
   return data as T;
 }
 
-/** `3.4.2`, or null when the address doesn't answer like Immich. Public in Immich: no key needed. */
-export async function serverVersion(server: ImmichSettings): Promise<{ major: number; minor: number; patch: number } | null> {
-  try {
-    const v = await api<{ major?: unknown; minor?: unknown; patch?: unknown }>(server, "GET", "/server/version");
-    return typeof v?.major === "number" ? { major: v.major, minor: Number(v.minor) || 0, patch: Number(v.patch) || 0 } : null;
-  } catch (error) {
-    // An answer that isn't Immich's: null. No answer at all (refused, an address not allowed…): the reason as is.
-    if (error instanceof ImmichError && (error.status < 300 || error.status >= 400)) return null;
-    throw error;
-  }
+/**
+ * `{ major, minor, patch }` (public in Immich: no key is sent). Throws when the
+ * address doesn't answer like Immich, giving only the HTTP status.
+ */
+export async function serverVersion(server: ImmichSettings): Promise<{ major: number; minor: number; patch: number }> {
+  const res = await outbound({ url: new URL(`${server.url}/api/server/version`), method: "GET", headers: { Accept: "application/json" }, network: "lan", timeoutMs: API_TIMEOUT_MS, keepBody: 10_000 });
+  if (res.status >= 300 && res.status < 400) throw failure(res.status, null, false);
+  const v = res.status === 200 ? (parse(res.body) as { major?: unknown; minor?: unknown; patch?: unknown } | null) : null;
+  if (typeof v?.major !== "number") throw new ImmichError(res.status, `This address answered HTTP ${res.status}: it isn't an Immich server`);
+  return { major: v.major, minor: Number(v.minor) || 0, patch: Number(v.patch) || 0 };
 }
 
-/** Checks the address, the key and its permissions; returns what to tell the owner (`Immich 3.4.2, Léa's library`). */
+/** Checks the address, the key and its permissions. Its messages never repeat the server's answer. */
 export async function testImmich(server: ImmichSettings): Promise<{ version: string; user: string }> {
   const version = await serverVersion(server);
-  if (!version) throw new ImmichError(0, "This address doesn't answer like an Immich server");
-  const me = await api<{ name?: unknown; email?: unknown }>(server, "GET", "/users/me");
+  const me = await api<{ name?: unknown; email?: unknown }>(server, "GET", "/users/me", undefined, false);
   // The album is read before it's created: without album.read the sync would fail on its first photo.
-  await api(server, "GET", "/albums?name=guestroll-connection-test");
-  const user = typeof me?.name === "string" && me.name ? me.name : typeof me?.email === "string" ? me.email : "";
+  await api(server, "GET", "/albums?name=guestroll-connection-test", undefined, false);
+  const user = (typeof me?.name === "string" && me.name ? me.name : typeof me?.email === "string" ? me.email : "").slice(0, 100);
   return { version: `${version.major}.${version.minor}.${version.patch}`, user };
 }
 
@@ -156,7 +159,7 @@ export async function uploadAsset(server: ImmichSettings, file: { stream: Readab
     keepBody: 100_000,
   });
   const data = parse(res.body) as { id?: unknown; status?: unknown } | null;
-  if (res.status < 200 || res.status >= 300) throw failure(res.status, data);
+  if (res.status < 200 || res.status >= 300) throw failure(res.status, data, true);
   if (typeof data?.id !== "string") throw new ImmichError(res.status, "Immich didn't return the photo's id");
   return { id: data.id, duplicate: data.status === "duplicate" };
 }
