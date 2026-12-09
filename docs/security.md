@@ -342,7 +342,7 @@ one photo at a time, behind a bounded queue (24 waiting; a search goes before
 indexing, and past the limit a search gets a 429). The worker stops after a
 minute without work, which frees its memory.
 
-Measured on one core of a laptop (Ryzen AI 5 PRO 340), Node.js 22:
+Measured on one core of a recent laptop (x86-64, 2025), Node.js 22:
 
 | Step | Time |
 |---|---|
