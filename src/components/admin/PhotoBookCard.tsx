@@ -130,10 +130,13 @@ export function PhotoBookCard({ eventId, moments, hasFavorites, hasSouvenir, has
       </div>
 
       <div className="grid gap-5 md:grid-cols-2">
-        <div className="space-y-1.5">
-          <p className="text-sm font-medium">{t("admin.album.photos")}</p>
-          <SegmentedControl composite fit name={t("admin.album.photos")} value={scope} options={scopes} onChange={setScope} label={(s) => t(`admin.book.scopes.${s}`)} />
-        </div>
+        {/* Without favorites or a souvenir album, "all published" is the only choice: nothing to pick. */}
+        {scopes.length > 1 && (
+          <div className="space-y-1.5">
+            <p className="text-sm font-medium">{t("admin.album.photos")}</p>
+            <SegmentedControl composite fit name={t("admin.album.photos")} value={scope} options={scopes} onChange={setScope} label={(s) => t(`admin.book.scopes.${s}`)} />
+          </div>
+        )}
         <label className="block space-y-1.5 text-sm">
           <span className="font-medium">{t("admin.book.format")}</span>
           <Select value={format} onChange={(e) => setFormat(e.target.value as BookFormat)}>

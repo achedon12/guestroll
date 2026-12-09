@@ -89,36 +89,38 @@ export function GuestbookPanel({ eventId, locale, moments = [] }: { eventId: str
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <SegmentedControl
-          composite
-          role="tabs"
-          name={t("guestbook.title")}
-          value={filter}
-          options={FILTERS}
-          label={(f) => t(`admin.moderation.${f}`)}
-          onChange={(f) => {
-            selection.clear();
-            setFilter(f);
-          }}
-        />
-        {moments.length > 0 && (
-          <Select
-            aria-label={t("admin.moments.filter")}
-            value={momentId}
-            onChange={(e) => {
+        <div className="flex flex-wrap items-center gap-3">
+          <SegmentedControl
+            composite
+            role="tabs"
+            name={t("guestbook.title")}
+            value={filter}
+            options={FILTERS}
+            label={(f) => t(`admin.moderation.${f}`)}
+            onChange={(f) => {
               selection.clear();
-              setMomentId(e.target.value);
+              setFilter(f);
             }}
-            className="h-11 w-auto max-w-56 py-1 text-sm sm:h-9"
-          >
-            <option value="">{t("admin.moments.allMoments")}</option>
-            {[...moments, { id: NO_MOMENT, label: t("admin.moments.none") }].map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.label}
-              </option>
-            ))}
-          </Select>
-        )}
+          />
+          {moments.length > 0 && (
+            <Select
+              aria-label={t("admin.moments.filter")}
+              value={momentId}
+              onChange={(e) => {
+                selection.clear();
+                setMomentId(e.target.value);
+              }}
+              className="h-11 w-auto max-w-56 py-1 text-sm sm:h-9"
+            >
+              <option value="">{t("admin.moments.allMoments")}</option>
+              {[...moments, { id: NO_MOMENT, label: t("admin.moments.none") }].map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.label}
+                </option>
+              ))}
+            </Select>
+          )}
+        </div>
         <a href={`/api/admin/events/${eventId}/messages/archive`} className={buttonClass("secondary", "sm")}>
           <Download className="size-4" aria-hidden />
           {t("guestbook.download")}
