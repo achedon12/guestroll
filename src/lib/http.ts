@@ -28,7 +28,8 @@ export type ErrorCode =
   | "caption_changed"
   | "games_off"
   | "vote_closed"
-  | "already_voted";
+  | "already_voted"
+  | "vote_not_eligible";
 
 const STATUS: Record<ErrorCode, number> = {
   bad_request: 400,
@@ -52,6 +53,7 @@ const STATUS: Record<ErrorCode, number> = {
   games_off: 403,
   vote_closed: 409,
   already_voted: 409,
+  vote_not_eligible: 403,
 };
 
 /** Error bodies carry a stable `code` the UI translates; `details` is for field errors. */

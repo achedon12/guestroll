@@ -45,6 +45,7 @@ const en = {
     games_off: "This game is off.",
     vote_closed: "The vote is closed.",
     already_voted: "You've already voted from this phone.",
+    vote_not_eligible: "This vote is for the guests who were here when it opened. Arrived later? Share a photo, and you can vote ten minutes after you joined.",
   },
   guest: {
     unlockTitle: "This album is private",
@@ -1758,6 +1759,7 @@ const fr: DeepPartialStrings<Messages> = {
     games_off: "Ce jeu est désactivé.",
     vote_closed: "Le vote est clos.",
     already_voted: "Vous avez déjà voté depuis ce téléphone.",
+    vote_not_eligible: "Ce vote est réservé aux invités présents à son ouverture. Arrivé après ? Partagez une photo et vous pourrez voter dix minutes après votre arrivée.",
   },
   guest: {
     unlockTitle: "Cet album est privé",
@@ -3467,6 +3469,7 @@ const it: DeepPartialStrings<Messages> = {
     games_off: "Questo gioco è disattivato.",
     vote_closed: "La votazione è chiusa.",
     already_voted: "Hai già votato da questo telefono.",
+    vote_not_eligible: "Questo voto è riservato agli ospiti presenti alla sua apertura. Arrivato dopo? Condividi una foto e potrai votare dieci minuti dopo il tuo arrivo.",
   },
   guest: {
     unlockTitle: "Questo album è privato",
@@ -5176,6 +5179,7 @@ const es: DeepPartialStrings<Messages> = {
     games_off: "Este juego está desactivado.",
     vote_closed: "La votación está cerrada.",
     already_voted: "Ya has votado desde este teléfono.",
+    vote_not_eligible: "Esta votación es para los invitados presentes al abrirse. ¿Llegaste después? Comparte una foto y podrás votar diez minutos después de tu llegada.",
   },
   guest: {
     unlockTitle: "Este álbum es privado",
@@ -6885,6 +6889,7 @@ const de: DeepPartialStrings<Messages> = {
     games_off: "Dieses Spiel ist ausgeschaltet.",
     vote_closed: "Die Abstimmung ist beendet.",
     already_voted: "Du hast von diesem Telefon aus schon abgestimmt.",
+    vote_not_eligible: "Diese Abstimmung ist den Gästen vorbehalten, die bei ihrem Start da waren. Später gekommen? Teile ein Foto, dann kannst du zehn Minuten nach deiner Ankunft abstimmen.",
   },
   guest: {
     unlockTitle: "Dieses Album ist privat",

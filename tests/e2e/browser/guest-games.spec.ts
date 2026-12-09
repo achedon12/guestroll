@@ -72,9 +72,16 @@ test.describe("live games on the guest page", () => {
     const host = await admin(baseURL!);
     const event = await gamesEvent(host, { vote: true });
     const ids = [(await joinAndUpload(await client(baseURL!), event.slug))[0], (await joinAndUpload(await client(baseURL!), event.slug))[0]];
-    expect((await host.post(`/api/admin/events/${event.id}/games/vote`, { data: { source: "manual", photoIds: ids } })).status()).toBe(201);
-
+    // Noé is at the party when the vote opens; a session made afterwards can't vote.
     await signIn(page, event.slug, "Noé");
+    expect((await host.post(`/api/admin/events/${event.id}/games/vote`, { data: { source: "manual", photoIds: ids } })).status()).toBe(201);
+    const late = await client(baseURL!);
+    await late.post(`/api/e/${event.slug}/join`);
+    const refused = await late.post(`/api/e/${event.slug}/games/vote`, { data: { photoId: ids[0] } });
+    expect(refused.status()).toBe(403);
+    expect((await refused.json()).error).toBe("vote_not_eligible");
+
+    await page.reload();
     const vote = page.getByRole("region", { name: "Photo of the night" });
     const submit = vote.getByRole("button", { name: "Vote for this photo" });
     await expect(submit).toBeDisabled();

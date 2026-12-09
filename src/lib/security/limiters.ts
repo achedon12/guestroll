@@ -92,6 +92,17 @@ function create() {
     vote: new RateLimiter(5, MINUTE),
     votePerEvent: new RateLimiter(600, MINUTE),
     votePerIp: new RateLimiter(60, MINUTE),
+    // Without TRUST_PROXY every client is "direct": no address to key on, so a
+    // stricter ceiling per event stands in for the per-address one.
+    votePerEventDirect: new RateLimiter(120, MINUTE),
+    /**
+     * New guest sessions made by joining an event (a fresh cookie each time):
+     * a real guest joins once, a script throwing its cookie away joins again
+     * and again. Generous per event, for a crowd arriving together; per address
+     * only behind TRUST_PROXY, like the others.
+     */
+    joinPerEvent: new RateLimiter(300, MINUTE),
+    joinPerIp: new RateLimiter(60, MINUTE),
     // A test email per click is plenty; this stops a stuck button from spamming.
     mailTest: new RateLimiter(5, MINUTE),
   };

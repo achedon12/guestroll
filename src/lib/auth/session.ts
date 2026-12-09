@@ -27,6 +27,12 @@ export interface GuestSession {
   booths?: Record<string, string>;
   /** Ids of the places (tables) whose QR code this phone scanned last, one per event, most recent last; see `rememberSpot`. */
   spots?: string[];
+  /**
+   * When this guest id was minted (epoch ms). Absent on cookies made before it
+   * was recorded. A "photo of the night" vote asks for a session that already
+   * existed when it opened (see `voteEligibility`).
+   */
+  since?: number;
 }
 
 export interface ShareSession {
@@ -79,6 +85,9 @@ export async function getShareSession() {
 
 /** Returns the guest id, minting one on first visit. Callers must `save()` the session. */
 export function ensureGuestId(session: GuestSession): string {
-  session.guestId ??= newId();
+  if (!session.guestId) {
+    session.guestId = newId();
+    session.since = Date.now();
+  }
   return session.guestId;
 }

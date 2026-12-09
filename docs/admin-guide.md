@@ -160,10 +160,14 @@ point back.
   the vote leaves it. Start a new vote any time after closing one; **Reset**
   removes the vote, its results and its winner.
 
-One ballot per **guest session** (the browser's guest cookie): a guest who
-clears their cookies or opens another browser can vote again, like any
-anonymous vote; an [access code](#settings) keeps strangers out. The photo
-booth doesn't vote. Nobody, you included, can see who voted for what: the
+One ballot per **guest session** (the browser's guest cookie), and only from a
+session that was there when the vote opened: a guest who clears their cookies
+or opens another browser afterwards can't simply vote again. A guest who
+arrives later votes once they have been at the event for ten minutes and sent
+a photo (still waiting for your approval counts); until then their phone says
+the vote is for the guests who were there when it opened. An
+[access code](#settings) keeps strangers out altogether. The photo booth
+doesn't vote. Nobody, you included, can see who voted for what: the
 server records that a session voted, through a keyed hash, and separately adds
 one to the chosen photo's count. The guest's own choice is remembered on their
 phone only.

@@ -501,7 +501,8 @@ made later. `STATS_URL` points the statistics at another receiver.
 | Uploads | 30 per minute per guest, 300 per event, 120 per address (behind `TRUST_PROXY`), plus the per-guest quota |
 | Guestbook | 10 messages per minute per guest, 60 per event, 30 per address (behind `TRUST_PROXY`) |
 | Hearts | 60 per minute per guest, 1,200 per event, 240 per address (behind `TRUST_PROXY`) |
-| Photo-of-the-night ballots | 5 per minute per guest, 600 per event, 60 per address (behind `TRUST_PROXY`), on top of one ballot per guest session |
+| Photo-of-the-night ballots | 5 per minute per guest, 600 per event, 60 per address (behind `TRUST_PROXY`) or 120 per event without it, on top of one ballot per guest session and the voting rule below |
+| Joining an event (new guest sessions) | 300 per minute per event, 60 per address (behind `TRUST_PROXY`); a guest who already has a session is never counted |
 | Captions | 20 changes per minute per guest, 400 per event, 80 per address (behind `TRUST_PROXY`); one sent with a photo counts with the upload |
 | Gallery link password | 10 attempts per minute per IP and link |
 | Test email | 5 per minute |
@@ -523,16 +524,27 @@ script can add hearts up to the per-event ceiling, 1,200 a minute: counts can be
 inflated, nothing else (no photo is shown, hidden or exposed). With
 `TRUST_PROXY`, a venue where every phone goes out through one address (one Wi-Fi
 behind NAT) shares the 240 a minute of that address, which a real crowd tapping
-hearts stays well under. Joining has no limit of its own: it would not lower
-that ceiling, and could hold up real guests arriving together. An access code
-keeps strangers from joining at all.
+hearts stays well under. The limit on joining (300 new guest sessions a
+minute per event, 60 per address behind `TRUST_PROXY`) barely lowers that
+ceiling: it is set for a crowd arriving together. An access code keeps
+strangers from joining at all.
 
-The photo-of-the-night vote is the same trade-off. One ballot per guest session
-is enforced by the database, but a session is a cookie: a script that joins
-again and again can cast up to 600 ballots a minute on an event without an
-access code (60 behind `TRUST_PROXY`, per address). It can tilt a party game,
-nothing more: the hosts see the tally grow and close the vote; an access code
-keeps strangers out.
+The photo-of-the-night vote can't be stuffed the same way. One ballot per guest
+session is enforced by the database, and a session is a cookie, so the guest
+cookie records when the session was made (sealed, like the rest of it) and only
+a session made **before the vote opened** may vote. A session made later votes
+once it is ten minutes old and has sent the event a photo: real guests arriving
+late still get a say, while a script dropping its cookie for a fresh one has to
+wait ten minutes and get a real image accepted, under the upload limits, for
+each extra ballot. Cookies from before sessions were dated count as made before
+the vote. What remains is a script that piles up sessions before the vote
+opens: joining is limited to 300 new sessions a minute per event (60 per
+address behind `TRUST_PROXY`), ballots to 600 a minute per event, 60 per
+address behind `TRUST_PROXY`, and 120 per event without it, when the app can't
+tell addresses apart. At worst it tilts a party game, nothing more: the hosts
+see the tally grow and close the vote; an access code keeps strangers out.
+There is no ceiling on voters tied to the number of guests: a guest is a
+cookie, so that count is no harder to inflate than the ballots.
 
 The per-event ceiling on wrong codes is a deliberate trade-off: someone flooding
 wrong codes can make real guests wait up to a minute, but can't brute-force a

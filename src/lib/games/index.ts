@@ -15,6 +15,7 @@ import {
   rankGuests,
   rankPlaces,
   readGames,
+  voteEligibility,
   voteWinner,
   type BingoSize,
   type ChallengeHit,
@@ -300,6 +301,15 @@ export function voterKey(voteId: string, guestId: string): string {
 
 export function hasVoted(voteId: string, guestId: string): boolean {
   return getDb().select({ n: count() }).from(gameVoteBallots).where(and(eq(gameVoteBallots.voteId, voteId), eq(gameVoteBallots.voterKey, voterKey(voteId, guestId)))).get()!.n > 0;
+}
+
+/** Whether this guest session may vote in the event's open vote (see `voteEligibility`). True when no vote is open: `castBallot` answers that. */
+export function canVote(eventId: string, guestId: string, session: { since?: number }): boolean {
+  const vote = currentVote(eventId);
+  if (!vote || vote.status !== "open") return true;
+  if (voteEligibility(session, vote.createdAt, 0)) return true;
+  const sent = getDb().select({ n: count() }).from(photos).where(and(eq(photos.eventId, eventId), eq(photos.guestId, guestId))).get()!.n;
+  return voteEligibility(session, vote.createdAt, sent);
 }
 
 export type BallotResult = "ok" | "already_voted" | "vote_closed" | "not_found";

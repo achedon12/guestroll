@@ -10,6 +10,8 @@ import {
   parseGames,
   rankGuests,
   rankPlaces,
+  LATE_VOTER_MS,
+  voteEligibility,
   readGames,
   voteWinner,
   type ChallengeHit,
@@ -161,5 +163,20 @@ describe("vote", () => {
   it("has no winner without a vote", () => {
     expect(voteWinner([])).toBeNull();
     expect(voteWinner([{ photoId: "a", position: 0, votes: 0 }])).toBeNull();
+  });
+});
+
+describe("who may vote", () => {
+  const opened = 1_000_000;
+  it("lets in a session from before the vote, or from before sessions were dated", () => {
+    expect(voteEligibility({}, opened, 0, opened + 1)).toBe(true);
+    expect(voteEligibility({ since: opened - 1 }, opened, 0, opened + 1)).toBe(true);
+  });
+  it("makes a later session wait and send a photo", () => {
+    const since = opened + 5;
+    expect(voteEligibility({ since }, opened, 0, since + 1)).toBe(false);
+    expect(voteEligibility({ since }, opened, 3, since + LATE_VOTER_MS - 1)).toBe(false);
+    expect(voteEligibility({ since }, opened, 0, since + LATE_VOTER_MS)).toBe(false);
+    expect(voteEligibility({ since }, opened, 1, since + LATE_VOTER_MS)).toBe(true);
   });
 });

@@ -24,6 +24,7 @@ Errors are JSON: `{ "error": "<code>", "details"?: { field: message } }`.
 | `games_off` | 403 | The game is off for this event |
 | `vote_closed` | 409 | No vote is open |
 | `already_voted` | 409 | This guest session already voted |
+| `vote_not_eligible` | 403 | This guest session was made after the vote opened, less than ten minutes ago or without sending a photo |
 | `captions_off` | 403 | The event doesn't take guests' captions (*Guests can add a caption* is off) |
 | `caption_locked` | 403 | The hosts hid, removed or wrote this photo's caption: the guest can't change it |
 | `caption_changed` | 409 | The guest changed the caption since the hosts read it: approve the new words, not the old |
@@ -35,7 +36,7 @@ Authenticated by the `gr_guest` cookie.
 
 | Route | Body | Response |
 |---|---|---|
-| `POST /api/e/:slug/join` | none | `{ ok }`. Events without an access code only. |
+| `POST /api/e/:slug/join` | none | `{ ok }`. Events without an access code only. `429` past 300 new guest sessions a minute per event (60 per address behind `TRUST_PROXY`) |
 | `POST /api/e/:slug/unlock` | `{ code }` | `{ ok }` |
 | `POST /api/e/:slug/guest` | `{ name }` | `{ name }`. Stored in the cookie. |
 | `POST /api/e/:slug/spot` | `{ at }` (a place's code) | `{ spot: { id, label } }`: remembered in the cookie (one place per event, for the 10 most recent events; a cookie too full skips it), so later photos, videos and messages from this browser carry it; `{ spot: null }` for a code that isn't one of the event's places, which changes nothing. Needs access to the event |
@@ -49,7 +50,7 @@ Authenticated by the `gr_guest` cookie.
 | `PUT /api/e/:slug/photos/:id/reaction` | | `{ reacted: true, reactions }`: the guest's heart on a visible photo of a shared album (see below) |
 | `DELETE /api/e/:slug/photos/:id/reaction` | | `{ reacted: false, reactions }`: the heart taken back |
 | `GET /api/e/:slug/games` | | The guest's games: `{ bingo: { size, cells: [{ label, state: "done" \| "pending" \| "empty" }], lines } \| null, leaderboard: { guests, places, score } \| null, vote }`. `vote` is `{ id, status: "open", candidates: [photoId], voted }`, `{ id, status: "closed", winner }`, or `null`: never the counts. `403 games_off` when no game is on for guests |
-| `POST /api/e/:slug/games/vote` | `{ photoId }` | `{ voted: true }`: this guest session's ballot in the open vote. `409 already_voted` for a second one, `409 vote_closed`, `404` for a photo not in the vote, `403` for the photo booth and for `games_off` |
+| `POST /api/e/:slug/games/vote` | `{ photoId }` | `{ voted: true }`: this guest session's ballot in the open vote. `409 already_voted` for a second one, `403 vote_not_eligible` for a session made after the vote opened (until it is ten minutes old and has sent a photo), `409 vote_closed`, `404` for a photo not in the vote, `403` for the photo booth and for `games_off` |
 | `GET /api/e/:slug/logo?v=<n>` | | The event logo (PNG), public with the slug |
 | `GET /api/e/:slug/page-image/<image\|card>.<width>.<avif\|webp>?v=<n>` | | A picture of the custom guest page, at one of its encoded widths (`guestPage.image.widths`): with the slug once the page is on, to the event's hosts only while it's off; `404` otherwise |
 | `GET /api/media/:id?v=thumb\|display\|original\|play[&download=1]` | | The image, if the viewer may see it. For a video, `thumb` and `display` are its poster, `original` the video as filmed, and `play` the same video for whoever may see its poster. `original` and `play` honour `Range`. |

@@ -26,11 +26,11 @@ type Viewer = { guestId?: string; unlocked: string[]; admin?: { all: true } };
  */
 async function app(extraEnv: Record<string, string> = {}) {
   env = await freshEnv({ PUBLIC_URL: ORIGIN, ...extraEnv });
-  const who: { viewer: Viewer; booths?: Record<string, string> } = { viewer: { unlocked: [] } };
+  const who: { viewer: Viewer; booths?: Record<string, string>; since?: number } = { viewer: { unlocked: [] } };
   vi.doMock("@/lib/auth/viewer", () => ({ getViewer: async () => ({ shares: [], ...who.viewer }) }));
   vi.doMock("@/lib/auth/session", async (importOriginal) => ({
     ...(await importOriginal<object>()),
-    getGuestSession: async () => ({ guestId: who.viewer.guestId, unlocked: who.viewer.unlocked, booths: who.booths, save: async () => {} }),
+    getGuestSession: async () => ({ guestId: who.viewer.guestId, since: who.since, unlocked: who.viewer.unlocked, booths: who.booths, save: async () => {} }),
   }));
   const events = await import("@/lib/events");
   const photos = await import("@/lib/photos");
@@ -71,6 +71,14 @@ async function app(extraEnv: Record<string, string> = {}) {
   const join = (guestId: string, eventId: string) => (who.viewer = { guestId, unlocked: [eventId] });
 
   const voteRoute = await import("@/app/api/e/[slug]/games/vote/route");
+  const joinRoute = await import("@/app/api/e/[slug]/join/route");
+  const joinFresh = async (slug: string, headers: Record<string, string> = {}) => {
+    who.viewer = { unlocked: [] };
+    const res = await joinRoute.POST(new Request(`${ORIGIN}/api/e/${slug}/join`, { method: "POST", headers: { origin: ORIGIN, host: "photos.example.test", ...headers } }), {
+      params: Promise.resolve({ slug }),
+    });
+    return res.status;
+  };
   const gamesRoute = await import("@/app/api/e/[slug]/games/route");
   const vote = async (slug: string, photoId: unknown, headers: Record<string, string> = {}) => {
     const res = await voteRoute.POST(
@@ -88,7 +96,7 @@ async function app(extraEnv: Record<string, string> = {}) {
     return { status: res.status, json: (await res.json()) as Record<string, any> };
   };
 
-  return { events, photos, games, rules, reactions, spots, getDb, schema, challenges, event, reload, add, setStatus, join, who, vote, state };
+  return { events, photos, games, rules, reactions, spots, getDb, schema, eq, challenges, event, reload, add, setStatus, join, joinFresh, who, vote, state };
 }
 
 describe("challenge leaderboard", () => {
@@ -349,5 +357,60 @@ describe("the guests' vote API", () => {
     expect(accepted).toBe(60);
     expect(limited).toBe(10);
     expect(games.gamesState(party).vote!.total).toBe(60);
+  });
+
+  it("refuses a guest session made after the vote opened, until it is ten minutes old and sent a photo", async () => {
+    const { party, p1, add, join, vote, who, games, getDb, schema, eq } = await voting();
+    // An old session (before sessions were dated) and one from before the vote both vote.
+    join("before-dates", party.id);
+    expect((await vote(party.slug, p1.id)).status).toBe(200);
+    const opened = games.currentVote(party.id)!;
+    join("early", party.id);
+    who.since = opened.createdAt - 1;
+    expect((await vote(party.slug, p1.id)).status).toBe(200);
+    // A cookie thrown away for a fresh one after the vote opened: refused.
+    join("fresh", party.id);
+    who.since = Date.now();
+    expect(await vote(party.slug, p1.id)).toMatchObject({ status: 403, json: { error: "vote_not_eligible" } });
+    // Ten minutes on, still no photo: refused; with one sent (even waiting for approval): accepted.
+    getDb().update(schema.gameVotes).set({ createdAt: Date.now() - 3_600_000 }).where(eq(schema.gameVotes.id, opened.id)).run();
+    who.since = Date.now() - 11 * 60_000;
+    expect(await vote(party.slug, p1.id)).toMatchObject({ status: 403, json: { error: "vote_not_eligible" } });
+    add(party.id, "fresh", { status: "pending" });
+    expect((await vote(party.slug, p1.id)).status).toBe(200);
+    expect(games.gamesState(party).vote!.total).toBe(3);
+  });
+
+  it("keeps a ceiling per event when there is no address to key on", async () => {
+    const { party, p1, join, vote, games } = await voting();
+    let accepted = 0;
+    let limited = 0;
+    for (let i = 0; i < 130; i++) {
+      join(`direct-${i}`, party.id);
+      const { status } = await vote(party.slug, p1.id);
+      if (status === 200) accepted++;
+      if (status === 429) limited++;
+    }
+    expect(accepted).toBe(120);
+    expect(limited).toBe(10);
+    expect(games.gamesState(party).vote!.total).toBe(120);
+  });
+
+  it("limits the guest sessions made by joining, per event and per address", async () => {
+    const perIp = await voting({ TRUST_PROXY: "true" });
+    const fromOne = [];
+    for (let i = 0; i < 62; i++) fromOne.push(await perIp.joinFresh(perIp.party.slug, { "x-forwarded-for": "203.0.113.9" }));
+    expect(fromOne.slice(0, 60).every((s) => s === 200)).toBe(true);
+    expect(fromOne.slice(60)).toEqual([429, 429]);
+    // Another address still joins.
+    expect(await perIp.joinFresh(perIp.party.slug, { "x-forwarded-for": "203.0.113.10" })).toBe(200);
+  });
+
+  it("limits the guest sessions made by joining an event without an address", async () => {
+    const { party, joinFresh } = await voting();
+    const statuses = [];
+    for (let i = 0; i < 302; i++) statuses.push(await joinFresh(party.slug));
+    expect(statuses.slice(0, 300).every((s) => s === 200)).toBe(true);
+    expect(statuses.slice(300)).toEqual([429, 429]);
   });
 });

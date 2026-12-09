@@ -240,6 +240,22 @@ export function rankPlaces(hits: readonly ChallengeHit[], known: ReadonlySet<str
 
 // ---- Vote ----
 
+/** A guest session newer than the vote may still vote once it is this old and has sent a photo. */
+export const LATE_VOTER_MS = 10 * 60_000;
+
+/**
+ * Who may vote: a guest session that already existed when the vote opened
+ * (a cookie from before sessions were dated did too). A guest arriving later
+ * votes once their session is `LATE_VOTER_MS` old and has sent a photo to
+ * the event. A script that throws its cookie away for a fresh one then has
+ * to wait ten minutes and get a real image accepted per ballot, under the
+ * upload limits, instead of voting at once, again and again.
+ */
+export function voteEligibility(session: { since?: number }, voteOpenedAt: number, sentPhotos: number, now = Date.now()): boolean {
+  if (session.since === undefined || session.since < voteOpenedAt) return true;
+  return now - session.since >= LATE_VOTER_MS && sentPhotos > 0;
+}
+
 export interface Tally {
   photoId: string;
   position: number;

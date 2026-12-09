@@ -34,12 +34,13 @@ test.describe("live games in the admin and on the wall", () => {
     }
     await page.getByRole("switch", { name: "Photo of the night vote" }).click();
     await expect(page.getByRole("switch", { name: "Photo of the night vote" })).toHaveAttribute("aria-checked", "true");
+    // A guest already at the party when the vote opens.
+    const voter = await client(baseURL!);
+    await voter.post(`/api/e/${event.slug}/join`);
     await page.getByRole("button", { name: "Start the vote" }).click();
     await expect(page.getByText("Live results")).toBeVisible();
     await expect(page.getByText("0 votes cast")).toBeVisible();
 
-    const voter = await client(baseURL!);
-    await voter.post(`/api/e/${event.slug}/join`);
     expect((await voter.post(`/api/e/${event.slug}/games/vote`, { data: { photoId: ids[0] } })).status()).toBe(200);
     // The tab follows the vote live.
     await expect(page.getByText("1 vote cast")).toBeVisible({ timeout: 10_000 });
