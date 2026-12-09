@@ -1,9 +1,16 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
+import { count } from "drizzle-orm";
+import { oidcEnabled } from "@/lib/auth/oidc";
+import { getSchedule } from "@/lib/backupSchedule";
 import { config } from "@/lib/config";
+import { getDb } from "@/lib/db/client";
+import { events } from "@/lib/db/schema";
+import { mailEnabled } from "@/lib/mail/settings";
 import { deleteSetting, readSetting, writeSetting } from "@/lib/settings";
+import { updaterConfigured } from "@/lib/updater";
 import pkg from "../../../package.json";
-import { buildPing, firstPingAt, isInstanceId, nextPingAfter, PING_PATH, PING_TIMEOUT_MS, pingDue, statsArch, type PingBody } from "./settings";
+import { buildPing, eventsBucket, firstPingAt, isInstanceId, nextPingAfter, PING_PATH, PING_TIMEOUT_MS, pingDue, SAFE_USAGE, statsArch, type PingBody, type UsageSnapshot } from "./settings";
 
 /**
  * The instance's side of the anonymous statistics: on by default, with an
@@ -14,7 +21,9 @@ import { buildPing, firstPingAt, isInstanceId, nextPingAfter, PING_PATH, PING_TI
  * - `anonymous_stats_choice`: what an owner chose in the form or the notice,
  *   `on` or `off`. Absent means "never decided", the only case the default
  *   (on) applies to: an owner's "off" outlives restarts and upgrades.
- * - `anonymous_stats_notice`: the dashboard's one-time notice was answered.
+ * - `anonymous_stats_notice`: the dashboard's one-time notice was answered,
+ *   `answered:2` since the body gained its usage fields (an older `answered`
+ *   shows the notice once more).
  *
  * ANONYMOUS_STATS wins over all of it; a public demo never sends anything.
  */
@@ -22,6 +31,8 @@ import { buildPing, firstPingAt, isInstanceId, nextPingAfter, PING_PATH, PING_TI
 const KEY = "anonymous_stats";
 const CHOICE_KEY = "anonymous_stats_choice";
 const NOTICE_KEY = "anonymous_stats_notice";
+/** The notice's answer for the body as it is now; any other stored value shows it again. */
+const NOTICE_ANSWERED = "answered:2";
 
 interface StatsState {
   instance: string;
@@ -111,13 +122,39 @@ export function reconcileStats(now = Date.now(), random: () => number = Math.ran
 export function setStatsSharing(enabled: boolean, now = Date.now(), random: () => number = Math.random): boolean {
   if (config.demo.enabled || config.anonymousStats.fromEnv) return false;
   writeSetting(CHOICE_KEY, enabled ? "on" : "off");
-  writeSetting(NOTICE_KEY, "answered");
+  writeSetting(NOTICE_KEY, NOTICE_ANSWERED);
   reconcileStats(now, random);
   return true;
 }
 
+/** One usage field's value, or its safe value (and one debug line) when its source fails. */
+function read<K extends keyof UsageSnapshot>(field: K, source: () => UsageSnapshot[K]): UsageSnapshot[K] {
+  try {
+    return source();
+  } catch (error) {
+    console.debug(`[stats] ${field} unreadable: ${(error as Error).message}`);
+    return SAFE_USAGE[field];
+  }
+}
+
+/**
+ * The seven coarse usage fields, read from what is already in memory or one
+ * count query. Never throws: a source that fails gives the field's safe value.
+ */
+export function usageSnapshot(): UsageSnapshot {
+  return {
+    deploy: read("deploy", () => (process.env.GUESTROLL_DEPLOY === "docker" ? "docker" : "other")),
+    updater: read("updater", () => updaterConfigured()),
+    storage: read("storage", () => (config.storage.driver === "s3" ? "s3" : "local")),
+    mail: read("mail", () => mailEnabled()),
+    sso: read("sso", () => oidcEnabled()),
+    backups: read("backups", () => getSchedule().enabled),
+    events: read("events", () => eventsBucket(getDb().select({ n: count() }).from(events).get()?.n ?? 0)),
+  };
+}
+
 /** The exact body this instance sends (or would send, with `instance` once one is made). */
-export const pingBody = (instance: string): PingBody => buildPing(instance, pkg.version, process.arch);
+export const pingBody = (instance: string): PingBody => buildPing(instance, pkg.version, process.arch, usageSnapshot());
 
 /** The receiver's full address. */
 export const pingUrl = (): string => `${config.anonymousStats.url}${PING_PATH}`;
@@ -175,7 +212,7 @@ export async function maybeSendStats(now = Date.now(), fetcher: Fetcher = fetch,
  */
 export function announceStats(now = Date.now()): boolean {
   const on = reconcileStats(now) !== null;
-  if (on) console.log("[stats] anonymous statistics are on (once a day: version, arch, random id) — set ANONYMOUS_STATS=false to turn them off");
+  if (on) console.log("[stats] anonymous statistics are on (once a day: version, arch, random id, coarse usage) — set ANONYMOUS_STATS=false to turn them off");
   return on;
 }
 
@@ -190,22 +227,23 @@ export function statsForForm() {
     userAgent: pingUserAgent(),
     version: pkg.version,
     arch: statsArch(process.arch),
+    usage: usageSnapshot(),
   };
 }
 
 export type StatsFormState = ReturnType<typeof statsForForm>;
 
-/** "OK" on the dashboard's notice: it never shows again. */
-export const dismissStatsNotice = (): void => writeSetting(NOTICE_KEY, "answered");
+/** "OK" on the dashboard's notice: it doesn't show again while the body stays the same. */
+export const dismissStatsNotice = (): void => writeSetting(NOTICE_KEY, NOTICE_ANSWERED);
 
 /**
- * Whether the dashboard shows the one-time notice that statistics are sent:
- * to an owner, while sharing is on by default (an owner who chose already
- * knows; ANONYMOUS_STATS is the operator's own decision), until answered.
- * Never in a demo.
+ * Whether the dashboard shows the notice that statistics are sent: to an
+ * owner, while sharing is on (by default or by an owner's choice, since what
+ * is sent changed after some owners chose; ANONYMOUS_STATS is the operator's
+ * own decision), until answered for the current body. Never in a demo.
  */
 export function statsNoticeAllowed(role: "owner" | "organizer"): boolean {
-  if (role !== "owner" || config.demo.enabled || statsSource() !== "default") return false;
-  if (readSetting(NOTICE_KEY)) return false;
+  if (role !== "owner" || config.demo.enabled || statsSource() === "env") return false;
+  if (readSetting(NOTICE_KEY) === NOTICE_ANSWERED) return false;
   return reconcileStats() !== null;
 }

@@ -191,7 +191,8 @@ available*), and **Admin → Settings → System** shows its release notes.
 
 From 0.9.0 on, the instance also sends [anonymous
 statistics](security.md#anonymous-statistics) once a day (a random identifier,
-the version and the processor type), on by default and after upgrading too:
+the version and the processor type; from 0.10.0, a few coarse usage
+indications too), on by default and after upgrading too:
 the log says so at startup with a `[stats]` line. Set `ANONYMOUS_STATS=false`
 before upgrading to send nothing at all, or turn them off afterwards in
 **Admin → Settings → System**.

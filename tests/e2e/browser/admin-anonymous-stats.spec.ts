@@ -16,7 +16,37 @@ const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f
 const NO_STATS_URL = "https://127.0.0.1:9";
 // The first scheduler tick runs 5 s after start, then every second here; the first ping waits up to 30 s more.
 const PING_TIMEOUT = 60_000;
-const STARTUP_LINE = "[stats] anonymous statistics are on (once a day: version, arch, random id) — set ANONYMOUS_STATS=false to turn them off";
+const STARTUP_LINE = "[stats] anonymous statistics are on (once a day: version, arch, random id, coarse usage) — set ANONYMOUS_STATS=false to turn them off";
+const KEYS = ["instance", "version", "arch", "deploy", "updater", "storage", "mail", "sso", "backups", "events"];
+const USAGE_KEYS = KEYS.slice(3);
+
+interface Usage {
+  deploy: string;
+  updater: boolean;
+  storage: string;
+  mail: boolean;
+  sso: boolean;
+  backups: boolean;
+  events: string;
+}
+
+/** What a server started by `spawnServer` reports with nothing optional configured and no event. */
+const PLAIN_USAGE: Usage = { deploy: "other", updater: false, storage: "local", mail: false, sso: false, backups: false, events: "0" };
+// The sources of the usage fields, cleared so the developer's shell can't change what a spawned server reports.
+const PLAIN_USAGE_ENV = { GUESTROLL_DEPLOY: "", UPDATER_URL: "", UPDATER_TOKEN: "", STORAGE_DRIVER: "local", SMTP_HOST: "", OIDC_ISSUER: "", BACKUP_CRON: "" };
+
+/** The exact body for this id and usage, with the keys in the order sent. */
+const bodyOf = (instance: string, usage: Usage) =>
+  JSON.stringify({ instance, version: VERSION, arch: ARCH, deploy: usage.deploy, updater: usage.updater, storage: usage.storage, mail: usage.mail, sso: usage.sso, backups: usage.backups, events: usage.events });
+
+/** Each usage field is one of its documented values. */
+function expectUsageShape(usage: Usage) {
+  expect(Object.keys(usage).sort()).toEqual([...USAGE_KEYS].sort());
+  expect(["docker", "other"]).toContain(usage.deploy);
+  expect(["local", "s3"]).toContain(usage.storage);
+  expect(["0", "1-5", "6-20", "21+"]).toContain(usage.events);
+  for (const key of ["updater", "mail", "sso", "backups"] as const) expect(typeof usage[key]).toBe("boolean");
+}
 
 const LOCALES = ["en", "fr", "it", "es", "de"] as const;
 const en = messages.en.admin.anonymousStats;
@@ -39,8 +69,12 @@ test.describe("anonymous statistics on the suite's server", () => {
       userAgent: `guestroll/${VERSION}`,
       version: VERSION,
       arch: ARCH,
+      usage: state.usage,
     });
     expect(state.instance).toMatch(UUID_V4);
+    expectUsageShape(state.usage);
+    // The suite's server: SMTP set, nothing else optional.
+    expect(state.usage).toMatchObject({ deploy: "other", updater: false, storage: "local", mail: true, sso: false, backups: false });
 
     const { api: organizer } = await newOrganizer(host, baseURL!);
     expect((await organizer.get("/api/admin/anonymous-stats")).status()).toBe(403);
@@ -66,7 +100,7 @@ test.describe("anonymous statistics on the suite's server", () => {
   for (const locale of LOCALES) {
     test(`the System section reads in ${locale}, on, with the exact request`, async ({ page, baseURL }) => {
       const m = messages[locale].admin.anonymousStats;
-      const { instance } = await (await (await admin(baseURL!)).get("/api/admin/anonymous-stats")).json();
+      const { instance, usage } = await (await (await admin(baseURL!)).get("/api/admin/anonymous-stats")).json();
       await signInPage(page, baseURL!, { locale });
       await page.goto("/admin/settings/system");
       const section = page.locator("#anonymous-stats");
@@ -78,9 +112,11 @@ test.describe("anonymous statistics on the suite's server", () => {
       await expect(section.getByText(m.receiverOther)).toBeVisible();
       await expect(section.getByText(m.receiver)).toHaveCount(0);
       await expect(section.getByText(m.standardHeaders)).toBeVisible();
-      await expect(section.locator("[data-stats-preview]")).toHaveText(
-        `POST ${NO_STATS_URL}/v1/ping\nContent-Type: application/json\nUser-Agent: guestroll/${VERSION}\n\n${JSON.stringify({ instance, version: VERSION, arch: ARCH })}`,
-      );
+      // The ten keys, in the order sent.
+      const preview = section.locator("[data-stats-preview]");
+      await expect(preview).toHaveText(`POST ${NO_STATS_URL}/v1/ping\nContent-Type: application/json\nUser-Agent: guestroll/${VERSION}\n\n${bodyOf(instance, usage)}`);
+      const shown = JSON.parse((await preview.textContent())!.split("\n\n")[1]) as Record<string, unknown>;
+      expect(Object.keys(shown)).toEqual(KEYS);
     });
   }
 });
@@ -97,7 +133,7 @@ async function spawnServer(env: Record<string, string>, dir = fs.mkdtempSync(pat
     probe.listen(port, "127.0.0.1", () => probe.close(() => resolve()));
   });
   const child = spawn(process.execPath, ["scripts/start.mjs"], {
-    env: { ...process.env, PORT: String(port), HOSTNAME: "127.0.0.1", DATA_DIR: dir, ADMIN_PASSWORD, ADMIN_EMAIL, SECURE_COOKIES: "false", UPDATE_CHECK: "false", DEFAULT_LOCALE: "en", SCHEDULER_INTERVAL_SECONDS: "1", ...env },
+    env: { ...process.env, ...PLAIN_USAGE_ENV, PORT: String(port), HOSTNAME: "127.0.0.1", DATA_DIR: dir, ADMIN_PASSWORD, ADMIN_EMAIL, SECURE_COOKIES: "false", UPDATE_CHECK: "false", DEFAULT_LOCALE: "en", SCHEDULER_INTERVAL_SECONDS: "1", ...env },
     stdio: ["ignore", "pipe", "pipe"],
     // Its own process group: start.mjs runs the server as a child, and both must go on stop().
     detached: true,
@@ -144,8 +180,8 @@ async function expectStill(receiver: FakeStatsReceiver, count: number, ms = 8_00
   expect(receiver.requests).toHaveLength(count);
 }
 
-/** The request the receiver got must be exactly the documented ping, with this id. */
-function expectPing(receiver: FakeStatsReceiver, index: number, instance: string) {
+/** The request the receiver got must be exactly the documented ping, with this id and usage. */
+function expectPing(receiver: FakeStatsReceiver, index: number, instance: string, usage: Usage = PLAIN_USAGE) {
   const request = receiver.requests[index];
   expect(request.method).toBe("POST");
   expect(request.path).toBe("/v1/ping");
@@ -156,7 +192,8 @@ function expectPing(receiver: FakeStatsReceiver, index: number, instance: string
   expect(request.headers.referer).toBeUndefined();
   expect(request.headers["x-forwarded-for"]).toBeUndefined();
   expect(request.headers["cache-control"]).toBeUndefined();
-  expect(request.body).toBe(JSON.stringify({ instance, version: VERSION, arch: ARCH }));
+  expect(request.body).toBe(bodyOf(instance, usage));
+  expect(Object.keys(JSON.parse(request.body))).toEqual(KEYS);
   expect(receiver.valid(request)).toBe(true);
 }
 
@@ -296,19 +333,22 @@ test.describe("anonymous statistics sent to a receiver", () => {
     await server.ready();
     await expect.poll(() => receiver.requests.length, { timeout: PING_TIMEOUT }).toBe(1);
     const on = await state(await admin(server.url));
-    expect(on).toMatchObject({ source: "default", enabled: true });
-    expectPing(receiver, 0, on.instance);
+    expect(on).toMatchObject({ source: "default", enabled: true, usage: { ...PLAIN_USAGE, events: "1-5" } });
+    // The event made before the upgrade counts, as a range only.
+    expectPing(receiver, 0, on.instance, { ...PLAIN_USAGE, events: "1-5" });
   });
 
-  test("ANONYMOUS_STATS=true: locked on, no notice", async ({ page }) => {
+  test("ANONYMOUS_STATS=true: locked on, no notice; the usage fields follow the configuration", async ({ page }) => {
     test.setTimeout(120_000);
-    server = await spawnServer({ ...receiver.env, ANONYMOUS_STATS: "true" });
+    // As in the official image, with scheduled backups.
+    server = await spawnServer({ ...receiver.env, ANONYMOUS_STATS: "true", GUESTROLL_DEPLOY: "docker", BACKUP_CRON: "0 3 * * *" });
     await server.ready();
     const host = await admin(server.url);
     await expect.poll(() => receiver.requests.length, { timeout: PING_TIMEOUT }).toBe(1);
     const on = await state(host);
-    expect(on).toMatchObject({ source: "env", enabled: true });
-    expectPing(receiver, 0, on.instance);
+    const usage = { ...PLAIN_USAGE, deploy: "docker", backups: true };
+    expect(on).toMatchObject({ source: "env", enabled: true, usage });
+    expectPing(receiver, 0, on.instance, usage);
 
     await signInPageAt(page, server.url);
     await page.goto(`${server.url}/admin/settings/system`);

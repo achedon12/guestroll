@@ -4,8 +4,9 @@
  * it runs and on which processor. Pure (no server API): read by the
  * configuration at startup, the scheduler, the admin route and the form.
  *
- * The whole message is `buildPing`'s three keys. Nothing else is ever added:
- * no event, photo or guest count, no address, name, email or host name.
+ * The whole message is `buildPing`'s keys: instance, version, arch, and seven
+ * coarse usage fields. Nothing else is ever added: no exact count, no
+ * address, name, email, host name or free text.
  */
 import { parseTrackerUrl } from "../analytics/settings";
 
@@ -25,10 +26,42 @@ const DAY_MS = 24 * 3_600_000;
 
 export type StatsArch = "amd64" | "arm64" | "other";
 
-export interface PingBody {
+/** How many events the instance holds, only ever as one of these four ranges. */
+export type EventsBucket = "0" | "1-5" | "6-20" | "21+";
+
+/** The coarse usage fields: two or four possible values each, never a number or free text. */
+export interface UsageSnapshot {
+  /** `docker` in the official image (GUESTROLL_DEPLOY=docker), `other` otherwise. */
+  deploy: "docker" | "other";
+  /** The optional updater container is configured. */
+  updater: boolean;
+  /** Where photos live. */
+  storage: "local" | "s3";
+  /** SMTP is configured. */
+  mail: boolean;
+  /** Single sign-on (OpenID Connect) is on. */
+  sso: boolean;
+  /** Scheduled backups are on. */
+  backups: boolean;
+  /** The number of events, archived ones included, as a range. */
+  events: EventsBucket;
+}
+
+/** What every usage field reads as when its source can't be read: the plainest value. */
+export const SAFE_USAGE: UsageSnapshot = { deploy: "other", updater: false, storage: "local", mail: false, sso: false, backups: false, events: "0" };
+
+export interface PingBody extends UsageSnapshot {
   instance: string;
   version: string;
   arch: StatsArch;
+}
+
+/** The range a number of events falls in; anything that isn't a positive number is "0". */
+export function eventsBucket(n: number): EventsBucket {
+  if (!(n >= 1)) return "0";
+  if (n <= 5) return "1-5";
+  if (n <= 20) return "6-20";
+  return "21+";
 }
 
 const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -43,9 +76,20 @@ export function statsArch(nodeArch: string): StatsArch {
   return "other";
 }
 
-/** The exact body sent: these three keys, in this order, and nothing else. */
-export function buildPing(instance: string, version: string, nodeArch: string): PingBody {
-  return { instance, version, arch: statsArch(nodeArch) };
+/** The exact body sent: these ten keys, in this order, and nothing else. */
+export function buildPing(instance: string, version: string, nodeArch: string, usage: UsageSnapshot): PingBody {
+  return {
+    instance,
+    version,
+    arch: statsArch(nodeArch),
+    deploy: usage.deploy,
+    updater: usage.updater,
+    storage: usage.storage,
+    mail: usage.mail,
+    sso: usage.sso,
+    backups: usage.backups,
+    events: usage.events,
+  };
 }
 
 /**

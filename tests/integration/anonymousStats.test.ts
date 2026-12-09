@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import pkg from "../../package.json";
 import { freshEnv } from "../helpers/env";
@@ -9,9 +10,12 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+/** The sources of the usage fields, cleared so the developer's shell can't change them. */
+const PLAIN_USAGE_ENV = { GUESTROLL_DEPLOY: "", UPDATER_URL: "", UPDATER_TOKEN: "", STORAGE_DRIVER: "local", SMTP_HOST: "", OIDC_ISSUER: "", BACKUP_CRON: "" };
+
 /** A production server (the default applies there only), with `env` on top. */
 async function load(env: Record<string, string> = {}) {
-  const fresh = await freshEnv({ NODE_ENV: "production", ...env });
+  const fresh = await freshEnv({ NODE_ENV: "production", ...PLAIN_USAGE_ENV, ...env });
   cleanup = fresh.cleanup;
   return { ...(await import("@/lib/anonymousStats/server")), settings: await import("@/lib/settings") };
 }
@@ -70,8 +74,9 @@ describe("anonymous statistics", () => {
     expect(call.init.cache).toBeUndefined();
     expect(call.init.signal).toBeInstanceOf(AbortSignal);
     const arch = process.arch === "x64" ? "amd64" : process.arch === "arm64" ? "arm64" : "other";
-    expect(call.init.body).toBe(JSON.stringify({ instance, version: pkg.version, arch }));
-    expect(Object.keys(JSON.parse(String(call.init.body)))).toEqual(["instance", "version", "arch"]);
+    const usage = { deploy: "other", updater: false, storage: "local", mail: false, sso: false, backups: false, events: "0" };
+    expect(call.init.body).toBe(JSON.stringify({ instance, version: pkg.version, arch, ...usage }));
+    expect(Object.keys(JSON.parse(String(call.init.body)))).toEqual(["instance", "version", "arch", "deploy", "updater", "storage", "mail", "sso", "backups", "events"]);
 
     // Ticks later the same day: nothing.
     for (const later of [NOON + 60_000, NOON + 3_600_000, Date.UTC(2026, 11, 8, 23, 59)]) expect(await maybeSendStats(later, fetcher)).toBe("waiting");
@@ -97,7 +102,7 @@ describe("anonymous statistics", () => {
     const { announceStats } = await load();
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
     expect(announceStats()).toBe(true);
-    expect(log).toHaveBeenCalledWith("[stats] anonymous statistics are on (once a day: version, arch, random id) — set ANONYMOUS_STATS=false to turn them off");
+    expect(log).toHaveBeenCalledWith("[stats] anonymous statistics are on (once a day: version, arch, random id, coarse usage) — set ANONYMOUS_STATS=false to turn them off");
     log.mockClear();
     const off = await restart({ ANONYMOUS_STATS: "false" });
     expect(off.announceStats()).toBe(false);
@@ -274,21 +279,87 @@ describe("anonymous statistics", () => {
   });
 
   it("tell owners once while on by default, until answered", async () => {
-    const { dismissStatsNotice, statsNoticeAllowed } = await load();
+    const { dismissStatsNotice, statsNoticeAllowed, settings } = await load();
     expect(statsNoticeAllowed("organizer")).toBe(false);
     expect(statsNoticeAllowed("owner")).toBe(true);
     dismissStatsNotice();
     expect(statsNoticeAllowed("owner")).toBe(false);
+    expect(settings.readSetting("anonymous_stats_notice")).toBe("answered:2");
   });
 
-  it("don't tell an owner who already chose, nor when the environment decides", async () => {
-    const { setStatsSharing, statsNoticeAllowed } = await load();
+  it("tell owners once more after the body gained its usage fields, even an owner who chose on", async () => {
+    const { setStatsSharing, statsNoticeAllowed, settings } = await load();
+    // Answered before the usage fields: "answered" only, on by default or by choice.
+    settings.writeSetting("anonymous_stats_notice", "answered");
+    expect(statsNoticeAllowed("owner")).toBe(true);
+    settings.writeSetting("anonymous_stats_choice", "on");
+    expect(statsNoticeAllowed("owner")).toBe(true);
+    expect(statsNoticeAllowed("organizer")).toBe(false);
+    // Answering again (OK, or the switch) settles it for this body.
     setStatsSharing(true);
+    expect(statsNoticeAllowed("owner")).toBe(false);
+    const restarted = await restart();
+    expect(restarted.statsNoticeAllowed("owner")).toBe(false);
+  });
+
+  it("don't tell an owner who turned them off, nor when the environment decides", async () => {
+    const { setStatsSharing, statsNoticeAllowed, settings } = await load();
+    setStatsSharing(false);
+    settings.writeSetting("anonymous_stats_notice", "answered");
     expect(statsNoticeAllowed("owner")).toBe(false);
     for (const value of ["true", "false"]) {
       const env = await restart({ ANONYMOUS_STATS: value });
       env.settings.deleteSetting("anonymous_stats_notice");
       expect(env.statsNoticeAllowed("owner")).toBe(false);
+      env.settings.writeSetting("anonymous_stats_notice", "answered");
+      expect(env.statsNoticeAllowed("owner")).toBe(false);
     }
+  });
+
+  it("send the usage fields from the configuration, and the number of events only as a range", async () => {
+    const { usageSnapshot, statsForForm, pingBody } = await load({
+      GUESTROLL_DEPLOY: "docker",
+      UPDATER_URL: "http://updater:9900",
+      UPDATER_TOKEN: "a-long-random-updater-token-0123456789",
+      STORAGE_DRIVER: "s3",
+      S3_ENDPOINT: "https://s3.example.test",
+      S3_BUCKET: "photos",
+      S3_ACCESS_KEY_ID: "key",
+      S3_SECRET_ACCESS_KEY: "secret",
+      SMTP_HOST: "smtp.example.test",
+      OIDC_ISSUER: "https://sso.example.test",
+      OIDC_CLIENT_ID: "guestroll",
+      OIDC_CLIENT_SECRET: "secret",
+      BACKUP_CRON: "0 3 * * *",
+    });
+    expect(usageSnapshot()).toEqual({ deploy: "docker", updater: true, storage: "s3", mail: true, sso: true, backups: true, events: "0" });
+    const events = await import("@/lib/events");
+    events.createEvent({ name: "One" });
+    expect(usageSnapshot().events).toBe("1-5");
+    for (let i = 0; i < 5; i++) events.createEvent({ name: `More ${i}` });
+    expect(usageSnapshot().events).toBe("6-20");
+    expect(statsForForm().usage).toEqual(usageSnapshot());
+    const body = pingBody("4f1d9a3e-0c2b-4d7a-9e51-8a6b2c3d4e5f");
+    expect(JSON.stringify(body)).not.toMatch(/example|photos|secret|guestroll-|"6"/);
+  });
+
+  it("only take \"docker\" as the deployment, anything else is \"other\"", async () => {
+    for (const value of ["Docker", "podman", "1"]) {
+      const { usageSnapshot } = cleanup ? await restart({ GUESTROLL_DEPLOY: value }) : await load({ GUESTROLL_DEPLOY: value });
+      expect(usageSnapshot().deploy).toBe("other");
+    }
+  });
+
+  it("send a field's plainest value, with one debug line, when its source fails, and still ping", async () => {
+    const { maybeSendStats, usageSnapshot } = await load();
+    const { getDb } = await import("@/lib/db/client");
+    getDb().run(sql`ALTER TABLE events RENAME TO events_away`);
+    const debug = vi.spyOn(console, "debug").mockImplementation(() => {});
+    expect(usageSnapshot()).toEqual({ deploy: "other", updater: false, storage: "local", mail: false, sso: false, backups: false, events: "0" });
+    expect(debug).toHaveBeenCalledTimes(1);
+    expect(String(debug.mock.calls[0][0])).toMatch(/^\[stats\] events unreadable: /);
+    const { calls, fetcher } = receiver();
+    expect(await maybeSendStats(NOON, fetcher, () => 0)).toBe("sent");
+    expect(JSON.parse(String(calls[0].init.body)).events).toBe("0");
   });
 });

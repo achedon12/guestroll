@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildPing,
   DEFAULT_STATS_URL,
+  eventsBucket,
   FIRST_PING_JITTER_MS,
   firstPingAt,
   isInstanceId,
@@ -9,18 +10,59 @@ import {
   parseStatsFlag,
   parseStatsUrl,
   pingDue,
+  SAFE_USAGE,
   statsArch,
   statsFromEnv,
+  type UsageSnapshot,
 } from "@/lib/anonymousStats/settings";
 
 const DAY = 24 * 3_600_000;
 const ID = "4f1d9a3e-0c2b-4d7a-9e51-8a6b2c3d4e5f";
 
+const USAGE: UsageSnapshot = { deploy: "docker", updater: false, storage: "local", mail: true, sso: false, backups: true, events: "1-5" };
+const KEYS = ["instance", "version", "arch", "deploy", "updater", "storage", "mail", "sso", "backups", "events"];
+
 describe("the ping", () => {
-  it("holds exactly instance, version and arch, in that order", () => {
-    const body = buildPing(ID, "0.9.0", "x64");
-    expect(Object.keys(body)).toEqual(["instance", "version", "arch"]);
-    expect(JSON.stringify(body)).toBe(`{"instance":"${ID}","version":"0.9.0","arch":"amd64"}`);
+  it("holds exactly instance, version, arch and the seven usage fields, in that order", () => {
+    const body = buildPing(ID, "0.10.0", "x64", USAGE);
+    expect(Object.keys(body)).toEqual(KEYS);
+    expect(JSON.stringify(body)).toBe(
+      `{"instance":"${ID}","version":"0.10.0","arch":"amd64","deploy":"docker","updater":false,"storage":"local","mail":true,"sso":false,"backups":true,"events":"1-5"}`,
+    );
+  });
+
+  it("keeps the same order and nothing more, whatever order or extra keys the usage comes with", () => {
+    const shuffled = { events: "21+", backups: false, sso: true, mail: false, storage: "s3", updater: true, deploy: "other", count: 42, host: "example.org" } as unknown as UsageSnapshot;
+    const body = buildPing(ID, "0.10.0", "arm64", shuffled);
+    expect(Object.keys(body)).toEqual(KEYS);
+    expect(body).toEqual({ instance: ID, version: "0.10.0", arch: "arm64", deploy: "other", updater: true, storage: "s3", mail: false, sso: true, backups: false, events: "21+" });
+  });
+
+  it("stays small, low-entropy and free of numbers: booleans and short enumerations only", () => {
+    const body = buildPing(ID, "0.10.0", "x64", USAGE);
+    expect(JSON.stringify(body).length).toBeLessThan(300);
+    for (const key of ["updater", "mail", "sso", "backups"] as const) expect(typeof body[key]).toBe("boolean");
+    for (const key of ["deploy", "storage", "events"] as const) expect(typeof body[key]).toBe("string");
+  });
+
+  it("falls back to the plainest value of each field", () => {
+    expect(SAFE_USAGE).toEqual({ deploy: "other", updater: false, storage: "local", mail: false, sso: false, backups: false, events: "0" });
+  });
+
+  it.each([
+    [0, "0"],
+    [1, "1-5"],
+    [5, "1-5"],
+    [6, "6-20"],
+    [20, "6-20"],
+    [21, "21+"],
+    [10_000, "21+"],
+    [-1, "0"],
+    [Number.NaN, "0"],
+    [Number.POSITIVE_INFINITY, "21+"],
+    [Number.NEGATIVE_INFINITY, "0"],
+  ])("buckets %d events as %j", (n, bucket) => {
+    expect(eventsBucket(n)).toBe(bucket);
   });
 
   it.each([

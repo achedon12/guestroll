@@ -37,7 +37,9 @@ RUN apk upgrade --no-cache && apk add --no-cache libstdc++ su-exec tzdata && mkd
 # KEEP_ALIVE_TIMEOUT (read by server.js): idle connections stay open longer than
 # reverse proxies keep them (nginx 60 s, Traefik 90 s, Caddy 2 min), or a proxy
 # reusing one that Node already closed (after 5 s by default) answers 502.
+# GUESTROLL_DEPLOY: the anonymous statistics' "deploy" field says "docker".
 ENV NODE_ENV=production \
+    GUESTROLL_DEPLOY=docker \
     NEXT_TELEMETRY_DISABLED=1 \
     PORT=3000 \
     HOSTNAME=0.0.0.0 \

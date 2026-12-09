@@ -5,11 +5,14 @@ import { useT } from "@/components/I18nProvider";
 import { StatusMessage, Switch } from "@/components/ui";
 import { ApiError, api } from "@/lib/client/api";
 import type { StatsFormState } from "@/lib/anonymousStats/server";
-import { DEFAULT_STATS_URL, PING_PATH } from "@/lib/anonymousStats/settings";
+import { DEFAULT_STATS_URL, PING_PATH, type UsageSnapshot } from "@/lib/anonymousStats/settings";
 import { errorText } from "@/lib/i18n/errors";
 import { SettingsSection } from "./settings/SettingsSection";
 
 export const ANONYMOUS_STATS_SECTION_ID = "anonymous-stats";
+
+/** The usage fields in the order `buildPing` sends them. */
+const usageInOrder = ({ deploy, updater, storage, mail, sso, backups, events }: UsageSnapshot): UsageSnapshot => ({ deploy, updater, storage, mail, sso, backups, events });
 
 /**
  * Settings → System: the anonymous statistics, on by default, and their off switch. The
@@ -39,10 +42,10 @@ export function AnonymousStatsSettings({ initial }: { initial: StatsFormState })
     }
   }
 
-  // The same bytes the server sends: JSON.stringify of the same three keys, in the same order.
+  // The same bytes the server sends: JSON.stringify of the same ten keys, in the same order.
   // Locked off by ANONYMOUS_STATS, no id will be made from here: say so instead of "made when turned on".
   const placeholder = t(fromEnv && !state.enabled ? "admin.anonymousStats.newIdLocked" : "admin.anonymousStats.newId");
-  const body = JSON.stringify({ instance: state.instance ?? placeholder, version: state.version, arch: state.arch });
+  const body = JSON.stringify({ instance: state.instance ?? placeholder, version: state.version, arch: state.arch, ...usageInOrder(state.usage) });
 
   return (
     <SettingsSection id={ANONYMOUS_STATS_SECTION_ID} title={t("admin.anonymousStats.title")} description={t("admin.anonymousStats.lead")}>
