@@ -107,6 +107,59 @@ formula (`=`, `+`, `-`, `@`) is kept as text.
   connected to, unless `CLOUD_ALLOW_PRIVATE=true` (for a Nextcloud at home).
 - Only owners set it up; an event's admins send its album.
 
+## Photo library sync
+
+Copies of an event's photos to the hosts' Immich or Nextcloud (see
+[Photo library sync](photo-library.md)).
+
+- **Owners only**, for the destinations and for each event's sync: an
+  organizer neither sees nor changes them, and a public demo refuses both.
+- **Secrets**: the Immich API key and the WebDAV password are encrypted at
+  rest like the SMTP password, never sent back to the browser (which only
+  learns that one is saved), never written to the logs, and kept for the same
+  server (and account) only: pointing a destination at another address asks
+  for the secret again, so an owner can't send the saved one to a server of
+  theirs. Error messages shown in the admin come from the status code or the
+  server's own short message, never from the request. An Immich key limited to
+  `asset.upload`, `album.create`, `album.read`, `albumAsset.create` and
+  `user.read`, and a Nextcloud app password, are recommended over full access.
+- **Backups** hold them as they hold the other secrets: encrypted in the
+  database, with the generated session secret that decrypts them (see
+  [Backups](#backups)).
+- **Private networks allowed, on purpose.** These servers usually run at home
+  or next to Guestroll (an Immich in the same Docker network is a `172.x`
+  address), so unlike webhooks and the cloud export, the sync reaches private
+  addresses (`10/8`, `172.16/12`, `192.168/16`, `100.64/10`, `fc00::/7`) by
+  default. `LIBRARY_ALLOW_LAN=false` turns that off.
+- **The server itself is refused by default**: the loopback (`127/8`, `::1`),
+  where Guestroll's own services and the updater listen, unless the operator
+  sets `LIBRARY_ALLOW_LOOPBACK=true` (an Immich on the same host with
+  `network_mode: host`). **Always refused**, whatever the settings:
+  link-local addresses (`169.254/16`, `fe80::/10`, where cloud providers
+  answer their metadata service), `0.0.0.0/8`, `::`, multicast and reserved
+  ranges, and the metadata addresses `100.100.100.200` and `fd00:ec2::254`.
+  Every spelling counts, IPv4 inside IPv6 included.
+- The check runs on the address actually connected to: the connection's own
+  DNS lookup refuses a name if any of its addresses is refused, so a name
+  can't answer differently between a check and the connection (DNS
+  rebinding). Redirects are never followed, so a server can't send the
+  request on to a refused address; a redirect is an error saying so. The
+  trade-off: an owner can have the server send HTTP requests to machines of its
+  private network. Owners already run the instance (backups, updates), and the
+  requests only go to the address they typed, with the photos and credentials
+  they configured.
+- **The connection test repeats nothing it was answered.** Until an address
+  has answered Immich's version request like Immich, the test reports only the
+  HTTP status ("This address answered HTTP 500: it isn't an Immich server"),
+  and its later messages are Guestroll's own. A test aimed at an internal page
+  can't be used to read it. The WebDAV test reports status codes only.
+- Only `http` and `https`, no credentials inside the address. Every request has a deadline
+  counted from its start: 15 seconds for an API call, 2 minutes for an upload
+  (longer for a large video, at 250 kB/s at least).
+- **What leaves**: the originals of published photos (never pending or hidden
+  ones), their file name (time, the guest's name as a slug, a piece of the id)
+  and the album or folder name. Nothing is ever deleted on the other side.
+
 ## Invitations
 
 - An invitation link carries a 32-character random token; only its SHA-256 is

@@ -81,6 +81,7 @@ Three minutes: a guest taking photos, the hosts' admin, the QR code designer, th
 - 🔑 **Gallery links**: a private link + password to the album, for family or for guests afterwards. Expiry, view-only or downloads, revocable.
 - 🎁 **Souvenir album**: a best of the party made when the event ends (your favorites, the guests' hearts, the sharpest shots, spread over guests and tables). Review it, then publish it with a password-protected link and a thank-you email to the guests.
 - ✉️ **Automatic emails** through your SMTP server: when uploads close, a summary for you and the album link for guests who asked for it. You choose what goes out.
+- 🏞️ **Photo library sync**: published photos copied as they arrive into your own **Immich** album or **Nextcloud** folder (servers at home work), retried when the server is away, never sent twice, never deleted there. See [Photo library sync](docs/photo-library.md).
 - 🔔 Admin alerts by email or **webhook** (ntfy, Discord, Slack, signed JSON for Home Assistant): photos waiting for approval, new guestbook messages, failed sign-ins, disk almost full.
 
 **For whoever runs the server**

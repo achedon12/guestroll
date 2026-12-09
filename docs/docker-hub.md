@@ -89,7 +89,8 @@ the whole album and a slideshow video; stats; **gallery links** protected by a
 password; **automatic emails** at the end of an event (summary for you, album
 link for guests who opted in); a **souvenir album** made when the event ends,
 a best of the party that the hosts review and publish to the guests with a
-thank-you email; admin alerts by email or webhook.
+thank-you email; published photos copied as they arrive into your own
+**Immich** album or **Nextcloud** folder; admin alerts by email or webhook.
 
 **For whoever runs it**: one container, SQLite and a folder of files in one
 volume, or photos in any S3-compatible bucket; backup and restore from the

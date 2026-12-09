@@ -53,6 +53,8 @@ export default defineConfig({
       RATE_LIMIT_LOGIN_PER_MINUTE: "50",
       // The webhook receiver in the tests listens on 127.0.0.1.
       WEBHOOK_ALLOW_PRIVATE: "true",
+      // So do the fake Immich and WebDAV servers of the library sync tests (the loopback is off by default).
+      LIBRARY_ALLOW_LOOPBACK: "true",
       METRICS_TOKEN: "e2e-metrics-token-0123456789",
       // Small, so the size limit can be tested without sending 25 MB.
       MAX_UPLOAD_MB: "2",

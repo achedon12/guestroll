@@ -147,7 +147,9 @@ asked to add one (it can wait); once added, the username no longer signs in.
 | `TRUST_PROXY` | `false` | Read the client IP from `X-Forwarded-For` and the host from `X-Forwarded-Host`. Turn it on **only** behind a reverse proxy you control, or rate limits can be dodged with a forged header. |
 | `SECURE_COOKIES` | `true` in production | Cookies only travel over HTTPS. Set to `false` only to test over plain HTTP on a local network. |
 | `WEBHOOK_ALLOW_PRIVATE` | `false` | Let webhooks reach private, loopback and link-local addresses (a self-hosted ntfy or Home Assistant on your network). Off, a webhook to such an address fails with a message saying so: an owner's webhook can't probe the server's own network or cloud metadata. |
-| `CLOUD_ALLOW_PRIVATE` | `false` | Let the cloud export reach a WebDAV server on your own network (a Nextcloud at home). Off, such an address is refused, like for webhooks. |
+| `CLOUD_ALLOW_PRIVATE` | `false` | Let the cloud export reach a WebDAV server on your own network (a Nextcloud at home). Off, such an address is refused, like for webhooks. The [photo library sync](photo-library.md) has its own two settings, below. |
+| `LIBRARY_ALLOW_LAN` | `true` | Let the [photo library sync](photo-library.md) reach private networks: `10/8`, `172.16/12` (a Docker network), `192.168/16`, `100.64/10`, `fc00::/7`, where an Immich or a Nextcloud usually runs. `false` limits it to public addresses. |
+| `LIBRARY_ALLOW_LOOPBACK` | `false` | Also let it reach the machine Guestroll runs on (`127.0.0.1`, `::1`): for an Immich on the same host with `network_mode: host`. Link-local addresses (`169.254/16`, `fe80::/10`, cloud metadata) and reserved ranges stay refused whatever these say. See [Security](security.md#photo-library-sync). |
 
 ## Metrics
 

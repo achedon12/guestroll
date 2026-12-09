@@ -7,6 +7,7 @@ import { processWebhooks } from "@/lib/webhooks/queue";
 import { cleanTempFiles } from "@/lib/backup";
 import { analysePending } from "@/lib/images/backfill";
 import { runExports } from "@/lib/cloud/export";
+import { enqueueAutomatic, runLibrarySync } from "@/lib/library/sync";
 import { runRetention } from "@/lib/retention";
 import { maybeCheckForUpdate } from "@/lib/updates";
 import { maybeSendStats } from "@/lib/anonymousStats/server";
@@ -28,6 +29,9 @@ export async function tick(now = Date.now()): Promise<void> {
   // Anonymous statistics (on by default in production), at most once a day; not awaited: a slow receiver never holds the tick.
   void maybeSendStats(now).catch(() => {});
   void runExports();
+  // Newly published photos of the events syncing to a photo library, then what is due (retries included).
+  enqueueAutomatic(now);
+  void runLibrarySync().catch((error) => console.error("[library]", (error as Error).message));
   await processWebhooks(undefined, now);
 }
 
