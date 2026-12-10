@@ -88,9 +88,11 @@ test.describe("anonymous statistics on the suite's server", () => {
       const res = await host.put("/api/admin/anonymous-stats", { data });
       expect(res.status(), JSON.stringify(data)).toBe(400);
     }
-    for (const raw of ["{", '{"__proto__":{"enabled":false}}', '{"constructor":{"prototype":{"enabled":false}}}', "x".repeat(1_000_000)]) {
+    for (const raw of ["{", '{"__proto__":{"enabled":false}}', '{"constructor":{"prototype":{"enabled":false}}}']) {
       expect((await host.put("/api/admin/anonymous-stats", { data: raw, headers: { "Content-Type": "application/json" } })).status(), raw.slice(0, 40)).toBe(400);
     }
+    // Past the JSON body cap: refused as too large, not read.
+    expect((await host.put("/api/admin/anonymous-stats", { data: "x".repeat(1_000_000), headers: { "Content-Type": "application/json" } })).status()).toBe(413);
     // A cross-site request is refused before anything else.
     const crossSite = await host.put("/api/admin/anonymous-stats", { data: { enabled: false }, headers: { Origin: "https://evil.example" } });
     expect(crossSite.status()).toBe(403);
