@@ -53,6 +53,29 @@ stops the server at start with a `[config]` line naming it. Switches accept
 `true`/`false`, `1`/`0`, `yes`/`no` and `on`/`off`, in any case, and nothing
 else.
 
+Two variables are deliberate exceptions, and stay so within 1.x: an invalid
+`HOME_PAGE` shows the showcase page and an invalid `ADMIN_EMAIL` is ignored as
+if unset, each with a `[config]` warning instead of stopping the server.
+`HOME_PAGE` only changes what the root address looks like, and must not take
+every guest's page down with it; `ADMIN_EMAIL` was only where alerts went
+before it became a sign-in address, and instances ran with values that are
+not addresses.
+
+Some names look alike without meaning the same thing. They are kept as they
+are, because renaming them would break existing `.env` files:
+
+- `*_ALLOW_PRIVATE` (`WEBHOOK_ALLOW_PRIVATE`, `CLOUD_ALLOW_PRIVATE`) is one
+  switch, off by default, for features that send to addresses an owner
+  types in: every private, loopback and link-local address at once.
+  `LIBRARY_ALLOW_LAN` and `LIBRARY_ALLOW_LOOPBACK` are two switches for the
+  photo library sync, whose servers (Immich, Nextcloud) usually live on the
+  local network: the LAN is on by default, the machine itself is not, and
+  link-local addresses stay refused whatever they say.
+- `UPDATE_CHECK` is the instance asking GitHub whether a release is out;
+  `UPDATER_*` configures the optional updater container that installs it.
+- `ANONYMOUS_STATS` turns the statistics on or off; `STATS_URL` is only where
+  they go.
+
 Not covered: variables that are not in Configuration. `GUESTROLL_DEPLOY` is
 set by the official image for the anonymous statistics, `GUESTROLL_BUILD_DIR`,
 `BASE_URL` and `CHROME_PATH` are for development and scripts, and
