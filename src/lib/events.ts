@@ -13,6 +13,8 @@ import { parseQrStyle, type QrStyle } from "@/lib/qr/style";
 import { readChallenges, type Challenge } from "@/lib/challenges";
 import { readWallStyle, type WallStyle } from "@/lib/wall";
 import { copySpots } from "@/lib/spots";
+import { guestGames } from "@/lib/games";
+import { readGames, type GamesSettings } from "@/lib/games/rules";
 import { nudityAvailable } from "@/lib/moderation/nudity";
 import { readAutoModeration, type AutoModeration } from "@/lib/moderation/settings";
 import { readGuestPage, type GuestPageStyle } from "@/lib/guestPage/style";
@@ -50,6 +52,8 @@ export interface PublicEvent {
   captions: boolean;
   /** Null when the event takes photos only. */
   videos: { maxSeconds: number; maxBytes: number } | null;
+  /** The live games guests can see: the page loads its games card only when one is on. */
+  games: { bingo: boolean; leaderboard: boolean; vote: boolean };
   /**
    * "Find my photos" is open to guests now, with how many days after the event
    * the prints are kept (for the consent text); null when it isn't.
@@ -84,11 +88,12 @@ export function toPublicEvent(event: EventRow): PublicEvent {
     reactions: reactionsOpen(event),
     captions: captionsOpen(event),
     videos: event.allowVideos ? { maxSeconds: config.maxVideoSeconds, maxBytes: config.maxVideoBytes } : null,
+    games: guestGames(event),
     faceSearch: faceSearchOpen(event, config.faceSearch) ? { keepDays: config.faceSearch.keepDays } : null,
   };
 }
 
-export type AdminEvent = Omit<EventRow, "accessCodeHash" | "qrStyle" | "challenges" | "wallStyle" | "autoModeration" | "guestPage"> & {
+export type AdminEvent = Omit<EventRow, "accessCodeHash" | "qrStyle" | "challenges" | "wallStyle" | "autoModeration" | "guestPage" | "games"> & {
   autoModeration: AutoModeration;
   /** Whether this server can run the nudity check (see lib/moderation/nudity.ts). */
   nudityCheck: boolean;
@@ -97,13 +102,15 @@ export type AdminEvent = Omit<EventRow, "accessCodeHash" | "qrStyle" | "challeng
   challenges: Challenge[];
   wallStyle: WallStyle;
   guestPage: GuestPageStyle;
+  games: GamesSettings;
   /** The server's limit, for the form to say what "short" means. */
   videoMaxSeconds: number;
 };
 
-export function toAdminEvent({ accessCodeHash, qrStyle, challenges, wallStyle, autoModeration, guestPage, ...event }: EventRow): AdminEvent {
+export function toAdminEvent({ accessCodeHash, qrStyle, challenges, wallStyle, autoModeration, guestPage, games, ...event }: EventRow): AdminEvent {
   return {
     ...event,
+    games: readGames(games),
     autoModeration: readAutoModeration(autoModeration),
     nudityCheck: nudityAvailable(),
     wallStyle: readWallStyle(wallStyle),

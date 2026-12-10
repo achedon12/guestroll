@@ -56,6 +56,7 @@ Three minutes: a guest taking photos, the hosts' admin, the QR code designer, th
 - 🖼️ **Frames and filters** applied on the phone: an instant-print border with the event name, the event's color, or a logo stamp; black & white, warm, vintage, vivid.
 - 📝 **Guestbook**: a few words or a voice note for the hosts, moderated, exported as a ZIP.
 - 🎯 **Photo challenges**: prompts guests pick before shooting ("The dance floor", "The cake"), with their progress.
+- 🎲 **Live games**, if the hosts turn them on: a challenge leaderboard (guests and tables), a photo bingo grid that fills as their photos are published, and a "photo of the night" vote, one ballot each, nobody knowing who voted for what.
 - 💬 **Captions**: a short line under their own photos ("Uncle Tom's speech"), following the event's moderation.
 - ❤️ **Hearts**: when the hosts share the album, guests put a heart on the photos they love. Counts only, never who gave them.
 - 🤳 **Find my photos**, if the server and the hosts turn it on: a guest takes a selfie and sees the album's photos they appear in. With their explicit consent, analysed on your server only, selfies never kept, face data deleted after the event.
@@ -72,7 +73,7 @@ Three minutes: a guest taking photos, the hosts' admin, the QR code designer, th
 - ✅ Moderation: publish right away and hide later, or approve each photo first.
 - 🔎 **Automatic checks**, run on your server: blurry, too dark or overexposed photos, pocket shots, duplicates and bursts (keep the best of each group in one click), and an optional nudity check by a small built-in model. Flags for the hosts only, or photos set aside until approved; never deleted.
 - ⭐ **Favorites**: star your picks for a "best of" ZIP, or a gallery link that only shows them. The guests' hearts give a **Most loved** view beside them.
-- 📺 **Live wall** for a projector or TV: one print at a time, a mosaic or a grid, with names, challenges, guestbook messages and the QR code in a corner.
+- 📺 **Live wall** for a projector or TV: one print at a time, a mosaic or a grid, with names, challenges, guestbook messages and the QR code in a corner. The live games take turns with the photos: the vote's results live, the leaderboard, each bingo announced.
 - 🎨 **QR code designer**: colors, dot and corner shapes, your logo in the middle, a caption. Every preset is scan-tested.
 - 🖨️ Printable A4 table card, plus PNG (up to 4096 px) and SVG exports.
 - 🗣️ A default language per album, for a wedding in Italy with Italian guests.

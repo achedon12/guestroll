@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { track } from "@/lib/activity";
 import { ensureGuestId, getGuestSession } from "@/lib/auth/session";
 import { getEventBySlug } from "@/lib/events";
-import { apiError } from "@/lib/http";
+import { apiError, rateLimited } from "@/lib/http";
 import { canJoinFreely } from "@/lib/policy";
 import { isSameOrigin } from "@/lib/security/request";
 
@@ -14,7 +14,8 @@ export async function POST(request: Request, { params }: RouteContext<"/api/e/[s
   if (!canJoinFreely(event)) return apiError("forbidden");
 
   const session = await getGuestSession();
-  const guestId = ensureGuestId(session);
+  const guestId = ensureGuestId(session, request, event.id);
+  if (typeof guestId !== "string") return rateLimited(guestId.retryAfterMs);
   session.unlocked = [...new Set([...(session.unlocked ?? []), event.id])].slice(-50);
   await session.save();
   track("unlock", event.id, guestId);

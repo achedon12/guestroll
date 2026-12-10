@@ -172,7 +172,7 @@ Everything lands in your album, with who took it. Approve, project, download, se
 
 ## The live wall.
 
-<p class="lead">A full-screen slideshow for a projector or a TV: one print at a time, a mosaic or a grid. New photos show up within seconds, credited to whoever took them, with the QR code in a corner so the room keeps joining. With moderation on, nothing reaches the screen before you approve it.</p>
+<p class="lead">A full-screen slideshow for a projector or a TV: one print at a time, a mosaic or a grid. New photos show up within seconds, credited to whoever took them, with the QR code in a corner so the room keeps joining. With moderation on, nothing reaches the screen before you approve it. Turn on the <a href="./admin-guide#games">live games</a> and it shows a challenge leaderboard, the bingos and a "photo of the night" vote live between the photos.</p>
 
 [Wall and slideshow →](./admin-guide#qr-sharing)
 

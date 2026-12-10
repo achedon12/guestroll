@@ -23,7 +23,7 @@ by up to 30 seconds; pending photos are always current.
 
 **New event** asks for a name and nothing else; every other setting has a
 default you can change later. Each event has its tabs: Photos, Guestbook
-(once you turn it on), Stats, Souvenir, QR & sharing, Guest page and Settings.
+(once you turn it on), Games, Stats, Souvenir, QR & sharing, Guest page and Settings.
 
 ### Photos
 
@@ -159,6 +159,67 @@ approve, hide or delete; **Download the guestbook** gets a ZIP with
 match. *Show the messages behind gallery links* adds the approved ones under
 the photos of every gallery link of the event (off by default: they were
 written for you). The end-of-event summary counts them.
+
+### Games
+
+Three games for the party, on the guests' phones and on the live wall. Each is
+off until you turn it on in the **Games** tab, and guests see nothing of a game
+that is off: events made before the games don't change. The tab refreshes
+every few seconds, so you can follow from your phone. **Reset** starts a game
+over; it never deletes a photo.
+
+Every game follows your moderation: only **published** photos count. A photo
+waiting for approval counts once you approve it, and a photo you hide takes its
+point back.
+
+- **Challenge leaderboard** (needs [challenges](#settings)). Guests are ranked
+  by the challenges they answered with a published photo: each challenge counts
+  once per guest, however many photos answer it, and a tie goes to whoever got
+  there first. Tables are ranked too when the event has
+  [a QR code per table](#setting-up-tables): each guest and challenge counts
+  once per table the photo was sent from. It takes turns on the wall; *Show it
+  to guests too* adds the top five and the guest's own score to their page.
+  **Privacy**: a guest who gave no name never appears in the guests' ranking
+  (an anonymous line would say nothing to the room); their photos still count
+  for their table, and they see their own score. Guests see names and scores
+  only, never another guest's photos. A reset counts only the photos sent from
+  then on.
+- **Photo bingo** (needs 9 challenges for a 3 × 3 grid, 16 for 4 × 4). Each
+  guest gets their own grid of the event's challenges, shuffled for them (two
+  tables don't chase the same line) and the same on every visit. A cell fills
+  when a published photo answers its challenge; one waiting for your approval
+  shows a clock. A full row, column or diagonal is a bingo: the guest's grid
+  lights the line up once (not with *reduce motion*), and the wall announces
+  it with the guest's name, or "A guest" without one. A reset deals new grids,
+  filled only by photos sent from then on, and forgets the bingos.
+- **Photo of the night**. Turn it on, pick the photos (2 to 12): **your
+  favorites** (the latest), the **most loved** (the guests' hearts), or **pick
+  them** yourself, then **Start the vote**. Guests see those photos on their
+  page, and only those (even when the album isn't shared), as thumbnails,
+  never the originals, and vote once each. The wall shows the results live;
+  guests don't see them until you **Close the vote**: then the winner shows on
+  the wall and on every guest's page. A tie goes to the photo listed first.
+  Only published photos can be picked, never videos; a photo you hide during
+  the vote leaves it. Start a new vote any time after closing one; **Reset**
+  removes the vote, its results and its winner.
+
+One ballot per **guest session** (the browser's guest cookie), and only from a
+session that was there when the vote opened: a guest who clears their cookies
+or opens another browser afterwards can't simply vote again. A guest who
+arrives later votes once they have been at the event for ten minutes and sent
+a photo (still waiting for your approval counts); until then their phone says
+the vote is for the guests who were there when it opened. An
+[access code](#settings) keeps strangers out altogether. The photo booth
+doesn't vote. Nobody, you included, can see who voted for what: the
+server records that a session voted, through a keyed hash, and separately adds
+one to the chosen photo's count. The guest's own choice is remembered on their
+phone only.
+
+**On the wall**, the games take a slide now and then in every layout (one in
+four, one in two while a vote is open), between the photos: the vote's live
+results, the winner once closed, the leaderboard, the bingos. A new bingo comes
+as a banner at the top without stopping the photos. A wall with no game on
+works exactly as before.
 
 ### Stats
 
@@ -307,7 +368,8 @@ again.
 - **Live wall**: a full-screen slideshow for a projector or a TV. New photos
   jump the queue and appear within five seconds; in between, it cycles through
   the latest ones. Only visible photos are shown, so with *Approve each photo
-  first* nothing reaches the screen until you approve it. Its settings:
+  first* nothing reaches the screen until you approve it. With a
+  [game](#games) on, its panels take turns with the photos. Its settings:
 
   | Setting | What it does |
   |---|---|

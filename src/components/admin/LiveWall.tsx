@@ -10,12 +10,16 @@ import type { AdminEvent } from "@/lib/events";
 import { formatNumber } from "@/lib/format";
 import type { MessageDto } from "@/lib/messages";
 import type { PhotoDto } from "@/lib/photos";
+import type { GamesSettings } from "@/lib/games/rules";
 import type { WallStyle } from "@/lib/wall";
+import { BingoBanner, gamePanels, gamesOn, useWallGames, WallGamePanel, type GamePanel } from "./WallGames";
 
 const POLL_MS = 5_000;
 const STYLE_POLL_MS = 20_000;
 // In the single layout, one slide in this many is a guestbook message when there are some.
 const MESSAGE_EVERY = 4;
+// With games on, one slide in this many is a game panel; one in two while a vote is open.
+const GAME_EVERY = 4;
 
 type Slide = { kind: "photo"; photo: PhotoDto } | { kind: "message"; message: MessageDto };
 
@@ -31,6 +35,8 @@ interface LiveWallProps {
   places?: { id: string; label: string }[];
   /** The custom guest page's picture behind the wall, when the hosts carry their page over to it (drawn by the server). */
   backdrop?: ReactNode;
+  /** The event's games: with one on, its panels take turns with the photos. */
+  initialGames: GamesSettings;
 }
 
 /** Polls the admin APIs: the wall runs in a signed-in browser, so it sees exactly what the hosts approved. */
@@ -71,9 +77,10 @@ function useWallData(eventId: string, style: WallStyle) {
 }
 
 /** The hosts may change the wall from another tab: it picks the new settings up without a reload. */
-function useLiveStyle(eventId: string, initial: WallStyle, initialCaptions: boolean) {
+function useLiveStyle(eventId: string, initial: WallStyle, initialCaptions: boolean, initialGames: GamesSettings) {
   const [style, setStyle] = useState(initial);
   const [captions, setCaptions] = useState(initialCaptions);
+  const [games, setGames] = useState(initialGames);
   useEffect(() => {
     const timer = setInterval(async () => {
       const res = await fetch(`/api/admin/events/${eventId}`).catch(() => null);
@@ -82,18 +89,21 @@ function useLiveStyle(eventId: string, initial: WallStyle, initialCaptions: bool
         const next = event.wallStyle;
         setStyle((current) => (JSON.stringify(current) === JSON.stringify(next) ? current : next));
         setCaptions(event.guestCaptions);
+        setGames((current) => (JSON.stringify(current) === JSON.stringify(event.games) ? current : event.games));
       }
     }, STYLE_POLL_MS);
     return () => clearInterval(timer);
   }, [eventId]);
-  return { style, captions };
+  return { style, captions, games };
 }
 
 /** Projector mode: new photos jump the queue so the room sees them within seconds. */
-export function LiveWall({ eventId, eventName, joinUrl, initialStyle, challenges, initialCaptions, places = [], backdrop }: LiveWallProps) {
+export function LiveWall({ eventId, eventName, joinUrl, initialStyle, challenges, initialCaptions, places = [], backdrop, initialGames }: LiveWallProps) {
   const t = useT();
-  const { style, captions } = useLiveStyle(eventId, initialStyle, initialCaptions);
+  const { style, captions, games: gameSettings } = useLiveStyle(eventId, initialStyle, initialCaptions, initialGames);
   const { photos, messages, fresh } = useWallData(eventId, style);
+  const games = useWallGames(eventId, gamesOn(gameSettings));
+  const [panel, setPanel] = useState<GamePanel | null>(null);
   const [tick, setTick] = useState(0);
   const [current, setCurrent] = useState<Slide | null>(null);
   const index = useRef(0);
@@ -115,20 +125,29 @@ export function LiveWall({ eventId, eventName, joinUrl, initialStyle, challenges
   };
 
   const [lead, setLead] = useState<PhotoDto | null>(null);
-  const latest = useRef({ photos, messages, layout: style.layout });
+  const panels = useMemo(() => gamePanels(games.state), [games.state]);
+  const latest = useRef({ photos, messages, layout: style.layout, panels });
   useEffect(() => {
-    latest.current = { photos, messages, layout: style.layout };
-  }, [photos, messages, style.layout]);
+    latest.current = { photos, messages, layout: style.layout, panels };
+  }, [photos, messages, style.layout, panels]);
 
   // On every tick: a new arrival leads (the single slide, or the big mosaic
   // tile); otherwise the single layout moves to the next slide. Runs in the
   // timer, reading the latest data through a ref, so it never restarts the clock.
   useEffect(() => {
     let n = 0;
+    let gameTurn = -1;
     const advance = () => {
       n += 1;
       setTick(n);
-      const { photos, messages, layout } = latest.current;
+      const { photos, messages, layout, panels } = latest.current;
+      // Games take a slide now and then, in every layout; the photos pick up where they were.
+      const every = panels.includes("vote") ? 2 : GAME_EVERY;
+      if (panels.length > 0 && n % every === every - 1) {
+        gameTurn += 1;
+        return setPanel(panels[gameTurn % panels.length]);
+      }
+      setPanel(null);
       const upcoming = fresh.current.shift() ?? null;
       if (layout !== "single") return setLead(upcoming);
       if (upcoming) return setCurrent({ kind: "photo", photo: upcoming });
@@ -183,7 +202,9 @@ export function LiveWall({ eventId, eventName, joinUrl, initialStyle, challenges
       </header>
 
       <main className="relative min-h-0 flex-1 px-10 pb-10">
-        {empty ? (
+        {panel && games.state && panels.includes(panel) ? (
+          <WallGamePanel panel={panel} state={games.state} />
+        ) : empty ? (
           <p className="grid h-full place-items-center text-4xl font-semibold text-white/60">{t("admin.wall.waiting")}</p>
         ) : style.layout === "single" ? (
           <SingleSlide slide={current ?? (photos[0] ? { kind: "photo", photo: photos[0] } : null)} caption={caption} hearts={hearts} quote={quote} />
@@ -198,6 +219,8 @@ export function LiveWall({ eventId, eventName, joinUrl, initialStyle, challenges
           {message.guestName && <span className="shrink-0 text-white/60">{message.guestName}</span>}
         </footer>
       )}
+
+      {games.banner && <BingoBanner key={games.banner.id} notice={games.banner} />}
 
       {style.showQr && (
         <aside className="absolute right-8 bottom-8 flex items-center gap-4 rounded-2xl bg-white p-4 text-[#1a1b1d] shadow-2xl">

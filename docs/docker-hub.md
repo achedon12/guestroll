@@ -67,8 +67,9 @@ driven entirely by a `.env` file.
 **For guests**: the camera opens straight from the QR code, or a live camera
 inside the page when the event turns on *Open the camera on arrival*; photos
 and, if the hosts allow them, short videos; frames, filters and photo
-challenges; a short caption under their photos; a guestbook for a few words or
-a voice note; uploads survive a crowded room's 4G (resized on the phone, queued,
+challenges; live games if the hosts turn them on (a challenge leaderboard, a
+photo bingo, a "photo of the night" vote); a short caption under their photos;
+a guestbook for a few words or a voice note; uploads survive a crowded room's 4G (resized on the phone, queued,
 retried, resumed offline, kept on the phone until sent, and stored once even
 when sent twice); they see their own photos, and the others' only if the hosts
 share the album, where they can put a heart on the ones they love and, if the

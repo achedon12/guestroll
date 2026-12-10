@@ -42,6 +42,9 @@ interface GuestAppProps {
   spot: { id: string; label: string; remember?: boolean } | null;
 }
 
+// Only events with a game on fetch it: every other guest page stays as light as before.
+const GamesCard = dynamic(() => import("@/components/games/GamesCard").then((m) => m.GamesCard), { ssr: false });
+
 const skipKey = (slug: string) => `guestroll:skip-name:${slug}`;
 /** Where pages kept the place before the guest's cookie did. */
 const legacySpotKey = (slug: string) => `guestroll:spot:${slug}`;
@@ -302,6 +305,8 @@ export function GuestApp({ event, guestName, initialPhotos, initialCursor, close
           </div>
         )}
       </section>
+
+      {(event.games.bingo || event.games.leaderboard || event.games.vote) && <GamesCard slug={event.slug} refresh={sent} named={Boolean(name)} />}
 
       {event.guestbookEnabled && (
         <GuestbookCard slug={event.slug} voice={event.guestbookVoice} locale={locale} initialMessages={initialMessages} disabled={closedReason === "closed"} />

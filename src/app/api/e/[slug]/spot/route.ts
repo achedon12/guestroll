@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { ensureGuestId, getGuestSession } from "@/lib/auth/session";
 import { getViewer } from "@/lib/auth/viewer";
 import { getEventBySlug } from "@/lib/events";
-import { apiError, readJson } from "@/lib/http";
+import { apiError, rateLimited, readJson } from "@/lib/http";
 import { canEnterEvent } from "@/lib/policy";
 import { isSameOrigin } from "@/lib/security/request";
 import { getSpot, rememberSpot } from "@/lib/spots";
@@ -22,7 +22,8 @@ export async function POST(request: Request, { params }: RouteContext<"/api/e/[s
   const spot = getSpot(event.id, ((await readJson(request)) as { at?: unknown } | undefined)?.at);
   if (!spot) return NextResponse.json({ spot: null });
   const session = await getGuestSession();
-  ensureGuestId(session);
+  const minted = ensureGuestId(session, request, event.id);
+  if (typeof minted !== "string") return rateLimited(minted.retryAfterMs);
   rememberSpot(session, event.id, spot.id);
   try {
     await session.save();

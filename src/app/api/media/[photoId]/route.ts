@@ -6,6 +6,7 @@ import { apiError } from "@/lib/http";
 import { getPhoto, incrementDownloads } from "@/lib/photos";
 import { canViewPhoto, holdsSouvenirLink, type MediaAccess, type PhotoVariant } from "@/lib/policy";
 import { isInSouvenir } from "@/lib/souvenir";
+import { isVotePhoto } from "@/lib/games";
 import { parseRange } from "@/lib/range";
 import { fileExt, fileMime, openPhotoStream } from "@/lib/storage/files";
 
@@ -31,7 +32,11 @@ export async function GET(request: Request, { params }: RouteContext<"/api/media
   const viewer = await getViewer();
   // Looked up only for a souvenir link: every other viewer's rule doesn't depend on it.
   const inSouvenir = holdsSouvenirLink(event.id, viewer) && isInSouvenir(event.id, photo.id);
-  if (!canViewPhoto(event, { ...photo, inSouvenir }, viewer, asked as MediaAccess)) return apiError("not_found");
+  // The vote is looked up only when nothing else grants the photo: a guest's view of one put to the vote.
+  const allowed =
+    canViewPhoto(event, { ...photo, inSouvenir }, viewer, asked as MediaAccess) ||
+    (photo.status === "visible" && canViewPhoto(event, { ...photo, inSouvenir, inVote: isVotePhoto(event, photo.id) }, viewer, asked as MediaAccess));
+  if (!allowed) return apiError("not_found");
   const variant: PhotoVariant = asked === "play" ? "original" : (asked as PhotoVariant);
 
   // Only originals have a known size (`bytes`); the small copies are always sent whole.

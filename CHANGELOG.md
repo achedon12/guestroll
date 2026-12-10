@@ -92,6 +92,29 @@ always run on their own at startup; take a backup first all the same
   backups. Fonts are served by the instance, never by a font service, and
   only downloaded when a page uses them; the guest page sends no more
   JavaScript than before.
+- **Live games**, in a new **Games** tab of each event, every one off until
+  the hosts turn it on (events made before the update don't change):
+  - **Challenge leaderboard**: guests, and tables when the event has a QR code
+    per table, ranked by the challenges they answered with a published photo
+    (each counts once per guest). On the live wall, and on the guests' page if
+    the hosts want. Guests who gave no name are left out of the guests'
+    ranking; their photos still count for their table.
+  - **Photo bingo**: each guest gets their own 3 × 3 or 4 × 4 grid of the
+    event's challenges, filled as their photos are published; a full line is
+    a bingo, lit up once on their phone and announced on the wall, with their
+    name or as "a guest".
+  - **Photo of the night**: the hosts put 2 to 12 photos to the vote (their
+    favorites, the most loved, or picked by hand). Guests vote once per guest
+    session on their phone, the wall shows the results live, and the winner
+    shows on the wall and to every guest once the hosts close the vote. Who
+    voted for what is never recorded. Only guest sessions made before the
+    vote opened may vote, or later ones once ten minutes old and with a photo
+    sent, so a new cookie is no new ballot. Rate limited per guest, per event
+    and per address (a lower per-event limit without `TRUST_PROXY`), counting
+    accepted ballots only.
+  - The wall gives the games a slide now and then in every layout. Every game
+    counts published photos only, and can be reset without deleting a photo.
+- `/api/metrics` reports `guestroll_game_ballots` and `guestroll_game_bingos`.
 
 ### Changed
 
@@ -111,6 +134,9 @@ always run on their own at startup; take a backup first all the same
 - The custom guest page is off for every event, existing or new: nothing
   changes for guests until the hosts turn it on. The update adds a column to
   the events table (migration `0027`).
+- New guest sessions are limited wherever one is made: 60 a minute per
+  address behind `TRUST_PROXY`, 1,000 per event. A guest can change their
+  name 20 times a minute.
 
 ## [0.10.0] - 2026-12-09
 
