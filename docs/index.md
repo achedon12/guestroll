@@ -7,7 +7,7 @@ description: "Self-hosted QR-code photo sharing for weddings and parties. Guests
 hero:
   name: Guestroll
   text: Every guest's photos, in one place.
-  tagline: Guests scan the QR code on the table, tap the shutter, and every photo lands in your private album. No app to install, no account to create. You host it, with one Docker command.
+  tagline: Guests scan the QR code on the table, tap the shutter, and every photo lands in your private album. No app to install, no account to create. You host it, with one Docker command. Stable since 1.0.
   # The phone over the dashboard: real screenshots, see theme/HomeHeroShots.vue.
   shots: true
   actions:
