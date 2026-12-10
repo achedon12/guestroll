@@ -20,6 +20,10 @@ function analyticsSources(settings: AnalyticsSettings | null): { script: string;
  * code. API routes have no HTML; media answers carry their own sandboxing CSP.
  */
 export function proxy(request: NextRequest) {
+  // Guestroll has no Server Actions: a request naming one comes from a scanner
+  // or a stray client. Answered here, before Next.js looks it up and logs
+  // "Server Reference ID did not match" for each.
+  if (request.headers.has("next-action")) return new NextResponse(null, { status: 404 });
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
   const dev = process.env.NODE_ENV === "development";
   const tracker = analyticsForPage(request.headers, request.nextUrl.pathname);
