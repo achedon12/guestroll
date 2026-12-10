@@ -94,6 +94,8 @@ some of them are printed on paper weeks before the event:
 | `/unsubscribe/:token` | The unsubscribe link in guests' emails |
 | `/admin/invite/:token`, `/admin/confirm-email/:token` | Invitation and email confirmation links |
 | `/admin` | The admin's entry point |
+| `/admin/events/:id/wall` | The live wall, bookmarked on the event's TV or projector (signed in) |
+| `/admin/events/:id/poster`, with `?spot=<place id>` | The printable table card, bookmarked or printed again (signed in) |
 | `/api/admin/oidc/callback` | The redirect URL registered at the [single sign-on](configuration.md#single-sign-on) provider |
 
 What the pages behind these addresses look like is not covered (see below).
@@ -207,7 +209,7 @@ These may change in any release, minor or patch:
 - **Texts**: every sentence of the interface, emails and notifications, in
   every language. Translations improve all the time.
 - **Internal routes**: every `/api` route not listed above, and every page
-  address not listed above (admin pages, `?tab=` parameters…).
+  address not listed above (other admin pages, `?tab=` parameters…).
 - **The database schema** and the files' internal formats, beyond the
   automatic migrations and the backup ZIP described above.
 - **The source code**: modules, function names, React components (except the
