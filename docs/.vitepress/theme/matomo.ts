@@ -3,7 +3,7 @@ import type { Router } from 'vitepress'
 // The project's own Matomo, for the published website only: not `npm run dev`,
 // not a copy of the docs served from somewhere else.
 const MATOMO_URL = 'https://matomo.leoderoin.fr/'
-const SITE_ID = '17'
+const SITE_ID = '18'
 const HOST = 'achedon12.github.io'
 
 type Paq = unknown[][]
