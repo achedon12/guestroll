@@ -353,8 +353,12 @@ purpose.
 | `UPDATER_TOKEN` | *(none)* | A long random secret shared by the app and the updater (24+ characters). |
 
 The updater itself reads `UPDATER_TOKEN`, `UPDATER_CONTAINER` (the container to
-replace, `guestroll` by default), `UPDATER_PORT` (`9900`) and `DOCKER_SOCKET`
-(the Docker socket inside the updater, `/var/run/docker.sock`). See
+replace, `guestroll` by default), `UPDATER_PORT` (`9900`), `DOCKER_SOCKET`
+(the Docker socket inside the updater, `/var/run/docker.sock`) and
+`UPDATER_ALLOW_LOCAL_IMAGE` (`false`; `true` lets it use an image already
+loaded on the host when pulling it fails, for air-gapped hosts and the
+updater's own tests). These go in the updater's `environment:` in
+`docker-compose.yml`, which `.env` doesn't reach (except `UPDATER_TOKEN`). See
 [Deployment](deployment.md#upgrades).
 
 ## Anonymous statistics

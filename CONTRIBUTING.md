@@ -31,9 +31,9 @@ code are all welcome.
 - **Guests never see other guests' photos.** It's the product's core promise.
   Any change near access control goes through `src/lib/policy.ts` and its tests.
 - **Every admin page and route checks the session itself.**
-  `tests/routeGuards.test.ts` enforces it.
-- **Text in four languages.** Add every new string to `en`, `fr`, `it` and
-  `es`; machine translation is fine as a start, say so in the PR.
+  `tests/unit/routeGuards.test.ts` enforces it.
+- **Text in five languages.** Add every new string to `en`, `fr`, `it`, `es`
+  and `de`; machine translation is fine as a start, say so in the PR.
 - **Tokens, not colors.** Use `bg-surface`, `text-ink-muted`… so light and
   dark themes both work.
 

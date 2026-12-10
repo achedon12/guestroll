@@ -245,9 +245,9 @@ jobs:
 
           Phones only open the camera on HTTPS pages: put Guestroll behind a reverse proxy
           with a certificate. Ready-made Caddy, Traefik and nginx setups:
-          https://github.com/achedon12/guestroll/wiki/Deployment
+          https://achedon12.github.io/guestroll/deployment
 
-          Every setting: https://github.com/achedon12/guestroll/wiki/Configuration
+          Every setting: https://achedon12.github.io/guestroll/configuration
           EOF
           zip -qr "$kit.zip" "$kit"
 

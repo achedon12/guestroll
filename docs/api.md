@@ -65,6 +65,7 @@ Authenticated by the `gr_guest` cookie.
 | `POST /api/e/:slug/messages?at=<spot id>` | multipart: `text` and/or `audio`, `seconds` | `201 { message }`; the place as for photos |
 | `DELETE /api/e/:slug/messages/:id` | | `{ ok }`, the guest's own only |
 | `GET /api/messages/:id/audio[?download=1]` | | The voice note, if the viewer may hear it |
+| `POST /api/e/:slug/faces` | multipart: `selfie` (an image, 10 MB or `MAX_UPLOAD_MB` at most) and `consent=yes` (the guest's explicit agreement, checked by the server too) | `{ photos: PhotoDto[] }`: the album's photos this guest may see and appears in (with `reactions` while hearts are on). *Find my photos* only: `403 face_search_off` unless the instance (`FACE_SEARCH`) and the event allow it; `403` for the hosts, gallery links and anyone who hasn't joined the event; `400 { consent \| selfie: "required" }`; `415 invalid_image`; `422 no_face` or `422 several_faces`; `413 too_large`; `429` past 5 searches per guest, 20 per address (behind `TRUST_PROXY`) or 60 per event in 10 minutes, failed ones included, or while the engine is busy. The selfie is read in memory and never stored or logged; see [Security](security.md#find-my-photos) |
 
 #### Sending the same photo again
 

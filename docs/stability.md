@@ -78,8 +78,7 @@ are, because renaming them would break existing `.env` files:
 
 Not covered: variables that are not in Configuration. `GUESTROLL_DEPLOY` is
 set by the official image for the anonymous statistics, `GUESTROLL_BUILD_DIR`,
-`BASE_URL` and `CHROME_PATH` are for development and scripts, and
-`UPDATER_ALLOW_LOCAL_IMAGE` is for the updater's tests.
+`BASE_URL` and `CHROME_PATH` are for development and scripts.
 
 ### Public addresses
 

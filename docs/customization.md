@@ -145,7 +145,7 @@ Components only use the token names, so changing a value restyles everything.
 ## Translations
 
 All text lives in `src/lib/i18n/messages.ts`: English is the reference, and the
-other languages must provide every key (`tests/translate.test.ts` fails
+other languages must provide every key (`tests/unit/translate.test.ts` fails
 otherwise). To add a language:
 
 1. add its code to `LOCALES` in `src/lib/constants.ts`, and its name to

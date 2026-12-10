@@ -53,8 +53,13 @@ always run on their own at startup; take a backup first all the same
   the release's install kit really runs the version its compose file pins.
 - **Configuration docs**: the security table was split in two by the sign-in
   sections and is whole again; how switches (`true`/`false`) are read, what
-  `TZ` applies to and the updater's `DOCKER_SOCKET` are now documented. The
-  HTTP API page says which routes the stability promise covers.
+  `TZ` applies to and the updater's `DOCKER_SOCKET` and
+  `UPDATER_ALLOW_LOCAL_IMAGE` are now documented. The HTTP API page says which
+  routes the stability promise covers, and lists the selfie search route of
+  *Find my photos*. `.env.example` lists every setting again (twelve were
+  missing, German among the languages too). The README, the Docker Hub page
+  and the release's install kit link to the documentation website rather than
+  the wiki.
 
 - **Web analytics in a public demo**: still off by default, but on when the
   demo's operator sets `ANALYTICS_PROVIDER` (with `ANALYTICS_URL` and

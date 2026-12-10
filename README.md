@@ -20,7 +20,7 @@ Self-hosted. No app to install, no account to create.
 [![Ko-fi](https://img.shields.io/badge/Ko--fi-support-ff5e5b?logo=kofi&logoColor=white)](https://ko-fi.com/achedon12)
 [![PayPal](https://img.shields.io/badge/PayPal-donate-00457C?logo=paypal&logoColor=white)](https://www.paypal.me/achedon12)
 
-[Website](https://achedon12.github.io/guestroll/) | [Quick start](#quick-start) | [Features](#features) | [Documentation](https://github.com/achedon12/guestroll/wiki)
+[Website](https://achedon12.github.io/guestroll/) | [Quick start](#quick-start) | [Features](#features) | [Documentation](https://achedon12.github.io/guestroll/getting-started)
 
 [![Try the demo](https://img.shields.io/badge/Try_the_demo-live-ffc72c?style=for-the-badge)](https://demo.guestroll.leoderoin.fr)
 
