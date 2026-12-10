@@ -26,9 +26,22 @@ Self-hosted. No app to install, no account to create.
 
 Sign in with `demo@example.com` / `guestroll-demo`. The demo is public and reset every hour.
 
-<img src="docs/assets/screenshots/hero.png" alt="Guest page on a phone next to the admin dashboard" width="900" />
+<img src="docs/assets/tour.gif" alt="A guest's phone opens the event page from the QR code, types a name, takes a photo, and the photo appears on the live wall a few seconds later" width="900" />
 
 </div>
+
+### Up and running in under 5 minutes
+
+```bash
+curl -fsSLo docker-compose.yml https://raw.githubusercontent.com/achedon12/guestroll/main/docker-compose.yml
+curl -fsSLo .env https://raw.githubusercontent.com/achedon12/guestroll/main/.env.example
+docker compose up -d
+```
+
+Open <http://localhost:3000/admin> and sign in as `admin` with the password
+printed in `docker compose logs guestroll`. Before the event, set `PUBLIC_URL`,
+`ADMIN_EMAIL` and `ADMIN_PASSWORD` in `.env` and put it behind HTTPS: see
+[Quick start](#quick-start).
 
 ---
 
@@ -130,7 +143,8 @@ Open `http://localhost:3000/admin`, sign in with that email and password, create
 Every [release](https://github.com/achedon12/guestroll/releases/latest) has an
 install kit, `guestroll-vX.Y.Z-compose.zip`: a `docker-compose.yml` pinned to
 that version and a commented `.env.example`. The same files are in this
-repository.
+repository, and the [three commands above](#up-and-running-in-under-5-minutes)
+download them.
 
 1. Copy `.env.example` to `.env` and fill in at least `PUBLIC_URL`, `ADMIN_EMAIL` and `ADMIN_PASSWORD`.
 2. Start it: `docker compose up -d`
