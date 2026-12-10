@@ -24,10 +24,14 @@ function storedAnalytics(): AnalyticsSettings | null {
   }
 }
 
-/** The settings in force, before any per-visitor rule. Never in a public demo: nothing leaves it. */
+/**
+ * The settings in force, before any per-visitor rule. In a public demo, only
+ * what its operator set in the environment (ANALYTICS_PROVIDER and the rest):
+ * the shared demo account can't turn a tracker on, and nothing is on by default.
+ */
 export function activeAnalytics(): AnalyticsSettings | null {
-  if (config.demo.enabled) return null;
-  return config.analytics.fromEnv ? config.analytics.settings : storedAnalytics();
+  if (config.analytics.fromEnv) return config.analytics.settings;
+  return config.demo.enabled ? null : storedAnalytics();
 }
 
 /** Do Not Track or Global Privacy Control: the visitor asked not to be tracked. */

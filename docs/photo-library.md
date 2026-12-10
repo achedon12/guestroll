@@ -70,8 +70,8 @@ two device fields it requires).
 2. In Guestroll, **Settings → Data → Photo library → Immich**: the address you
    open Immich at (`http://192.168.1.20:2283`, `https://photos.example.com`;
    with or without `/api`), and the key.
-3. **Test the connection**: it should say *Connected to Immich 3.x.y as …*,
-   with your Immich name. Otherwise it says what's wrong (an address that redirects
+3. **Test the connection**: it should say *Connected to Immich 3.x.y as
+   \<your name\>*. Otherwise it says what's wrong (an address that redirects
    needs its final form, often `https://`). Then **Save**.
 4. Open an event's **QR & sharing** tab, turn **Send to Immich** on, check the
    album name (the event's name by default: an existing album with that name is

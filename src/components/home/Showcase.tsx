@@ -7,6 +7,7 @@ import {
   Feather,
   HardDrive,
   KeyRound,
+  MousePointerClick,
   Palette,
   Target,
   Tablet,
@@ -25,6 +26,8 @@ import { shots } from "./shots";
 
 export const DOCS_URL = "https://achedon12.github.io/guestroll/";
 export const REPO_URL = "https://github.com/achedon12/guestroll";
+/** The project's public demo, reset every hour. */
+export const DEMO_URL = "https://demo.guestroll.leoderoin.fr";
 
 const INSTALL = `docker run -d --name guestroll \\
   -p 3000:3000 \\
@@ -41,7 +44,8 @@ const h2 = "text-[clamp(2rem,4.6vw,3.25rem)] leading-[1.02] font-display";
 /**
  * The home page of an instance: what Guestroll is, shown with its own
  * screens. Nothing on it comes from the database: no event, name or count of
- * this instance is ever shown here, to anyone.
+ * this instance is ever shown here, to anyone. `demoLink` adds a link to the
+ * project's public demo; off on an instance that is itself a demo.
  */
 export function Showcase({
   t,
@@ -49,12 +53,14 @@ export function Showcase({
   locale,
   theme,
   support,
+  demoLink,
 }: {
   t: Translate;
   appName: string;
   locale: Locale;
   theme: Theme;
   support: SupportLink[];
+  demoLink: boolean;
 }) {
   const supportLabels = { support: t("home.support.footer"), opens: t("home.support.opens") };
   const steps = [
@@ -120,6 +126,12 @@ export function Showcase({
                   <BookOpen aria-hidden className="size-4" />
                   {t("home.hero.secondary")}
                 </a>
+                {demoLink && (
+                  <a href={DEMO_URL} className={buttonClass("ghost", "lg", lift)}>
+                    <MousePointerClick aria-hidden className="size-4" />
+                    {t("home.nav.demo")}
+                  </a>
+                )}
               </div>
               <p className="mt-5 max-w-md text-sm text-pretty text-ink-muted">{t("home.hero.fact")}</p>
             </div>
@@ -295,6 +307,11 @@ export function Showcase({
             <a href={REPO_URL} className="underline-offset-4 hover:text-ink hover:underline">
               {t("home.footer.source")}
             </a>
+            {demoLink && (
+              <a href={DEMO_URL} className="underline-offset-4 hover:text-ink hover:underline">
+                {t("home.nav.demo")}
+              </a>
+            )}
             <SupportLinkInline links={support} labels={supportLabels} />
           </div>
           {/* On a phone the header keeps the language and the sign-in button: the theme lives here. */}

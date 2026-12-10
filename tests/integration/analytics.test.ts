@@ -58,8 +58,25 @@ describe("analytics settings", () => {
     expect(activeAnalytics()).toBeNull();
   });
 
-  it("are off in a public demo", async () => {
-    const { activeAnalytics } = await load({ ...ENV, DEMO_MODE: "true" });
+  it("are off in a public demo by default, whatever the demo account saved", async () => {
+    const { activeAnalytics, analyticsForPage, saveAnalytics } = await load({ DEMO_MODE: "true" });
+    saveAnalytics(MATOMO);
+    expect(activeAnalytics()).toBeNull();
+    expect(analyticsForPage(headers(), "/")).toBeNull();
+  });
+
+  it("are on in a public demo whose operator set them in the environment", async () => {
+    const { activeAnalytics, analyticsForPage, analyticsSource } = await load({ ...ENV, ANALYTICS_SCOPE: "home,admin", DEMO_MODE: "true" });
+    expect(analyticsSource()).toBe("env");
+    expect(activeAnalytics()).toMatchObject({ provider: "umami", url: "https://umami.example.com", scope: ["home", "admin"] });
+    expect(analyticsForPage(headers(), "/")).toMatchObject({ provider: "umami" });
+    // the other rules still hold: Do Not Track, and the pages that never load a tracker
+    expect(analyticsForPage(headers({ DNT: "1" }), "/")).toBeNull();
+    expect(analyticsForPage(headers(), "/e/abc/booth")).toBeNull();
+  });
+
+  it("stay off in a public demo whose operator set ANALYTICS_PROVIDER=none", async () => {
+    const { activeAnalytics } = await load({ ANALYTICS_PROVIDER: "none", DEMO_MODE: "true" });
     expect(activeAnalytics()).toBeNull();
   });
 

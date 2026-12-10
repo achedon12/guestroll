@@ -54,8 +54,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang={locale} className={bricolage.variable} data-theme={theme === "system" ? undefined : theme}>
       <body className="min-h-dvh">
-        {config.demo.enabled && <DemoBanner nextReset={nextDemoReset()} />}
-        <I18nProvider locale={locale} messages={messages[locale]}>{children}</I18nProvider>
+        <I18nProvider locale={locale} messages={messages[locale]}>
+          {config.demo.enabled && <DemoBanner nextReset={nextDemoReset()} />}
+          {children}
+        </I18nProvider>
         {analytics && <Analytics settings={analytics} />}
       </body>
     </html>

@@ -1675,6 +1675,7 @@ const en = {
     admin: "Go to admin",
     nav: {
       docs: "Docs",
+      demo: "Try the demo",
       signIn: "Sign in",
       main: "Main",
     },
@@ -1779,7 +1780,8 @@ const en = {
     title: "Live demo.",
     signIn: "Admin: /admin, {email} / {password}.",
     gallery: "Gallery link password: {password}.",
-    reset: "Everything resets at {time} UTC; emails and webhooks are off.",
+    reset: "Everything resets {in}, at {time}.",
+    offline: "Emails and webhooks are off.",
     public: "Photos sent here are visible to other visitors: don't send personal ones.",
   },
   games: {
@@ -3600,6 +3602,7 @@ const fr: DeepPartialStrings<Messages> = {
     admin: "Aller à l'admin",
     nav: {
       docs: "Documentation",
+      demo: "Essayer la démo",
       signIn: "Se connecter",
       main: "Principal",
     },
@@ -3704,7 +3707,8 @@ const fr: DeepPartialStrings<Messages> = {
     title: "Démo en ligne.",
     signIn: "Admin : /admin, {email} / {password}.",
     gallery: "Mot de passe du lien de galerie : {password}.",
-    reset: "Tout est remis à zéro à {time} UTC ; e-mails et webhooks sont coupés.",
+    reset: "Tout est remis à zéro {in}, à {time}.",
+    offline: "E-mails et webhooks sont coupés.",
     public: "Les photos envoyées ici sont visibles des autres visiteurs : n'en envoyez pas de personnelles.",
   },
   games: {
@@ -5521,6 +5525,7 @@ const it: DeepPartialStrings<Messages> = {
     admin: "Vai all'admin",
     nav: {
       docs: "Documentazione",
+      demo: "Prova la demo",
       signIn: "Accedi",
       main: "Principale",
     },
@@ -5625,7 +5630,8 @@ const it: DeepPartialStrings<Messages> = {
     title: "Demo dal vivo.",
     signIn: "Admin: /admin, {email} / {password}.",
     gallery: "Password del link alla galleria: {password}.",
-    reset: "Tutto si azzera alle {time} UTC; e-mail e webhook sono disattivati.",
+    reset: "Tutto si azzera {in}, alle {time}.",
+    offline: "E-mail e webhook sono disattivati.",
     public: "Le foto inviate qui sono visibili agli altri visitatori: non inviarne di personali.",
   },
   games: {
@@ -7442,6 +7448,7 @@ const es: DeepPartialStrings<Messages> = {
     admin: "Ir al panel",
     nav: {
       docs: "Documentación",
+      demo: "Probar la demo",
       signIn: "Iniciar sesión",
       main: "Principal",
     },
@@ -7546,7 +7553,8 @@ const es: DeepPartialStrings<Messages> = {
     title: "Demo en vivo.",
     signIn: "Admin: /admin, {email} / {password}.",
     gallery: "Contraseña del enlace de galería: {password}.",
-    reset: "Todo se reinicia a las {time} UTC; correos y webhooks están desactivados.",
+    reset: "Todo se reinicia {in}, a las {time}.",
+    offline: "Correos y webhooks están desactivados.",
     public: "Las fotos enviadas aquí son visibles para otros visitantes: no envíes fotos personales.",
   },
   games: {
@@ -9363,6 +9371,7 @@ const de: DeepPartialStrings<Messages> = {
     admin: "Zur Verwaltung",
     nav: {
       docs: "Dokumentation",
+      demo: "Demo ausprobieren",
       signIn: "Anmelden",
       main: "Hauptmenü",
     },
@@ -9467,7 +9476,8 @@ const de: DeepPartialStrings<Messages> = {
     title: "Live-Demo.",
     signIn: "Admin: /admin, {email} / {password}.",
     gallery: "Passwort des Galerie-Links: {password}.",
-    reset: "Alles wird um {time} UTC zurückgesetzt; E-Mails und Webhooks sind aus.",
+    reset: "Alles wird {in} zurückgesetzt, um {time}.",
+    offline: "E-Mails und Webhooks sind aus.",
     public: "Hier gesendete Fotos sind für andere Besucher sichtbar: Sende keine persönlichen.",
   },
   games: {

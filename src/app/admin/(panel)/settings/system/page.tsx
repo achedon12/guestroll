@@ -43,7 +43,7 @@ export default async function SystemSettingsPage() {
           github.com/achedon12/guestroll
         </a>
       </SettingsSection>
-      {/* A public demo sends nothing out: no tracker to set up there. */}
+      {/* A public demo sends nothing out: no tracker to set up there (its operator may set one with ANALYTICS_*). */}
       {!config.demo.enabled && <AnalyticsSettings initial={analyticsForForm()} />}
       {!config.demo.enabled && <AnonymousStatsSettings initial={statsForForm()} />}
       {support.length > 0 && (

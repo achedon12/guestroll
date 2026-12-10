@@ -22,6 +22,10 @@ Self-hosted. No app to install, no account to create.
 
 [Website](https://achedon12.github.io/guestroll/) | [Quick start](#quick-start) | [Features](#features) | [Documentation](https://github.com/achedon12/guestroll/wiki)
 
+[![Try the demo](https://img.shields.io/badge/Try_the_demo-live-ffc72c?style=for-the-badge)](https://demo.guestroll.leoderoin.fr)
+
+Sign in with `demo@example.com` / `guestroll-demo`. The demo is public and reset every hour.
+
 <img src="docs/assets/screenshots/hero.png" alt="Guest page on a phone next to the admin dashboard" width="900" />
 
 </div>
@@ -100,6 +104,8 @@ Three minutes: a guest taking photos, the hosts' admin, the QR code designer, th
 - 📊 Anonymous statistics for the project, on by default: once a day a random id, the version, the processor type and a few coarse usage indications (deployment, storage, which optional features are configured, a bucketed event count); `ANONYMOUS_STATS=false` or one switch in the admin turns them off. See [Security](docs/security.md#anonymous-statistics).
 
 ## Quick start
+
+Want to look around first? The [public demo](https://demo.guestroll.leoderoin.fr) has sample events ready (sign in with `demo@example.com` / `guestroll-demo`); it is reset every hour, so don't send personal photos there.
 
 ```bash
 docker run -d --name guestroll \
