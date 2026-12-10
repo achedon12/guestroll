@@ -139,15 +139,39 @@ jobs:
             echo "EOF"
           } >> "$GITHUB_OUTPUT"
 
+      # metadata-action moves `latest` and `{{major}}` on every version tag it is
+      # given. Only the newest release may move them: a late 0.x or an older 1.x
+      # patch must not take `latest` back, and `0` stays on the last 0.x once
+      # 1.0.0 is out.
+      - id: newest
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          # A pre-release (v1.1.0-rc.1) never moves them.
+          if ! echo "$TAG" | grep -qE '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
+            { echo "latest=false"; echo "major=false"; } >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          tags=$(git ls-remote --tags --refs origin 'v*' | sed 's#.*refs/tags/##' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' || true)
+          tags=$(printf '%s\n%s\n' "$tags" "$TAG" | sed '/^$/d' | sort -uV)
+          major="${TAG%%.*}"
+          overall=$(echo "$tags" | tail -1)
+          in_major=$(echo "$tags" | grep -E "^${major}\." | tail -1)
+          echo "latest=$([ "$overall" = "$TAG" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          echo "major=$([ "$in_major" = "$TAG" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          echo "$TAG: newest release $overall, newest in ${major#v}.x $in_major"
+
       - id: meta
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
           images: ${{ steps.images.outputs.list }}
-          # latest follows the newest version tag (flavor latest=auto).
+          # From v1.0.0: 1.0.0, 1.0, 1 and latest.
+          flavor: |
+            latest=${{ steps.newest.outputs.latest }}
           tags: |
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
-            type=semver,pattern={{major}}
+            type=semver,pattern={{major}},enable=${{ steps.newest.outputs.major }}
 
       # One multi-platform index per registry, from the two digests, under every tag.
       - name: Join the platforms under the tags
@@ -209,7 +233,8 @@ jobs:
         run: |
           kit="guestroll-${TAG}-compose"
           mkdir "$kit"
-          sed "s#ghcr.io/achedon12/guestroll:latest#ghcr.io/achedon12/guestroll:${TAG#v}#" docker-compose.yml > "$kit/docker-compose.yml"
+          sed "s#ghcr.io/achedon12/guestroll:1}#ghcr.io/achedon12/guestroll:${TAG#v}}#" docker-compose.yml > "$kit/docker-compose.yml"
+          grep -q "guestroll:${TAG#v}}" "$kit/docker-compose.yml"
           cp .env.example "$kit/.env.example"
           cat > "$kit/INSTALL.md" <<'EOF'
           # Guestroll: install kit
@@ -220,9 +245,9 @@ jobs:
 
           Phones only open the camera on HTTPS pages: put Guestroll behind a reverse proxy
           with a certificate. Ready-made Caddy, Traefik and nginx setups:
-          https://github.com/achedon12/guestroll/wiki/Deployment
+          https://achedon12.github.io/guestroll/deployment
 
-          Every setting: https://github.com/achedon12/guestroll/wiki/Configuration
+          Every setting: https://achedon12.github.io/guestroll/configuration
           EOF
           zip -qr "$kit.zip" "$kit"
 

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { BackupError } from "@/lib/backup";
+import { BackupError, BackupTooNewError } from "@/lib/backup";
 import { restoreStoredBackup } from "@/lib/backupSchedule";
 import { apiError, requireAdmin } from "@/lib/http";
 
@@ -10,6 +10,7 @@ export async function POST(request: Request, { params }: RouteContext<"/api/admi
   try {
     return NextResponse.json({ ok: true, manifest: await restoreStoredBackup((await params).name) });
   } catch (error) {
+    if (error instanceof BackupTooNewError) return apiError("bad_request", { file: "too_new", version: error.backupVersion, current: error.currentVersion });
     if (error instanceof BackupError) return apiError("bad_request", { file: error.message });
     throw error;
   }

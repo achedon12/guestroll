@@ -499,6 +499,58 @@ made later. `STATS_URL` points the statistics at another receiver.
 - Notices carry event names, counts and admin links, never photos, guest
   emails or message audio.
 
+### Verifying a JSON webhook
+
+With a secret set, every JSON delivery carries three headers:
+
+| Header | Value |
+|---|---|
+| `X-Guestroll-Signature` | `sha256=<hex>`: HMAC-SHA256 of the raw body with the secret |
+| `X-Guestroll-Timestamp` | When the request was made, in seconds since 1970 (UTC) |
+| `X-Guestroll-Signature-Timestamped` | `sha256=<hex>`: HMAC-SHA256 of `<timestamp>.<body>` (the timestamp header, a dot, the raw body) with the secret |
+
+Check `X-Guestroll-Signature-Timestamped`, then that the timestamp is recent:
+**5 minutes** either way is a good window (allow for clocks a little off). A
+request captured on the way and sent again later then fails the check, which
+the body signature alone can't tell. `X-Guestroll-Signature` stays as it was
+in 0.x for receivers that already check it. Retries are new requests, with a
+new timestamp and signature.
+
+Always compute the HMAC over the raw bytes received, before parsing the JSON
+(re-serializing changes spaces and key order), and compare in constant time.
+
+```js
+// Node.js (Express with express.raw({ type: "application/json" }), Fastify, a plain http server…)
+import { createHmac, timingSafeEqual } from "node:crypto";
+
+function verify(rawBody, headers, secret, windowSeconds = 300) {
+  const timestamp = headers["x-guestroll-timestamp"] ?? "";
+  const received = Buffer.from(headers["x-guestroll-signature-timestamped"] ?? "");
+  const expected = Buffer.from("sha256=" + createHmac("sha256", secret).update(`${timestamp}.`).update(rawBody).digest("hex"));
+  if (received.length !== expected.length || !timingSafeEqual(received, expected)) return false;
+  return /^\d+$/.test(timestamp) && Math.abs(Date.now() / 1000 - Number(timestamp)) <= windowSeconds;
+}
+```
+
+```python
+# Python (Flask: request.get_data(); Django: request.body; FastAPI: await request.body())
+import hashlib, hmac, time
+
+def verify(raw_body: bytes, headers, secret: str, window_seconds: int = 300) -> bool:
+    timestamp = headers.get("X-Guestroll-Timestamp", "")
+    received = headers.get("X-Guestroll-Signature-Timestamped", "")
+    expected = "sha256=" + hmac.new(secret.encode(), timestamp.encode() + b"." + raw_body, hashlib.sha256).hexdigest()
+    if not hmac.compare_digest(received, expected):
+        return False
+    return timestamp.isdigit() and abs(time.time() - int(timestamp)) <= window_seconds
+```
+
+The body's `format` field is the version of its layout, `1` today. It changes
+only if a field changes meaning or goes away, which the
+[stability promise](stability.md#webhooks) keeps for a major version: new
+fields and new `kind` values can arrive without it, so ignore what you don't
+know.
+
 ## Guestbook
 
 - Messages are private like photos: a guest reads and hears only their own,

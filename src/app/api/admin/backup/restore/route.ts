@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { BackupError, restoreBackup, saveUpload } from "@/lib/backup";
+import { BackupError, BackupTooNewError, restoreBackup, saveUpload } from "@/lib/backup";
 import { apiError, requireAdmin } from "@/lib/http";
 
 const globalForRestore = globalThis as unknown as { guestrollRestoring?: boolean };
@@ -19,6 +19,7 @@ export async function POST(request: Request) {
     const manifest = await restoreBackup(file);
     return NextResponse.json({ ok: true, manifest });
   } catch (error) {
+    if (error instanceof BackupTooNewError) return apiError("bad_request", { file: "too_new", version: error.backupVersion, current: error.currentVersion });
     if (error instanceof BackupError) return apiError("bad_request", { file: error.message });
     console.error("[restore]", error);
     return apiError("bad_request", { file: "unreadable" });

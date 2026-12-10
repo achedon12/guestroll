@@ -89,8 +89,12 @@ export function ScheduledBackups({ locale, initial }: { locale: string; initial:
       await api(`/api/admin/backup/stored/${name}/restore`, { method: "POST" });
       router.replace("/admin/login");
       router.refresh();
-    } catch {
-      setMessage({ ok: false, text: t("errors.generic") });
+    } catch (error) {
+      const details = error instanceof ApiError ? error.details : undefined;
+      setMessage({
+        ok: false,
+        text: details?.file === "too_new" ? t("admin.backup.tooNew", { version: details.version ?? "?", current: details.current ?? "?" }) : t("errors.generic"),
+      });
       setBusy(null);
     }
   }

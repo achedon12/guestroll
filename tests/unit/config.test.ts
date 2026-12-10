@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { int } from "@/lib/config";
+import { bool, int } from "@/lib/config";
 
 const NAME = "GUESTROLL_TEST_INT";
 
@@ -102,5 +102,37 @@ describe("ADMIN_EMAIL", () => {
     await import("@/lib/config");
     expect(warn.mock.calls.length).toBe(calls);
     warn.mockRestore();
+  });
+});
+
+describe("bool (switches)", () => {
+  const SWITCH = "GUESTROLL_TEST_BOOL";
+  const readBool = (raw: string | undefined, fallback = false): boolean => {
+    vi.stubEnv(SWITCH, raw);
+    return bool(SWITCH, fallback);
+  };
+
+  it.each(["true", "1", "yes", "on", "TRUE", "On", " yes "])('reads "%s" as on', (raw) => {
+    expect(readBool(raw, false)).toBe(true);
+  });
+
+  it.each(["false", "0", "no", "off", "FALSE", "Off", " no "])('reads "%s" as off', (raw) => {
+    expect(readBool(raw, true)).toBe(false);
+  });
+
+  it("keeps the default when unset, empty or blank", () => {
+    expect(readBool(undefined, true)).toBe(true);
+    expect(readBool("", true)).toBe(true);
+    expect(readBool("   ", false)).toBe(false);
+  });
+
+  it.each(["ture", "enabled", "2", "y", "n", "nope", "true please", "-1"])('refuses "%s" instead of reading it as off', (raw) => {
+    expect(() => readBool(raw)).toThrow(`${SWITCH} must be true or false (also 1/0, yes/no, on/off; got "${raw}")`);
+  });
+
+  it("stops the configuration from loading on a typo in a real switch", async () => {
+    vi.resetModules();
+    vi.stubEnv("TRUST_PROXY", "ture");
+    await expect(import("@/lib/config")).rejects.toThrow('TRUST_PROXY must be true or false (also 1/0, yes/no, on/off; got "ture")');
   });
 });

@@ -12,7 +12,7 @@ Self-hosted. No app to install, no account to create.</p>
   <a href="https://demo.guestroll.leoderoin.fr"><strong>Try the demo</strong></a> |
   <a href="https://achedon12.github.io/guestroll/">Website</a> |
   <a href="https://github.com/achedon12/guestroll">GitHub</a> |
-  <a href="https://github.com/achedon12/guestroll/wiki">Documentation</a> |
+  <a href="https://achedon12.github.io/guestroll/getting-started">Documentation</a> |
   <a href="https://youtu.be/MEuvBB-wVI8">Video tour</a>
 </p>
 
@@ -30,7 +30,7 @@ docker run -d --name guestroll \
   -e ADMIN_EMAIL='you@example.com' \
   -e ADMIN_PASSWORD='choose-a-long-password' \
   -e PUBLIC_URL='https://photos.example.com' \
-  achedon12/guestroll:latest
+  achedon12/guestroll:1
 ```
 
 Open `/admin`, sign in with that email and password, create an event and print its QR code.
@@ -38,7 +38,7 @@ Open `/admin`, sign in with that email and password, create an event and print i
 > **HTTPS is required on the day.** Phone browsers only open the camera on HTTPS
 > pages: put Guestroll behind a reverse proxy with a certificate (Caddy, Traefik,
 > nginx: ready-made configs in the
-> [deployment guide](https://github.com/achedon12/guestroll/wiki/Deployment)).
+> [deployment guide](https://achedon12.github.io/guestroll/deployment)).
 
 No `ADMIN_PASSWORD`? One is generated on first start and printed once in
 `docker logs guestroll`.
@@ -48,7 +48,7 @@ No `ADMIN_PASSWORD`? One is generated on first start and printed once in
 ```yaml
 services:
   guestroll:
-    image: achedon12/guestroll:latest
+    image: achedon12/guestroll:1
     restart: unless-stopped
     ports:
       - "127.0.0.1:3000:3000"   # reachable through your reverse proxy only
@@ -116,9 +116,14 @@ default, no cookies).
 
 | Tag | Meaning |
 |---|---|
-| `latest` | Newest release |
-| `0`, `0.11` | Newest release in that major / minor line |
-| `0.11.0` | An exact release: pin this in production |
+| `1.0.0` | An exact release, never moved: pin this in production |
+| `1.0` | Newest patch of that minor: security and bug fixes only |
+| `1` | Newest 1.x release: new features, nothing that breaks (see the [stability promise](https://achedon12.github.io/guestroll/stability)) |
+| `latest` | Newest release, whatever its major version |
+| `0`, `0.11`, `0.11.0` | The 0.x releases: `0` stays on the last one and gets no more fixes |
+
+Once 1.0.0 is out, `1` is the tag to follow for automatic updates within the
+promise; `latest` will move to `2` on the next major version.
 
 Every tag is multi-arch: `linux/amd64` and `linux/arm64` (a Raspberry Pi 4/5
 works). Images carry provenance and an SBOM. The same tags are published on
@@ -134,7 +139,7 @@ Everything is an environment variable; all are optional.
 | `ADMIN_PASSWORD` | generated | Password of the first owner account (printed once in the logs when generated) |
 | `PORT` | `3000` | Listening port inside the container; the health check follows it |
 | `PUID` / `PGID` | `1001` | Owner of `/data`: match your host user for bind mounts |
-| `TZ` | `UTC` | Time zone of the stats, e.g. `Europe/Paris` |
+| `TZ` | `UTC` | Time zone of the stats and scheduled backups, e.g. `Europe/Paris` |
 | `DEFAULT_LOCALE` | `en` | `en`, `fr`, `it`, `es` or `de`, when the browser's language isn't supported |
 | `DETECT_BROWSER_LOCALE` | `true` | `false` to always start in `DEFAULT_LOCALE` |
 | `TRUST_PROXY` | `false` | `true` behind a reverse proxy you control |
@@ -153,7 +158,7 @@ Everything is an environment variable; all are optional.
 | `FACE_SEARCH` / `FACE_SEARCH_KEEP_DAYS` | `false` / `7` | `true` lets hosts turn on the selfie search per event; days face data is kept after an event |
 | `STORAGE_DRIVER` | `local` | `s3` to keep photos in an S3-compatible bucket (`S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`) |
 
-Full reference: [Configuration](https://github.com/achedon12/guestroll/wiki/Configuration).
+Full reference: [Configuration](https://achedon12.github.io/guestroll/configuration).
 
 ## Volume, port, health
 
@@ -177,7 +182,7 @@ the version, the processor type and a few coarse usage indications
 (deployment, storage, which optional features are configured, a bucketed
 event count), nothing else. They are on by default:
 set `ANONYMOUS_STATS=false`, or turn them off in **Admin → Settings → System**.
-Details: [Security](https://github.com/achedon12/guestroll/wiki/Security).
+Details: [Security](https://achedon12.github.io/guestroll/security).
 
 ## Support the project
 

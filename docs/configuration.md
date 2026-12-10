@@ -5,10 +5,13 @@ optional: an empty instance starts with safe defaults. A complete template is in
 [`.env.example`](../.env.example).
 
 Invalid values stop the server at startup (exit code 1, with a `[config]` line
-naming the variable) instead of running with a silent fallback. Numbers are
+naming the variable) instead of running with a silent fallback; `HOME_PAGE`
+and `ADMIN_EMAIL` are the two exceptions, which only log a warning. Numbers are
 whole numbers written in digits (`25`, ` 25 `): `25MB`, `25.0`, `2.5`, `1e3`
 or `0x10` are invalid, not read as 25, 25, 2, 1 or 0. An empty value keeps the
-default. With `docker run --env-file`, keep comments on their own line:
+default. Switches (`TRUST_PROXY`, `FACE_SEARCH`…) take `true`/`false`,
+`1`/`0`, `yes`/`no` or `on`/`off`, in any case: anything else (`ture`,
+`enabled`) stops the server too. With `docker run --env-file`, keep comments on their own line:
 `MAX_UPLOAD_MB=25 # bigger` passes the comment as part of the value.
 
 ## Docker and network
@@ -24,8 +27,8 @@ These are read by the container or by `docker-compose.yml`, not by the app itsel
 | `DATA_PATH` | `guestroll-data` | Compose only: named volume or host path mounted on `/data`. |
 | `PUID` / `PGID` | `1001` | User and group that own the data folder and run the server. Match your host user for bind mounts. |
 | `KEEP_ALIVE_TIMEOUT` | `130000` | Milliseconds an idle connection stays open, read by Next's `server.js`. Keep it above your reverse proxy's idle timeout, or it answers `502` now and then (see [Deployment](deployment.md#https-and-reverse-proxies)). Empty, `0`, negative or non-numeric values fall back to Node.js's 5 seconds. |
-| `TZ` | `UTC` | Time zone of the stats (hourly and daily buckets), e.g. `Europe/Paris`. |
-| `GUESTROLL_IMAGE` | `ghcr.io/achedon12/guestroll:latest` | Compose only: image to run. Pin a version in production. |
+| `TZ` | `UTC` | Time zone of the stats (hourly and daily buckets), of scheduled backups and of the demo's reset, and the default of events' programmes, e.g. `Europe/Paris`. |
+| `GUESTROLL_IMAGE` | `ghcr.io/achedon12/guestroll:1` | Compose only: image to run. `:1` follows every 1.x release (nothing that breaks, see [Stability](stability.md#docker-image)); `:1.0.0` pins one; `:latest` also moves to the next major version. |
 | `CONTAINER_NAME` | `guestroll` | Compose only: lets you run several instances side by side. |
 
 ## Instance
@@ -105,6 +108,19 @@ Each visitor gets, in this order:
 | `ADMIN_USERNAME` | `admin` | Internal name of the owner account created on first start: the one `ADMIN_PASSWORD` and `ADMIN_EMAIL` apply to. People sign in with an email; this account signs in with its username only while it has no email (see below). |
 | `ADMIN_PASSWORD` | *(generated)* | Password of that owner account. When set, it wins on every start (and the account stays an owner): it is the way back in if every other password is lost. When empty, a password is generated on first start and printed once in the logs; change it in **Admin → Settings**. Other accounts are created from the admin. |
 | `ADMIN_EMAIL` | *(none)* | Also the sign-in address of that owner account while it has none of its own (see below). A value that isn't an email address is ignored, as if unset (for sign-in and for alerts), with a `[config]` warning at start; the server keeps running. |
+| `SESSION_SECRET` | *(generated)* | Key that signs and encrypts cookies, 32+ characters. When empty, one is generated and stored in `DATA_DIR/.session-secret`. Changing it signs everyone out. |
+| `TRUST_PROXY` | `false` | Read the client IP from `X-Forwarded-For` and the host from `X-Forwarded-Host`. Turn it on **only** behind a reverse proxy you control, or rate limits can be dodged with a forged header. Behind one, do turn it on: without it every guest looks like the same address, and limits per address (uploads, the photo-of-the-night vote, new guest sessions) fall back to looser limits per event. |
+| `SECURE_COOKIES` | `true` in production | Cookies only travel over HTTPS. Set to `false` only to test over plain HTTP on a local network. |
+| `WEBHOOK_ALLOW_PRIVATE` | `false` | Let webhooks reach private, loopback and link-local addresses (a self-hosted ntfy or Home Assistant on your network). Off, a webhook to such an address fails with a message saying so: an owner's webhook can't probe the server's own network or cloud metadata. |
+| `CLOUD_ALLOW_PRIVATE` | `false` | Let the cloud export reach a WebDAV server on your own network (a Nextcloud at home). Off, such an address is refused, like for webhooks. The [photo library sync](photo-library.md) has its own two settings, below. |
+| `LIBRARY_ALLOW_LAN` | `true` | Let the [photo library sync](photo-library.md) reach private networks: `10/8`, `172.16/12` (a Docker network), `192.168/16`, `100.64/10`, `fc00::/7`, where an Immich or a Nextcloud usually runs. `false` limits it to public addresses. |
+| `LIBRARY_ALLOW_LOOPBACK` | `false` | Also let it reach the machine Guestroll runs on (`127.0.0.1`, `::1`): for an Immich on the same host with `network_mode: host`. Link-local addresses (`169.254/16`, `fe80::/10`, cloud metadata) and reserved ranges stay refused whatever these say. See [Security](security.md#photo-library-sync). |
+
+`WEBHOOK_ALLOW_PRIVATE` and `CLOUD_ALLOW_PRIVATE` open every private address
+at once, for features that send to an address an owner types in; the library
+sync has two finer switches, with the LAN on by default, because that is where
+its servers usually run. The names differ on purpose and are kept (see
+[Stability](stability.md#environment-variables)).
 
 ### Signing in
 
@@ -143,13 +159,6 @@ asked to add one (it can wait); once added, the username no longer signs in.
   account's password on every start, and the account stays an owner.
 - Two-step verification lost too? Sign in with a recovery code, or have
   another owner reset it in **Team**.
-| `SESSION_SECRET` | *(generated)* | Key that signs and encrypts cookies, 32+ characters. When empty, one is generated and stored in `DATA_DIR/.session-secret`. Changing it signs everyone out. |
-| `TRUST_PROXY` | `false` | Read the client IP from `X-Forwarded-For` and the host from `X-Forwarded-Host`. Turn it on **only** behind a reverse proxy you control, or rate limits can be dodged with a forged header. Behind one, do turn it on: without it every guest looks like the same address, and limits per address (uploads, the photo-of-the-night vote, new guest sessions) fall back to looser limits per event. |
-| `SECURE_COOKIES` | `true` in production | Cookies only travel over HTTPS. Set to `false` only to test over plain HTTP on a local network. |
-| `WEBHOOK_ALLOW_PRIVATE` | `false` | Let webhooks reach private, loopback and link-local addresses (a self-hosted ntfy or Home Assistant on your network). Off, a webhook to such an address fails with a message saying so: an owner's webhook can't probe the server's own network or cloud metadata. |
-| `CLOUD_ALLOW_PRIVATE` | `false` | Let the cloud export reach a WebDAV server on your own network (a Nextcloud at home). Off, such an address is refused, like for webhooks. The [photo library sync](photo-library.md) has its own two settings, below. |
-| `LIBRARY_ALLOW_LAN` | `true` | Let the [photo library sync](photo-library.md) reach private networks: `10/8`, `172.16/12` (a Docker network), `192.168/16`, `100.64/10`, `fc00::/7`, where an Immich or a Nextcloud usually runs. `false` limits it to public addresses. |
-| `LIBRARY_ALLOW_LOOPBACK` | `false` | Also let it reach the machine Guestroll runs on (`127.0.0.1`, `::1`): for an Immich on the same host with `network_mode: host`. Link-local addresses (`169.254/16`, `fe80::/10`, cloud metadata) and reserved ranges stay refused whatever these say. See [Security](security.md#photo-library-sync). |
 
 ## Metrics
 
@@ -190,7 +199,7 @@ same in **Admin → Settings → System**. When `ANALYTICS_PROVIDER` is set
 | `ANALYTICS_SITE_ID` | *(none)* | Matomo: the site's number (`1`). Umami: the website's ID (a UUID). Plausible: the domain the site was added with (`photos.example.com`). |
 | `ANALYTICS_SCOPE` | `home` | Which pages are counted, comma-separated: `home` (the root address), `admin` (sign-in, dashboard, events, settings), `guest` (albums `/e/…` and gallery links `/g/…`). |
 
-Like every setting (except `ADMIN_EMAIL`, which is ignored with a warning), an invalid value stops the server at startup with a
+Like every setting (except `ADMIN_EMAIL` and `HOME_PAGE`, which are ignored with a warning on purpose, see [Stability](stability.md#environment-variables)), an invalid value stops the server at startup with a
 `[config]` line naming the variable; so does `ANALYTICS_URL`,
 `ANALYTICS_SITE_ID` or `ANALYTICS_SCOPE` set without `ANALYTICS_PROVIDER`.
 With `ANALYTICS_PROVIDER=none`, the others are still checked when set.
@@ -339,12 +348,17 @@ purpose.
 
 | Variable | Default | Description |
 |---|---|---|
-| `UPDATE_CHECK` | `true` | Ask GitHub every 12 hours for the latest release and tell the owners about new ones. `false` makes no outbound call. |
+| `UPDATE_CHECK` | `true` | Ask GitHub every 12 hours for the latest release and tell the owners about new ones. `false` makes no outbound call. Not related to the updater below, which installs a release. |
 | `UPDATER_URL` | *(none)* | Where the updater container answers, `http://updater:9900` with the bundled compose file. Turns on one-click updates. |
 | `UPDATER_TOKEN` | *(none)* | A long random secret shared by the app and the updater (24+ characters). |
 
 The updater itself reads `UPDATER_TOKEN`, `UPDATER_CONTAINER` (the container to
-replace, `guestroll` by default) and `UPDATER_PORT` (`9900`). See
+replace, `guestroll` by default), `UPDATER_PORT` (`9900`), `DOCKER_SOCKET`
+(the Docker socket inside the updater, `/var/run/docker.sock`) and
+`UPDATER_ALLOW_LOCAL_IMAGE` (`false`; `true` lets it use an image already
+loaded on the host when pulling it fails, for air-gapped hosts and the
+updater's own tests). These go in the updater's `environment:` in
+`docker-compose.yml`, which `.env` doesn't reach (except `UPDATER_TOKEN`). See
 [Deployment](deployment.md#upgrades).
 
 ## Anonymous statistics
@@ -372,7 +386,7 @@ statistics are off unless `ANONYMOUS_STATS=true`.
 | Variable | Default | Description |
 |---|---|---|
 | `ANONYMOUS_STATS` | `true` *(unset: on in production, until an owner turns it off)* | `false` never shares and deletes the identifier, `true` always shares (also `1`/`0`, `yes`/`no`, `on`/`off`). |
-| `STATS_URL` | `https://stats.leoderoin.fr` | Where the statistics go, `https://` only: no user name, password, query string or fragment. The request is a `POST` to `<STATS_URL>/v1/ping`. |
+| `STATS_URL` | `https://stats.leoderoin.fr` | Only where the statistics go (`ANONYMOUS_STATS` decides whether they do), `https://` only: no user name, password, query string or fragment. The request is a `POST` to `<STATS_URL>/v1/ping`. |
 
 Like every setting, an invalid value stops the server at startup with a
 `[config]` line naming the variable (`ANONYMOUS_STATS=yes please`,

@@ -17,8 +17,49 @@ always run on their own at startup; take a backup first all the same
   every hour: linked from the README, the website (home page and navigation
   bar), the Docker Hub page and an instance's showcase home page (not on an
   instance that is itself a demo).
+- **A stability promise** ([docs/stability.md](docs/stability.md)), ahead of
+  1.0: what stays compatible within a major version (environment variables,
+  the addresses printed in QR codes and sent by email, the health and metrics
+  endpoints, the data folder and backups, the Docker tags and architectures,
+  the signed JSON webhooks, the capture component's contract, the anonymous
+  statistics), what doesn't (the interface, its texts, the internal API
+  routes, the database schema), and the rules: no breaking change without a
+  major version, a deprecation warning for at least one minor release before
+  anything is removed, and upgrades from any 0.x release.
+- **Deprecated environment variables are announced at startup**: a renamed
+  variable keeps working under its old name, with a `[config]` warning naming
+  the new one and the major version that removes it. None is deprecated yet.
+- **JSON webhooks can be checked against replays**: with a secret, each
+  delivery now also carries `X-Guestroll-Timestamp` and
+  `X-Guestroll-Signature-Timestamped`, an HMAC-SHA256 of the timestamp and the
+  body, and the body a `format` field (`1`). `X-Guestroll-Signature` is
+  unchanged, so existing receivers keep working. How to verify, with Node.js
+  and Python examples and a 5-minute window:
+  [Security](docs/security.md#verifying-a-json-webhook).
+- **Supported versions** in [SECURITY.md](SECURITY.md): security fixes go to
+  the latest 1.x minor release; 0.x gets none once 1.0.0 is out. Response
+  targets for reports are listed there too.
+- **The README opens with a short GIF** of the whole journey, from the QR code
+  to the live wall, and the three commands that start an instance.
 
 ### Changed
+
+- **Docker tags from 1.0.0**: `1.0.0`, `1.0`, `1` and `latest`. `latest` and
+  the major tag now move only for the newest release: a later 0.x or an older
+  1.x patch no longer takes them back, and `0` stays on the last 0.x release.
+- **The default image is `:1`** in `docker-compose.yml`, the README and the
+  docs, instead of `:latest`: it follows every 1.x release and never a 2.0.
+  `.env.example` no longer sets `GUESTROLL_IMAGE` (it is commented out), so
+  the release's install kit really runs the version its compose file pins.
+- **Configuration docs**: the security table was split in two by the sign-in
+  sections and is whole again; how switches (`true`/`false`) are read, what
+  `TZ` applies to and the updater's `DOCKER_SOCKET` and
+  `UPDATER_ALLOW_LOCAL_IMAGE` are now documented. The HTTP API page says which
+  routes the stability promise covers, and lists the selfie search route of
+  *Find my photos*. `.env.example` lists every setting again (twelve were
+  missing, German among the languages too). The README, the Docker Hub page
+  and the release's install kit link to the documentation website rather than
+  the wiki.
 
 - **Web analytics in a public demo**: still off by default, but on when the
   demo's operator sets `ANALYTICS_PROVIDER` (with `ANALYTICS_URL` and
@@ -29,6 +70,12 @@ always run on their own at startup; take a backup first all the same
 - **The demo banner gives the next reset in the visitor's own time**
   ("everything resets in 23 minutes, at 11:00"), worked out by the browser,
   instead of a time in UTC.
+
+### Fixed
+
+- **A backup made by a newer version is refused on restore**, with a message
+  saying which version made it, before anything changes. It used to be
+  restored, leaving the older code to run on a database it doesn't know.
 
 ### Security
 
@@ -47,6 +94,14 @@ always run on their own at startup; take a backup first all the same
 
 ### Upgrading
 
+- **Switches only take the documented values**: `true`/`false`, `1`/`0`,
+  `yes`/`no`, `on`/`off`, in any case. Any other value (`TRUST_PROXY=ture`,
+  `FACE_SEARCH=enabled`) used to mean off without a word; it now stops the
+  server at start with a `[config]` line naming the variable, like every other
+  invalid setting. Check your `.env` before updating.
+- **`GUESTROLL_IMAGE` in your `.env`** still wins over the new `:1` default:
+  if it says `:latest`, keep it or switch to `:1` to stay on 1.x when 2.0
+  comes out.
 - **Set `PUBLIC_URL`** if you haven't: links in emails depend on it. An
   address remembered by an earlier version is kept only if it is a plain
   `http`/`https` address.

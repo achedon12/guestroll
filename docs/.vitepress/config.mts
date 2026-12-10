@@ -107,7 +107,7 @@ export default defineConfig({
 
     nav: [
       { text: 'Guide', link: '/getting-started', activeMatch: '^/(getting-started|admin-guide|photo-library|customization)' },
-      { text: 'Self-hosting', link: '/deployment', activeMatch: '^/(deployment|configuration|security)' },
+      { text: 'Self-hosting', link: '/deployment', activeMatch: '^/(deployment|configuration|security|stability)' },
       { text: 'Reference', link: '/api', activeMatch: '^/(api|architecture|development|design-prompt)' },
       { text: 'Try the demo', link: demo },
       {
@@ -138,6 +138,7 @@ export default defineConfig({
           ...page('Deployment', '/deployment'),
           ...page('Configuration', '/configuration'),
           ...page('Security', '/security'),
+          ...page('Stability promise', '/stability'),
         ],
       },
       {

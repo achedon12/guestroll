@@ -1,7 +1,10 @@
 # HTTP API
 
-The routes the interface uses. They're stable within a major version, but they
-exist for the UI, not as a public integration API.
+The routes the interface uses. They exist for the UI, not as a public
+integration API: only `GET /api/health`, `GET /api/metrics` and
+`GET /api/admin/backup?download=1` are covered by the
+[stability promise](stability.md#http-api); every other route is internal and
+may change in any release, along with the interface.
 
 All mutating requests need a same-origin `Origin` header (browsers send it).
 Errors are JSON: `{ "error": "<code>", "details"?: { field: message } }`.
@@ -62,6 +65,7 @@ Authenticated by the `gr_guest` cookie.
 | `POST /api/e/:slug/messages?at=<spot id>` | multipart: `text` and/or `audio`, `seconds` | `201 { message }`; the place as for photos |
 | `DELETE /api/e/:slug/messages/:id` | | `{ ok }`, the guest's own only |
 | `GET /api/messages/:id/audio[?download=1]` | | The voice note, if the viewer may hear it |
+| `POST /api/e/:slug/faces` | multipart: `selfie` (an image, 10 MB or `MAX_UPLOAD_MB` at most) and `consent=yes` (the guest's explicit agreement, checked by the server too) | `{ photos: PhotoDto[] }`: the album's photos this guest may see and appears in (with `reactions` while hearts are on). *Find my photos* only: `403 face_search_off` unless the instance (`FACE_SEARCH`) and the event allow it; `403` for the hosts, gallery links and anyone who hasn't joined the event; `400 { consent \| selfie: "required" }`; `415 invalid_image`; `422 no_face` or `422 several_faces`; `413 too_large`; `429` past 5 searches per guest, 20 per address (behind `TRUST_PROXY`) or 60 per event in 10 minutes, failed ones included, or while the engine is busy. The selfie is read in memory and never stored or logged; see [Security](security.md#find-my-photos) |
 
 #### Sending the same photo again
 
@@ -268,7 +272,7 @@ deletion, accounts and email settings are for owners (`403` otherwise).
 | `PATCH /api/admin/webhooks/:id` / `DELETE` | same fields; empty `url` keeps it | `{ webhook }` / `{ ok }` |
 | `POST /api/admin/webhooks/:id/test` | | `{ ok }`, or `502 { error: "webhook_failed", message }` |
 | `GET /api/admin/backup[?download=1\|?light=1]` | | Owners: `{ files, bytes, estimated, storage, retentionDays, schedule, scheduleFromEnv, target, lastRun, nextRun, stored }`, or the backup ZIP. `files` and `bytes` list the whole storage; with `?light=1` they're estimated from the database instead (`estimated: true`: originals and voice notes), which skips that listing |
-| `POST /api/admin/backup/restore` | the ZIP as the body | `{ ok, manifest }`; `400 { details: { file } }` if refused |
+| `POST /api/admin/backup/restore` | the ZIP as the body | `{ ok, manifest }`; `400 { details: { file } }` if refused, with `file: "too_new"`, `version` and `current` for a backup made by a newer release than this one (nothing is changed) |
 | `PUT /api/admin/backup/retention` | `{ days }`: 0, or 14 to 3650 | `{ retentionDays }` |
 | `GET /api/admin/updates` | | Owners: `{ current, latest, available, checkEnabled, history, updater }` |
 | `POST /api/admin/updates/check` | | `{ available }`, or `502` when GitHub can't be reached |
@@ -297,7 +301,7 @@ Event fields: `name`, `description`, `eventDate` (`YYYY-MM-DD`), `accentColor`
 (`#rrggbb`), `accessCode` (string to set, `null` to remove), `uploadsOpen`,
 `uploadsCloseAt` (epoch ms or `null`), `moderation` (`post`|`pre`),
 `captureMode` (`camera`|`picker`|`both`), `askGuestName`, `maxPhotosPerGuest`,
-`defaultLocale` (`en`|`fr`|`it`|`es`|`null`), `collectGuestEmails`,
+`defaultLocale` (`en`|`fr`|`it`|`es`|`de`|`null`), `collectGuestEmails`,
 `notifyAdminSummary`, `emailGuestsGallery`, `galleryLinkDays` (0–3650),
 `galleryLinkDownload`, `galleryMailIncludesPassword`, `galleryLinkFavorites`, `guestbookEnabled`, `guestbookVoice`, `guestbookInGallery`, `sharedAlbum` (`off`\|`during`\|`after`), `guestReactions` (on by default, applies while the album is shared), `guestCaptions` (on by default for new events), `challenges` (list of `{ id?, label }` or strings; ids are kept, new ones assigned), `wallStyle` (object, see `src/lib/wall.ts`), `frame` (`none`\|`print`\|`border`\|`stamp`), `captureFilters`, `allowVideos`, `liveCamera`, `qrStyle` (object, see
 `src/lib/qr/style.ts`), `guestPage` (object, see `src/lib/guestPage/style.ts`:

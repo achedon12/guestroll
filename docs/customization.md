@@ -111,11 +111,27 @@ export const captureComponents: Record<CaptureMode, ComponentType<CaptureProps>>
 To offer it **next to** the built-in ones instead, add a mode:
 
 1. add it to `CAPTURE_MODES` in `src/lib/constants.ts`;
-2. add it to the `captureMode` enum in `src/lib/db/schema.ts` and run `npm run db:generate`;
+2. add it to the `captureMode` enum in `src/lib/db/schema.ts`;
 3. map it in the registry;
 4. add its label under `admin.form.captureModes` in each language of `src/lib/i18n/messages.ts`.
 
 Then build your own image: `docker build -t my-guestroll .`
+
+### Forks and database migrations
+
+The `capture_mode` column is plain text in SQLite: the enum of step 2 only
+exists in TypeScript, so a new mode needs **no migration**. Don't run
+`npm run db:generate` for it, and don't commit a migration of your own in a
+fork. Guestroll's migrations are numbered in one sequence (`drizzle/0031_…`,
+`0032_…`), applied in that order and recorded in the database: a fork's own
+`0032` would collide with the next upstream one, and the upgrade from that
+database is no longer the one upstream tests. The
+[stability promise](stability.md#capture-component) covers upgrades of
+instances running upstream's migrations only.
+
+A mode that does need a column of its own is better proposed upstream; until
+then, keep its data out of the database (in the event's existing settings, or
+in the browser).
 
 ## Colors, logo and QR codes
 
@@ -129,7 +145,7 @@ Components only use the token names, so changing a value restyles everything.
 ## Translations
 
 All text lives in `src/lib/i18n/messages.ts`: English is the reference, and the
-other languages must provide every key (`tests/translate.test.ts` fails
+other languages must provide every key (`tests/unit/translate.test.ts` fails
 otherwise). To add a language:
 
 1. add its code to `LOCALES` in `src/lib/constants.ts`, and its name to

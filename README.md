@@ -20,15 +20,28 @@ Self-hosted. No app to install, no account to create.
 [![Ko-fi](https://img.shields.io/badge/Ko--fi-support-ff5e5b?logo=kofi&logoColor=white)](https://ko-fi.com/achedon12)
 [![PayPal](https://img.shields.io/badge/PayPal-donate-00457C?logo=paypal&logoColor=white)](https://www.paypal.me/achedon12)
 
-[Website](https://achedon12.github.io/guestroll/) | [Quick start](#quick-start) | [Features](#features) | [Documentation](https://github.com/achedon12/guestroll/wiki)
+[Website](https://achedon12.github.io/guestroll/) | [Quick start](#quick-start) | [Features](#features) | [Documentation](https://achedon12.github.io/guestroll/getting-started)
 
 [![Try the demo](https://img.shields.io/badge/Try_the_demo-live-ffc72c?style=for-the-badge)](https://demo.guestroll.leoderoin.fr)
 
 Sign in with `demo@example.com` / `guestroll-demo`. The demo is public and reset every hour.
 
-<img src="docs/assets/screenshots/hero.png" alt="Guest page on a phone next to the admin dashboard" width="900" />
+<img src="docs/assets/tour.gif" alt="A guest's phone opens the event page from the QR code, types a name, takes a photo, and the photo appears on the live wall a few seconds later" width="900" />
 
 </div>
+
+### Up and running in under 5 minutes
+
+```bash
+curl -fsSLo docker-compose.yml https://raw.githubusercontent.com/achedon12/guestroll/main/docker-compose.yml
+curl -fsSLo .env https://raw.githubusercontent.com/achedon12/guestroll/main/.env.example
+docker compose up -d
+```
+
+Open <http://localhost:3000/admin> and sign in as `admin` with the password
+printed in `docker compose logs guestroll`. Before the event, set `PUBLIC_URL`,
+`ADMIN_EMAIL` and `ADMIN_PASSWORD` in `.env` and put it behind HTTPS: see
+[Quick start](#quick-start).
 
 ---
 
@@ -114,8 +127,11 @@ docker run -d --name guestroll \
   -e ADMIN_EMAIL='you@example.com' \
   -e ADMIN_PASSWORD='choose-a-long-password' \
   -e PUBLIC_URL='https://photos.example.com' \
-  ghcr.io/achedon12/guestroll:latest
+  ghcr.io/achedon12/guestroll:1
 ```
+
+`:1` follows every 1.x release without breaking changes; `:latest` works too,
+but will also move to 2.0 one day (see [Image tags](#image-tags)).
 
 Open `http://localhost:3000/admin`, sign in with that email and password, create an event and print its QR code.
 
@@ -130,7 +146,8 @@ Open `http://localhost:3000/admin`, sign in with that email and password, create
 Every [release](https://github.com/achedon12/guestroll/releases/latest) has an
 install kit, `guestroll-vX.Y.Z-compose.zip`: a `docker-compose.yml` pinned to
 that version and a commented `.env.example`. The same files are in this
-repository.
+repository, and the [three commands above](#up-and-running-in-under-5-minutes)
+download them.
 
 1. Copy `.env.example` to `.env` and fill in at least `PUBLIC_URL`, `ADMIN_EMAIL` and `ADMIN_PASSWORD`.
 2. Start it: `docker compose up -d`
@@ -140,6 +157,19 @@ Every setting is described in [Configuration](docs/configuration.md).
 Sign in at `/admin` with your email and password (without `ADMIN_EMAIL`, the
 username `admin` until you add an address). Forgot to set `ADMIN_PASSWORD`? A password is
 generated on first start and printed once in `docker logs guestroll`.
+
+### Image tags
+
+The image is on GHCR (`ghcr.io/achedon12/guestroll`) and Docker Hub
+(`achedon12/guestroll`), for `linux/amd64` and `linux/arm64`, with the same tags:
+
+| Tag | Follows |
+|---|---|
+| `1.0.0` | One exact release, never moved: pin this in production |
+| `1.0` | The newest patch of 1.0 (fixes only) |
+| `1` | The newest 1.x release: new features, nothing that breaks (see the [stability promise](docs/stability.md)) |
+| `latest` | The newest release, whatever its major version |
+| `0` | The last 0.x release, frozen: no more fixes |
 
 ## Screenshots
 
@@ -158,6 +188,7 @@ generated on first start and printed once in `docker logs guestroll`.
 | [Getting started](docs/getting-started.md) | Install, first event, the day of the event |
 | [Deployment](docs/deployment.md) | Docker, Compose, reverse proxies, HTTPS, backups, upgrades |
 | [Configuration](docs/configuration.md) | Every environment variable |
+| [Stability promise](docs/stability.md) | What stays compatible from one version to the next |
 | [Admin guide](docs/admin-guide.md) | Events, moderation, sharing, live wall, stats |
 | [Customization](docs/customization.md) | Replace the capture component, theme, translations |
 | [Security](docs/security.md) | Threat model and every protection in place |

@@ -1,11 +1,15 @@
 # Production setup. Every setting comes from `.env` (copy .env.example):
 #   cp .env.example .env && docker compose up -d
 #
+# The image follows `1`: every 1.x release, nothing that breaks (see
+# docs/stability.md). GUESTROLL_IMAGE in .env pins a version (`:1.0.0`) or
+# follows `:latest`, which will move to 2.0 too.
+#
 # Put a TLS-terminating reverse proxy in front (Caddy, Traefik, nginx…):
 # phone cameras only open on HTTPS pages. See docs/deployment.md.
 services:
   guestroll:
-    image: ${GUESTROLL_IMAGE:-ghcr.io/achedon12/guestroll:latest}
+    image: ${GUESTROLL_IMAGE:-ghcr.io/achedon12/guestroll:1}
     container_name: ${CONTAINER_NAME:-guestroll}
     restart: unless-stopped
     env_file: .env
@@ -20,7 +24,7 @@ services:
   # Docker socket, which is root on this host: it has no published port, needs the
   # token, and only ever replaces the guestroll container with a newer guestroll image.
   updater:
-    image: ${GUESTROLL_IMAGE:-ghcr.io/achedon12/guestroll:latest}
+    image: ${GUESTROLL_IMAGE:-ghcr.io/achedon12/guestroll:1}
     profiles: ["updater"]
     restart: unless-stopped
     entrypoint: ["node", "/app/updater/server.mjs"]

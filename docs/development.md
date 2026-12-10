@@ -194,11 +194,31 @@ npm run db:generate -- --name short_description
 Commit the generated folder under `drizzle/`. Migrations run automatically on
 startup. Never edit a migration that has been released.
 
+## Renaming or removing a setting
+
+Environment variables are covered by the [stability promise](stability.md):
+within a major version, a variable is never renamed or removed outright. Read
+the new name in `src/lib/config.ts`, then list the old one in
+`src/lib/deprecatedEnv.ts`:
+
+```ts
+export const DEPRECATED_VARIABLES = [
+  { name: "OLD_NAME", replacement: "NEW_NAME", since: "1.2.0" },
+];
+```
+
+The old name keeps working as an alias while the new one is unset, and every
+start logs a `[config]` warning naming the replacement and the major version
+that removes it. A variable going away without a replacement gets a `hint`
+instead. Say so in the CHANGELOG's **Upgrading** section and in
+[Configuration](configuration.md); the entry is deleted, and the old name
+stops working, in the next major version only.
+
 ## Conventions
 
 - TypeScript strict, ESM, the `@/` alias for `src/`.
 - Access rules go in `lib/policy.ts` with a test. Routes stay thin.
-- UI text goes in `lib/i18n/messages.ts`, in all four languages.
+- UI text goes in `lib/i18n/messages.ts`, in all five languages.
 - Colors only through the tokens in `globals.css` (`bg-surface`,
   `text-ink-muted`…), so both themes keep working.
 - Comments explain *why*, not *what*.

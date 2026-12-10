@@ -70,6 +70,47 @@ describe("backup and restore", () => {
     expect((await import("@/lib/events")).getEventById(event.id)?.name).toBe("Untouched");
   });
 
+  it("refuses a backup made by a newer release, before touching anything", async () => {
+    const events = await import("@/lib/events");
+    const files = await import("@/lib/storage/files");
+    const { restoreBackup, BackupTooNewError } = await import("@/lib/backup");
+    const pkg = (await import("../../package.json")).default;
+    const event = events.createEvent({ name: "Untouched" });
+    await files.writeLogo(event.id, Buffer.from("logo"));
+    const [major] = pkg.version.split(".");
+    const newer = `${Number(major) + 1}.0.0`;
+    const future = await zipOf(env.dir, { "manifest.json": JSON.stringify({ app: "guestroll", version: newer }), "guestroll.db": "x" });
+    const error = await restoreBackup(future).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(BackupTooNewError);
+    expect(error).toMatchObject({ backupVersion: newer, currentVersion: pkg.version });
+    expect((error as Error).message).toContain(`made by Guestroll ${newer}, newer than this instance (${pkg.version})`);
+    expect(events.getEventById(event.id)?.name).toBe("Untouched");
+    expect((await files.readLogo(event.id))?.toString()).toBe("logo");
+  });
+
+  it("restores a backup made by this release or an older one", async () => {
+    const events = await import("@/lib/events");
+    const event = events.createEvent({ name: "Kept" });
+    const backup = await download(env.dir);
+    const { restoreBackup, checkBackupVersion, BackupTooNewError } = await import("@/lib/backup");
+    const pkg = (await import("../../package.json")).default;
+    expect(await restoreBackup(backup)).toMatchObject({ version: pkg.version });
+    expect(events.getEventById(event.id)?.name).toBe("Kept");
+
+    // The rule itself, against a given current version.
+    expect(() => checkBackupVersion({ version: "0.1.0" }, "1.0.0")).not.toThrow();
+    expect(() => checkBackupVersion({ version: "0.11.0" }, "1.0.0")).not.toThrow();
+    expect(() => checkBackupVersion({ version: "1.0.0" }, "1.0.0")).not.toThrow();
+    expect(() => checkBackupVersion({ version: "1.0.0-rc.1" }, "1.0.0")).not.toThrow();
+    expect(() => checkBackupVersion({ version: "1.0.1" }, "1.0.0")).toThrow(BackupTooNewError);
+    expect(() => checkBackupVersion({ version: "1.1.0" }, "1.0.5")).toThrow(BackupTooNewError);
+    expect(() => checkBackupVersion({ version: "2.0.0" }, "1.9.9")).toThrow(BackupTooNewError);
+    // No version, or not one: hand-made archives keep the other checks only.
+    expect(() => checkBackupVersion({}, "1.0.0")).not.toThrow();
+    expect(() => checkBackupVersion({ version: 3 }, "1.0.0")).not.toThrow();
+    expect(() => checkBackupVersion({ version: "latest" }, "1.0.0")).not.toThrow();
+  });
+
   it("carries the generated session secret, so sealed settings still open", async () => {
     const { seal, open } = await import("@/lib/crypto/secretBox");
     const { writeSetting, readSetting } = await import("@/lib/settings");

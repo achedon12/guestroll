@@ -7,6 +7,7 @@ import { instanceRecipients } from "@/lib/mail/settings";
 import { updateAvailableMail } from "@/lib/mail/templates";
 import { readSetting, writeSetting } from "@/lib/settings";
 import { backgroundBaseUrl } from "@/lib/urls";
+import { compareVersions } from "@/lib/version";
 import { notify } from "@/lib/webhooks/queue";
 import pkg from "../../package.json";
 
@@ -38,22 +39,7 @@ export interface UpdateRecord {
 
 export const currentVersion = (): string => pkg.version;
 
-/** Semantic comparison of `x.y.z`, ignoring a leading `v`; pre-releases sort before their release. */
-export function compareVersions(a: string, b: string): number {
-  const parse = (v: string) => {
-    const [main, pre] = v.replace(/^v/, "").split("-", 2);
-    return { parts: main.split(".").map((n) => Number.parseInt(n, 10) || 0), pre };
-  };
-  const x = parse(a);
-  const y = parse(b);
-  for (let i = 0; i < 3; i++) {
-    const d = (x.parts[i] ?? 0) - (y.parts[i] ?? 0);
-    if (d) return Math.sign(d);
-  }
-  if (x.pre && !y.pre) return -1;
-  if (!x.pre && y.pre) return 1;
-  return (x.pre ?? "").localeCompare(y.pre ?? "");
-}
+export { compareVersions } from "@/lib/version";
 
 export const VERSION_PATTERN = /^\d+\.\d+\.\d+$/;
 

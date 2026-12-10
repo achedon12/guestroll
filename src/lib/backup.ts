@@ -13,6 +13,7 @@ import { closeDb, getDb, snapshotDb } from "@/lib/db/client";
 import { dropFacesDb } from "@/lib/faces/store";
 import { newId } from "@/lib/security/ids";
 import { storage } from "@/lib/storage";
+import { compareVersions } from "@/lib/version";
 import pkg from "../../package.json";
 
 /**
@@ -33,6 +34,26 @@ export interface Manifest {
 }
 
 export class BackupError extends Error {}
+
+/**
+ * A backup made by a newer release than this one. Its database may hold
+ * migrations this code doesn't know, and an older release doesn't undo them:
+ * running on it could lose or misread data. Update first, then restore.
+ */
+export class BackupTooNewError extends BackupError {
+  constructor(
+    readonly backupVersion: string,
+    readonly currentVersion: string,
+  ) {
+    super(`This backup was made by Guestroll ${backupVersion}, newer than this instance (${currentVersion}): update Guestroll first, then restore it`);
+  }
+}
+
+/** Refuses a manifest written by a newer release. A manifest without a version (hand-made archives) passes. */
+export function checkBackupVersion(manifest: { version?: unknown }, current: string = pkg.version): void {
+  if (typeof manifest.version !== "string" || !/^v?\d+\.\d+\.\d+/.test(manifest.version)) return;
+  if (compareVersions(manifest.version, current) > 0) throw new BackupTooNewError(manifest.version, current);
+}
 
 // The shapes of key this app writes: the only ones a backup holds, and the
 // only ones a restore accepts from an archive.
@@ -187,6 +208,8 @@ async function restore(file: string): Promise<Manifest> {
       }
     }
     if (manifest?.app !== "guestroll" || !hasDb) throw new BackupError("Not a Guestroll backup");
+    // Before anything changes: restores only go forward (docs/stability.md).
+    checkBackupVersion(manifest);
     zip.close();
 
     // Second pass, now that the archive is known to be ours.
