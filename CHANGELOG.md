@@ -11,14 +11,19 @@ always run on their own at startup; take a backup first all the same
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-10
+
+The first stable release. From now on, what is listed in the
+[stability promise](docs/stability.md) stays compatible for every 1.x
+release: no breaking change without a 2.0.
+
 ### Added
 
 - **A public demo to try**, at <https://demo.guestroll.leoderoin.fr>, reset
   every hour: linked from the README, the website (home page and navigation
   bar), the Docker Hub page and an instance's showcase home page (not on an
   instance that is itself a demo).
-- **A stability promise** ([docs/stability.md](docs/stability.md)), ahead of
-  1.0: what stays compatible within a major version (environment variables,
+- **A stability promise** ([docs/stability.md](docs/stability.md)): what stays compatible within a major version (environment variables,
   the addresses printed in QR codes and sent by email, the health and metrics
   endpoints, the data folder and backups, the Docker tags and architectures,
   the signed JSON webhooks, the capture component's contract, the anonymous
@@ -94,14 +99,24 @@ always run on their own at startup; take a backup first all the same
 
 ### Upgrading
 
+- **No database migration** in this release: the update only changes the
+  code. Take a backup first all the same.
 - **Switches only take the documented values**: `true`/`false`, `1`/`0`,
   `yes`/`no`, `on`/`off`, in any case. Any other value (`TRUST_PROXY=ture`,
   `FACE_SEARCH=enabled`) used to mean off without a word; it now stops the
   server at start with a `[config]` line naming the variable, like every other
-  invalid setting. Check your `.env` before updating.
-- **`GUESTROLL_IMAGE` in your `.env`** still wins over the new `:1` default:
-  if it says `:latest`, keep it or switch to `:1` to stay on 1.x when 2.0
-  comes out.
+  invalid setting. **Check your `.env` before updating.**
+- **A backup made by a newer version is refused on restore**: keep the backup
+  taken before updating, it can be restored on 1.0.0, but a backup made by a
+  later release can't be restored on this one.
+- **Follow the `:1` image**: it gets every 1.x release and never a 2.0.
+  `GUESTROLL_IMAGE` in your `.env` still wins over the new default: if it
+  says `:latest`, switch it to `:1` (or pin `:1.0.0`) to stay on 1.x when 2.0
+  comes out. `0` stays on 0.11.0 and gets no more fixes.
+- **JSON webhooks**: deliveries with a secret carry two new headers,
+  `X-Guestroll-Timestamp` and `X-Guestroll-Signature-Timestamped`, and the
+  body a `format` field. `X-Guestroll-Signature` is unchanged: existing
+  receivers keep working without a change.
 - **Set `PUBLIC_URL`** if you haven't: links in emails depend on it. An
   address remembered by an earlier version is kept only if it is a plain
   `http`/`https` address.
@@ -1046,7 +1061,8 @@ First release.
 - English, French, Italian and Spanish; light and dark themes.
 - One multi-arch Docker image with a `/data` volume.
 
-[Unreleased]: https://github.com/achedon12/guestroll/compare/v0.11.0...develop
+[Unreleased]: https://github.com/achedon12/guestroll/compare/v1.0.0...develop
+[1.0.0]: https://github.com/achedon12/guestroll/compare/v0.11.0...v1.0.0
 [0.11.0]: https://github.com/achedon12/guestroll/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/achedon12/guestroll/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/achedon12/guestroll/compare/v0.8.0...v0.9.0

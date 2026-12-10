@@ -122,7 +122,7 @@ default, no cookies).
 | `latest` | Newest release, whatever its major version |
 | `0`, `0.11`, `0.11.0` | The 0.x releases: `0` stays on the last one and gets no more fixes |
 
-Once 1.0.0 is out, `1` is the tag to follow for automatic updates within the
+`1` is the tag to follow for automatic updates within the
 promise; `latest` will move to `2` on the next major version.
 
 Every tag is multi-arch: `linux/amd64` and `linux/arm64` (a Raspberry Pi 4/5
