@@ -45,6 +45,17 @@ const nextConfig: NextConfig = {
       "./node_modules/whatwg-url/**",
       "./node_modules/tr46/**",
       "./node_modules/webidl-conversions/**",
+      // "Find my photos" (lib/faces): the models with their licences (MIT and Apache 2.0
+      // ask for them to go along), and the worker that runs them with onnxruntime's
+      // WebAssembly build. Loaded from disk, never bundled: unlisted, the standalone
+      // build wouldn't carry them.
+      "./assets/faces/*",
+      "./src/lib/faces/worker.mjs",
+      "./node_modules/onnxruntime-web/package.json",
+      "./node_modules/onnxruntime-web/dist/ort.wasm.bundle.min.mjs",
+      // Loaded by the bundle above under Node.js (in browsers it is inlined).
+      "./node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.mjs",
+      "./node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm",
     ],
   },
   outputFileTracingExcludes: { "*": ["data/**", "media/**", "tests/**"] },

@@ -13,6 +13,28 @@ always run on their own at startup; take a backup first all the same
 
 ### Added
 
+- **Find my photos.** A guest takes a selfie and sees the shared album's
+  photos they appear in. Faces are biometric data, so it is off unless the
+  server allows it (`FACE_SEARCH=true`) and the hosts turn it on for an event.
+  Before it turns on, the hosts read what they take on (informing their
+  guests, relying on their explicit consent) and tick a box saying so; the
+  section then gives them an information text to share, in five languages.
+  - **Guests.** A consent box they tick themselves, never in advance, comes
+    before the selfie. Saying no changes nothing else.
+  - **Selfies.** Analysed in memory and never stored.
+  - **Face data.** The faces' descriptions are kept apart from the album
+    (`DATA_DIR/faces.db`), never in backups, ZIPs or the API, and deleted
+    `FACE_SEARCH_KEEP_DAYS` days after the event (7 by default), when the
+    hosts turn it off, or when a photo is hidden.
+  - **Local.** Everything runs on the server, offline, on `amd64` and
+    `arm64`, with two openly licensed models (YuNet, MIT; SFace,
+    Apache 2.0); the image grows by about 25 MB.
+  - **Results.** Only approved photos the guest may already see come back.
+    The match is cautious, and searches are rate limited.
+  - **Earlier photos.** Photos sent before the search was turned on are
+    analysed only when the hosts ask. See
+    [Security](docs/security.md#find-my-photos).
+
 - **Photo library sync: send an event's photos to Immich or Nextcloud.**
   Owners set up an Immich server (address and API key) and a Nextcloud or any
   WebDAV folder (address, username, app password, folder) in

@@ -71,9 +71,10 @@ challenges; a short caption under their photos; a guestbook for a few words or
 a voice note; uploads survive a crowded room's 4G (resized on the phone, queued,
 retried, resumed offline, kept on the phone until sent, and stored once even
 when sent twice); they see their own photos, and the others' only if the hosts
-share the album, where they can put a heart on the ones they love; a page in
-the hosts' style if they want one (picture, fonts, their words, the
-invitation); English,
+share the album, where they can put a heart on the ones they love and, if the
+server and the hosts turn it on, find the ones they appear in with a selfie
+(with their consent, analysed on the server only); a page in the hosts' style
+if they want one (picture, fonts, their words, the invitation); English,
 French, Italian, Spanish and German; light and dark themes.
 
 **For hosts**: an admin redesigned in the home page's style, at ease on a
@@ -143,6 +144,7 @@ Everything is an environment variable; all are optional.
 | `ADMIN_EMAIL` | none | The first owner's sign-in address (while it has none of its own), and where alerts and event summaries go. Ignored, with a warning, when it isn't an email address |
 | `ANALYTICS_PROVIDER` / `ANALYTICS_URL` / `ANALYTICS_SITE_ID` | none | Your own Matomo, Plausible or Umami (also settable in the admin); off when unset |
 | `ANONYMOUS_STATS` | on | Once a day, a random id, the version, the processor type and a few coarse usage indications for the project's maintainer; `false` turns it off (also in the admin) |
+| `FACE_SEARCH` / `FACE_SEARCH_KEEP_DAYS` | `false` / `7` | `true` lets hosts turn on the selfie search per event; days face data is kept after an event |
 | `STORAGE_DRIVER` | `local` | `s3` to keep photos in an S3-compatible bucket (`S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`) |
 
 Full reference: [Configuration](https://github.com/achedon12/guestroll/wiki/Configuration).
@@ -160,7 +162,9 @@ Full reference: [Configuration](https://github.com/achedon12/guestroll/wiki/Conf
 
 Photos are never public files: every request is checked against the guest's own
 cookie, guests see each other's photos only when the hosts share the album,
-and GPS and camera metadata are stripped from every photo. Videos are not re-encoded: they keep their metadata,
+and GPS and camera metadata are stripped from every photo. The selfie search
+(`FACE_SEARCH`, off by default) runs on the server only, never keeps selfies,
+and deletes face data a few days after each event. Videos are not re-encoded: they keep their metadata,
 the phone's location included when it recorded one. Once a day, the instance
 sends anonymous statistics to the project's maintainer: a random identifier,
 the version, the processor type and a few coarse usage indications

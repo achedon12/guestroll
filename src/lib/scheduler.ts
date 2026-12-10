@@ -12,6 +12,7 @@ import { enqueueAutomatic, runLibrarySync } from "@/lib/library/sync";
 import { runRetention } from "@/lib/retention";
 import { maybeCheckForUpdate } from "@/lib/updates";
 import { maybeSendStats } from "@/lib/anonymousStats/server";
+import { purgeFaces, runFaceIndexing } from "@/lib/faces";
 
 /** One pass of everything time-based. Exported for tests and the admin's "run now". */
 export async function tick(now = Date.now()): Promise<void> {
@@ -22,6 +23,10 @@ export async function tick(now = Date.now()): Promise<void> {
   await runRetention(now);
   await cleanTempFiles();
   await analysePending();
+  // Face prints the rules no longer allow go first, whatever the instance's settings
+  // (FACE_SEARCH turned off deletes them here); then indexing, in the background.
+  purgeFaces(now);
+  void runFaceIndexing().catch((error) => console.error("[faces]", error));
   // Not awaited: the queue drains in the background, one photo at a time.
   void runNudityQueue().catch((error) => console.error("[moderation]", error));
   // A public demo sends nothing out: queued mails and webhooks stay queued, reset at night.

@@ -17,6 +17,9 @@ export async function freshEnv(extra: Record<string, string> = {}) {
   delete g.guestrollLimiters;
   delete g.guestrollUploadLocks;
   delete g.guestrollStorage;
+  // The faces database lives in the data folder too (the face worker, stateless, stays).
+  (g.guestrollFacesDb as { close(): void } | undefined)?.close();
+  delete g.guestrollFacesDb;
   vi.stubEnv("DATA_DIR", dir);
   vi.stubEnv("ADMIN_PASSWORD", "test-admin-password");
   // Anonymous statistics: never the developer's shell settings, never towards the real receiver

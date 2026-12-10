@@ -5,6 +5,7 @@ import { ensureGuestId, getGuestSession } from "@/lib/auth/session";
 import { getViewer } from "@/lib/auth/viewer";
 import { config } from "@/lib/config";
 import { getEventBySlug } from "@/lib/events";
+import { kickFaceIndexing } from "@/lib/faces";
 import { apiError, rateLimited } from "@/lib/http";
 import { ImageQueueFullError, InvalidImageError, processPhoto, type ProcessedPhoto } from "@/lib/images/process";
 import {
@@ -332,6 +333,7 @@ async function created(inserted: { photo: PhotoRow; created: boolean }, writtenI
     return alreadyStored(inserted.photo, viewer, event);
   }
   track("upload", event.id, guestId);
+  if (event.faceSearch && inserted.photo.status === "visible" && !inserted.photo.mediaType) kickFaceIndexing();
   // The nudity check runs after the answer, in the background (lib/moderation/queue.ts).
   if (inserted.photo.nudityCheck === "queued") void runNudityQueue().catch((error) => console.error("[moderation]", error));
   return NextResponse.json({ photo: toPhotoDto(inserted.photo, asUploader(viewer), undefined, event) }, { status: 201 });

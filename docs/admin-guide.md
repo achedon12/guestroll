@@ -493,6 +493,83 @@ Turn it on when getting the camera up fast matters more than every photo's
 sharpness, a party where guests shoot quickly. Leave it off for an event where
 guests take fewer, better photos, or to avoid any permission prompt.
 
+#### Find my photos
+
+Guests take a selfie and see the album's photos they appear in. The section
+only shows when the server's administrator allows it (`FACE_SEARCH=true`, see
+[Configuration](configuration.md#find-my-photos)), and it is **off** for every
+event until you turn it on.
+
+Faces are **biometric data**: under the GDPR (article 9), recognising people
+from their face takes their explicit consent. As the hosts, you take
+responsibility for it. **Turn on…** lists what that means and asks you to tick
+*I have informed the guests, and I take responsibility for their consent*:
+
+- Tell your guests before the event (invitation, website) and on site (a
+  poster) that the photos are analysed for this, how, and for how long. Use
+  the text below as a start.
+- Rely on their explicit consent, and leave out the guests who object: hide
+  the photos they ask you to, or turn the search off.
+- Answer their questions and requests.
+
+Guestroll takes care of the rest:
+
+- Faces are analysed on this server only, and nothing is sent anywhere.
+- Guests see a **Find photos of me** card, and a consent box they must tick
+  themselves before taking a selfie. Saying no changes nothing else.
+- Selfies are never stored.
+- The faces' descriptions are kept apart from the album: never in backups,
+  ZIPs, gallery links or the API. They are deleted `FACE_SEARCH_KEEP_DAYS`
+  days after the event ends (7 by default), or at once when you turn the
+  search off. See [Security](security.md#find-my-photos).
+
+How it works, once on:
+
+- **Only the shared album.** Guests can only find photos they could already
+  see in *The whole album*: approved photos, never videos. With the album not
+  shared, nothing is analysed and guests don't see the card. With *once it is
+  over*, guests search after the event.
+- **New photos only, unless you ask.** Photos sent after you turn it on are
+  analysed in the background as they arrive or are approved. The ones sent
+  before are left out, since your guests may not have been told yet. Once
+  they have been, **Analyse them too** covers them.
+- **Status.** The section counts the photos analysed and the faces found, and
+  gives the date the face data will be deleted.
+- **Leaving someone out.** Hiding a photo removes its faces at once. A guest
+  who doesn't want to be found asks you; you hide the photos concerned.
+- **Cautious matching.** Guestroll would rather miss a photo than show
+  someone else's. Faces that are small, blurred, turned away or hidden are
+  often missed, and guests are told so.
+
+**Turn off** deletes every face description of the event at once.
+
+Under **Information for your guests**, a text ready to copy, with your event's
+name and the deletion delay. Fill in your contact details. In English:
+
+> **Find your photos with a selfie**
+>
+> At *[event]*, the guests' photos are gathered in an online album. If you
+> wish, you can find the photos you appear in by taking a selfie in the album.
+>
+> How it works: your selfie is turned into a numerical description of your
+> face and compared with the faces in the album's photos, which are analysed
+> the same way.
+>
+> Your choice: it's optional, and only happens once you tick the consent box
+> before your selfie (legal basis: your explicit consent, article 9(2)(a)
+> GDPR). Saying no changes nothing else.
+>
+> Your data: everything happens on the album's own server, and nothing is
+> passed on to anyone. Your selfie is never stored. The descriptions of the
+> faces in the photos are deleted 7 days after the event at the latest.
+>
+> Your rights: you can withdraw your consent or object at any time. If you
+> don't want the photos you appear in to be analysed, tell us and we'll leave
+> them out. Contact: *[your name and email]*.
+
+The admin gives it in the language you use it in (English, French, Italian,
+Spanish or German).
+
 ### Gallery links
 
 In **QR & sharing**, *Gallery links* creates private links to the visible
