@@ -26,12 +26,13 @@ PAGES = {
     'deployment.md': ('Deployment', 'Deployment'),
     'configuration.md': ('Configuration', 'Configuration'),
     'security.md': ('Security', 'Security'),
+    'stability.md': ('Stability-promise', 'Stability promise'),
     'api.md': ('HTTP-API', 'HTTP API'),
     'architecture.md': ('Architecture', 'Architecture'),
     'development.md': ('Development', 'Development'),
     'design-prompt.md': ('Design-prompt', 'Design notes'),
 }
-GUIDE = ['getting-started.md', 'admin-guide.md', 'photo-library.md', 'customization.md', 'deployment.md', 'configuration.md', 'security.md']
+GUIDE = ['getting-started.md', 'admin-guide.md', 'photo-library.md', 'customization.md', 'deployment.md', 'configuration.md', 'security.md', 'stability.md']
 REFERENCE = ['api.md', 'architecture.md', 'development.md', 'design-prompt.md']
 
 LINK = re.compile(r'\]\(([^)\s]+)\)')
