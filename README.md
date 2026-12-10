@@ -141,6 +141,19 @@ Sign in at `/admin` with your email and password (without `ADMIN_EMAIL`, the
 username `admin` until you add an address). Forgot to set `ADMIN_PASSWORD`? A password is
 generated on first start and printed once in `docker logs guestroll`.
 
+### Image tags
+
+The image is on GHCR (`ghcr.io/achedon12/guestroll`) and Docker Hub
+(`achedon12/guestroll`), for `linux/amd64` and `linux/arm64`, with the same tags:
+
+| Tag | Follows |
+|---|---|
+| `1.0.0` | One exact release, never moved: pin this in production |
+| `1.0` | The newest patch of 1.0 (fixes only) |
+| `1` | The newest 1.x release: new features, nothing that breaks (see the [stability promise](docs/stability.md)) |
+| `latest` | The newest release, whatever its major version |
+| `0` | The last 0.x release, frozen: no more fixes |
+
 ## Screenshots
 
 | Guest page | Dark theme | Contact sheet |

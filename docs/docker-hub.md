@@ -116,9 +116,14 @@ default, no cookies).
 
 | Tag | Meaning |
 |---|---|
-| `latest` | Newest release |
-| `0`, `0.11` | Newest release in that major / minor line |
-| `0.11.0` | An exact release: pin this in production |
+| `1.0.0` | An exact release, never moved: pin this in production |
+| `1.0` | Newest patch of that minor: security and bug fixes only |
+| `1` | Newest 1.x release: new features, nothing that breaks (see the [stability promise](https://achedon12.github.io/guestroll/stability)) |
+| `latest` | Newest release, whatever its major version |
+| `0`, `0.11`, `0.11.0` | The 0.x releases: `0` stays on the last one and gets no more fixes |
+
+Once 1.0.0 is out, `1` is the tag to follow for automatic updates within the
+promise; `latest` will move to `2` on the next major version.
 
 Every tag is multi-arch: `linux/amd64` and `linux/arm64` (a Raspberry Pi 4/5
 works). Images carry provenance and an SBOM. The same tags are published on
@@ -134,7 +139,7 @@ Everything is an environment variable; all are optional.
 | `ADMIN_PASSWORD` | generated | Password of the first owner account (printed once in the logs when generated) |
 | `PORT` | `3000` | Listening port inside the container; the health check follows it |
 | `PUID` / `PGID` | `1001` | Owner of `/data`: match your host user for bind mounts |
-| `TZ` | `UTC` | Time zone of the stats, e.g. `Europe/Paris` |
+| `TZ` | `UTC` | Time zone of the stats and scheduled backups, e.g. `Europe/Paris` |
 | `DEFAULT_LOCALE` | `en` | `en`, `fr`, `it`, `es` or `de`, when the browser's language isn't supported |
 | `DETECT_BROWSER_LOCALE` | `true` | `false` to always start in `DEFAULT_LOCALE` |
 | `TRUST_PROXY` | `false` | `true` behind a reverse proxy you control |
