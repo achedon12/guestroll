@@ -8,9 +8,9 @@ Invalid values stop the server at startup (exit code 1, with a `[config]` line
 naming the variable) instead of running with a silent fallback. Numbers are
 whole numbers written in digits (`25`, ` 25 `): `25MB`, `25.0`, `2.5`, `1e3`
 or `0x10` are invalid, not read as 25, 25, 2, 1 or 0. An empty value keeps the
-default. Switches (`TRUST_PROXY`, `FACE_SEARCH`…) are on for `1`, `true`,
-`yes` or `on` (any case) and off for anything else, `ANONYMOUS_STATS` aside,
-which refuses other values. With `docker run --env-file`, keep comments on their own line:
+default. Switches (`TRUST_PROXY`, `FACE_SEARCH`…) take `true`/`false`,
+`1`/`0`, `yes`/`no` or `on`/`off`, in any case: anything else (`ture`,
+`enabled`) stops the server too. With `docker run --env-file`, keep comments on their own line:
 `MAX_UPLOAD_MB=25 # bigger` passes the comment as part of the value.
 
 ## Docker and network

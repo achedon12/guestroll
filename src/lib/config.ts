@@ -24,10 +24,19 @@ export function int(name: string, fallback: number, min = 0, max = Number.POSITI
   return value;
 }
 
-function bool(name: string, fallback: boolean): boolean {
-  const raw = process.env[name]?.trim().toLowerCase();
-  if (!raw) return fallback;
-  return ["1", "true", "yes", "on"].includes(raw);
+/**
+ * A switch: `true`/`false`, `1`/`0`, `yes`/`no` or `on`/`off`, in any case,
+ * spaces around ignored; unset or blank keeps the default. Anything else
+ * stops the server, like any invalid setting: `TRUST_PROXY=ture` must not
+ * quietly mean off.
+ */
+export function bool(name: string, fallback: boolean): boolean {
+  const raw = process.env[name];
+  const text = raw?.trim().toLowerCase();
+  if (!text) return fallback;
+  if (["1", "true", "yes", "on"].includes(text)) return true;
+  if (["0", "false", "no", "off"].includes(text)) return false;
+  throw new Error(`${name} must be true or false (also 1/0, yes/no, on/off; got "${raw}")`);
 }
 
 function oneOf<T extends string>(name: string, allowed: readonly T[], fallback: T): T {

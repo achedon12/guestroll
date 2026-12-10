@@ -49,8 +49,9 @@ the container and `docker-compose.yml` (`PORT`, `HOSTNAME`, `PUID`, `PGID`,
 `UPDATER_CONTAINER`, `UPDATER_PORT`).
 
 The rule for invalid values is covered too: a value that a variable refuses
-stops the server at start with a `[config]` line naming it, except
-`ADMIN_EMAIL` and `HOME_PAGE`, which are ignored with a warning.
+stops the server at start with a `[config]` line naming it. Switches accept
+`true`/`false`, `1`/`0`, `yes`/`no` and `on`/`off`, in any case, and nothing
+else.
 
 Not covered: variables that are not in Configuration. `GUESTROLL_DEPLOY` is
 set by the official image for the anonymous statistics, `GUESTROLL_BUILD_DIR`,

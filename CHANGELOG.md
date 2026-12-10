@@ -72,6 +72,11 @@ always run on their own at startup; take a backup first all the same
 
 ### Upgrading
 
+- **Switches only take the documented values**: `true`/`false`, `1`/`0`,
+  `yes`/`no`, `on`/`off`, in any case. Any other value (`TRUST_PROXY=ture`,
+  `FACE_SEARCH=enabled`) used to mean off without a word; it now stops the
+  server at start with a `[config]` line naming the variable, like every other
+  invalid setting. Check your `.env` before updating.
 - **Set `PUBLIC_URL`** if you haven't: links in emails depend on it. An
   address remembered by an earlier version is kept only if it is a plain
   `http`/`https` address.
