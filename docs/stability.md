@@ -124,7 +124,8 @@ above only.
   scheduled backups, unless `BACKUP_DIR` points elsewhere). A 1.x release
   reads the folder any earlier release wrote.
 - **The database schema changes only through migrations** that run on their
-  own at start (`drizzle/`). Its tables and columns are not an interface:
+  own at start (`drizzle/`), upstream's only: a database a fork migrated on
+  its own is not covered. Its tables and columns are not an interface:
   tools that read or write the database directly may break in any release.
 - **Backups.** A backup made by Admin → Settings → Data, by the schedule or by
   `GET /api/admin/backup?download=1` is a ZIP with `manifest.json`,
@@ -182,6 +183,11 @@ and the helpers it documents (`useFileInput`, `ShutterButton`). Props may be
 added, as optional ones; none are removed or change meaning within 1.x. Files
 handed to `onFiles()` keep being compressed, filtered, framed and uploaded by
 the host component. The rest of the code is not an extension point.
+
+A new capture mode needs no database migration (the column is plain text).
+A fork that adds migrations of its own is outside the promise: upstream's
+migrations are numbered in one sequence, and a fork's would collide with the
+next release's (see [Customization](customization.md#forks-and-database-migrations)).
 
 ### Anonymous statistics
 
