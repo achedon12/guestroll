@@ -11,8 +11,31 @@ always run on their own at startup; take a backup first all the same
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-10
+
 ### Upgrading
 
+- **Six database migrations** (`0026` to `0031`) apply on their own at
+  startup: photo library sync, custom guest page, automatic checks, find my
+  photos, live games, moments and photo book. Take a backup first, as usual.
+- **Every new feature is off until you turn it on**, per event (and per
+  instance for find my photos). The one exception: the automatic checks
+  flag blurry, dark, pocket and duplicate photos under **To review**, as the
+  blurry and duplicate filters did, without setting any aside.
+- **New variables**, all optional:
+  - `LIBRARY_ALLOW_LAN` (default `true`): the photo library sync may reach
+    private networks.
+  - `LIBRARY_ALLOW_LOOPBACK` (default `false`): it may also reach the
+    machine Guestroll runs on.
+  - `NUDITY_DETECTION` (default `true`): offers the nudity check to events,
+    each event still turns it on.
+  - `FACE_SEARCH` (default `false`): makes *Find my photos* available to
+    events.
+  - `FACE_SEARCH_KEEP_DAYS` (default `7`): days the face descriptions are
+    kept after an event.
+  See [Configuration](docs/configuration.md).
+- **The Docker image is about 35 MB larger** (the nudity model with
+  TensorFlow.js, the face models with onnxruntime).
 - **Custom guest page**: off for every event, existing or new: nothing
   changes for guests until the hosts turn it on. The update adds a column to
   the events table (migration `0027`).
@@ -26,9 +49,9 @@ always run on their own at startup; take a backup first all the same
 - Photos sent before this version are measured for exposure in the
   background, a few at a time; **Analyse existing photos** under **To
   review** does an event at once.
-- The image is about 11 MB larger (TensorFlow.js and the model). The nudity
-  check takes about 150 MB of memory while it runs, only on events that use
-  it; set `NUDITY_DETECTION=false` on a device short of memory.
+- The nudity check takes about 150 MB of memory while it runs, only on
+  events that use it; set `NUDITY_DETECTION=false` on a device short of
+  memory.
 - New guest sessions are limited wherever one is made: 60 a minute per
   address behind `TRUST_PROXY`, 1,000 per event. A guest can change their
   name 20 times a minute.
@@ -928,7 +951,8 @@ First release.
 - English, French, Italian and Spanish; light and dark themes.
 - One multi-arch Docker image with a `/data` volume.
 
-[Unreleased]: https://github.com/achedon12/guestroll/compare/v0.10.0...develop
+[Unreleased]: https://github.com/achedon12/guestroll/compare/v0.11.0...develop
+[0.11.0]: https://github.com/achedon12/guestroll/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/achedon12/guestroll/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/achedon12/guestroll/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/achedon12/guestroll/compare/v0.7.0...v0.8.0
