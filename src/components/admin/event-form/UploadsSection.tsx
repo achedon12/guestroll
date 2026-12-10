@@ -2,6 +2,7 @@
 
 import { useT } from "@/components/I18nProvider";
 import { Field, Input, Select, Switch } from "@/components/ui";
+import { AutoModerationFields } from "./AutoModerationFields";
 import type { CaptureMode } from "@/lib/constants";
 import { FormSection } from "./FormSection";
 import type { SectionProps } from "./state";
@@ -9,7 +10,7 @@ import type { SectionProps } from "./state";
 // Most common first: the camera-only mode is the reason the app exists.
 const MODE_ORDER: CaptureMode[] = ["camera", "both", "picker"];
 
-export function UploadsSection({ form, set, errors, videoMaxSeconds }: SectionProps & { videoMaxSeconds?: number }) {
+export function UploadsSection({ form, set, errors, videoMaxSeconds, nudityCheck = false }: SectionProps & { videoMaxSeconds?: number; nudityCheck?: boolean }) {
   const t = useT();
   return (
     <FormSection id="uploads" title={t("admin.form.sections.uploads")} description={t("admin.form.sectionHints.uploads")}>
@@ -52,6 +53,7 @@ export function UploadsSection({ form, set, errors, videoMaxSeconds }: SectionPr
           </Select>
         )}
       </Field>
+      <AutoModerationFields value={form.autoModeration} onChange={(v) => set("autoModeration", v)} nudityCheck={nudityCheck} />
     </FormSection>
   );
 }

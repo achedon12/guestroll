@@ -20,6 +20,7 @@ import { withReactions } from "@/lib/reactions";
 import { readChallenges } from "@/lib/challenges";
 import type { EventRow, PhotoRow } from "@/lib/db/schema";
 import { newId } from "@/lib/security/ids";
+import { runNudityQueue } from "@/lib/moderation/queue";
 import { limiters, uploadLocks, uploadMemory } from "@/lib/security/limiters";
 import {
   BodyTooLargeError,
@@ -320,6 +321,8 @@ async function store(
       // The file's own date first, else the one the phone read before re-encoding it.
       ...takenFields(event, processed.exifDate ?? taken),
       analysis: processed.analysis,
+      // The automatic moderation: flags for the hosts, maybe set aside, never refused.
+      moderate: event,
     });
   } catch (error) {
     // Don't leave orphan files behind when the row can't be written (event deleted meanwhile).
@@ -339,6 +342,8 @@ async function created(inserted: { photo: PhotoRow; created: boolean }, writtenI
     return alreadyStored(inserted.photo, viewer, event);
   }
   track("upload", event.id, guestId);
+  // The nudity check runs after the answer, in the background (lib/moderation/queue.ts).
+  if (inserted.photo.nudityCheck === "queued") void runNudityQueue().catch((error) => console.error("[moderation]", error));
   return NextResponse.json({ photo: toPhotoDto(inserted.photo, asUploader(viewer), undefined, event) }, { status: 201 });
 }
 

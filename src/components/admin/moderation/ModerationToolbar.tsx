@@ -12,7 +12,7 @@ import { useDownload } from "../DownloadButton";
 import { Menu } from "./Menu";
 import type { PhotoFilter } from "./useAdminPhotos";
 
-const FILTERS: PhotoFilter[] = ["all", "pending", "visible", "hidden", "favorites", "loved", "captions", "blurry", "duplicates"];
+const FILTERS: PhotoFilter[] = ["all", "pending", "visible", "hidden", "favorites", "loved", "captions", "toReview"];
 // Shown once they hold something (or while picked): most events never have a heart or a caption to approve.
 const WHEN_ANY: ReadonlySet<PhotoFilter> = new Set(["loved", "captions"]);
 const SHORTCUTS = ["arrows", "select", "range", "open", "approve", "hide", "favorite", "delete", "clear", "caption"] as const;

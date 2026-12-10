@@ -69,6 +69,7 @@ Three minutes: a guest taking photos, the hosts' admin, the QR code designer, th
 - 👥 **Several admin accounts**: owners run everything, organizers only the events you give them.
 - 🔐 Optional access code per event, so a QR code shared on social media isn't enough.
 - ✅ Moderation: publish right away and hide later, or approve each photo first.
+- 🔎 **Automatic checks**, run on your server: blurry, too dark or overexposed photos, pocket shots, duplicates and bursts (keep the best of each group in one click), and an optional nudity check by a small built-in model. Flags for the hosts only, or photos set aside until approved; never deleted.
 - ⭐ **Favorites**: star your picks for a "best of" ZIP, or a gallery link that only shows them. The guests' hearts give a **Most loved** view beside them.
 - 📺 **Live wall** for a projector or TV: one print at a time, a mosaic or a grid, with names, challenges, guestbook messages and the QR code in a corner.
 - 🎨 **QR code designer**: colors, dot and corner shapes, your logo in the middle, a caption. Every preset is scan-tested.

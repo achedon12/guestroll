@@ -84,22 +84,59 @@ export function hammingDistance(a: string, b: string): number {
   return n;
 }
 
+/**
+ * Mean luma under which a photo is "too dark", over which "overexposed" (0–255,
+ * same 512 px greyscale copy). Measured: a dim dance floor with its lights
+ * averages 35 to 70, a shot with the lens covered or in the dark under 15; a
+ * daylight photo 90 to 170, a burnt-out one 235 and up.
+ */
+export const DARK_BELOW = 30;
+export const BRIGHT_ABOVE = 230;
+
+/**
+ * Standard deviation of the luma under which a frame is "nearly uniform": a
+ * photo taken in a pocket or against the table. A real scene, even dark, has
+ * edges and lights: 25 and up; a black or fabric-filled frame stays under 8.
+ */
+export const UNIFORM_BELOW = 12;
+
+/** Mean and standard deviation of 8-bit samples. */
+export function lumaStats(grey: Uint8Array): { mean: number; deviation: number } {
+  if (grey.length === 0) return { mean: 0, deviation: 0 };
+  let sum = 0;
+  let sumSq = 0;
+  for (const v of grey) {
+    sum += v;
+    sumSq += v * v;
+  }
+  const mean = sum / grey.length;
+  return { mean, deviation: Math.sqrt(Math.max(0, sumSq / grey.length - mean * mean)) };
+}
+
 export interface Analysis {
   sharpness: number;
   hash: string;
+  /** Mean luma, 0–255. */
+  brightness: number;
+  /** Standard deviation of the luma. */
+  contrast: number;
 }
 
 /** From an image already rotated upright (the processing pipeline's base), or any encoded image. */
 export async function analyze(image: Sharp | Buffer): Promise<Analysis> {
   const base = Buffer.isBuffer(image) ? sharp(image).rotate() : image.clone();
   const [measured, tiny] = await Promise.all([
-    base.clone().resize({ width: SHARPNESS_WIDTH, withoutEnlargement: true }).greyscale().raw().toBuffer({ resolveWithObject: true }),
+    // One channel whatever the source: a PNG's alpha would interleave with the luma.
+    base.clone().resize({ width: SHARPNESS_WIDTH, withoutEnlargement: true }).removeAlpha().greyscale().raw().toBuffer({ resolveWithObject: true }),
     // Cubic, not the default Lanczos: its ringing made copies drift apart.
     base.clone().resize(9, 8, { fit: "fill", kernel: "cubic" }).greyscale().raw().toBuffer(),
   ]);
+  const luma = lumaStats(measured.data);
   return {
     sharpness: Math.round(laplacianVariance(measured.data, measured.info.width, measured.info.height)),
     hash: differenceHash(tiny),
+    brightness: Math.round(luma.mean),
+    contrast: Math.round(luma.deviation),
   };
 }
 

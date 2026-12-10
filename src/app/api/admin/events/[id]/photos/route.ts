@@ -4,6 +4,8 @@ import { apiError, readJson, requireEventAdmin } from "@/lib/http";
 import { changePhotoStatus, countPhotosByFilter, countPhotosBySpot, countPhotosByMoment, deletePhotos, listPhotoIds, listPhotos, setFavorite, setPhotoStatus, toPhotoDto, eventBlurThreshold } from "@/lib/photos";
 import { withReactions } from "@/lib/reactions";
 import { eventMomentRanges, momentCondition } from "@/lib/eventMoments";
+import { countReview, keepBest, keepPhotos, reviewContext, reviewFilter, withReview } from "@/lib/moderation/review";
+import { REVIEW_REASONS, type ReviewReason } from "@/lib/moderation/settings";
 
 type Context = RouteContext<"/api/admin/events/[id]/photos">;
 const STATUSES = new Set(["visible", "pending", "hidden"] as const);
@@ -25,7 +27,13 @@ export async function GET(request: Request, { params }: Context) {
   const ranges = eventMomentRanges(event);
   const moment = momentCondition(ranges, search.get("moment") ?? undefined);
   const loved = search.get("loved") === "1";
+  // "To review": what the automatic checks flagged, for one reason or any.
+  const review = reviewContext(event, blurryBelow);
+  const reason = search.get("reason");
+  if (reason && !(REVIEW_REASONS as readonly string[]).includes(reason)) return apiError("bad_request", { reason: REVIEW_REASONS.join(" | ") });
+  const reviewing = search.get("review") === "1";
   const filters = {
+    review: reviewing ? reviewFilter(review, (reason as ReviewReason | null) ?? undefined) : undefined,
     captions: search.get("captions") === "pending",
     blurryBelow: flag === "blurry" ? blurryBelow : undefined,
     duplicates: flag === "duplicates",
@@ -46,13 +54,18 @@ export async function GET(request: Request, { params }: Context) {
   const places = () => countPhotosBySpot(event.id, filters);
   // Empty for an event without moments: the page shows no moment filter then.
   const moments = () => countPhotosByMoment(event.id, ranges, filters);
-  if (search.get("counts") === "1") return NextResponse.json({ counts: countPhotosByFilter(event.id, blurryBelow, { challengeId, spotId, moment }), places: places(), moments: moments() });
+  // The tabs' counts, "To review" with its reasons.
+  const counts = () => {
+    const flagged = countReview(event.id, review, { challengeId, spotId, moment });
+    return { counts: { ...countPhotosByFilter(event.id, blurryBelow, { challengeId, spotId, moment }), toReview: flagged.review }, reasons: flagged.reasons };
+  };
+  if (search.get("counts") === "1") return NextResponse.json({ ...counts(), places: places(), moments: moments() });
 
   // "Most loved" pages by hearts first: the next page starts under the last photo's count.
   const beforeLoves = loved && search.has("beforeLoves") ? Number(search.get("beforeLoves")) : undefined;
   if (beforeLoves !== undefined && !(Number.isInteger(beforeLoves) && beforeLoves >= 0)) return apiError("bad_request", { beforeLoves: "Expected a whole number" });
   const rows = listPhotos(event, "album", { ...filters, before, beforeId, beforeLoves, limit: 100 });
-  const photos = withReactions(rows.map((p) => toPhotoDto(p, { admin: admin.scope }, blurryBelow)));
+  const photos = withReview(withReactions(rows.map((p) => toPhotoDto(p, { admin: admin.scope }, blurryBelow))), rows, review);
   const last = rows.length === 100 ? photos[photos.length - 1] : undefined;
   return NextResponse.json({
     photos,
@@ -61,13 +74,14 @@ export async function GET(request: Request, { params }: Context) {
     nextCursorId: last?.id ?? null,
     ...(loved ? { nextCursorLoves: last ? (last.reactions ?? 0) : null } : {}),
     // With the first page only: how many photos each filter shows, saving a request.
-    ...(before ? {} : { counts: countPhotosByFilter(event.id, blurryBelow, { challengeId, spotId, moment }), places: places(), moments: moments() }),
+    ...(before ? {} : { ...counts(), places: places(), moments: moments() }),
   });
 }
 
 /**
- * Bulk actions: `{ action: "approve" | "hide" | "delete" | "favorite" | "unfavorite", ids: string[] }`.
- * Approving also approves the photos' waiting captions.
+ * Bulk actions: `{ action: "approve" | "hide" | "delete" | "favorite" | "unfavorite" | "keep" | "keepBest", ids: string[] }`.
+ * Approving also approves the photos' waiting captions. `keep` and `keepBest`
+ * answer "To review" (see lib/moderation/review.ts).
  */
 export async function POST(request: Request, { params }: Context) {
   const { event, denied } = await requireEventAdmin(request, (await params).id);
@@ -88,8 +102,14 @@ export async function POST(request: Request, { params }: Context) {
     case "favorite":
     case "unfavorite":
       return NextResponse.json({ changed: setFavorite(ids, event.id, body.action === "favorite") });
+    case "keep":
+      return NextResponse.json({ changed: keepPhotos(ids, event.id) });
+    case "keepBest": {
+      const { kept, hidden } = keepBest(ids, event.id, reviewContext(event));
+      return NextResponse.json({ changed: kept + hidden, kept, hidden });
+    }
     default:
-      return apiError("bad_request", { action: "approve | hide | delete | favorite | unfavorite" });
+      return apiError("bad_request", { action: "approve | hide | delete | favorite | unfavorite | keep | keepBest" });
   }
 }
 

@@ -1,7 +1,7 @@
 "use client";
 
 /* eslint-disable @next/next/no-img-element -- photos come from an auth-checked route, not a static asset */
-import { Clock, Copy, Focus, Heart, MapPin, Maximize2, MessageSquareDot, MessageSquareOff, MessageSquareText, Play, Star } from "lucide-react";
+import { Clock, Copy, Crown, Focus, Heart, MapPin, Maximize2, MessageSquareDot, MessageSquareOff, MessageSquareText, Play, Star } from "lucide-react";
 import { useImperativeHandle, useRef, useState, type KeyboardEvent, type MouseEvent, type Ref } from "react";
 import { formatDuration, mediaUrl } from "@/components/guest/PhotoGrid";
 import { useLocale, useT } from "@/components/I18nProvider";
@@ -9,6 +9,7 @@ import { cn } from "@/components/ui";
 import { formatNumber } from "@/lib/format";
 import { pluralSuffix } from "@/lib/i18n/plural";
 import type { PhotoDto } from "@/lib/photos";
+import { flagText, REASON_ICONS } from "./flags";
 
 export type GridKey = "approve" | "hide" | "favorite" | "delete" | "clear";
 const KEYS: Record<string, GridKey> = { a: "approve", h: "hide", f: "favorite", Delete: "delete", Backspace: "delete", Escape: "clear" };
@@ -51,8 +52,11 @@ export function ModerationGrid({ photos, selected, places, onToggle, onOpen, onP
       p.video && t("admin.moderation.tile.video"),
       p.favorite && t("admin.moderation.tile.favorite"),
       (p.reactions ?? 0) > 0 && t(`admin.moderation.tile.hearts${pluralSuffix(locale, p.reactions!)}`, { n: formatNumber(p.reactions!, locale) }),
-      p.blurry && t("admin.moderation.tile.blurry"),
-      p.duplicateOf && t("admin.moderation.tile.duplicate"),
+      // The automatic checks' flags, with how sure each is; without them, the older hints.
+      ...(p.review?.flags.length ? p.review.flags.map((f) => flagText(t, f)) : [p.blurry && t("admin.moderation.tile.blurry"), p.duplicateOf && t("admin.moderation.tile.duplicate")]),
+      p.review?.held && t("admin.moderation.auto.heldTile"),
+      p.review?.group && t(`admin.moderation.auto.group${pluralSuffix(locale, p.review.group.size)}`, { n: p.review.group.size }),
+      p.review?.group?.best && t("admin.moderation.auto.best"),
       p.caption !== undefined && t(`admin.moderation.tile.caption${p.captionStatus === "pending" ? "Pending" : p.captionStatus === "hidden" ? "Hidden" : ""}`, { caption: p.caption }),
     ]
       .filter(Boolean)
@@ -161,7 +165,7 @@ export function ModerationGrid({ photos, selected, places, onToggle, onOpen, onP
                 <span className="truncate">{place(photo)}</span>
               </span>
             )}
-            {(photo.blurry || photo.duplicateOf || photo.caption !== undefined) && (
+            {(photo.review?.flags.length || photo.blurry || photo.duplicateOf || photo.caption !== undefined) && (
               <span className="pointer-events-none absolute right-1 bottom-1 flex gap-1" aria-hidden>
                 {/* A caption to read in the review; a dot when it waits for approval. */}
                 {photo.caption !== undefined && (
@@ -169,12 +173,23 @@ export function ModerationGrid({ photos, selected, places, onToggle, onOpen, onP
                     {photo.captionStatus === "pending" ? <MessageSquareDot className="size-3.5" /> : photo.captionStatus === "hidden" ? <MessageSquareOff className="size-3.5" /> : <MessageSquareText className="size-3.5" />}
                   </span>
                 )}
-                {photo.blurry && (
+                {/* The surest flag and how sure, a crown on the best of a group; the rest is in the tile's name and the review. */}
+                {photo.review?.flags.length ? (
+                  <>
+                    {photo.review.group?.best && (
+                      <span className="grid size-6 place-items-center rounded-full bg-accent text-accent-ink shadow-sm ring-1 ring-line ring-inset">
+                        <Crown className="size-3.5" />
+                      </span>
+                    )}
+                    <ReviewChip review={photo.review} />
+                  </>
+                ) : null}
+                {photo.blurry && !photo.review?.flags.length && (
                   <span className="grid size-6 place-items-center rounded-full bg-surface text-ink shadow-sm" title={t("admin.moderation.blurryBadge")}>
                     <Focus className="size-3.5" />
                   </span>
                 )}
-                {photo.duplicateOf && (
+                {photo.duplicateOf && !photo.review?.flags.length && (
                   <span className="grid size-6 place-items-center rounded-full bg-surface text-ink shadow-sm" title={t("admin.moderation.duplicateBadge")}>
                     <Copy className="size-3.5" />
                   </span>
@@ -197,5 +212,18 @@ export function ModerationGrid({ photos, selected, places, onToggle, onOpen, onP
         );
       })}
     </ul>
+  );
+}
+
+/** The surest flag of a photo "To review": its icon and how sure, "+1" when there are more. */
+function ReviewChip({ review }: { review: NonNullable<PhotoDto["review"]> }) {
+  const top = review.flags[0];
+  const Icon = REASON_ICONS[top.reason];
+  return (
+    <span className={cn("flex h-6 items-center gap-1 rounded-full px-1.5 text-xs font-semibold tabular-nums shadow-sm", top.reason === "nudity" ? "bg-ink text-canvas" : "bg-surface text-ink")}>
+      <Icon className="size-3.5 shrink-0" />
+      {Math.round(top.confidence * 100)}%
+      {review.flags.length > 1 && <span className="font-medium">+{review.flags.length - 1}</span>}
+    </span>
   );
 }

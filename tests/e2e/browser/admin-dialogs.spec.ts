@@ -78,7 +78,7 @@ test.describe("confirmations and notices", () => {
     await expect(page.getByRole("tab", { name: "Pending" })).toHaveAttribute("aria-selected", "true");
     await expect(page.getByRole("tab", { name: "Pending" })).toBeFocused();
     await page.keyboard.press("End");
-    await expect(page.getByRole("tab", { name: /^Duplicates/ })).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByRole("tab", { name: /^To review/ })).toHaveAttribute("aria-selected", "true");
     await page.keyboard.press("Home");
     await expect(all).toHaveAttribute("aria-selected", "true");
     // One tab stop for the whole strip.

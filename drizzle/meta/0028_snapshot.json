@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "a635c4a4-7cd1-490d-9d24-862306a47aa2",
+  "id": "4f8dab54-8ad8-4913-b072-1182edd31061",
   "prevId": "7b713d53-9efb-4c22-a678-32c287d2a529",
   "tables": {
     "account_events": {
@@ -752,20 +752,13 @@
           "autoincrement": false,
           "default": false
         },
-        "moments": {
-          "name": "moments",
+        "auto_moderation": {
+          "name": "auto_moderation",
           "type": "text",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false,
-          "default": "'[]'"
-        },
-        "time_zone": {
-          "name": "time_zone",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
+          "default": "'{}'"
         },
         "created_at": {
           "name": "created_at",
@@ -1506,120 +1499,6 @@
       "uniqueConstraints": {},
       "checkConstraints": {}
     },
-    "photo_books": {
-      "name": "photo_books",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "event_id": {
-          "name": "event_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "options": {
-          "name": "options",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "status": {
-          "name": "status",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "'pending'"
-        },
-        "done": {
-          "name": "done",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": 0
-        },
-        "total": {
-          "name": "total",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": 0
-        },
-        "pages": {
-          "name": "pages",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "bytes": {
-          "name": "bytes",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "error": {
-          "name": "error",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "(unixepoch() * 1000)"
-        },
-        "finished_at": {
-          "name": "finished_at",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        }
-      },
-      "indexes": {
-        "photo_books_event_idx": {
-          "name": "photo_books_event_idx",
-          "columns": [
-            "event_id",
-            "created_at"
-          ],
-          "isUnique": false
-        }
-      },
-      "foreignKeys": {
-        "photo_books_event_id_events_id_fk": {
-          "name": "photo_books_event_id_events_id_fk",
-          "tableFrom": "photo_books",
-          "tableTo": "events",
-          "columnsFrom": [
-            "event_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "checkConstraints": {}
-    },
     "photo_reactions": {
       "name": "photo_reactions",
       "columns": {
@@ -1827,6 +1706,49 @@
           "notNull": false,
           "autoincrement": false
         },
+        "brightness": {
+          "name": "brightness",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "contrast": {
+          "name": "contrast",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "nudity": {
+          "name": "nudity",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "nudity_check": {
+          "name": "nudity_check",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "held": {
+          "name": "held",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": false
+        },
+        "reviewed_at": {
+          "name": "reviewed_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
         "upload_key": {
           "name": "upload_key",
           "type": "text",
@@ -1855,20 +1777,6 @@
           "notNull": true,
           "autoincrement": false,
           "default": false
-        },
-        "taken_at": {
-          "name": "taken_at",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "taken_local": {
-          "name": "taken_local",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
         },
         "created_at": {
           "name": "created_at",
@@ -1900,6 +1808,20 @@
           "name": "photos_spot_idx",
           "columns": [
             "spot_id"
+          ],
+          "isUnique": false
+        },
+        "photos_duplicate_idx": {
+          "name": "photos_duplicate_idx",
+          "columns": [
+            "duplicate_of"
+          ],
+          "isUnique": false
+        },
+        "photos_nudity_check_idx": {
+          "name": "photos_nudity_check_idx",
+          "columns": [
+            "nudity_check"
           ],
           "isUnique": false
         },
