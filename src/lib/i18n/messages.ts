@@ -1337,6 +1337,7 @@ const en = {
       localStorage: "Local folder",
       maxUpload: "Largest photo",
       publicUrl: "Public address",
+      publicUrlMissing: "Not set: links sent by email use the address an admin last signed in from. Set PUBLIC_URL to this instance’s public address (for example https://photos.example.com).",
       timeZone: "Time zone",
     },
     eventList: {
@@ -3264,6 +3265,7 @@ const fr: DeepPartialStrings<Messages> = {
       localStorage: "Dossier local",
       maxUpload: "Photo la plus lourde",
       publicUrl: "Adresse publique",
+      publicUrlMissing: "Non définie : les liens envoyés par e-mail reprennent l’adresse depuis laquelle un administrateur s’est connecté en dernier. Définissez PUBLIC_URL avec l’adresse publique de cette instance (par exemple https://photos.example.com).",
       timeZone: "Fuseau horaire",
     },
     eventList: {
@@ -5187,6 +5189,7 @@ const it: DeepPartialStrings<Messages> = {
       localStorage: "Cartella locale",
       maxUpload: "Foto più pesante",
       publicUrl: "Indirizzo pubblico",
+      publicUrlMissing: "Non impostato: i link inviati per e-mail usano l’indirizzo da cui un amministratore ha effettuato l’ultimo accesso. Imposta PUBLIC_URL con l’indirizzo pubblico di questa istanza (per esempio https://photos.example.com).",
       timeZone: "Fuso orario",
     },
     eventList: {
@@ -7110,6 +7113,7 @@ const es: DeepPartialStrings<Messages> = {
       localStorage: "Carpeta local",
       maxUpload: "Foto más pesada",
       publicUrl: "Dirección pública",
+      publicUrlMissing: "Sin definir: los enlaces enviados por correo usan la dirección desde la que un administrador inició sesión por última vez. Define PUBLIC_URL con la dirección pública de esta instancia (por ejemplo https://photos.example.com).",
       timeZone: "Zona horaria",
     },
     eventList: {
@@ -9033,6 +9037,7 @@ const de: DeepPartialStrings<Messages> = {
       localStorage: "Lokaler Ordner",
       maxUpload: "Größtes Foto",
       publicUrl: "Öffentliche Adresse",
+      publicUrlMissing: "Nicht gesetzt: Links in E-Mails verwenden die Adresse, über die sich zuletzt ein Admin angemeldet hat. Setze PUBLIC_URL auf die öffentliche Adresse dieser Instanz (zum Beispiel https://photos.example.com).",
       timeZone: "Zeitzone",
     },
     eventList: {

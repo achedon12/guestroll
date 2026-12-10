@@ -33,6 +33,12 @@ export async function register() {
       );
     }
     const { config } = await import("@/lib/config");
+    if (!config.publicUrl && process.env.NODE_ENV === "production") {
+      // Not fatal, so older installs keep starting: links in emails fall back to the address an admin last used.
+      console.warn(
+        "[config] PUBLIC_URL is not set. Links sent by email (invitations, gallery links) use the address an admin last signed in from. Set PUBLIC_URL to this instance's public address, e.g. PUBLIC_URL=https://photos.example.com",
+      );
+    }
     if (config.demo.enabled) {
       const { startDemo } = await import("@/lib/demo/schedule");
       await startDemo();
