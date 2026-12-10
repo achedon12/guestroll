@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vitepress'
+import { escapeUnknownTags } from './escape-unknown-tags'
 
 const site = 'https://achedon12.github.io/guestroll/'
 const repo = 'https://github.com/achedon12/guestroll'
@@ -87,6 +88,7 @@ export default defineConfig({
     // The docs also read on GitHub, where `../SECURITY.md` is a file of the repository:
     // on the website those links point at GitHub, at this version's ref.
     config(md) {
+      escapeUnknownTags(md)
       const render = md.renderer.rules.link_open ?? ((tokens, idx, options, _env, self) => self.renderToken(tokens, idx, options))
       md.renderer.rules.link_open = (tokens, idx, options, env, self) => {
         const href = tokens[idx].attrGet('href')
