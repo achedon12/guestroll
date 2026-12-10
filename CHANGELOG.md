@@ -17,8 +17,33 @@ always run on their own at startup; take a backup first all the same
   every hour: linked from the README, the website (home page and navigation
   bar), the Docker Hub page and an instance's showcase home page (not on an
   instance that is itself a demo).
+- **A stability promise** ([docs/stability.md](docs/stability.md)), ahead of
+  1.0: what stays compatible within a major version (environment variables,
+  the addresses printed in QR codes and sent by email, the health and metrics
+  endpoints, the data folder and backups, the Docker tags and architectures,
+  the signed JSON webhooks, the capture component's contract, the anonymous
+  statistics), what doesn't (the interface, its texts, the internal API
+  routes, the database schema), and the rules: no breaking change without a
+  major version, a deprecation warning for at least one minor release before
+  anything is removed, and upgrades from any 0.x release.
+- **Deprecated environment variables are announced at startup**: a renamed
+  variable keeps working under its old name, with a `[config]` warning naming
+  the new one and the major version that removes it. None is deprecated yet.
+- **Supported versions** in [SECURITY.md](SECURITY.md): security fixes go to
+  the latest 1.x minor release; 0.x gets none once 1.0.0 is out. Response
+  targets for reports are listed there too.
+- **The README opens with a short GIF** of the whole journey, from the QR code
+  to the live wall, and the three commands that start an instance.
 
 ### Changed
+
+- **Docker tags from 1.0.0**: `1.0.0`, `1.0`, `1` and `latest`. `latest` and
+  the major tag now move only for the newest release: a later 0.x or an older
+  1.x patch no longer takes them back, and `0` stays on the last 0.x release.
+- **Configuration docs**: the security table was split in two by the sign-in
+  sections and is whole again; how switches (`true`/`false`) are read, what
+  `TZ` applies to and the updater's `DOCKER_SOCKET` are now documented. The
+  HTTP API page says which routes the stability promise covers.
 
 - **Web analytics in a public demo**: still off by default, but on when the
   demo's operator sets `ANALYTICS_PROVIDER` (with `ANALYTICS_URL` and
