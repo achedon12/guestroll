@@ -199,7 +199,10 @@ What the tracker receives, and what it never does, is listed in
 [Security](security.md#web-analytics). In short: placeholder addresses
 (`/e/:event`, `/g/:link`, `/admin/events/:id`) and titles (*Guestroll – event*),
 never on the photo booth, the live wall or the poster, never for a browser
-that sends Do Not Track or Global Privacy Control, never in a public demo.
+that sends Do Not Track or Global Privacy Control. In a public demo
+(`DEMO_MODE`), off unless its operator sets `ANALYTICS_PROVIDER` (with
+`ANALYTICS_URL` and `ANALYTICS_SITE_ID`) to count the demo's own visits: what
+the shared demo account could save in the admin is ignored.
 
 Matomo and Umami load their script from `ANALYTICS_URL`; Plausible loads
 none, each page view is sent to its Events API (`/api/event`). The page's
