@@ -15,6 +15,9 @@ hero:
       text: Get started
       link: /getting-started
     - theme: alt
+      text: Try the demo
+      link: https://demo.guestroll.leoderoin.fr
+    - theme: alt
       text: Watch the tour
       link: https://youtu.be/MEuvBB-wVI8
     - theme: alt

@@ -16,7 +16,7 @@ export default async function HomePage() {
   const t = await getT();
   if (config.homePage === "showcase") {
     const [locale, theme] = await Promise.all([getLocale(), getTheme()]);
-    return <Showcase t={t} appName={config.appName} locale={locale} theme={theme} support={supportLinks(config.support)} />;
+    return <Showcase t={t} appName={config.appName} locale={locale} theme={theme} support={supportLinks(config.support)} demoLink={!config.demo.enabled} />;
   }
   return (
     <main className="mx-auto flex min-h-dvh max-w-2xl flex-col justify-center gap-8 px-5 py-16">
