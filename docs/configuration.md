@@ -8,7 +8,9 @@ Invalid values stop the server at startup (exit code 1, with a `[config]` line
 naming the variable) instead of running with a silent fallback. Numbers are
 whole numbers written in digits (`25`, ` 25 `): `25MB`, `25.0`, `2.5`, `1e3`
 or `0x10` are invalid, not read as 25, 25, 2, 1 or 0. An empty value keeps the
-default. With `docker run --env-file`, keep comments on their own line:
+default. Switches (`TRUST_PROXY`, `FACE_SEARCH`…) are on for `1`, `true`,
+`yes` or `on` (any case) and off for anything else, `ANONYMOUS_STATS` aside,
+which refuses other values. With `docker run --env-file`, keep comments on their own line:
 `MAX_UPLOAD_MB=25 # bigger` passes the comment as part of the value.
 
 ## Docker and network
@@ -24,7 +26,7 @@ These are read by the container or by `docker-compose.yml`, not by the app itsel
 | `DATA_PATH` | `guestroll-data` | Compose only: named volume or host path mounted on `/data`. |
 | `PUID` / `PGID` | `1001` | User and group that own the data folder and run the server. Match your host user for bind mounts. |
 | `KEEP_ALIVE_TIMEOUT` | `130000` | Milliseconds an idle connection stays open, read by Next's `server.js`. Keep it above your reverse proxy's idle timeout, or it answers `502` now and then (see [Deployment](deployment.md#https-and-reverse-proxies)). Empty, `0`, negative or non-numeric values fall back to Node.js's 5 seconds. |
-| `TZ` | `UTC` | Time zone of the stats (hourly and daily buckets), e.g. `Europe/Paris`. |
+| `TZ` | `UTC` | Time zone of the stats (hourly and daily buckets), of scheduled backups and of the demo's reset, and the default of events' programmes, e.g. `Europe/Paris`. |
 | `GUESTROLL_IMAGE` | `ghcr.io/achedon12/guestroll:latest` | Compose only: image to run. Pin a version in production. |
 | `CONTAINER_NAME` | `guestroll` | Compose only: lets you run several instances side by side. |
 
@@ -105,6 +107,13 @@ Each visitor gets, in this order:
 | `ADMIN_USERNAME` | `admin` | Internal name of the owner account created on first start: the one `ADMIN_PASSWORD` and `ADMIN_EMAIL` apply to. People sign in with an email; this account signs in with its username only while it has no email (see below). |
 | `ADMIN_PASSWORD` | *(generated)* | Password of that owner account. When set, it wins on every start (and the account stays an owner): it is the way back in if every other password is lost. When empty, a password is generated on first start and printed once in the logs; change it in **Admin → Settings**. Other accounts are created from the admin. |
 | `ADMIN_EMAIL` | *(none)* | Also the sign-in address of that owner account while it has none of its own (see below). A value that isn't an email address is ignored, as if unset (for sign-in and for alerts), with a `[config]` warning at start; the server keeps running. |
+| `SESSION_SECRET` | *(generated)* | Key that signs and encrypts cookies, 32+ characters. When empty, one is generated and stored in `DATA_DIR/.session-secret`. Changing it signs everyone out. |
+| `TRUST_PROXY` | `false` | Read the client IP from `X-Forwarded-For` and the host from `X-Forwarded-Host`. Turn it on **only** behind a reverse proxy you control, or rate limits can be dodged with a forged header. Behind one, do turn it on: without it every guest looks like the same address, and limits per address (uploads, the photo-of-the-night vote, new guest sessions) fall back to looser limits per event. |
+| `SECURE_COOKIES` | `true` in production | Cookies only travel over HTTPS. Set to `false` only to test over plain HTTP on a local network. |
+| `WEBHOOK_ALLOW_PRIVATE` | `false` | Let webhooks reach private, loopback and link-local addresses (a self-hosted ntfy or Home Assistant on your network). Off, a webhook to such an address fails with a message saying so: an owner's webhook can't probe the server's own network or cloud metadata. |
+| `CLOUD_ALLOW_PRIVATE` | `false` | Let the cloud export reach a WebDAV server on your own network (a Nextcloud at home). Off, such an address is refused, like for webhooks. The [photo library sync](photo-library.md) has its own two settings, below. |
+| `LIBRARY_ALLOW_LAN` | `true` | Let the [photo library sync](photo-library.md) reach private networks: `10/8`, `172.16/12` (a Docker network), `192.168/16`, `100.64/10`, `fc00::/7`, where an Immich or a Nextcloud usually runs. `false` limits it to public addresses. |
+| `LIBRARY_ALLOW_LOOPBACK` | `false` | Also let it reach the machine Guestroll runs on (`127.0.0.1`, `::1`): for an Immich on the same host with `network_mode: host`. Link-local addresses (`169.254/16`, `fe80::/10`, cloud metadata) and reserved ranges stay refused whatever these say. See [Security](security.md#photo-library-sync). |
 
 ### Signing in
 
@@ -143,13 +152,6 @@ asked to add one (it can wait); once added, the username no longer signs in.
   account's password on every start, and the account stays an owner.
 - Two-step verification lost too? Sign in with a recovery code, or have
   another owner reset it in **Team**.
-| `SESSION_SECRET` | *(generated)* | Key that signs and encrypts cookies, 32+ characters. When empty, one is generated and stored in `DATA_DIR/.session-secret`. Changing it signs everyone out. |
-| `TRUST_PROXY` | `false` | Read the client IP from `X-Forwarded-For` and the host from `X-Forwarded-Host`. Turn it on **only** behind a reverse proxy you control, or rate limits can be dodged with a forged header. Behind one, do turn it on: without it every guest looks like the same address, and limits per address (uploads, the photo-of-the-night vote, new guest sessions) fall back to looser limits per event. |
-| `SECURE_COOKIES` | `true` in production | Cookies only travel over HTTPS. Set to `false` only to test over plain HTTP on a local network. |
-| `WEBHOOK_ALLOW_PRIVATE` | `false` | Let webhooks reach private, loopback and link-local addresses (a self-hosted ntfy or Home Assistant on your network). Off, a webhook to such an address fails with a message saying so: an owner's webhook can't probe the server's own network or cloud metadata. |
-| `CLOUD_ALLOW_PRIVATE` | `false` | Let the cloud export reach a WebDAV server on your own network (a Nextcloud at home). Off, such an address is refused, like for webhooks. The [photo library sync](photo-library.md) has its own two settings, below. |
-| `LIBRARY_ALLOW_LAN` | `true` | Let the [photo library sync](photo-library.md) reach private networks: `10/8`, `172.16/12` (a Docker network), `192.168/16`, `100.64/10`, `fc00::/7`, where an Immich or a Nextcloud usually runs. `false` limits it to public addresses. |
-| `LIBRARY_ALLOW_LOOPBACK` | `false` | Also let it reach the machine Guestroll runs on (`127.0.0.1`, `::1`): for an Immich on the same host with `network_mode: host`. Link-local addresses (`169.254/16`, `fe80::/10`, cloud metadata) and reserved ranges stay refused whatever these say. See [Security](security.md#photo-library-sync). |
 
 ## Metrics
 
@@ -344,7 +346,8 @@ purpose.
 | `UPDATER_TOKEN` | *(none)* | A long random secret shared by the app and the updater (24+ characters). |
 
 The updater itself reads `UPDATER_TOKEN`, `UPDATER_CONTAINER` (the container to
-replace, `guestroll` by default) and `UPDATER_PORT` (`9900`). See
+replace, `guestroll` by default), `UPDATER_PORT` (`9900`) and `DOCKER_SOCKET`
+(the Docker socket inside the updater, `/var/run/docker.sock`). See
 [Deployment](deployment.md#upgrades).
 
 ## Anonymous statistics

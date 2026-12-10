@@ -1,7 +1,10 @@
 # HTTP API
 
-The routes the interface uses. They're stable within a major version, but they
-exist for the UI, not as a public integration API.
+The routes the interface uses. They exist for the UI, not as a public
+integration API: only `GET /api/health`, `GET /api/metrics` and
+`GET /api/admin/backup?download=1` are covered by the
+[stability promise](stability.md#http-api); every other route is internal and
+may change in any release, along with the interface.
 
 All mutating requests need a same-origin `Origin` header (browsers send it).
 Errors are JSON: `{ "error": "<code>", "details"?: { field: message } }`.
@@ -297,7 +300,7 @@ Event fields: `name`, `description`, `eventDate` (`YYYY-MM-DD`), `accentColor`
 (`#rrggbb`), `accessCode` (string to set, `null` to remove), `uploadsOpen`,
 `uploadsCloseAt` (epoch ms or `null`), `moderation` (`post`|`pre`),
 `captureMode` (`camera`|`picker`|`both`), `askGuestName`, `maxPhotosPerGuest`,
-`defaultLocale` (`en`|`fr`|`it`|`es`|`null`), `collectGuestEmails`,
+`defaultLocale` (`en`|`fr`|`it`|`es`|`de`|`null`), `collectGuestEmails`,
 `notifyAdminSummary`, `emailGuestsGallery`, `galleryLinkDays` (0–3650),
 `galleryLinkDownload`, `galleryMailIncludesPassword`, `galleryLinkFavorites`, `guestbookEnabled`, `guestbookVoice`, `guestbookInGallery`, `sharedAlbum` (`off`\|`during`\|`after`), `guestReactions` (on by default, applies while the album is shared), `guestCaptions` (on by default for new events), `challenges` (list of `{ id?, label }` or strings; ids are kept, new ones assigned), `wallStyle` (object, see `src/lib/wall.ts`), `frame` (`none`\|`print`\|`border`\|`stamp`), `captureFilters`, `allowVideos`, `liveCamera`, `qrStyle` (object, see
 `src/lib/qr/style.ts`), `guestPage` (object, see `src/lib/guestPage/style.ts`:

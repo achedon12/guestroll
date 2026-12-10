@@ -158,6 +158,7 @@ generated on first start and printed once in `docker logs guestroll`.
 | [Getting started](docs/getting-started.md) | Install, first event, the day of the event |
 | [Deployment](docs/deployment.md) | Docker, Compose, reverse proxies, HTTPS, backups, upgrades |
 | [Configuration](docs/configuration.md) | Every environment variable |
+| [Stability promise](docs/stability.md) | What stays compatible from one version to the next |
 | [Admin guide](docs/admin-guide.md) | Events, moderation, sharing, live wall, stats |
 | [Customization](docs/customization.md) | Replace the capture component, theme, translations |
 | [Security](docs/security.md) | Threat model and every protection in place |

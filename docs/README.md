@@ -5,6 +5,7 @@
 - [Admin guide](admin-guide.md): every screen of the admin, explained
 - [Deployment](deployment.md): Docker, Compose, HTTPS reverse proxies, backups, upgrades
 - [Configuration](configuration.md): all environment variables
+- [Stability promise](stability.md): what stays compatible within a major version
 
 **Making it yours**
 - [Customization](customization.md): your own capture component, colors, translations
