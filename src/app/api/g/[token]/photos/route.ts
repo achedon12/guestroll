@@ -3,6 +3,7 @@ import { apiError } from "@/lib/http";
 import { listPhotos, toPhotoDto } from "@/lib/photos";
 import { resolveShare } from "@/lib/shareAccess";
 import { souvenirPhotoDtos } from "@/lib/souvenir/page";
+import { eventMomentRanges, momentCondition } from "@/lib/eventMoments";
 
 const PAGE = 60;
 
@@ -18,8 +19,9 @@ export async function GET(request: Request, { params }: RouteContext<"/api/g/[to
   const search = new URL(request.url).searchParams;
   const before = Number(search.get("before")) || undefined;
   const challengeId = search.get("challenge") ?? undefined;
+  const moment = momentCondition(eventMomentRanges(access.event), search.get("moment") ?? undefined);
   // The album filtered to visible: exactly what canViewPhoto lets a link see.
-  const rows = listPhotos(access.event, "album", { status: "visible", favorite: access.share.favoritesOnly, challengeId, before, limit: PAGE });
+  const rows = listPhotos(access.event, "album", { status: "visible", favorite: access.share.favoritesOnly, challengeId, moment, before, limit: PAGE });
   const asLink = { admin: undefined, guestId: undefined };
   return NextResponse.json(
     // Captions like guest names: the visible ones, while the event shows captions.

@@ -2,6 +2,7 @@ import "server-only";
 import sharp from "sharp";
 import { fileTypeFromBuffer } from "file-type";
 import { config } from "@/lib/config";
+import { readExifDate } from "@/lib/exifDate";
 import { analyze, type Analysis } from "./analysis";
 import type { PhotoVariant } from "@/lib/policy";
 import { PAGE_IMAGE_FORMATS, PAGE_IMAGE_WIDTHS, type PageImageFormat } from "@/lib/guestPage/formats";
@@ -15,6 +16,8 @@ export interface ProcessedPhoto {
   width: number;
   height: number;
   analysis: Analysis;
+  /** The EXIF date of the file as received (see lib/exifDate.ts), before re-encoding drops it. */
+  exifDate: string | null;
 }
 
 // The prebuilt sharp binaries can't decode HEVC-based HEIC (patent licensing),
@@ -86,10 +89,13 @@ async function open(input: Buffer): Promise<ReturnType<typeof sharp>> {
 export function processPhoto(input: Buffer): Promise<ProcessedPhoto> {
   return withSlot(async () => {
     let base: ReturnType<typeof sharp>;
+    let exifDate: string | null = null;
     try {
       base = (await open(input)).rotate();
       const meta = await base.metadata();
       if (!meta.width || !meta.height) throw new Error("no dimensions");
+      // A decoded HEIC has lost its EXIF: the file's own bytes still hold it.
+      exifDate = readExifDate(meta.exif ?? input);
     } catch (err) {
       if (err instanceof InvalidImageError) throw err;
       throw new InvalidImageError("Unreadable image");
@@ -107,6 +113,7 @@ export function processPhoto(input: Buffer): Promise<ProcessedPhoto> {
       width: original.info.width,
       height: original.info.height,
       analysis,
+      exifDate,
     };
   });
 }

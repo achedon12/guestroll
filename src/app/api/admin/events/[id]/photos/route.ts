@@ -2,8 +2,9 @@ import { NextResponse } from "next/server";
 import { BULK_CHUNK, SELECT_MAX } from "@/lib/constants";
 import { apiError, readJson, requireEventAdmin } from "@/lib/http";
 import { kickFaceIndexing } from "@/lib/faces";
-import { changePhotoStatus, countPhotosByFilter, countPhotosBySpot, deletePhotos, listPhotoIds, listPhotos, setFavorite, setPhotoStatus, toPhotoDto, eventBlurThreshold } from "@/lib/photos";
+import { changePhotoStatus, countPhotosByFilter, countPhotosBySpot, countPhotosByMoment, deletePhotos, listPhotoIds, listPhotos, setFavorite, setPhotoStatus, toPhotoDto, eventBlurThreshold } from "@/lib/photos";
 import { withReactions } from "@/lib/reactions";
+import { eventMomentRanges, momentCondition } from "@/lib/eventMoments";
 import { countReview, keepBest, keepPhotos, reviewContext, reviewFilter, withReview } from "@/lib/moderation/review";
 import { REVIEW_REASONS, type ReviewReason } from "@/lib/moderation/settings";
 
@@ -24,6 +25,8 @@ export async function GET(request: Request, { params }: Context) {
   const flag = search.get("flag");
   const challengeId = search.get("challenge") ?? undefined;
   const spotId = search.get("spot") ?? undefined;
+  const ranges = eventMomentRanges(event);
+  const moment = momentCondition(ranges, search.get("moment") ?? undefined);
   const loved = search.get("loved") === "1";
   // "To review": what the automatic checks flagged, for one reason or any.
   const review = reviewContext(event, blurryBelow);
@@ -39,6 +42,7 @@ export async function GET(request: Request, { params }: Context) {
     favorite: search.get("favorites") === "1",
     challengeId,
     spotId,
+    moment,
     status: status && STATUSES.has(status) ? status : undefined,
   };
 
@@ -49,12 +53,14 @@ export async function GET(request: Request, { params }: Context) {
   }
   // The place filter's counts follow the status tab and the challenge, like the list.
   const places = () => countPhotosBySpot(event.id, filters);
+  // Empty for an event without moments: the page shows no moment filter then.
+  const moments = () => countPhotosByMoment(event.id, ranges, filters);
   // The tabs' counts, "To review" with its reasons.
   const counts = () => {
-    const flagged = countReview(event.id, review, { challengeId, spotId });
-    return { counts: { ...countPhotosByFilter(event.id, blurryBelow, { challengeId, spotId }), toReview: flagged.review }, reasons: flagged.reasons };
+    const flagged = countReview(event.id, review, { challengeId, spotId, moment });
+    return { counts: { ...countPhotosByFilter(event.id, blurryBelow, { challengeId, spotId, moment }), toReview: flagged.review }, reasons: flagged.reasons };
   };
-  if (search.get("counts") === "1") return NextResponse.json({ ...counts(), places: places() });
+  if (search.get("counts") === "1") return NextResponse.json({ ...counts(), places: places(), moments: moments() });
 
   // "Most loved" pages by hearts first: the next page starts under the last photo's count.
   const beforeLoves = loved && search.has("beforeLoves") ? Number(search.get("beforeLoves")) : undefined;
@@ -69,7 +75,7 @@ export async function GET(request: Request, { params }: Context) {
     nextCursorId: last?.id ?? null,
     ...(loved ? { nextCursorLoves: last ? (last.reactions ?? 0) : null } : {}),
     // With the first page only: how many photos each filter shows, saving a request.
-    ...(before ? {} : { ...counts(), places: places() }),
+    ...(before ? {} : { ...counts(), places: places(), moments: moments() }),
   });
 }
 

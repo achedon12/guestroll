@@ -19,6 +19,8 @@ import { nudityAvailable } from "@/lib/moderation/nudity";
 import { readAutoModeration, type AutoModeration } from "@/lib/moderation/settings";
 import { readGuestPage, type GuestPageStyle } from "@/lib/guestPage/style";
 import { copyPageImages } from "@/lib/guestPage/images";
+import { eventMomentRanges } from "@/lib/eventMoments";
+import { readMoments, type Moment, type MomentRange } from "@/lib/moments";
 
 /** What the guest page may know about an event: no hash, no internal settings. */
 export interface PublicEvent {
@@ -52,6 +54,8 @@ export interface PublicEvent {
   captions: boolean;
   /** Null when the event takes photos only. */
   videos: { maxSeconds: number; maxBytes: number } | null;
+  /** The hosts' programme, as instants; empty until they write one (no moment filter then). */
+  moments: MomentRange[];
   /** The live games guests can see: the page loads its games card only when one is on. */
   games: { bingo: boolean; leaderboard: boolean; vote: boolean };
   /**
@@ -88,15 +92,19 @@ export function toPublicEvent(event: EventRow): PublicEvent {
     reactions: reactionsOpen(event),
     captions: captionsOpen(event),
     videos: event.allowVideos ? { maxSeconds: config.maxVideoSeconds, maxBytes: config.maxVideoBytes } : null,
+    moments: eventMomentRanges(event),
     games: guestGames(event),
     faceSearch: faceSearchOpen(event, config.faceSearch) ? { keepDays: config.faceSearch.keepDays } : null,
   };
 }
 
-export type AdminEvent = Omit<EventRow, "accessCodeHash" | "qrStyle" | "challenges" | "wallStyle" | "autoModeration" | "guestPage" | "games"> & {
+export type AdminEvent = Omit<EventRow, "accessCodeHash" | "qrStyle" | "challenges" | "wallStyle" | "autoModeration" | "guestPage" | "moments" | "games"> & {
   autoModeration: AutoModeration;
   /** Whether this server can run the nudity check (see lib/moderation/nudity.ts). */
   nudityCheck: boolean;
+  moments: Moment[];
+  /** The programme as instants, in the event's zone (see lib/moments.ts). */
+  momentRanges: MomentRange[];
   hasAccessCode: boolean;
   qrStyle: QrStyle;
   challenges: Challenge[];
@@ -107,7 +115,7 @@ export type AdminEvent = Omit<EventRow, "accessCodeHash" | "qrStyle" | "challeng
   videoMaxSeconds: number;
 };
 
-export function toAdminEvent({ accessCodeHash, qrStyle, challenges, wallStyle, autoModeration, guestPage, games, ...event }: EventRow): AdminEvent {
+export function toAdminEvent({ accessCodeHash, qrStyle, challenges, wallStyle, autoModeration, guestPage, moments, games, ...event }: EventRow): AdminEvent {
   return {
     ...event,
     games: readGames(games),
@@ -119,6 +127,8 @@ export function toAdminEvent({ accessCodeHash, qrStyle, challenges, wallStyle, a
     qrStyle: parseQrStyle(qrStyle ? JSON.parse(qrStyle) : null),
     challenges: readChallenges(challenges),
     videoMaxSeconds: config.maxVideoSeconds,
+    moments: readMoments(moments),
+    momentRanges: eventMomentRanges({ moments, timeZone: event.timeZone }),
   };
 }
 

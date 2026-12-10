@@ -40,7 +40,13 @@ export function logoKey(eventId: string): string {
   return `${eventId}/logo.png`;
 }
 
-export const writeLogo = (eventId: string, png: Buffer) => storage().put(logoKey(eventId), png, "image/png");
+/** A photo book's PDF (see lib/book): under the event, so deleting the event takes it too. */
+export function bookKey(eventId: string, bookId: string): string {
+  checkIds(eventId, bookId);
+  return `${eventId}/books/${bookId}.pdf`;
+}
+
+export const writeLogo =(eventId: string, png: Buffer) => storage().put(logoKey(eventId), png, "image/png");
 export const readLogo = (eventId: string) => storage().read(logoKey(eventId));
 export const deleteLogo = (eventId: string) => storage().delete(logoKey(eventId));
 

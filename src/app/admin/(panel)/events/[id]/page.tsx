@@ -9,6 +9,10 @@ import { PageHeader } from "@/components/admin/PageHeader";
 import { countMessages } from "@/lib/messages";
 import { purgeDate } from "@/lib/retention";
 import { listExports, toCloudExportDto } from "@/lib/cloud/export";
+import { listBooks, toPhotoBookDto } from "@/lib/book";
+import { souvenirPhotosForPage } from "@/lib/souvenir";
+import { momentsStateFor } from "@/lib/eventMoments";
+import { MomentsEditor } from "@/components/admin/MomentsEditor";
 import { getCloudSettings } from "@/lib/cloud/settings";
 import { listTargets } from "@/lib/library/sync";
 import { listShareLinks, toShareDto } from "@/lib/shares";
@@ -62,6 +66,8 @@ export default async function EventPage({ params, searchParams }: Props) {
         })
       : null;
 
+  // The programme, for the filters and the book: id and name are all they need.
+  const momentOptions = event.moments.map(({ id, label }) => ({ id, label }));
   const open = acceptingUploads(event);
 
   return (
@@ -94,8 +100,8 @@ export default async function EventPage({ params, searchParams }: Props) {
         tabs={tabs.map((key) => ({ key, label: t(`admin.tabs.${key}`), badge: key === "photos" ? pending : undefined, badgeLabel: key === "photos" ? t("admin.eventTabs.pending", { n: pending }) : undefined }))}
       />
 
-      {tab === "photos" && <ModerationPanel eventId={event.id} pendingCount={pending} challenges={event.challenges} spots={spots} unplaced={unplaced} />}
-      {tab === "guestbook" && <GuestbookPanel eventId={event.id} locale={locale} />}
+      {tab === "photos" && <ModerationPanel eventId={event.id} pendingCount={pending} challenges={event.challenges} spots={spots} unplaced={unplaced} moments={momentOptions} />}
+      {tab === "guestbook" && <GuestbookPanel eventId={event.id} locale={locale} moments={momentOptions} />}
       {tab === "games" && <GamesPanel eventId={event.id} initial={gamesState(row)} hasPlaces={spots.length > 0} />}
       {tab === "stats" && <StatsPanel stats={getStats(event.id)} locale={locale} challenges={event.challenges} spots={spots} unplaced={unplaced} hearts={event.sharedAlbum !== "off" && event.guestReactions} />}
       {tab === "souvenir" && <SouvenirPanel eventId={event.id} baseUrl={url.slice(0, url.indexOf("/e/"))} initial={souvenirState(row, { admin: admin.scope })} />}
@@ -105,6 +111,10 @@ export default async function EventPage({ params, searchParams }: Props) {
           shares={listShareLinks(event.id).map(toShareDto)}
           cloud={{ configured: getCloudSettings() !== null, exports: listExports(event.id).map(toCloudExportDto) }}
           library={admin.role === "owner" && !config.demo.enabled ? listTargets(row) : null}
+          moments={momentOptions}
+          books={listBooks(event.id).map(toPhotoBookDto)}
+          hasSouvenir={souvenirPhotosForPage(event.id).length > 0}
+          hasMessages={messageCount > 0}
         />
       )}
       {tab === "page" && <GuestPagePanel event={event} />}
@@ -122,6 +132,7 @@ export default async function EventPage({ params, searchParams }: Props) {
               { id: "challenges", label: t("admin.challenges.title") },
               { id: "guestbook", label: t("guestbook.title") },
               { id: "after", label: t("admin.form.sectionAfter") },
+              { id: "moments", label: t("admin.moments.title") },
               // Only where the instance allows it (FACE_SEARCH): elsewhere it would be a setting that does nothing.
               ...(config.faceSearch.enabled ? [{ id: "faces", label: t("faces.admin.title") }] : []),
               ...(admin.role === "owner"
@@ -135,6 +146,9 @@ export default async function EventPage({ params, searchParams }: Props) {
           {/* A readable width for the form on a wide screen, as the settings pages. */}
           <div className="min-w-0 max-w-5xl">
             <EventForm event={event} />
+            <SettingsSection id="moments" title={t("admin.moments.title")} description={t("admin.moments.sectionHint")}>
+              <MomentsEditor eventId={event.id} eventDate={event.eventDate} initial={momentsStateFor(row)} />
+            </SettingsSection>
             {config.faceSearch.enabled && (
             <SettingsSection id="faces" title={t("faces.admin.title")} description={t("faces.admin.description")}>
               <FaceSearchSettings eventId={event.id} eventName={event.name} initial={faceStatus(row)} />

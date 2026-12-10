@@ -37,6 +37,7 @@ export class BackupError extends Error {}
 // The shapes of key this app writes: the only ones a backup holds, and the
 // only ones a restore accepts from an archive.
 const SAFE_KEY = /^[0-9a-f-]{36}\/(?:messages\/)?[0-9a-z.-]+$/;
+const BOOK_KEY = /^[0-9a-f-]{36}\/books\/[0-9a-f-]{36}\.pdf$/;
 
 const tmpPath = (name: string) => path.join(/*turbopackIgnore: true*/ config.dataDir, `.${name}-${newId()}.tmp`);
 
@@ -50,6 +51,8 @@ async function createArchive(): Promise<{ zip: ZipArchive; manifest: Manifest; d
   const files: { key: string; size: number }[] = [];
   for await (const item of storage().list()) {
     if (item.key.startsWith(".")) continue;
+    // Photo books are made again from the photos in a minute: not worth their gigabytes in every backup.
+    if (BOOK_KEY.test(item.key)) continue;
     // Something else in the bucket or folder: a restore would refuse the whole archive.
     if (SAFE_KEY.test(item.key)) files.push(item);
     else console.warn(`[backup] skipped ${JSON.stringify(item.key)}: not a file Guestroll stores`);

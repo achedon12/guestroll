@@ -16,6 +16,8 @@ export interface WallStyle {
   showCaptions: boolean;
   /** The place (table) a photo was sent from, after the caption. Off by default. */
   showPlaces: boolean;
+  /** The moment of the programme going on now ("Dinner"), next to the event's name. Off by default. */
+  showMoment: boolean;
 }
 
 export const WALL_LAYOUTS = ["single", "mosaic", "grid"] as const;
@@ -31,6 +33,7 @@ export const DEFAULT_WALL: WallStyle = {
   showHearts: false,
   showCaptions: false,
   showPlaces: false,
+  showMoment: false,
 };
 
 /** Never throws: unknown or missing values fall back to the defaults. */
@@ -49,6 +52,7 @@ export function parseWallStyle(value: unknown): WallStyle {
     showHearts: bool("showHearts"),
     showCaptions: bool("showCaptions"),
     showPlaces: bool("showPlaces"),
+    showMoment: bool("showMoment"),
   };
 }
 

@@ -12,6 +12,7 @@ import type { MessageDto } from "@/lib/messages";
 import type { PhotoDto } from "@/lib/photos";
 import type { GamesSettings } from "@/lib/games/rules";
 import type { WallStyle } from "@/lib/wall";
+import { momentAt, type MomentRange } from "@/lib/moments";
 import { BingoBanner, gamePanels, gamesOn, useWallGames, WallGamePanel, type GamePanel } from "./WallGames";
 
 const POLL_MS = 5_000;
@@ -35,6 +36,8 @@ interface LiveWallProps {
   places?: { id: string; label: string }[];
   /** The custom guest page's picture behind the wall, when the hosts carry their page over to it (drawn by the server). */
   backdrop?: ReactNode;
+  /** The programme, for the moment going on now when the wall shows it. */
+  moments?: MomentRange[];
   /** The event's games: with one on, its panels take turns with the photos. */
   initialGames: GamesSettings;
 }
@@ -77,9 +80,10 @@ function useWallData(eventId: string, style: WallStyle) {
 }
 
 /** The hosts may change the wall from another tab: it picks the new settings up without a reload. */
-function useLiveStyle(eventId: string, initial: WallStyle, initialCaptions: boolean, initialGames: GamesSettings) {
+function useLiveStyle(eventId: string, initial: WallStyle, initialCaptions: boolean, initialMoments: MomentRange[], initialGames: GamesSettings) {
   const [style, setStyle] = useState(initial);
   const [captions, setCaptions] = useState(initialCaptions);
+  const [moments, setMoments] = useState(initialMoments);
   const [games, setGames] = useState(initialGames);
   useEffect(() => {
     const timer = setInterval(async () => {
@@ -89,18 +93,19 @@ function useLiveStyle(eventId: string, initial: WallStyle, initialCaptions: bool
         const next = event.wallStyle;
         setStyle((current) => (JSON.stringify(current) === JSON.stringify(next) ? current : next));
         setCaptions(event.guestCaptions);
+        setMoments((current) => (JSON.stringify(current) === JSON.stringify(event.momentRanges) ? current : event.momentRanges));
         setGames((current) => (JSON.stringify(current) === JSON.stringify(event.games) ? current : event.games));
       }
     }, STYLE_POLL_MS);
     return () => clearInterval(timer);
   }, [eventId]);
-  return { style, captions, games };
+  return { style, captions, moments, games };
 }
 
 /** Projector mode: new photos jump the queue so the room sees them within seconds. */
-export function LiveWall({ eventId, eventName, joinUrl, initialStyle, challenges, initialCaptions, places = [], backdrop, initialGames }: LiveWallProps) {
+export function LiveWall({ eventId, eventName, joinUrl, initialStyle, challenges, initialCaptions, places = [], backdrop, moments: initialMoments = [], initialGames }: LiveWallProps) {
   const t = useT();
-  const { style, captions, games: gameSettings } = useLiveStyle(eventId, initialStyle, initialCaptions, initialGames);
+  const { style, captions, moments, games: gameSettings } = useLiveStyle(eventId, initialStyle, initialCaptions, initialMoments, initialGames);
   const { photos, messages, fresh } = useWallData(eventId, style);
   const games = useWallGames(eventId, gamesOn(gameSettings));
   const [panel, setPanel] = useState<GamePanel | null>(null);
@@ -192,12 +197,28 @@ export function LiveWall({ eventId, eventName, joinUrl, initialStyle, challenges
 
   const message = messages.length ? messages[Math.floor(tick / 2) % messages.length] : null;
   const empty = photos.length === 0 && !(current?.kind === "message");
+  // The clock, read every half minute: the wall moves from "Cocktail" to "Dinner" on its own.
+  const [clock, setClock] = useState<number | null>(null);
+  useEffect(() => {
+    if (!style.showMoment) return;
+    const read = () => setClock(Date.now());
+    const first = setTimeout(read, 0);
+    const timer = setInterval(read, 30_000);
+    return () => {
+      clearTimeout(first);
+      clearInterval(timer);
+    };
+  }, [style.showMoment]);
+  const now = style.showMoment && clock !== null ? momentAt(moments, clock) : null;
 
   return (
     <div className="relative isolate flex h-dvh w-full flex-col overflow-hidden bg-black text-white">
       {backdrop}
       <header className="flex shrink-0 items-baseline justify-between gap-6 px-10 pt-7 pb-4">
-        <p className="gp-title truncate text-4xl font-extrabold tracking-tight [font-stretch:80%]">{eventName}</p>
+        <p className="gp-title min-w-0 truncate text-4xl font-extrabold tracking-tight [font-stretch:80%]">
+          {eventName}
+          {now && <span className="ml-4 font-semibold text-white/70">· {now.label}</span>}
+        </p>
         {!style.showQr && <p className="shrink-0 text-xl text-white/60">{joinUrl.replace(/^https?:\/\//, "")}</p>}
       </header>
 

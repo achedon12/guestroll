@@ -32,7 +32,8 @@ The contact sheet of everything guests sent, newest first.
 - Filter by **All**, **Pending**, **Visible**, **Hidden**, **Favorites**,
   **Most loved** (see *Hearts* below) or **Captions to approve** (see
   *Captions* below), by
-  challenge when the event has some, and by place when it has QR codes per table.
+  challenge when the event has some, by place when it has QR codes per table,
+  and by moment once the event has a programme (see [Moments](#moments)).
   Each filter shows how many photos it holds.
 - **To review** lists what the [automatic checks](#automatic-checks) flagged,
   for you only: filter it by reason (**Blurry**, **Too dark**,
@@ -306,17 +307,17 @@ link allows downloads.
 The tab follows the event's life, in four sections: **Invite guests** (the
 link, the QR codes, the poster, the photo booth), **During the event** (the
 live wall, ending the event), **After the event** (gallery links, the ZIP, the
-printable album, the slideshow video, sending to the cloud) and **Careful**
+photo book, the slideshow video, sending to the cloud) and **Careful**
 (a new link). An outline beside the page jumps between them; on a phone or a
 tablet, a *Jump to* picker under the top bar does the same. Once the event has
 ended, *After the event* comes first the next time you open the tab; ending it
 from here keeps the page as it is, with the result (and the gallery password,
 shown only this once) in view.
 
-Downloads that take a while (the ZIP, the printable album, a backup) say
+Downloads that take a while (the ZIP, a backup) say
 they're preparing, then *Download started* once the file comes. The button
 can't be pressed again in between, so a double click never makes the server
-render the album twice. If the server refuses (no photos, another album being
+prepare the file twice. If the server refuses (no photos, another file being
 made, your session ended), the reason shows under the button and nothing is
 saved. If nothing comes after 45 seconds (10 minutes for a backup, which is
 gathered before it starts), the button frees itself: if no file arrived, try
@@ -341,13 +342,11 @@ again.
 - **Printable poster**: an A4 card with the event name, date and QR code.
 - **All the photos**: one ZIP at full size, of the visible photos, the
   favorites, or everything including pending and hidden photos. The same
-  archive as the *Download* menu of the *Photos* tab.
-- **Printable album**: a PDF to send to a printer, with a cover (name, date,
-  logo, number of photos), then the visible photos (or the favorites) in the
-  order they were taken, 1, 2 or 4 per A4 page, each credited to the guest who
-  took it, and page numbers. One per page uses the originals, to print large.
-  It is generated on the server one photo at a time, so even a large album
-  doesn't load the server's memory; one album is made at a time.
+  archive as the *Download* menu of the *Photos* tab. Once the event has
+  moments, **One folder per moment** puts each moment's photos in its own
+  folder (`01-ceremony/`, `02-dinner/`…), the others in a folder of their own.
+- **Photo book**: a PDF ready for a print shop. See [Photo book](#photo-book)
+  below.
 - **Slideshow video**: an MP4 of the visible photos (or the favorites) in the
   order they were taken, with a title card, slow zooms and crossfades, 16:9 or
   9:16 for stories, 2 to 8 seconds per photo, up to 300 photos, and your own
@@ -382,6 +381,7 @@ again.
   | Show the guests' hearts | Off by default. A small ♥ and the count on photos with hearts (on the print's border in *One print*, in a corner otherwise), updated with each refresh. Nothing else changes: the order stays the same |
   | Show the guests' captions | Off by default. Approved captions, in italics: on the print's border in *One print*, over the photo otherwise, two lines at most. None while *Guests can add a caption* is off. A caption you hide or remove leaves the wall at its next refresh |
   | Show the place (table) under each photo | Off by default, shown once the event has places: the place after the caption |
+  | Show the moment going on | Off by default, shown once the event has moments: the name of the moment under way ("Dinner") next to the event's name, from the programme's times |
 
   An open wall picks up setting changes within 20 seconds, no reload needed.
 - **Generate a new link**: changes the address. The old QR code stops working
@@ -427,6 +427,78 @@ place's name is never in the address. What follows:
   caption ("Camille · Table 4"). Off by default.
 - Deleting a place keeps its photos and messages, under *No place*. A
   duplicated event gets the same places, in the same order, with new codes.
+
+#### Photo book
+
+**Photo book (PDF)** writes a book ready for a print shop, from:
+
+- **All published** photos, the **Favorites**, or the **Souvenir album**;
+- and, once the event has [moments](#moments), the moments to include (all
+  ticked at first; *Other moments* holds the photos taken outside the
+  programme).
+
+Videos, pending and hidden photos are never in it. The options:
+
+| Option | What it does |
+|---|---|
+| Format | A4 or A5, portrait or landscape, or a 21 × 21 cm square |
+| Cover photo | *Auto* (the book's first favorite, or its first photo) or one of the favorites |
+| Names and captions | On by default. Who took each photo, and its approved caption, in small type under it |
+| 3 mm bleed | For a print shop that prints to the edge: the pages are 3 mm larger on every side, the cover's color runs past the cut, and each page carries its trim size (`TrimBox`) |
+| Guestbook pages | Shown when the event has messages. The approved written messages, after the photos (voice notes can't print) |
+
+The book opens on a cover in the event's color (its name, date and number of
+photos, around the cover photo), then a title page per moment (its name, times
+and number of photos) followed by its photos in the order they were taken, 1
+to 4 per page, the arrangement changing from page to page with the photos'
+shapes. Photos are never cropped: each keeps its own shape. They're embedded
+at about 300 dpi at the size they're printed, and the typeface (Bricolage
+Grotesque, under the SIL Open Font License) is embedded too, so a print shop
+has nothing to substitute. Pages are numbered.
+
+The book is written on the server in the background, one photo at a time: the
+card shows its progress, and you can leave the page meanwhile. A large album
+(2,000 photos) takes a few minutes and keeps the server's memory low. Then
+**Download** gets the PDF; **Delete the book** removes it from the server (a
+book being written is stopped). An event keeps up to 5 books, written one at a
+time. Books are stored with the photos (on disk or in S3), are left out of
+backups (they can be made again), and are deleted with the event.
+
+### Moments
+
+In **Settings → Programme**, list the moments of the event: a name ("Ceremony",
+"Cocktail", "Dinner", "Party"), a day, a start time and, if you like, an end
+time. **Start from a typical day** fills four examples to rename. Up to 20
+moments.
+
+- Without an end, a moment lasts until the next one starts; the last one lasts
+  12 hours at most. An end before the start is the next day's ("23:00 to
+  03:00"). When two moments overlap, the later one wins from its start.
+- The times are read in the **Time zone** below the list. A new programme
+  starts with your device's zone; *(this server's)* marks the server's own
+  (`TZ`, UTC in the Docker image unless you set it).
+- Each photo, video and guestbook message falls into the moment of **when it
+  was taken**: the date the camera wrote into the photo (EXIF) when there is
+  one that makes sense (after 2005, and not after it was sent), otherwise when
+  it was sent. Only that date is read from the photo; the rest of the
+  metadata is still removed. A camera date without its own time zone is read
+  in the event's zone.
+- Each moment shows how many photos it holds, and how many fall outside the
+  programme. Change the programme at any time: photos are sorted again at
+  once, since nothing is stored on them but their date.
+
+Until you add a moment nothing changes anywhere. Once there is a programme:
+
+- **Photos** tab: a moment filter (with *Other moments*), with counts.
+- **Guestbook** tab: a moment filter, messages sorted by when they were written.
+- **Guests** (shared album), **gallery links** and the **souvenir album**: a row
+  of moment chips above the photos to show one moment at a time.
+- **All the photos** (ZIP): *One folder per moment*.
+- **Live wall**: *Show the moment going on*, off by default.
+- **Photo book**: a section per moment, and the choice of moments (its
+  guestbook pages then keep the messages of those moments).
+
+Removing every moment turns all of this off again.
 
 ### Guest page
 

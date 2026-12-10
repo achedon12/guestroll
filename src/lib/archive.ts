@@ -6,6 +6,7 @@ import { audioKey } from "@/lib/messages";
 import { storage } from "@/lib/storage";
 import { slugify } from "@/lib/security/ids";
 import { fileExt, openPhotoStream } from "@/lib/storage/files";
+import type { MomentFolders } from "@/lib/eventMoments";
 
 /** The client went away: the ZIP stream was destroyed before it ended. */
 export class ArchiveCancelled extends Error {
@@ -92,8 +93,9 @@ export function csvCell(value: string): string {
 }
 
 /** A photo's path in the ZIP: its file name, in its place's folder when the ZIP has them. */
-function entryName(index: number, photo: PhotoRow, folders?: PlaceFolders): string {
-  const folder = folders ? `${folders.get(photo.spotId) ?? folders.get(null)}/` : "";
+function entryName(index: number, photo: PhotoRow, folders?: PlaceFolders, moments?: MomentFolders): string {
+  // By moment first, then by place inside it, when the ZIP has both.
+  const folder = [moments?.folderOf(photo), folders ? (folders.get(photo.spotId) ?? folders.get(null)) : undefined].filter(Boolean).map((f) => `${f}/`).join("");
   return `${folder}${photoFileName(index, photo)}`;
 }
 
@@ -103,8 +105,8 @@ function entryName(index: number, photo: PhotoRow, folders?: PlaceFolders): stri
  * (what guests could read). Null when none of these photos has one. UTF-8 with
  * a byte order mark, so spreadsheets open accents and emoji right.
  */
-export function captionsCsv(rows: PhotoRow[], folders?: PlaceFolders): string | null {
-  const lines = rows.flatMap((photo, i) => (photo.caption && photo.captionStatus === "visible" ? [[entryName(i, photo, folders), photo.guestName ?? "", photo.caption].map(csvCell).join(",")] : []));
+export function captionsCsv(rows: PhotoRow[], folders?: PlaceFolders, moments?: MomentFolders): string | null {
+  const lines = rows.flatMap((photo, i) => (photo.caption && photo.captionStatus === "visible" ? [[entryName(i, photo, folders, moments), photo.guestName ?? "", photo.caption].map(csvCell).join(",")] : []));
   if (lines.length === 0) return null;
   return `\ufeff${["file", "name", "caption"].map(csvCell).join(",")}\r\n${lines.join("\r\n")}\r\n`;
 }
@@ -113,12 +115,12 @@ export function captionsCsv(rows: PhotoRow[], folders?: PlaceFolders): string | 
  * Streams the ZIP as it is built: a 2 GB album never sits in memory, and the
  * download starts immediately. JPEGs and videos are already compressed, so `store` skips
  * a pointless deflate pass. `captions`: add `captions.csv` (see `captionsCsv`);
- * `folders`: one folder per place (see `placeFolders`).
+ * `folders`: one folder per place (see `placeFolders`); `moments`: one per moment (see `momentFolders`).
  */
-export function archiveResponse(event: EventRow, rows: PhotoRow[], suffix?: string, options: { captions?: boolean; folders?: PlaceFolders } = {}): Response {
+export function archiveResponse(event: EventRow, rows: PhotoRow[], suffix?: string, options: { captions?: boolean; folders?: PlaceFolders; moments?: MomentFolders } = {}): Response {
   const zip = new ZipArchive({ store: true });
   zip.on("warning", (error: Error) => console.warn("[archive]", error));
-  const csv = options.captions ? captionsCsv(rows, options.folders) : null;
+  const csv = options.captions ? captionsCsv(rows, options.folders, options.moments) : null;
   // First, so it's there however the photos go: a few kilobytes of text.
   if (csv) zip.append(csv, { name: "captions.csv" });
   // Files are opened one after the other, as the ZIP consumes them: with S3,
@@ -128,7 +130,7 @@ export function archiveResponse(event: EventRow, rows: PhotoRow[], suffix?: stri
       if (zip.destroyed) throw new ArchiveCancelled();
       const opened = await openPhotoStream(event.id, photo.id, "original", photo.mediaType).catch(() => null);
       if (!opened) continue;
-      await appendStream(zip, opened.stream, { name: entryName(i, photo, options.folders) });
+      await appendStream(zip, opened.stream, { name: entryName(i, photo, options.folders, options.moments) });
     }
     await finalizeArchive(zip);
   })().catch((error) => stopArchive(zip, error));

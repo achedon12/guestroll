@@ -94,6 +94,15 @@ export const events = sqliteTable("events", {
   souvenirSize: integer("souvenir_size").notNull().default(40),
   /** The selection may take videos too. Off: photos only. */
   souvenirVideos: integer("souvenir_videos", { mode: "boolean" }).notNull().default(false),
+  // ---- Moments: the event's programme (see lib/moments.ts) ----
+  /**
+   * JSON `[{ id, label, start, end }]`, read through `readMoments`: start and end
+   * are wall-clock times (`2026-06-20T15:00`) in `timeZone`, end null when the
+   * moment lasts until the next one. Photos are sorted into them on the fly.
+   */
+  moments: text("moments").notNull().default("[]"),
+  /** IANA zone the programme (and EXIF dates without an offset) are read in; null: the instance's `TZ`. */
+  timeZone: text("time_zone"),
   /**
    * "Find my photos": guests may look for themselves with a selfie. Off by
    * default, and only once the instance allows it (FACE_SEARCH). Set through
@@ -172,6 +181,16 @@ export const photos = sqliteTable(
     captionStatus: text("caption_status", { enum: ["visible", "pending", "hidden"] }),
     /** The hosts wrote the caption: theirs to change, the guest can't any more. */
     captionByHost: integer("caption_by_host", { mode: "boolean" }).notNull().default(false),
+    /**
+     * When it was taken, from its EXIF date when there is one and it can be
+     * trusted (see lib/exifDate.ts); null otherwise, and the upload time stands in.
+     */
+    takenAt: integer("taken_at"),
+    /**
+     * The EXIF date as written (`2026-06-20T15:04:05`) when it carried no time
+     * zone: `takenAt` was read in the event's zone, and is read again if it changes.
+     */
+    takenLocal: text("taken_local"),
     createdAt: integer("created_at").notNull().default(now),
   },
   (t) => [
@@ -566,6 +585,32 @@ export const librarySyncItems = sqliteTable(
 );
 
 /**
+ * A printable photo book (PDF) of an event, generated in the background (see
+ * lib/book). The file is `<eventId>/books/<id>.pdf` in storage once `done`.
+ */
+export const photoBooks = sqliteTable(
+  "photo_books",
+  {
+    id: text("id").primaryKey(),
+    eventId: text("event_id")
+      .notNull()
+      .references(() => events.id, { onDelete: "cascade" }),
+    /** JSON, read through `readBookOptions`: selection, format, cover, captions… */
+    options: text("options").notNull(),
+    status: text("status", { enum: ["pending", "running", "done", "failed"] }).notNull().default("pending"),
+    /** Photos placed so far, out of `total`. */
+    done: integer("done").notNull().default(0),
+    total: integer("total").notNull().default(0),
+    pages: integer("pages"),
+    bytes: integer("bytes"),
+    error: text("error"),
+    createdAt: integer("created_at").notNull().default(now),
+    finishedAt: integer("finished_at"),
+  },
+  (t) => [index("photo_books_event_idx").on(t.eventId, t.createdAt)],
+);
+
+/**
  * A "photo of the night" vote the hosts started. One event runs one at a time:
  * its latest row is the current vote, open until the hosts close it.
  */
@@ -634,6 +679,7 @@ export const gameBingos = sqliteTable(
 );
 
 export type EventRow = typeof events.$inferSelect;
+export type PhotoBookRow = typeof photoBooks.$inferSelect;
 export type PhotoRow = typeof photos.$inferSelect;
 export type SpotRow = typeof spots.$inferSelect;
 export type SouvenirPhotoRow = typeof souvenirPhotos.$inferSelect;

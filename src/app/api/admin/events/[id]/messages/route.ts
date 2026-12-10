@@ -1,8 +1,11 @@
+import { sql } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { BULK_CHUNK } from "@/lib/constants";
 import { apiError, readJson, requireEventAdmin } from "@/lib/http";
 import { deleteMessages, listMessages, setMessageStatus, toMessageDto } from "@/lib/messages";
 import { spotLabels } from "@/lib/spots";
+import { eventMomentRanges, momentCondition } from "@/lib/eventMoments";
+import { messages as messagesTable } from "@/lib/db/schema";
 
 type Context = RouteContext<"/api/admin/events/[id]/messages">;
 const STATUSES = new Set(["visible", "pending", "hidden"] as const);
@@ -14,7 +17,8 @@ export async function GET(request: Request, { params }: Context) {
   const status = search.get("status") as "visible" | "pending" | "hidden" | null;
   const before = Number(search.get("before")) || undefined;
   const beforeId = search.get("beforeId") || undefined;
-  const rows = listMessages(event, "book", { status: status && STATUSES.has(status) ? status : undefined, before, beforeId, limit: 50 });
+  const moment = momentCondition(eventMomentRanges(event), search.get("moment") || undefined, sql`${messagesTable.createdAt}`);
+  const rows = listMessages(event, "book", { status: status && STATUSES.has(status) ? status : undefined, before, beforeId, limit: 50, moment });
   const last = rows.length === 50 ? rows[rows.length - 1] : undefined;
   const places = spotLabels(event.id, rows.map((m) => m.spotId));
   return NextResponse.json({ messages: rows.map((m) => ({ ...toMessageDto(m, {}), place: (m.spotId && places.get(m.spotId)) || null })), nextCursor: last?.createdAt ?? null, nextCursorId: last?.id ?? null });

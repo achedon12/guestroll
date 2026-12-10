@@ -8,6 +8,7 @@ import { wallLook } from "@/lib/guestPage/look";
 import { readGuestPage } from "@/lib/guestPage/style";
 import { listSpots } from "@/lib/spots";
 import { readWallStyle } from "@/lib/wall";
+import { eventMomentRanges } from "@/lib/eventMoments";
 import { readGames } from "@/lib/games/rules";
 
 export const dynamic = "force-dynamic";
@@ -26,6 +27,7 @@ export default async function WallPage({ params }: { params: Promise<{ id: strin
       challenges={readChallenges(event.challenges)}
       initialCaptions={event.guestCaptions}
       places={listSpots(event.id).map(({ id, label }) => ({ id, label }))}
+      moments={eventMomentRanges(event)}
       initialGames={readGames(event.games)}
       backdrop={
         image && (

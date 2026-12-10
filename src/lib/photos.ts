@@ -10,6 +10,8 @@ import { photoReactions, photos, type EventRow, type PhotoRow } from "@/lib/db/s
 import { canReadCaption, captionWrite, isEventAdmin, type AdminScope, type Viewer } from "@/lib/policy";
 import { NO_SPOT } from "@/lib/constants";
 import { spotCondition } from "@/lib/spots";
+import { countByMoment } from "@/lib/eventMoments";
+import type { MomentRange } from "@/lib/moments";
 import { deletePhotoFiles } from "@/lib/storage/files";
 import { forgetPhotos } from "@/lib/faces/store";
 
@@ -25,6 +27,8 @@ export interface PhotoDto {
   favorite?: boolean;
   challengeId: string | null;
   createdAt: number;
+  /** When it was taken, from its EXIF date, when the app trusts one (see `shotTime`): moments sort by it. */
+  takenAt?: number;
   /** Set for a video: play it from `/api/media/<id>?v=play`, its grid images are its poster. */
   video?: { durationMs: number };
   /** Admins only: probably blurry, by the event's own standard (see `blurryThreshold`). */
@@ -85,6 +89,7 @@ export function toPhotoDto(photo: PhotoRow, viewer: Pick<Viewer, "admin" | "gues
         }
       : {}),
     createdAt: photo.createdAt,
+    ...(photo.takenAt !== null && photo.takenAt !== undefined ? { takenAt: photo.takenAt } : {}),
   };
 }
 
@@ -93,7 +98,9 @@ export function getPhoto(id: string): PhotoRow | undefined {
 }
 
 type Analysed = "sharpness" | "hash" | "duplicateOf" | "brightness" | "contrast" | "nudity" | "nudityCheck" | "held" | "reviewedAt";
-type NewPhoto = Omit<PhotoRow, "downloads" | "createdAt" | "favorite" | "challengeId" | "spotId" | Analysed | "mediaType" | "durationMs" | "uploadKey" | "caption" | "captionStatus" | "captionByHost"> & {
+type NewPhoto = Omit<PhotoRow, "downloads" | "createdAt" | "favorite" | "challengeId" | "spotId" | Analysed | "mediaType" | "durationMs" | "uploadKey" | "caption" | "captionStatus" | "captionByHost" | "takenAt" | "takenLocal"> & {
+  takenAt?: number | null;
+  takenLocal?: string | null;
   uploadKey?: string | null;
   caption?: string | null;
   captionStatus?: PhotoRow["captionStatus"];
@@ -207,6 +214,8 @@ export interface ListOptions {
   favorite?: boolean;
   challengeId?: string;
   spotId?: string;
+  /** The photos of one moment of the programme, as `momentCondition` builds it. */
+  moment?: SQL;
   /** Album only: the photos under this sharpness (the event's `eventBlurThreshold`). */
   blurryBelow?: number;
   /** Album only: the photos that repeat an earlier one. */
@@ -245,6 +254,7 @@ export function listPhotos(event: EventRow, who: "album" | { guestId?: string; s
   if (options.challengeId) filters.push(eq(photos.challengeId, options.challengeId));
   const spot = spotCondition(photos.spotId, options.spotId);
   if (spot) filters.push(spot);
+  if (options.moment) filters.push(options.moment);
   if (who === "album") {
     if (options.status) filters.push(eq(photos.status, options.status));
     if (options.favorite) filters.push(eq(photos.favorite, true));
@@ -295,11 +305,12 @@ export interface PhotoCounts {
  * How many photos each moderation filter shows, in one pass over the event's
  * rows (the `photos_event_idx` range). `blurryBelow` is `eventBlurThreshold`.
  */
-export function countPhotosByFilter(eventId: string, blurryBelow: number, options: { challengeId?: string; spotId?: string; review?: SQL } = {}): PhotoCounts {
+export function countPhotosByFilter(eventId: string, blurryBelow: number, options: { challengeId?: string; spotId?: string; moment?: SQL; review?: SQL } = {}): PhotoCounts {
   const filters: SQL[] = [eq(photos.eventId, eventId)];
   if (options.challengeId) filters.push(eq(photos.challengeId, options.challengeId));
   const spot = spotCondition(photos.spotId, options.spotId);
   if (spot) filters.push(spot);
+  if (options.moment) filters.push(options.moment);
   const when = (condition: SQL) => sql<number>`coalesce(sum(case when ${condition} then 1 else 0 end), 0)`;
   const row = getDb()
     .select({
@@ -367,6 +378,7 @@ function adminFilters(eventId: string, options: AdminFilters): SQL[] {
   if (options.challengeId) filters.push(eq(photos.challengeId, options.challengeId));
   const spot = spotCondition(photos.spotId, options.spotId);
   if (spot) filters.push(spot);
+  if (options.moment) filters.push(options.moment);
   if (options.status) filters.push(eq(photos.status, options.status));
   if (options.favorite) filters.push(eq(photos.favorite, true));
   if (options.blurryBelow !== undefined) filters.push(lt(photos.sharpness, options.blurryBelow));
@@ -390,6 +402,11 @@ export function countPhotosBySpot(eventId: string, options: AdminFilters): Recor
     .groupBy(photos.spotId)
     .all();
   return Object.fromEntries(rows.map((r) => [r.spotId ?? NO_SPOT, r.n]));
+}
+
+/** The same for the moments of the programme: by moment id, `none` for outside them. Empty without moments. */
+export function countPhotosByMoment(eventId: string, ranges: readonly MomentRange[], options: AdminFilters): Record<string, number> {
+  return countByMoment(ranges, adminFilters(eventId, { ...options, moment: undefined }));
 }
 
 export function listPhotoIds(event: EventRow, options: AdminFilters, cap: number): { id: string; pendingVideo: boolean }[] {

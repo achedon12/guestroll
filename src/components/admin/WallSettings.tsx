@@ -8,7 +8,7 @@ import { api } from "@/lib/client/api";
 import { WALL_LAYOUTS, type WallStyle } from "@/lib/wall";
 
 /** The live wall's look, saved on the event; an open wall picks changes up within 20 seconds. */
-export function WallSettings({ eventId, initial, hasChallenges, guestbook, hearts, hasPlaces = false }: { eventId: string; initial: WallStyle; hasChallenges: boolean; guestbook: boolean; hearts: boolean; hasPlaces?: boolean }) {
+export function WallSettings({ eventId, initial, hasChallenges, guestbook, hearts, hasPlaces = false, hasMoments = false }: { eventId: string; initial: WallStyle; hasChallenges: boolean; guestbook: boolean; hearts: boolean; hasPlaces?: boolean; hasMoments?: boolean }) {
   const t = useT();
   const [style, setStyle] = useState(initial);
   const [message, setMessage] = useState<{ ok: boolean; text: string }>();
@@ -58,6 +58,7 @@ export function WallSettings({ eventId, initial, hasChallenges, guestbook, heart
         {(hearts || style.showHearts) && <Switch label={t("admin.wallSettings.showHearts")} checked={style.showHearts} onChange={(v) => set("showHearts", v)} />}
         <Switch label={t("admin.wallSettings.showCaptions")} checked={style.showCaptions} onChange={(v) => set("showCaptions", v)} />
         {(hasPlaces || style.showPlaces) && <Switch label={t("admin.wallSettings.showPlaces")} checked={style.showPlaces} onChange={(v) => set("showPlaces", v)} />}
+        {(hasMoments || style.showMoment) && <Switch label={t("admin.wallSettings.showMoment")} hint={t("admin.wallSettings.showMomentHint")} checked={style.showMoment} onChange={(v) => set("showMoment", v)} />}
       </div>
       <StatusMessage message={message} />
     </Card>

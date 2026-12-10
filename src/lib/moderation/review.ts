@@ -68,11 +68,12 @@ export function reviewFilter(ctx: ReviewContext, reason?: ReviewReason): SQL {
 export type ReviewCounts = { review: number; reasons: Record<ReviewReason, number> };
 
 /** How many photos "To review" lists, and for each reason, in one pass over the event's rows. */
-export function countReview(eventId: string, ctx: ReviewContext, options: { challengeId?: string; spotId?: string } = {}): ReviewCounts {
+export function countReview(eventId: string, ctx: ReviewContext, options: { challengeId?: string; spotId?: string; moment?: SQL } = {}): ReviewCounts {
   const filters: SQL[] = [eq(photos.eventId, eventId), open];
   if (options.challengeId) filters.push(eq(photos.challengeId, options.challengeId));
   const spot = spotCondition(photos.spotId, options.spotId);
   if (spot) filters.push(spot);
+  if (options.moment) filters.push(options.moment);
   const when = (condition: SQL | null) => (condition ? sql<number>`coalesce(sum(case when ${condition} then 1 else 0 end), 0)` : sql<number>`0`);
   const row = getDb()
     .select({

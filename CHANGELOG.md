@@ -11,6 +11,28 @@ always run on their own at startup; take a backup first all the same
 
 ## [Unreleased]
 
+### Upgrading
+
+- **Custom guest page**: off for every event, existing or new: nothing
+  changes for guests until the hosts turn it on. The update adds a column to
+  the events table (migration `0027`).
+- **Moments and photo book**: a migration gives the events a programme
+  and a time zone, the photos the date they were taken, and adds a table for
+  the photo books. Nothing changes for existing events until the hosts write
+  a programme. Take a backup first, as usual.
+- The **printable album** (`GET /api/admin/events/:id/album`) is replaced by
+  the photo book, which does all it did and more. A script that called the
+  old address gets `404`: use `POST /api/admin/events/:id/books`.
+- Photos sent before this version are measured for exposure in the
+  background, a few at a time; **Analyse existing photos** under **To
+  review** does an event at once.
+- The image is about 11 MB larger (TensorFlow.js and the model). The nudity
+  check takes about 150 MB of memory while it runs, only on events that use
+  it; set `NUDITY_DETECTION=false` on a device short of memory.
+- New guest sessions are limited wherever one is made: 60 a minute per
+  address behind `TRUST_PROXY`, 1,000 per event. A guest can change their
+  name 20 times a minute.
+
 ### Added
 
 - **Find my photos.** A guest takes a selfie and sees the shared album's
@@ -116,27 +138,33 @@ always run on their own at startup; take a backup first all the same
     counts published photos only, and can be reset without deleting a photo.
 - `/api/metrics` reports `guestroll_game_ballots` and `guestroll_game_bingos`.
 
+- **Moments**: in **Settings → Programme**, list the moments of the event
+  (ceremony, cocktail, dinner, party: a name, a start and an optional end)
+  and its time zone. Photos, videos and guestbook messages fall into a moment
+  by when they were taken: the date the camera wrote into the photo when it
+  makes sense, otherwise when it was sent (only that date is read; the rest
+  of the metadata is still removed). Changing the programme sorts everything
+  again at once. Then a moment filter in the **Photos** and **Guestbook**
+  tabs, moment chips in the shared album, gallery links and the souvenir
+  album, **One folder per moment** for the ZIP, and *Show the moment going
+  on* for the live wall (off by default). Without a programme nothing shows.
+- **Photo book**: a PDF ready for a print shop, from all the published
+  photos, the favorites, the souvenir album, and the moments you pick. A
+  cover in the event's color with a photo you choose, a title page per
+  moment, the photos 1 to 4 per page in arrangements that follow their
+  shapes and never crop them, names and captions, guestbook pages if you
+  like. A4 or A5, portrait or landscape, or 21 × 21 cm, with an optional
+  3 mm bleed; photos at about 300 dpi as printed, the typeface embedded. It
+  is written on the server in the background with its progress in the
+  admin, one photo at a time, so 2,000 photos fit a small server; on disk or
+  in S3, downloaded or deleted from **QR & sharing**, left out of backups.
+
 ### Changed
 
 - The **Blurry** and **Duplicates** filters of the photos are now reasons
   under **To review**, next to the new ones. Existing events flag as before
   and set nothing aside; the nudity check stays off until the hosts turn it
   on.
-
-### Upgrading
-
-- Photos sent before this version are measured for exposure in the
-  background, a few at a time; **Analyse existing photos** under **To
-  review** does an event at once.
-- The image is about 11 MB larger (TensorFlow.js and the model). The nudity
-  check takes about 150 MB of memory while it runs, only on events that use
-  it; set `NUDITY_DETECTION=false` on a device short of memory.
-- The custom guest page is off for every event, existing or new: nothing
-  changes for guests until the hosts turn it on. The update adds a column to
-  the events table (migration `0027`).
-- New guest sessions are limited wherever one is made: 60 a minute per
-  address behind `TRUST_PROXY`, 1,000 per event. A guest can change their
-  name 20 times a minute.
 
 ## [0.10.0] - 2026-12-09
 
