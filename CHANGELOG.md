@@ -11,6 +11,25 @@ always run on their own at startup; take a backup first all the same
 
 ## [Unreleased]
 
+### Added
+
+- **A public demo to try**, at <https://demo.guestroll.leoderoin.fr>, reset
+  every hour: linked from the README, the website (home page and navigation
+  bar), the Docker Hub page and an instance's showcase home page (not on an
+  instance that is itself a demo).
+
+### Changed
+
+- **Web analytics in a public demo**: still off by default, but on when the
+  demo's operator sets `ANALYTICS_PROVIDER` (with `ANALYTICS_URL` and
+  `ANALYTICS_SITE_ID`) in the environment, to count the demo's own visits.
+  What the shared demo account saves in the admin is still ignored, and the
+  usual rules hold: placeholder addresses and titles, Do Not Track and Global
+  Privacy Control, no tracker on the booth or the wall.
+- **The demo banner gives the next reset in the visitor's own time**
+  ("everything resets in 23 minutes, at 11:00"), worked out by the browser,
+  instead of a time in UTC.
+
 ## [0.11.0] - 2026-12-10
 
 ### Upgrading
