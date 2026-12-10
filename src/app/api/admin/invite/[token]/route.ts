@@ -15,7 +15,9 @@ export async function POST(request: Request, { params }: RouteContext<"/api/admi
   const attempt = limiters.unlock.consume(`invite:${clientIp(request)}`);
   if (!attempt.allowed) return rateLimited(attempt.retryAfterMs);
 
-  const body = (await readJson(request)) as { name?: unknown; password?: unknown } | undefined;
+  const json = await readJson(request);
+  if (!json.ok) return json.response;
+  const body = json.body as { name?: unknown; password?: unknown } | undefined;
   const parsed = parseAccountInput({ name: body?.name ?? "", password: body?.password }, true);
   if (!parsed.ok) return apiError("bad_request", parsed.errors);
   if (!parsed.value.password) return apiError("bad_request", { password: "min_length" });

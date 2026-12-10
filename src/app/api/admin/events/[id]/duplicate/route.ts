@@ -8,7 +8,9 @@ export async function POST(request: Request, { params }: RouteContext<"/api/admi
   const { admin, event, denied } = await requireEventAdmin(request, (await params).id);
   if (denied) return denied;
   if (admin.role !== "owner") return apiError("forbidden");
-  const body = (await readJson(request)) as { name?: unknown } | undefined;
+  const json = await readJson(request);
+  if (!json.ok) return json.response;
+  const body = json.body as { name?: unknown } | undefined;
   const parsed = parseEventInput({ name: body?.name ?? `${event.name} (2)`.slice(0, 80) }, true);
   if (!parsed.ok) return apiError("bad_request", parsed.errors);
   const copy = await duplicateEvent(event, parsed.value.name!);

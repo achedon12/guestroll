@@ -15,7 +15,9 @@ export async function GET(request: Request) {
 export async function PUT(request: Request) {
   const { denied } = await requireAdmin(request, { owner: true, notInDemo: true });
   if (denied) return denied;
-  const body = await readJson(request);
+  const json = await readJson(request);
+  if (!json.ok) return json.response;
+  const body = json.body;
   if (!body || typeof body !== "object" || Array.isArray(body)) return apiError("bad_request");
   const { enabled } = body as Record<string, unknown>;
   // Strictly a boolean: "false" or 0 must not be read as a yes, nor a no.

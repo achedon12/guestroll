@@ -13,7 +13,9 @@ export async function POST(request: Request, { params }: Context) {
   if (denied) return denied;
   if (admin.role !== "owner") return apiError("forbidden");
   if (config.demo.enabled) return apiError("forbidden", { demo: "disabled" });
-  const destination = ((await readJson(request)) as { destination?: unknown } | undefined)?.destination;
+  const json = await readJson(request);
+  if (!json.ok) return json.response;
+  const destination = (json.body as { destination?: unknown } | undefined)?.destination;
   if (!isLibraryDestination(destination)) return apiError("bad_request", { destination: "invalid" });
   if (!isConfigured(destination)) return apiError("bad_request", { destination: "not_configured" });
   if (!getTarget(event.id, destination)?.enabled) return apiError("bad_request", { destination: "disabled" });

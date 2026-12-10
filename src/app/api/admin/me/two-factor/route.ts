@@ -27,7 +27,9 @@ export async function POST(request: Request) {
   const limit = limiters.twoFactorSettings.consume(admin.id);
   if (!limit.allowed) return rateLimited(limit.retryAfterMs);
   const account = getAccount(admin.id)!;
-  const body = (await readJson(request)) as { action?: unknown; code?: unknown } | undefined;
+  const json = await readJson(request);
+  if (!json.ok) return json.response;
+  const body = json.body as { action?: unknown; code?: unknown } | undefined;
   const code = typeof body?.code === "string" ? body.code : "";
   const password = typeof (body as { password?: unknown } | undefined)?.password === "string" ? (body as { password: string }).password : "";
   const passwordOk = () => verifyAccountPassword(account, password);
@@ -63,7 +65,9 @@ export async function DELETE(request: Request) {
   const limit = limiters.twoFactorSettings.consume(admin.id);
   if (!limit.allowed) return rateLimited(limit.retryAfterMs);
   const account = getAccount(admin.id)!;
-  const body = (await readJson(request)) as { password?: unknown; code?: unknown } | undefined;
+  const json = await readJson(request);
+  if (!json.ok) return json.response;
+  const body = json.body as { password?: unknown; code?: unknown } | undefined;
   const password = typeof body?.password === "string" ? body.password : "";
   const code = typeof body?.code === "string" ? body.code : "";
   if (!(await verifyAccountPassword(account, password))) return apiError("unauthorized", { password: "invalid" });

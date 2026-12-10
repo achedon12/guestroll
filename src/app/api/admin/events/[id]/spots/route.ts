@@ -17,7 +17,9 @@ export async function GET(request: Request, { params }: Context) {
 export async function POST(request: Request, { params }: Context) {
   const { event, denied } = await requireEventAdmin(request, (await params).id);
   if (denied) return denied;
-  const body = (await readJson(request)) as { label?: unknown; labels?: unknown } | undefined;
+  const json = await readJson(request);
+  if (!json.ok) return json.response;
+  const body = json.body as { label?: unknown; labels?: unknown } | undefined;
   const raw = Array.isArray(body?.labels) ? body.labels : [body?.label];
   if (raw.length === 0 || raw.length > MAX_SPOTS) return apiError("bad_request", { labels: "invalid" });
   const labels = raw.map(parseSpotLabel);
@@ -36,7 +38,9 @@ export async function POST(request: Request, { params }: Context) {
 export async function PUT(request: Request, { params }: Context) {
   const { event, denied } = await requireEventAdmin(request, (await params).id);
   if (denied) return denied;
-  const ids = ((await readJson(request)) as { ids?: unknown } | undefined)?.ids;
+  const json = await readJson(request);
+  if (!json.ok) return json.response;
+  const ids = (json.body as { ids?: unknown } | undefined)?.ids;
   if (!Array.isArray(ids) || ids.length > MAX_SPOTS * 2 || !ids.every((id) => typeof id === "string")) return apiError("bad_request", { ids: "invalid" });
   reorderSpots(event.id, ids);
   return NextResponse.json({ spots: listSpots(event.id) });

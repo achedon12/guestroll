@@ -44,7 +44,9 @@ export async function PATCH(request: Request, { params }: Context) {
   const write = photo ? captionWrite(event, photo, viewer) : "not_found";
   if (write !== "ok") return apiError(write);
 
-  const body = await readJson(request);
+  const json = await readJson(request);
+  if (!json.ok) return json.response;
+  const body = json.body;
   if (typeof body !== "object" || body === null || !Object.hasOwn(body, "caption")) return apiError("bad_request", { caption: "required" });
   const caption = parseCaption((body as { caption: unknown }).caption);
   if (!caption.ok) return apiError("bad_request", { caption: caption.error });

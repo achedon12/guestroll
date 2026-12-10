@@ -10,7 +10,9 @@ export async function POST(request: Request) {
   if (denied) return denied;
   const limit = limiters.mailTest.consume(`cloud:${admin.id}`);
   if (!limit.allowed) return rateLimited(limit.retryAfterMs);
-  const parsed = parseCloudBody(await readJson(request));
+  const json = await readJson(request);
+  if (!json.ok) return json.response;
+  const parsed = parseCloudBody(json.body);
   if ("errors" in parsed) return apiError("bad_request", parsed.errors);
   if (cloudNeedsPassword(parsed.value)) return apiError("bad_request", { password: "required" });
   const cloud = { ...parsed.value, password: parsed.value.password || getCloudSettings()?.password || "" };

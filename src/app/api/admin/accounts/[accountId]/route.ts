@@ -20,7 +20,9 @@ export async function PATCH(request: Request, { params }: Context) {
   const account = getAccount((await params).accountId);
   if (!account) return apiError("not_found");
 
-  const body = (await readJson(request)) as Record<string, unknown> | undefined;
+  const json = await readJson(request);
+  if (!json.ok) return json.response;
+  const body = json.body as Record<string, unknown> | undefined;
   const parsed = parseAccountInput(body, true);
   if (!parsed.ok) return apiError("bad_request", parsed.errors);
   const { password, ...fields } = parsed.value;

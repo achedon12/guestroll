@@ -21,7 +21,9 @@ export async function POST(request: Request) {
   const limit = limiters.twoFactorSettings.consume(admin.id);
   if (!limit.allowed) return rateLimited(limit.retryAfterMs);
   const account = getAccount(admin.id)!;
-  const body = (await readJson(request)) as { password?: unknown; code?: unknown } | undefined;
+  const json = await readJson(request);
+  if (!json.ok) return json.response;
+  const body = json.body as { password?: unknown; code?: unknown } | undefined;
   const password = typeof body?.password === "string" ? body.password : "";
   if (!password || !(await verifyAccountPassword(account, password))) return apiError("unauthorized", { password: "invalid" });
   if (hasTwoFactor(account) && !(typeof body?.code === "string" && checkSecondFactor(account, body.code))) return apiError("unauthorized", { code: "invalid" });

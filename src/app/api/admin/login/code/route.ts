@@ -24,7 +24,9 @@ export async function POST(request: Request) {
 
   const account = getAccount(pending.accountId);
   if (!account || account.sessionVersion !== pending.version) return apiError("unauthorized", { code: "expired" });
-  const body = (await readJson(request)) as { code?: unknown } | undefined;
+  const json = await readJson(request);
+  if (!json.ok) return json.response;
+  const body = json.body as { code?: unknown } | undefined;
   const code = typeof body?.code === "string" ? body.code.trim() : "";
   const used = code ? checkSecondFactor(account, code) : null;
   if (!used) {

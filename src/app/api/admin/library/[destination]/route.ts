@@ -31,7 +31,9 @@ export async function PUT(request: Request, { params }: Context) {
   if (denied) return denied;
   const { destination } = await params;
   if (!isLibraryDestination(destination)) return apiError("not_found");
-  const body = await readJson(request);
+  const json = await readJson(request);
+  if (!json.ok) return json.response;
+  const body = json.body;
   if (destination === "immich") {
     const parsed = parseImmichBody(body);
     if ("errors" in parsed) return apiError("bad_request", parsed.errors);

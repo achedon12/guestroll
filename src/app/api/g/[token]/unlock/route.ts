@@ -17,7 +17,9 @@ export async function POST(request: Request, { params }: RouteContext<"/api/g/[t
   const failures = limiters.shareFailures.consume(share.id);
   if (!failures.allowed) return rateLimited(failures.retryAfterMs);
 
-  const body = (await readJson(request)) as { password?: unknown } | undefined;
+  const json = await readJson(request);
+  if (!json.ok) return json.response;
+  const body = json.body as { password?: unknown } | undefined;
   const password = typeof body?.password === "string" ? body.password : "";
   if (!password || !(await checkSharePassword(share, password))) return apiError("invalid_code");
   limiters.shareFailures.refund(share.id);

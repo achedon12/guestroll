@@ -22,7 +22,9 @@ async function guard(request: Request, slug: string) {
 export async function POST(request: Request, { params }: Context) {
   const { event, error } = await guard(request, (await params).slug);
   if (error) return error;
-  const body = (await readJson(request)) as { email?: unknown } | undefined;
+  const json = await readJson(request);
+  if (!json.ok) return json.response;
+  const body = json.body as { email?: unknown } | undefined;
   const email = parseEmail(body?.email);
   if (!email) return apiError("bad_request", { email: "invalid" });
   const session = await getGuestSession();

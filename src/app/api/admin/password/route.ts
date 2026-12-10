@@ -11,7 +11,9 @@ export async function POST(request: Request) {
   const account = getAccount(admin.id)!;
   if (passwordManagedByEnv(account)) return apiError("forbidden", { password: "managed_by_env" });
 
-  const body = (await readJson(request)) as { current?: unknown; next?: unknown } | undefined;
+  const json = await readJson(request);
+  if (!json.ok) return json.response;
+  const body = json.body as { current?: unknown; next?: unknown } | undefined;
   const current = typeof body?.current === "string" ? body.current : "";
   const next = typeof body?.next === "string" ? body.next : "";
   if (next.length < 10) return apiError("bad_request", { next: "min_length" });

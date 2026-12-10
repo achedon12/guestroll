@@ -17,7 +17,9 @@ export async function POST(request: Request) {
   const limit = limiters.mailTest.consume("admin");
   if (!limit.allowed) return rateLimited(limit.retryAfterMs);
 
-  const body = (await readJson(request)) as { to?: unknown } | undefined;
+  const json = await readJson(request);
+  if (!json.ok) return json.response;
+  const body = json.body as { to?: unknown } | undefined;
   const to = parseEmail(body?.to) ?? getAdminEmail();
   if (!to) return apiError("bad_request", { to: "required" });
   try {

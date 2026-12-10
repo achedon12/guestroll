@@ -28,7 +28,9 @@ export async function GET(request: Request, { params }: Context) {
 export async function POST(request: Request, { params }: Context) {
   const { event, denied } = await requireEventAdmin(request, (await params).id);
   if (denied) return denied;
-  const body = (await readJson(request)) as { action?: unknown; ids?: unknown } | undefined;
+  const json = await readJson(request);
+  if (!json.ok) return json.response;
+  const body = json.body as { action?: unknown; ids?: unknown } | undefined;
   const ids = Array.isArray(body?.ids) ? body.ids.filter((id): id is string => typeof id === "string").slice(0, BULK_CHUNK) : [];
   if (!ids.length) return apiError("bad_request", { ids: "required" });
   switch (body?.action) {

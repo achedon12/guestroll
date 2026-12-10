@@ -20,7 +20,9 @@ export async function POST(request: Request) {
 
   // `email`: an email address, or the username of an account that has none yet
   // (made before sign-in moved to the email). `username` is its older name.
-  const body = (await readJson(request)) as { email?: unknown; username?: unknown; password?: unknown } | undefined;
+  const json = await readJson(request);
+  if (!json.ok) return json.response;
+  const body = json.body as { email?: unknown; username?: unknown; password?: unknown } | undefined;
   const given = [body?.email, body?.username].find((v): v is string => typeof v === "string" && v.trim() !== "");
   // Without either, the owner created on first start, while it has no email:
   // installs from before accounts existed signed in with the password alone.

@@ -12,7 +12,9 @@ export async function POST(request: Request, { params }: RouteContext<"/api/e/[s
   const event = getEventBySlug((await params).slug);
   if (!event) return apiError("not_found");
 
-  const body = (await readJson(request)) as { name?: unknown } | undefined;
+  const json = await readJson(request);
+  if (!json.ok) return json.response;
+  const body = json.body as { name?: unknown } | undefined;
   const name = parseGuestName(body?.name);
   if (!name) return apiError("bad_request", { name: "required" });
 

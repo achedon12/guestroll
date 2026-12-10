@@ -18,7 +18,9 @@ import { baseUrl } from "@/lib/urls";
 export async function POST(request: Request, { params }: RouteContext<"/api/admin/events/[id]/souvenir/publish">) {
   const { admin, event, denied } = await requireEventAdmin(request, (await params).id);
   if (denied) return denied;
-  const parsed = parsePublishInput(await readJson(request), {
+  const json = await readJson(request);
+  if (!json.ok) return json.response;
+  const parsed = parsePublishInput(json.body, {
     includePassword: event.galleryMailIncludesPassword,
     allowDownload: event.galleryLinkDownload,
     expiresInDays: event.galleryLinkDays,

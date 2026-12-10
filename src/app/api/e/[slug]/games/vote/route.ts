@@ -31,7 +31,9 @@ export async function POST(request: Request, { params }: RouteContext<"/api/e/[s
   const mine = limiters.vote.consume(viewer.guestId);
   if (!mine.allowed) return rateLimited(mine.retryAfterMs);
 
-  const photoId = ((await readJson(request)) as { photoId?: unknown } | undefined)?.photoId;
+  const json = await readJson(request);
+  if (!json.ok) return json.response;
+  const photoId = (json.body as { photoId?: unknown } | undefined)?.photoId;
   if (typeof photoId !== "string" || photoId.length > 64) return apiError("bad_request", { photoId: "invalid" });
 
   // A session made after the vote opened waits a while and sends a photo first,

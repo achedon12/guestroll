@@ -8,7 +8,9 @@ type Context = RouteContext<"/api/admin/webhooks/[webhookId]">;
 export async function PATCH(request: Request, { params }: Context) {
   const { denied } = await requireAdmin(request, { owner: true, notInDemo: true });
   if (denied) return denied;
-  const parsed = parseWebhookInput(await readJson(request), true);
+  const json = await readJson(request);
+  if (!json.ok) return json.response;
+  const parsed = parseWebhookInput(json.body, true);
   if (!parsed.ok) return apiError("bad_request", parsed.errors);
   const saved = saveWebhook((await params).webhookId, parsed.value);
   if (typeof saved === "string") return apiError("not_found");

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { BULK_CHUNK, SELECT_MAX } from "@/lib/constants";
-import { apiError, readJson, requireEventAdmin } from "@/lib/http";
+import { apiError, BULK_BODY_LIMIT, readJson, requireEventAdmin } from "@/lib/http";
 import { kickFaceIndexing } from "@/lib/faces";
 import { changePhotoStatus, countPhotosByFilter, countPhotosBySpot, countPhotosByMoment, deletePhotos, listPhotoIds, listPhotos, setFavorite, setPhotoStatus, toPhotoDto, eventBlurThreshold } from "@/lib/photos";
 import { withReactions } from "@/lib/reactions";
@@ -88,7 +88,10 @@ export async function POST(request: Request, { params }: Context) {
   const { event, denied } = await requireEventAdmin(request, (await params).id);
   if (denied) return denied;
 
-  const body = (await readJson(request)) as { action?: unknown; ids?: unknown; captions?: unknown } | undefined;
+  // Up to BULK_CHUNK ids, each with the caption the hosts saw.
+  const json = await readJson(request, BULK_BODY_LIMIT);
+  if (!json.ok) return json.response;
+  const body = json.body as { action?: unknown; ids?: unknown; captions?: unknown } | undefined;
   const ids = Array.isArray(body?.ids) ? body.ids.filter((id): id is string => typeof id === "string").slice(0, BULK_CHUNK) : [];
   if (ids.length === 0) return apiError("bad_request", { ids: "required" });
 
