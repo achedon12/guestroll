@@ -2,7 +2,7 @@
 
 import { CalendarClock, Plus, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useId, useMemo, useState, type FormEvent } from "react";
+import { useId, useMemo, useState, useSyncExternalStore, type FormEvent } from "react";
 import { useLocale, useT } from "@/components/I18nProvider";
 import { Button, cn, Input, Select } from "@/components/ui";
 import { api } from "@/lib/client/api";
@@ -43,13 +43,21 @@ function deviceZone(): string | null {
   }
 }
 
-function zones(current: string[]): string[] {
-  let all: string[] = [];
+let allZones: string[] | undefined;
+function supportedZones(): string[] {
+  if (allZones) return allZones;
   try {
-    all = (Intl as unknown as { supportedValuesOf?: (key: string) => string[] }).supportedValuesOf?.("timeZone") ?? [];
-  } catch {}
-  return [...new Set([...current.filter(Boolean), ...all, "UTC"])].sort();
+    allZones = (Intl as unknown as { supportedValuesOf?: (key: string) => string[] }).supportedValuesOf?.("timeZone") ?? [];
+  } catch {
+    allZones = [];
+  }
+  return allZones;
 }
+
+// The device's zone and the zones it knows are the browser's, not the server's: read once
+// hydrated (null and [] on the server), or the page would hydrate with the server's zone.
+const noSubscribe = () => () => {};
+const NO_ZONES: string[] = [];
 
 /**
  * The programme of the event: a few moments ("Ceremony 15:00", "Dinner
@@ -65,13 +73,16 @@ export function MomentsEditor({ eventId, eventDate, initial }: { eventId: string
   const saved = useMemo(() => state.moments.map(toRow), [state.moments]);
   const [rows, setRows] = useState<Row[]>(saved);
   // A new programme starts in the zone of the device the hosts set it up on: the venue's, most of the time.
-  const [zone, setZone] = useState<string>(initial.timeZone ?? (initial.moments.length === 0 ? (deviceZone() ?? initial.effectiveTimeZone) : initial.effectiveTimeZone));
+  const device = useSyncExternalStore(noSubscribe, deviceZone, () => null);
+  const known = useSyncExternalStore(noSubscribe, supportedZones, () => NO_ZONES);
+  const [picked, setZone] = useState<string | null>(initial.timeZone ?? (initial.moments.length === 0 ? null : initial.effectiveTimeZone));
+  const zone = picked ?? device ?? initial.effectiveTimeZone;
   const zoneSaved = state.timeZone ?? state.effectiveTimeZone;
   const dirty = !same(rows, saved) || zone !== zoneSaved;
   useUnsavedChanges(dirty);
   const { run, pending } = useAction();
   const [error, setError] = useState("");
-  const options = useMemo(() => zones([zone, state.instanceTimeZone]), [zone, state.instanceTimeZone]);
+  const options = useMemo(() => [...new Set([zone, state.instanceTimeZone, ...known, "UTC"].filter(Boolean))].sort(), [zone, state.instanceTimeZone, known]);
   const today = eventDate ?? new Date().toISOString().slice(0, 10);
 
   const patch = (key: string, change: Partial<Row>) => setRows((list) => list.map((r) => (r.key === key ? { ...r, ...change } : r)));
