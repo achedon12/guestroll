@@ -51,11 +51,18 @@ export function BackupSettings({ locale, initial }: { locale: string; initial: B
         router.refresh();
         return;
       }
-      let detail = "";
+      let details: Record<string, string> = {};
       try {
-        detail = JSON.parse(xhr.responseText).details?.file ?? "";
+        details = JSON.parse(xhr.responseText).details ?? {};
       } catch {}
-      setRestoreError(detail === "busy" ? t("admin.backup.busy") : t("admin.backup.restoreFailed", { reason: detail || String(xhr.status) }));
+      const detail = details.file ?? "";
+      setRestoreError(
+        detail === "busy"
+          ? t("admin.backup.busy")
+          : detail === "too_new"
+            ? t("admin.backup.tooNew", { version: details.version ?? "?", current: details.current ?? "?" })
+            : t("admin.backup.restoreFailed", { reason: detail || String(xhr.status) }),
+      );
       setProgress(null);
     };
     xhr.onerror = () => {

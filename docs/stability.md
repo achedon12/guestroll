@@ -130,7 +130,9 @@ above only.
   `GET /api/admin/backup?download=1` is a ZIP with `manifest.json`,
   `guestroll.db`, `uploads/` and, when generated, `session-secret`. Any 1.x
   release restores a backup made by the same or an earlier release, 0.x
-  included, and the database it holds is migrated on the way. `faces.db` is
+  included, and the database it holds is migrated on the way. A backup made
+  by a newer release is refused before anything changes: update first, then
+  restore. `faces.db` is
   left out on purpose: after a restore, the hosts index faces again.
 - **Storage.** A bucket written by `STORAGE_DRIVER=s3` keeps its key layout
   (`<S3_PREFIX>/<event id>/…`); moving between `local` and `s3` stays a backup

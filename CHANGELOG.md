@@ -55,6 +55,12 @@ always run on their own at startup; take a backup first all the same
   ("everything resets in 23 minutes, at 11:00"), worked out by the browser,
   instead of a time in UTC.
 
+### Fixed
+
+- **A backup made by a newer version is refused on restore**, with a message
+  saying which version made it, before anything changes. It used to be
+  restored, leaving the older code to run on a database it doesn't know.
+
 ### Security
 
 - **Request bodies are capped**: every JSON body sent to the API is limited

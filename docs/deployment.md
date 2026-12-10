@@ -160,7 +160,8 @@ The simplest way: **Admin → Settings → Data → Download a
 backup** (owners). One ZIP with the database (an online snapshot, consistent
 while guests keep uploading), every photo, logo and voice note whatever the
 storage driver, and the generated session secret. **Restore** on the same page
-replaces the whole instance with a backup; it is also how photos move from
+replaces the whole instance with a backup made by the same version or an
+older one (a newer one is refused: update first); it is also how photos move from
 disk to an S3 bucket (back up, set `STORAGE_DRIVER=s3`, restart, restore).
 Restores are sent as one upload: raise your reverse proxy's body limit
 (`client_max_body_size` in nginx) above the backup's size.
