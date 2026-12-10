@@ -156,14 +156,18 @@ above only.
 
 The JSON webhook (see [Admin guide](admin-guide.md#notifications-owners)):
 
-- a `POST` with a JSON body `{ app, kind, title, message, url, event, data, sentAt }`;
-  fields may be added, none removed or renamed;
+- a `POST` with a JSON body `{ format, app, kind, title, message, url, event, data, sentAt }`;
+  fields may be added, none removed or renamed; `format` is `1` and only
+  changes with a major version;
 - the `kind` values: `event_ended`, `souvenir_published`, `photos_pending`,
   `guestbook_message`, `failed_logins`, `storage`, `backup_failed`,
   `library_sync_failed`, `update_available` and `test`; kinds may be added,
   so ignore the ones you don't know;
 - with a secret, the `X-Guestroll-Signature: sha256=<hex>` header, an HMAC-SHA256
-  of the exact body with that secret.
+  of the exact body with that secret, and the `X-Guestroll-Timestamp` and
+  `X-Guestroll-Signature-Timestamped` headers, an HMAC-SHA256 of
+  `<timestamp>.<body>` (see
+  [Verifying a JSON webhook](security.md#verifying-a-json-webhook)).
 
 `title` and `message` are text for people, in the instance's language: their
 wording is not covered. The ntfy, Discord and Slack formats follow those

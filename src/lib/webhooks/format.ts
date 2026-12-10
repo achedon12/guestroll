@@ -21,6 +21,13 @@ const slackEscape = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;"
 /** Discord renders markdown in embeds, `[label](url)` included: every markdown character is backslash-escaped. */
 const discordEscape = (s: string) => s.replace(/[\\`*_~|>[\]()#:-]/g, "\\$&").replace(/@/g, "@\u200b");
 
+/**
+ * Version of the JSON webhook's body, sent as its `format` field. It changes
+ * only when a field changes meaning or goes away, which the stability promise
+ * keeps for a major version; new fields don't change it.
+ */
+export const JSON_WEBHOOK_FORMAT = 1;
+
 /** Pure: turns a notice into the request each service expects. */
 export function formatWebhook(webhook: Pick<Webhook, "type" | "url" | "secret">, notice: Notice, appName: string, now = Date.now()): HttpRequest {
   switch (webhook.type) {
@@ -55,10 +62,18 @@ export function formatWebhook(webhook: Pick<Webhook, "type" | "url" | "secret">,
         body: JSON.stringify({ text: `*${slackEscape(notice.title)}*\n${slackEscape(notice.message)}\n<${notice.url}|Open>` }),
       };
     case "json": {
-      const body = JSON.stringify({ app: appName, kind: notice.kind, title: notice.title, message: notice.message, url: notice.url, event: notice.event ?? null, data: notice.data ?? {}, sentAt: new Date(now).toISOString() });
+      const body = JSON.stringify({ format: JSON_WEBHOOK_FORMAT, app: appName, kind: notice.kind, title: notice.title, message: notice.message, url: notice.url, event: notice.event ?? null, data: notice.data ?? {}, sentAt: new Date(now).toISOString() });
       const headers: Record<string, string> = { "Content-Type": "application/json", "User-Agent": appName };
-      // Lets the receiver check the request came from this instance: HMAC-SHA256 of the raw body.
-      if (webhook.secret) headers["X-Guestroll-Signature"] = `sha256=${createHmac("sha256", webhook.secret).update(body).digest("hex")}`;
+      if (webhook.secret) {
+        // Lets the receiver check the request came from this instance: HMAC-SHA256 of the raw body,
+        // kept as it always was for the receivers that check it.
+        headers["X-Guestroll-Signature"] = `sha256=${createHmac("sha256", webhook.secret).update(body).digest("hex")}`;
+        // The same, over "<timestamp>.<body>": a receiver that also checks the timestamp is
+        // recent can refuse a captured request sent again later.
+        const timestamp = String(Math.floor(now / 1000));
+        headers["X-Guestroll-Timestamp"] = timestamp;
+        headers["X-Guestroll-Signature-Timestamped"] = `sha256=${createHmac("sha256", webhook.secret).update(`${timestamp}.${body}`).digest("hex")}`;
+      }
       return { url: webhook.url, headers, body };
     }
   }

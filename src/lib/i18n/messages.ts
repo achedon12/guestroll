@@ -1007,7 +1007,7 @@ const en = {
         json: "Receives a JSON POST: kind, title, message, url, event, data.",
       },
       secret: "Signing secret (optional)",
-      secretHint: "Adds an X-Guestroll-Signature header: sha256=HMAC of the body. Leave empty to keep the saved one.",
+      secretHint: "Signs each request: X-Guestroll-Signature (sha256=HMAC of the body) and X-Guestroll-Signature-Timestamped (of the timestamp and the body, against replays). Leave empty to keep the saved one.",
       kinds: "Send",
       kindNames: {
         event_ended: "An event ended",
@@ -2936,7 +2936,7 @@ const fr: DeepPartialStrings<Messages> = {
         json: "Reçoit un POST JSON : kind, title, message, url, event, data.",
       },
       secret: "Secret de signature (facultatif)",
-      secretHint: "Ajoute un en-tête X-Guestroll-Signature : sha256=HMAC du corps. Laissez vide pour garder celui enregistré.",
+      secretHint: "Signe chaque requête : X-Guestroll-Signature (sha256=HMAC du corps) et X-Guestroll-Signature-Timestamped (de l'horodatage et du corps, contre le rejeu). Laissez vide pour garder celui enregistré.",
       kinds: "Envoyer",
       kindNames: {
         event_ended: "Un évènement est terminé",
@@ -4861,7 +4861,7 @@ const it: DeepPartialStrings<Messages> = {
         json: "Riceve un POST JSON: kind, title, message, url, event, data.",
       },
       secret: "Segreto di firma (facoltativo)",
-      secretHint: "Aggiunge un'intestazione X-Guestroll-Signature: sha256=HMAC del corpo. Lascia vuoto per mantenere quello salvato.",
+      secretHint: "Firma ogni richiesta: X-Guestroll-Signature (sha256=HMAC del corpo) e X-Guestroll-Signature-Timestamped (del timestamp e del corpo, contro il replay). Lascia vuoto per mantenere quello salvato.",
       kinds: "Invia",
       kindNames: {
         event_ended: "Un evento è finito",
@@ -6786,7 +6786,7 @@ const es: DeepPartialStrings<Messages> = {
         json: "Recibe un POST JSON: kind, title, message, url, event, data.",
       },
       secret: "Secreto de firma (opcional)",
-      secretHint: "Añade una cabecera X-Guestroll-Signature: sha256=HMAC del cuerpo. Déjalo vacío para conservar el guardado.",
+      secretHint: "Firma cada petición: X-Guestroll-Signature (sha256=HMAC del cuerpo) y X-Guestroll-Signature-Timestamped (de la marca de tiempo y el cuerpo, contra la repetición). Déjalo vacío para conservar el guardado.",
       kinds: "Enviar",
       kindNames: {
         event_ended: "Un evento ha terminado",
@@ -8711,7 +8711,7 @@ const de: DeepPartialStrings<Messages> = {
         json: "Empfängt einen JSON-POST: kind, title, message, url, event, data.",
       },
       secret: "Signaturschlüssel (optional)",
-      secretHint: "Fügt einen X-Guestroll-Signature-Header hinzu: sha256=HMAC des Inhalts. Leer lassen, um den gespeicherten zu behalten.",
+      secretHint: "Signiert jede Anfrage: X-Guestroll-Signature (sha256=HMAC des Inhalts) und X-Guestroll-Signature-Timestamped (von Zeitstempel und Inhalt, gegen Wiederholung). Leer lassen, um den gespeicherten zu behalten.",
       kinds: "Senden",
       kindNames: {
         event_ended: "Eine Veranstaltung ist beendet",

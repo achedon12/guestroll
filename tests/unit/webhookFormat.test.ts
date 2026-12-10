@@ -38,6 +38,27 @@ describe("webhook formats", () => {
     expect(req.headers["X-Guestroll-Signature"]).toBe(`sha256=${createHmac("sha256", "s3cret").update(req.body).digest("hex")}`);
     expect(formatWebhook({ type: "json", url: "https://x", secret: null }, notice, "G").headers).not.toHaveProperty("X-Guestroll-Signature");
   });
+
+  it("json: a format version, and a timestamped second signature next to the original one", () => {
+    const now = Date.UTC(2026, 9, 18, 12, 0, 30, 750);
+    const req = formatWebhook({ type: "json", url: "https://ha.local/api/webhook/x", secret: "s3cret" }, notice, "Guestroll", now);
+    expect(JSON.parse(req.body).format).toBe(1);
+    const timestamp = String(Math.floor(now / 1000));
+    expect(req.headers["X-Guestroll-Timestamp"]).toBe(timestamp);
+    // Unchanged: receivers built on 0.x keep working.
+    expect(req.headers["X-Guestroll-Signature"]).toBe(`sha256=${createHmac("sha256", "s3cret").update(req.body).digest("hex")}`);
+    expect(req.headers["X-Guestroll-Signature-Timestamped"]).toBe(`sha256=${createHmac("sha256", "s3cret").update(`${timestamp}.${req.body}`).digest("hex")}`);
+    // The timestamp is part of what is signed: the old one doesn't verify a later request.
+    const later = formatWebhook({ type: "json", url: "https://x", secret: "s3cret" }, notice, "G", now + 60_000);
+    expect(later.headers["X-Guestroll-Signature-Timestamped"]).not.toBe(
+      `sha256=${createHmac("sha256", "s3cret").update(`${timestamp}.${later.body}`).digest("hex")}`,
+    );
+    // Without a secret, nothing is signed and no timestamp header is sent.
+    const plain = formatWebhook({ type: "json", url: "https://x", secret: null }, notice, "G", now);
+    expect(plain.headers).not.toHaveProperty("X-Guestroll-Timestamp");
+    expect(plain.headers).not.toHaveProperty("X-Guestroll-Signature-Timestamped");
+    expect(JSON.parse(plain.body).format).toBe(1);
+  });
 });
 
 describe("guest text in webhooks", () => {

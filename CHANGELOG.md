@@ -29,6 +29,13 @@ always run on their own at startup; take a backup first all the same
 - **Deprecated environment variables are announced at startup**: a renamed
   variable keeps working under its old name, with a `[config]` warning naming
   the new one and the major version that removes it. None is deprecated yet.
+- **JSON webhooks can be checked against replays**: with a secret, each
+  delivery now also carries `X-Guestroll-Timestamp` and
+  `X-Guestroll-Signature-Timestamped`, an HMAC-SHA256 of the timestamp and the
+  body, and the body a `format` field (`1`). `X-Guestroll-Signature` is
+  unchanged, so existing receivers keep working. How to verify, with Node.js
+  and Python examples and a 5-minute window:
+  [Security](docs/security.md#verifying-a-json-webhook).
 - **Supported versions** in [SECURITY.md](SECURITY.md): security fixes go to
   the latest 1.x minor release; 0.x gets none once 1.0.0 is out. Response
   targets for reports are listed there too.
