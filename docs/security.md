@@ -797,7 +797,12 @@ the page is your responsibility.
 - a browser that sends Do Not Track (`DNT: 1`) or Global Privacy Control
   (`Sec-GPC: 1`, or `navigator.globalPrivacyControl`): nothing is rendered or
   loaded;
-- a public demo (`DEMO_MODE`), whatever the settings.
+- a public demo (`DEMO_MODE`), unless its operator sets `ANALYTICS_PROVIDER`
+  in the environment to count the demo's own visits: the shared demo account
+  can't turn a tracker on from the admin. Everything above and below still
+  holds there: placeholder addresses and titles, nothing about the events or
+  their guests, the same rules for Do Not Track and the same
+  Content-Security-Policy.
 
 Only when analytics are on does the Content-Security-Policy name the
 tracker's origin: in `connect-src` for the three providers, and in

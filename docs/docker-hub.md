@@ -9,6 +9,7 @@ Guests scan a QR code on the table, take photos or short videos, and everything 
 Self-hosted. No app to install, no account to create.</p>
 
 <p align="center">
+  <a href="https://demo.guestroll.leoderoin.fr"><strong>Try the demo</strong></a> |
   <a href="https://achedon12.github.io/guestroll/">Website</a> |
   <a href="https://github.com/achedon12/guestroll">GitHub</a> |
   <a href="https://github.com/achedon12/guestroll/wiki">Documentation</a> |
@@ -18,6 +19,8 @@ Self-hosted. No app to install, no account to create.</p>
 ![Guest page on a phone next to the admin dashboard](https://raw.githubusercontent.com/achedon12/guestroll/main/docs/assets/screenshots/hero.png)
 
 ## Quick start
+
+Want to look around first? The [public demo](https://demo.guestroll.leoderoin.fr) is reset every hour (sign in with `demo@example.com` / `guestroll-demo`).
 
 ```bash
 docker run -d --name guestroll \

@@ -149,6 +149,10 @@ Run it under systemd or another supervisor, as an unprivileged user that owns `D
   update, password, two-step and account settings answer `403` (the demo
   account's email can't change either). `ADMIN_PASSWORD` remains the
   operator's own `admin` account.
+- Web analytics are off, unless you set `ANALYTICS_PROVIDER`, `ANALYTICS_URL`
+  and `ANALYTICS_SITE_ID` to count the demo's visits with your own tracker
+  (see [Configuration](configuration.md#analytics)).
+- The banner shows when the next reset happens, in the visitor's own time.
 
 ## Backups
 

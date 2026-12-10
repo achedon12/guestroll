@@ -4,6 +4,8 @@ import { defineConfig } from 'vitepress'
 
 const site = 'https://achedon12.github.io/guestroll/'
 const repo = 'https://github.com/achedon12/guestroll'
+// the project's public demo, reset every hour
+const demo = 'https://demo.guestroll.leoderoin.fr'
 const description = "Self-hosted QR-code photo sharing for weddings and parties: guests scan, the camera opens, every photo lands in the hosts' private album."
 
 // One build per version of the docs, made by .github/scripts/build-docs.py: the latest release
@@ -105,6 +107,7 @@ export default defineConfig({
       { text: 'Guide', link: '/getting-started', activeMatch: '^/(getting-started|admin-guide|photo-library|customization)' },
       { text: 'Self-hosting', link: '/deployment', activeMatch: '^/(deployment|configuration|security)' },
       { text: 'Reference', link: '/api', activeMatch: '^/(api|architecture|development|design-prompt)' },
+      { text: 'Try the demo', link: demo },
       {
         text: 'Links',
         items: [
@@ -165,7 +168,7 @@ export default defineConfig({
     outline: { level: [2, 3] },
 
     footer: {
-      message: 'Released under the MIT License.',
+      message: 'Released under the MIT License. This website counts visits with Matomo, without cookies, and not when your browser asks not to be tracked.',
       copyright: 'Copyright © 2026 Achedon12',
     },
   },
