@@ -83,8 +83,13 @@ import { analyticsFromEnv } from "./analytics/settings";
 import { statsFromEnv } from "./anonymousStats/settings";
 import { parseEmail } from "./email";
 import { CAPTURE_MODES, LOCALES } from "./constants";
+import { applyDeprecatedEnv } from "./deprecatedEnv";
 
 export { CAPTURE_MODES, LOCALES, type CaptureMode, type Locale } from "./constants";
+
+// Before anything below reads the environment: renamed variables still work
+// under their old name, with a warning (docs/stability.md).
+applyDeprecatedEnv();
 
 // The data folder is runtime state, not code: keep the build tracer out of it.
 const dataDir = path.resolve(/*turbopackIgnore: true*/ process.env.DATA_DIR || "./data");
