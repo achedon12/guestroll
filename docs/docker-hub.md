@@ -73,7 +73,8 @@ retried, resumed offline, kept on the phone until sent, and stored once even
 when sent twice); they see their own photos, and the others' only if the hosts
 share the album, where they can put a heart on the ones they love and, if the
 server and the hosts turn it on, find the ones they appear in with a selfie
-(with their consent, analysed on the server only); English,
+(with their consent, analysed on the server only); a page in the hosts' style
+if they want one (picture, fonts, their words, the invitation); English,
 French, Italian, Spanish and German; light and dark themes.
 
 **For hosts**: an admin redesigned in the home page's style, at ease on a
@@ -81,7 +82,9 @@ phone or a tablet; as many events as you like, each with its own link, QR code,
 color and logo; **a QR code per table or place**, each photo recorded with the
 table it came from; several admin accounts (owners and organizers); optional
 access code; moderation (publish then hide, or approve first) with a
-full-screen review and keyboard shortcuts; favorites, and a *Most loved* view of
+full-screen review and keyboard shortcuts; **automatic checks** run on the
+server (blurry, dark, pocket shots, duplicates, optional nudity model) that
+flag photos or set them aside, never delete; favorites, and a *Most loved* view of
 the guests' hearts; the photographer's shots imported
 into the same album; a **live wall** for a projector; a **QR code designer**
 whose presets are all scan-tested; a printable A4 table card; one-click ZIP of

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { EventTheme } from "@/components/EventTheme";
+import { LookFrame } from "@/components/guestPage/Look";
 import { EventHeader } from "@/components/guest/EventHeader";
 import { AutoJoin } from "@/components/guest/AutoJoin";
 import { GuestApp } from "@/components/guest/GuestApp";
@@ -24,6 +24,9 @@ import { canEnterEvent, canJoinFreely, reactionsOpen, uploadState } from "@/lib/
 import { withReactions } from "@/lib/reactions";
 import { SLUG_PATTERN } from "@/lib/security/ids";
 import { currentSpot } from "@/lib/spots";
+import { pageLook } from "@/lib/guestPage/look";
+import { readGuestPage } from "@/lib/guestPage/style";
+import { withButtonText } from "@/lib/guestPage/messages";
 
 export const dynamic = "force-dynamic";
 
@@ -56,6 +59,8 @@ export default async function GuestPage({ params, searchParams }: Props) {
   // The album's language can differ from the instance default: this page
   // provides its own messages instead of the root layout's.
   const [locale, theme] = await Promise.all([getLocale(event.defaultLocale), getTheme()]);
+  // The hosts' own page, when they turned it on (null: the standard page, unchanged).
+  const look = pageLook(readGuestPage(event.guestPage), locale, `/api/e/${event.slug}/page-image`);
 
   let body: React.ReactNode;
   if (!canEnterEvent(event, viewer)) {
@@ -85,10 +90,10 @@ export default async function GuestPage({ params, searchParams }: Props) {
   }
 
   return (
-    <I18nProvider locale={locale} messages={messages[locale]}>
-    <EventTheme color={event.accentColor} className="min-h-dvh">
+    <I18nProvider locale={locale} messages={look?.texts.button ? withButtonText(messages[locale], look.texts.button, event.captureMode) : messages[locale]}>
+    <LookFrame look={look} color={event.accentColor} className="min-h-dvh">
       <main lang={locale} className="mx-auto flex min-h-dvh max-w-xl flex-col gap-8 px-5 pt-[max(2rem,env(safe-area-inset-top))] pb-[max(2.5rem,env(safe-area-inset-bottom))]">
-        <EventHeader event={publicEvent} locale={locale} />
+        <EventHeader event={publicEvent} locale={locale} look={look} cardAlt={messages[locale].guest.invitation} />
         {body}
         <footer className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-4 text-xs text-ink-faint">
           <a href="https://github.com/achedon12/guestroll" className="hover:text-ink-muted">
@@ -100,7 +105,7 @@ export default async function GuestPage({ params, searchParams }: Props) {
           </span>
         </footer>
       </main>
-    </EventTheme>
+    </LookFrame>
     </I18nProvider>
   );
 }

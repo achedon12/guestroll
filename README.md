@@ -52,6 +52,7 @@ Three minutes: a guest taking photos, the hosts' admin, the QR code designer, th
 - 🔁 Uploads keep going on a weak 4G connection: resized on the phone, queued, retried, resumed when back online, and kept on the phone until sent, even if the guest closes the page.
 - 🎬 **Videos**, if the hosts turn them on: short clips filmed or picked from the library, kept as filmed, played in the album and on the wall.
 - 🙋 Optional name prompt so the hosts know who took what.
+- 🎨 **Your own guest page**, if the hosts want one: a background or header picture (always readable, the text keeps AA contrast), fonts that ship with the app, their own title, welcome and button in each language, the invitation at the top. Ready-made styles to start from; off, the page stays as it is.
 - 🖼️ **Frames and filters** applied on the phone: an instant-print border with the event name, the event's color, or a logo stamp; black & white, warm, vintage, vivid.
 - 📝 **Guestbook**: a few words or a voice note for the hosts, moderated, exported as a ZIP.
 - 🎯 **Photo challenges**: prompts guests pick before shooting ("The dance floor", "The cake"), with their progress.
@@ -69,6 +70,7 @@ Three minutes: a guest taking photos, the hosts' admin, the QR code designer, th
 - 👥 **Several admin accounts**: owners run everything, organizers only the events you give them.
 - 🔐 Optional access code per event, so a QR code shared on social media isn't enough.
 - ✅ Moderation: publish right away and hide later, or approve each photo first.
+- 🔎 **Automatic checks**, run on your server: blurry, too dark or overexposed photos, pocket shots, duplicates and bursts (keep the best of each group in one click), and an optional nudity check by a small built-in model. Flags for the hosts only, or photos set aside until approved; never deleted.
 - ⭐ **Favorites**: star your picks for a "best of" ZIP, or a gallery link that only shows them. The guests' hearts give a **Most loved** view beside them.
 - 📺 **Live wall** for a projector or TV: one print at a time, a mosaic or a grid, with names, challenges, guestbook messages and the QR code in a corner.
 - 🎨 **QR code designer**: colors, dot and corner shapes, your logo in the middle, a caption. Every preset is scan-tested.

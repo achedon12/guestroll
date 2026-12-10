@@ -22,11 +22,29 @@ const nextConfig: NextConfig = {
   // Native modules must stay out of the bundle so the standalone build ships their binaries.
   serverExternalPackages: ["better-sqlite3", "sharp", "heic-decode", "pdfkit"],
   // The local data folder holds photos and the session secret: never ship it in a build.
+  // Read from disk by the social preview images (src/lib/og.tsx).
+  // The nudity check's thread (lib/moderation/nudity.ts) loads its own file, its
+  // model and TensorFlow.js from disk, outside the bundle: only the files it runs.
   outputFileTracingIncludes: {
     "/**": [
-      // Read from disk by the social preview images (src/lib/og.tsx).
       "./assets/fonts/*.woff",
       "./assets/fonts/*.ttf",
+      "./assets/models/nsfw-mobilenet-v2/*",
+      "./src/lib/moderation/nudity-worker.cjs",
+      "./node_modules/@tensorflow/tfjs-core/package.json",
+      "./node_modules/@tensorflow/tfjs-core/dist/tf-core.node.js",
+      "./node_modules/@tensorflow/tfjs-layers/package.json",
+      "./node_modules/@tensorflow/tfjs-layers/dist/tf-layers.node.js",
+      "./node_modules/@tensorflow/tfjs-backend-cpu/package.json",
+      "./node_modules/@tensorflow/tfjs-backend-cpu/dist/tf-backend-cpu.node.js",
+      "./node_modules/@tensorflow/tfjs-backend-wasm/package.json",
+      "./node_modules/@tensorflow/tfjs-backend-wasm/dist/tf-backend-wasm.node.js",
+      "./node_modules/@tensorflow/tfjs-backend-wasm/dist/*.wasm",
+      "./node_modules/seedrandom/**",
+      "./node_modules/node-fetch/**",
+      "./node_modules/whatwg-url/**",
+      "./node_modules/tr46/**",
+      "./node_modules/webidl-conversions/**",
       // "Find my photos" (lib/faces): the models with their licences (MIT and Apache 2.0
       // ask for them to go along), and the worker that runs them with onnxruntime's
       // WebAssembly build. Loaded from disk, never bundled: unlisted, the standalone
@@ -49,7 +67,11 @@ const nextConfig: NextConfig = {
     },
   },
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      // The custom guest page's fonts: versioned names (lib/guestPage/fonts.ts), so a year-long cache is safe.
+      { source: "/fonts/page/:file*", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
+    ];
   },
 };
 

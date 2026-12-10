@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { EventTheme } from "@/components/EventTheme";
+import { LookFrame } from "@/components/guestPage/Look";
 import { EventHeader } from "@/components/guest/EventHeader";
 import { I18nProvider } from "@/components/I18nProvider";
 import { LanguagePicker } from "@/components/LanguagePicker";
@@ -19,6 +19,8 @@ import { SouvenirGallery } from "@/components/shared/SouvenirGallery";
 import { reactionsOpen } from "@/lib/policy";
 import { souvenirPhotoDtos } from "@/lib/souvenir/page";
 import { getTheme } from "@/lib/theme/server";
+import { pageLook } from "@/lib/guestPage/look";
+import { readGuestPage } from "@/lib/guestPage/style";
 
 export const dynamic = "force-dynamic";
 
@@ -35,6 +37,12 @@ export default async function SharedAlbumPage({ params }: Props) {
   const { event, share } = access;
   const [locale, theme] = await Promise.all([getLocale(event.defaultLocale), getTheme()]);
   const publicEvent = toPublicEvent(event);
+  // The hosts' style, without what's meant for the guests at the party (the
+  // invitation, the button). A locked link shows the fonts only: no picture, as
+  // no title, before the password.
+  const style = readGuestPage(event.guestPage);
+  const full = pageLook(style, locale, access.status === "open" ? `/api/g/${token}/page-image` : null);
+  const look = full && { ...full, card: null, texts: { title: full.texts.title, subtitle: full.texts.subtitle, welcome: full.texts.welcome } };
 
   let body: React.ReactNode;
   if (access.status === "locked") {
@@ -68,9 +76,9 @@ export default async function SharedAlbumPage({ params }: Props) {
 
   return (
     <I18nProvider locale={locale} messages={messages[locale]}>
-      <EventTheme color={event.accentColor} className="min-h-dvh">
+      <LookFrame look={look} color={event.accentColor} className="min-h-dvh">
         <main lang={locale} className="mx-auto flex min-h-dvh max-w-5xl flex-col gap-8 px-5 pt-[max(2rem,env(safe-area-inset-top))] pb-10">
-          {access.status === "open" && <EventHeader event={publicEvent} locale={locale} />}
+          {access.status === "open" && <EventHeader event={publicEvent} locale={locale} look={look} sizes="(min-width: 64rem) 64rem, 100vw" />}
           {body}
           <footer className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-4 text-xs text-ink-faint">
             <span>{config.appName}</span>
@@ -80,7 +88,7 @@ export default async function SharedAlbumPage({ params }: Props) {
             </span>
           </footer>
         </main>
-      </EventTheme>
+      </LookFrame>
     </I18nProvider>
   );
 }

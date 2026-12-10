@@ -58,6 +58,59 @@ always run on their own at startup; take a backup first all the same
   cloud metadata never. See the new [Photo library sync](docs/photo-library.md) guide and
   [Security](docs/security.md#photo-library-sync). Off for every event until
   an owner turns it on.
+- **Automatic checks.** The server looks at every photo it receives, with no
+  outside service: blurry photos, too dark or overexposed ones, pocket shots
+  (nearly uniform frames), duplicates and bursts (grouped, with the photo to
+  keep marked), and, if the hosts turn it on, possible nudity from a small
+  model shipped inside the app (NSFWJS MobileNetV2, MIT, 2.6 MB, run in
+  WebAssembly on amd64 and arm64; nothing is downloaded). Per event, in
+  **Settings → Uploads → Automatic checks**, each check is off, flags the
+  photo, or sets it aside as pending until the hosts approve it. Flagged
+  photos go to a new **To review** filter, by reason, each flag with how sure
+  the check is; **Keep**, **Hide** and **Keep the best** (of each group of
+  duplicates; the others are hidden, never deleted) act on a selection. Photos
+  set aside count as pending in the badge and the *photos to approve* alert.
+  The nudity check runs in the background, one photo at a time, behind the
+  uploads; photos already there are analysed with **Analyse existing
+  photos**. Videos are not checked. Guests never see a flag.
+- `NUDITY_DETECTION` (default `true`): `false` takes the nudity check away
+  from every event.
+- **Custom guest page.** A new *Guest page* tab gives an event the hosts'
+  look, with a live preview on a phone in the light and the dark theme: a
+  picture behind the page or above the title (with a position to keep the
+  right part in view), a title font and a text font from eight open-licensed
+  faces that ship with the app, their own title, subtitle, welcome message
+  and button text, each optionally per language, and an invitation shown at
+  the top of the page. Four styles (Elegant, Festive, Minimal, Romantic) fill
+  in the fonts and the layout. It applies to the guest page, the access code
+  and name screens, the shared album, gallery links and the souvenir album,
+  and to the live wall if asked. Behind the page, the picture gets a veil
+  computed when it's uploaded so every text keeps AA contrast in both themes.
+  Pictures are stored like photos (disk or S3), re-encoded in AVIF and WebP
+  at a few widths without metadata, shown to whoever has the event's link (or
+  an unlocked gallery link), duplicated with the event and included in
+  backups. Fonts are served by the instance, never by a font service, and
+  only downloaded when a page uses them; the guest page sends no more
+  JavaScript than before.
+
+### Changed
+
+- The **Blurry** and **Duplicates** filters of the photos are now reasons
+  under **To review**, next to the new ones. Existing events flag as before
+  and set nothing aside; the nudity check stays off until the hosts turn it
+  on.
+
+### Upgrading
+
+- Photos sent before this version are measured for exposure in the
+  background, a few at a time; **Analyse existing photos** under **To
+  review** does an event at once.
+- The image is about 11 MB larger (TensorFlow.js and the model). The nudity
+  check takes about 150 MB of memory while it runs, only on events that use
+  it; set `NUDITY_DETECTION=false` on a device short of memory.
+- The custom guest page is off for every event, existing or new: nothing
+  changes for guests until the hosts turn it on. The update adds a column to
+  the events table (migration `0027`).
 
 ## [0.10.0] - 2026-12-09
 

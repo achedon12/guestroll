@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "ba461b1e-630f-458a-8fd3-aa07ea35483f",
+  "id": "7b713d53-9efb-4c22-a678-32c287d2a529",
   "prevId": "30e49244-2c35-48ed-a9ef-2a3a5029a93c",
   "tables": {
     "account_events": {
@@ -566,6 +566,13 @@
           "notNull": false,
           "autoincrement": false
         },
+        "guest_page": {
+          "name": "guest_page",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
         "logo_version": {
           "name": "logo_version",
           "type": "integer",
@@ -739,14 +746,6 @@
         },
         "souvenir_videos": {
           "name": "souvenir_videos",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": false
-        },
-        "face_search": {
-          "name": "face_search",
           "type": "integer",
           "primaryKey": false,
           "notNull": true,

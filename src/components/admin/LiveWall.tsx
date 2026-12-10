@@ -2,7 +2,7 @@
 
 /* eslint-disable @next/next/no-img-element -- photos come from an auth-checked route */
 import { Heart } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { mediaUrl } from "@/components/guest/PhotoGrid";
 import { useLocale, useT } from "@/components/I18nProvider";
 import { cn } from "@/components/ui";
@@ -29,6 +29,8 @@ interface LiveWallProps {
   initialCaptions: boolean;
   /** The event's places, for the caption when the wall shows them. */
   places?: { id: string; label: string }[];
+  /** The custom guest page's picture behind the wall, when the hosts carry their page over to it (drawn by the server). */
+  backdrop?: ReactNode;
 }
 
 /** Polls the admin APIs: the wall runs in a signed-in browser, so it sees exactly what the hosts approved. */
@@ -88,7 +90,7 @@ function useLiveStyle(eventId: string, initial: WallStyle, initialCaptions: bool
 }
 
 /** Projector mode: new photos jump the queue so the room sees them within seconds. */
-export function LiveWall({ eventId, eventName, joinUrl, initialStyle, challenges, initialCaptions, places = [] }: LiveWallProps) {
+export function LiveWall({ eventId, eventName, joinUrl, initialStyle, challenges, initialCaptions, places = [], backdrop }: LiveWallProps) {
   const t = useT();
   const { style, captions } = useLiveStyle(eventId, initialStyle, initialCaptions);
   const { photos, messages, fresh } = useWallData(eventId, style);
@@ -173,9 +175,10 @@ export function LiveWall({ eventId, eventName, joinUrl, initialStyle, challenges
   const empty = photos.length === 0 && !(current?.kind === "message");
 
   return (
-    <div className="relative flex h-dvh w-full flex-col overflow-hidden bg-black text-white">
+    <div className="relative isolate flex h-dvh w-full flex-col overflow-hidden bg-black text-white">
+      {backdrop}
       <header className="flex shrink-0 items-baseline justify-between gap-6 px-10 pt-7 pb-4">
-        <p className="truncate text-4xl font-extrabold tracking-tight [font-stretch:80%]">{eventName}</p>
+        <p className="gp-title truncate text-4xl font-extrabold tracking-tight [font-stretch:80%]">{eventName}</p>
         {!style.showQr && <p className="shrink-0 text-xl text-white/60">{joinUrl.replace(/^https?:\/\//, "")}</p>}
       </header>
 

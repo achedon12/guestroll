@@ -64,6 +64,13 @@ formula (`=`, `+`, `-`, `@`) is kept as text.
   `no-store`, so no shared proxy or CDN keeps a copy.
 - **Rotating links.** "Generate a new link" changes the slug: the old QR code
   stops working immediately, e.g. after it leaked on social media.
+- **Custom guest page pictures** (a background, an invitation) are decoration,
+  not guests' photos: they leave through `/api/e/<slug>/page-image/…` to
+  anyone holding the event's link, like its name and logo (the access code
+  screen shows them), and through `/api/g/<token>/page-image/…` only once that
+  gallery link is unlocked. While the hosts' custom page is off, only the
+  event's hosts get them. Re-encoded on upload (no metadata), `private`
+  caching, never a file under `public/`.
 - **Optional access code** per event, hashed with bcrypt.
 - **Guests can take their photos back**, at any time, even after the event:
   deleting one removes its files, from the album, the gallery links and the
@@ -543,6 +550,18 @@ made later. `STATS_URL` points the statistics at another receiver.
 - Every value in an email is HTML-escaped; each email has a plain-text twin.
 - Choosing to keep the password out of guests' emails means a forwarded email
   doesn't open the album.
+
+## Automatic checks
+
+The [automatic checks](admin-guide.md#automatic-checks) run on the server
+only: the photo never goes to a third party, and the nudity model is a file
+shipped in the image (`assets/models/nsfw-mobilenet-v2`, MIT, its SHA-256 in
+its `LICENSE`), loaded from disk, never fetched. It runs in a worker thread
+with a capped heap, on the 1600 px copy, one photo at a time; the thread ends
+a minute after the last photo. Flags, scores and the reasons are for the
+event's admins only: the guest and gallery-link answers never carry them, and
+a photo set aside is an ordinary pending photo to guests. Nothing is ever
+deleted by a check: **Keep the best** hides the other photos of a group.
 
 ## Uploads
 

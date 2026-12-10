@@ -1,19 +1,24 @@
 "use client";
 
-import { Check, EllipsisVertical, EyeOff, Star, StarOff, Trash2, X } from "lucide-react";
+import { Check, CircleCheck, Crown, EllipsisVertical, EyeOff, Star, StarOff, Trash2, X } from "lucide-react";
 import { useT } from "@/components/I18nProvider";
 import { cn } from "@/components/ui";
 import { Menu } from "./Menu";
 
-export type BulkAction = "approve" | "hide" | "favorite" | "unfavorite" | "delete";
+export type BulkAction = "approve" | "hide" | "favorite" | "unfavorite" | "delete" | "keep" | "keepBest";
 
 const ACTIONS = [
+  // "To review" only (see ModerationPanel): keep (the flags are dealt with), keep the best of each group.
+  { action: "keep", icon: CircleCheck },
   { action: "approve", icon: Check },
   { action: "hide", icon: EyeOff },
   { action: "favorite", icon: Star, secondary: true },
   { action: "unfavorite", icon: StarOff, secondary: true },
+  { action: "keepBest", icon: Crown },
   { action: "delete", icon: Trash2 },
 ] as const;
+
+const DEFAULT_ACTIONS: readonly BulkAction[] = ["approve", "hide", "favorite", "unfavorite", "delete"];
 
 /**
  * Appears once items are selected; sticks to the bottom of the screen so it stays
@@ -25,7 +30,7 @@ export function SelectionBar({
   busy,
   onAction,
   onClear,
-  actions = ACTIONS.map((a) => a.action),
+  actions = DEFAULT_ACTIONS,
 }: {
   count: number;
   busy: boolean;

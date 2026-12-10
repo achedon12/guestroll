@@ -6,6 +6,7 @@ import { mailEnabled } from "@/lib/mail/settings";
 import { processWebhooks } from "@/lib/webhooks/queue";
 import { cleanTempFiles } from "@/lib/backup";
 import { analysePending } from "@/lib/images/backfill";
+import { runNudityQueue } from "@/lib/moderation/queue";
 import { runExports } from "@/lib/cloud/export";
 import { enqueueAutomatic, runLibrarySync } from "@/lib/library/sync";
 import { runRetention } from "@/lib/retention";
@@ -26,6 +27,8 @@ export async function tick(now = Date.now()): Promise<void> {
   // (FACE_SEARCH turned off deletes them here); then indexing, in the background.
   purgeFaces(now);
   void runFaceIndexing().catch((error) => console.error("[faces]", error));
+  // Not awaited: the queue drains in the background, one photo at a time.
+  void runNudityQueue().catch((error) => console.error("[moderation]", error));
   // A public demo sends nothing out: queued mails and webhooks stay queued, reset at night.
   if (config.demo.enabled) return;
   // Mails are queued even without SMTP, so configuring it later still delivers them.

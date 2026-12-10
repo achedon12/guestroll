@@ -246,6 +246,7 @@ provider.
 | `MAX_VIDEO_MB` | `200` | Largest accepted video, for events that take videos. Videos are kept as filmed, never re-encoded: a phone films about 2 MB a second in 1080p, 6 in 4K. Raise your reverse proxy's body limit above this too. |
 | `MAX_VIDEO_SECONDS` | `60` | Longest accepted video. Checked on the phone before sending, and again by the server. |
 | `DEFAULT_CAPTURE_MODE` | `camera` | Capture mode preselected for new events: `camera`, `picker` or `both`. |
+| `NUDITY_DETECTION` | `true` | Offers the nudity check of the [automatic checks](admin-guide.md#automatic-checks) to events (each event still turns it on). The model ships inside the image and runs on the server: nothing is downloaded. `false` takes the check away from every event, for a small board short of memory (it uses about 150 MB while it runs, given back a minute after). |
 
 ## Rate limits
 

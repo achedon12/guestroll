@@ -39,6 +39,11 @@ export const events = sqliteTable("events", {
   qrStyle: text("qr_style"),
   /** JSON, read through `readWallStyle`: null means the default wall. */
   wallStyle: text("wall_style"),
+  /**
+   * JSON, read through `readGuestPage`: the hosts' own guest page (picture,
+   * fonts, texts, invitation). Null, or `enabled: false`, is the standard page.
+   */
+  guestPage: text("guest_page"),
   /** Epoch ms of the last logo upload, null without a logo. Doubles as a cache-buster in URLs. */
   logoVersion: integer("logo_version"),
   // ---- After the event: what runs once uploads close (see lib/mail/automation.ts) ----
@@ -96,6 +101,12 @@ export const events = sqliteTable("events", {
    * acknowledgement. The prints themselves live in faces.db (see lib/faces).
    */
   faceSearch: integer("face_search", { mode: "boolean" }).notNull().default(false),
+  /**
+   * JSON, read through `readAutoModeration` (lib/moderation/settings.ts): what each
+   * automatic check does here, `off`, `flag` (listed under "To review") or `hold`
+   * (also set aside until the hosts approve). `{}`: the defaults, nothing held.
+   */
+  autoModeration: text("auto_moderation").notNull().default("{}"),
   createdAt: integer("created_at").notNull().default(now),
 });
 
@@ -131,6 +142,18 @@ export const photos = sqliteTable(
     hash: text("hash"),
     /** The event's earliest photo this one repeats (a burst, the same shot twice); cleared when that one goes. */
     duplicateOf: text("duplicate_of").references((): AnySQLiteColumn => photos.id, { onDelete: "set null" }),
+    /** Mean luma at 512 px, 0–255 (see lib/images/analysis.ts); null until analysed, -1 when the file couldn't be read. */
+    brightness: integer("brightness"),
+    /** Standard deviation of that luma: near 0 for a uniform frame (a photo taken in a pocket). */
+    contrast: integer("contrast"),
+    /** Nudity probability in percent, from the local model (lib/moderation/nudity.ts); null when not checked. */
+    nudity: integer("nudity"),
+    /** The nudity check: `queued` (waiting for the background queue), `done`, `failed` (unreadable); null when never asked. */
+    nudityCheck: text("nudity_check", { enum: ["queued", "done", "failed"] }),
+    /** Set aside by the automatic moderation: pending although the event shows photos at once, until the hosts decide. */
+    held: integer("held", { mode: "boolean" }).notNull().default(false),
+    /** When the hosts dealt with its flags ("Keep", an approval of a held photo): it leaves "To review". */
+    reviewedAt: integer("reviewed_at"),
     /**
      * The `Idempotency-Key` the guest's phone sent with it (see lib/uploadKey.ts):
      * a resend of the same capture finds this row instead of storing a copy.
@@ -153,6 +176,9 @@ export const photos = sqliteTable(
     index("photos_event_idx").on(t.eventId, t.createdAt),
     index("photos_guest_idx").on(t.eventId, t.guestId),
     index("photos_spot_idx").on(t.spotId),
+    // A photo's duplicates (its group), and the foreign key's "set null" when one goes.
+    index("photos_duplicate_idx").on(t.duplicateOf),
+    index("photos_nudity_check_idx").on(t.nudityCheck),
     // Scoped to the guest: another guest's key, even the same one, never finds this row.
     // Null keys never collide (SQLite unique indexes let NULLs repeat).
     uniqueIndex("photos_upload_key_idx").on(t.eventId, t.guestId, t.uploadKey),
