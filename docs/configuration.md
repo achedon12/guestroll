@@ -33,7 +33,7 @@ These are read by the container or by `docker-compose.yml`, not by the app itsel
 | Variable | Default | Description |
 |---|---|---|
 | `APP_NAME` | `Guestroll` | Shown in page titles, the admin header and social cards. |
-| `PUBLIC_URL` | *(request host)* | Public origin encoded in QR codes and social cards, e.g. `https://photos.example.com`. Set it: behind a proxy, the request host may be an internal name. |
+| `PUBLIC_URL` | *(request host)* | Public origin encoded in QR codes, social cards and links in emails, e.g. `https://photos.example.com`. **Set it in production**: behind a proxy, the request host may be an internal name, and without it emails use the address an admin last signed in from (see [Emails](#email)). A production server started without it says so in its log, and Admin → Settings → System shows a reminder to owners. |
 | `DATA_DIR` | `./data` (`/data` in Docker) | Where the SQLite database and photos live. |
 
 ## Home page
@@ -405,5 +405,7 @@ stored encrypted (AES-256-GCM, key derived from `SESSION_SECRET`). When
 Emails wait in a queue in the database and are retried after 1, 5, 15 minutes,
 1 and 6 hours, then marked failed (Admin → Settings shows them, with a retry
 button). Set `PUBLIC_URL`: links in emails are built from it, since a
-background job has no request to read the host from.
+background job has no request to read the host from. Without it, they use
+the address a signed-in admin last opened the admin from (only a plain
+`http`/`https` address, never one a guest or a stranger's request sent).
 

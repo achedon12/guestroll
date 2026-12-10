@@ -607,6 +607,19 @@ deleted by a check: **Keep the best** hides the other photos of a group.
   a shared album, other guests can watch them in full, as there is no smaller
   copy to give instead.
 
+## Request size
+
+- Every JSON body is read with a cap: **64 KB** by default, 256 KB to create
+  or edit an event (the guest page's texts in every language), 1 MB for bulk
+  photo actions (up to 500 photos with their captions). A `Content-Length`
+  past the cap is refused before anything is read; a body without one, or
+  with a wrong one, is cut off as soon as it goes past. Both answer
+  `413 too_large`. Next.js sets no limit of its own on route handlers, and
+  many of these routes answer before anyone signs in.
+- Uploads (photos, videos, voice notes, logos, selfies) have their own caps,
+  above. A backup to restore streams to disk, for owners only.
+- Requests naming a Server Action are answered 404: Guestroll has none.
+
 ## Authentication
 
 - People sign in with an **email address** and a password. Addresses are
@@ -824,6 +837,9 @@ goes straight to its Events API.
 
 - Serve it over **HTTPS**. Phones need it for the camera, and cookies are
   `Secure` in production.
+- Set `PUBLIC_URL` to the instance's public address. Without it, links in
+  emails (invitations, gallery links) use the address a signed-in admin last
+  opened the admin from; requests from anyone else are never used for them.
 - Set `TRUST_PROXY=true` behind your reverse proxy, and **only** then.
 - Let the proxy buffer request bodies before passing them on (nginx does by
   default, `proxy_request_buffering on`): a client that sends most of an

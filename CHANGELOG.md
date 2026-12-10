@@ -30,6 +30,27 @@ always run on their own at startup; take a backup first all the same
   ("everything resets in 23 minutes, at 11:00"), worked out by the browser,
   instead of a time in UTC.
 
+### Security
+
+- **Request bodies are capped**: every JSON body sent to the API is limited
+  (64 KB by default, more for the few admin routes that need it) and refused
+  with `413` past it, whether its size is announced or not. Before, a body
+  read before signing in had no limit, and a large enough one could exhaust
+  the server's memory.
+- **Links in emails no longer follow any request's host**: without
+  `PUBLIC_URL`, the address used for links sent by email is now only taken
+  from a signed-in admin's request, and only when it is a plain `http` or
+  `https` address. A production server started without `PUBLIC_URL` warns in
+  its log, and Admin → Settings → System reminds owners to set it.
+- **Requests naming a Server Action are answered 404** before reaching
+  Next.js: Guestroll has none, and they only filled the log.
+
+### Upgrading
+
+- **Set `PUBLIC_URL`** if you haven't: links in emails depend on it. An
+  address remembered by an earlier version is kept only if it is a plain
+  `http`/`https` address.
+
 ## [0.11.0] - 2026-12-10
 
 ### Upgrading
