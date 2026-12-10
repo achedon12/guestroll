@@ -226,7 +226,7 @@ docker run -d --name guestroll \
   -v guestroll-data:/data \
   -e ADMIN_PASSWORD='choose-a-long-password' \
   -e PUBLIC_URL='https://photos.example.com' \
-  ghcr.io/achedon12/guestroll:latest
+  ghcr.io/achedon12/guestroll:1
 ```
 
 Then open `/admin`, sign in as `admin`, create an event and print its QR code.

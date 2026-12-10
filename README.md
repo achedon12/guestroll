@@ -127,8 +127,11 @@ docker run -d --name guestroll \
   -e ADMIN_EMAIL='you@example.com' \
   -e ADMIN_PASSWORD='choose-a-long-password' \
   -e PUBLIC_URL='https://photos.example.com' \
-  ghcr.io/achedon12/guestroll:latest
+  ghcr.io/achedon12/guestroll:1
 ```
+
+`:1` follows every 1.x release without breaking changes; `:latest` works too,
+but will also move to 2.0 one day (see [Image tags](#image-tags)).
 
 Open `http://localhost:3000/admin`, sign in with that email and password, create an event and print its QR code.
 

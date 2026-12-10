@@ -30,7 +30,7 @@ docker run -d --name guestroll \
   -e ADMIN_EMAIL='you@example.com' \
   -e ADMIN_PASSWORD='choose-a-long-password' \
   -e PUBLIC_URL='https://photos.example.com' \
-  achedon12/guestroll:latest
+  achedon12/guestroll:1
 ```
 
 Open `/admin`, sign in with that email and password, create an event and print its QR code.
@@ -48,7 +48,7 @@ No `ADMIN_PASSWORD`? One is generated on first start and printed once in
 ```yaml
 services:
   guestroll:
-    image: achedon12/guestroll:latest
+    image: achedon12/guestroll:1
     restart: unless-stopped
     ports:
       - "127.0.0.1:3000:3000"   # reachable through your reverse proxy only

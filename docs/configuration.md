@@ -28,7 +28,7 @@ These are read by the container or by `docker-compose.yml`, not by the app itsel
 | `PUID` / `PGID` | `1001` | User and group that own the data folder and run the server. Match your host user for bind mounts. |
 | `KEEP_ALIVE_TIMEOUT` | `130000` | Milliseconds an idle connection stays open, read by Next's `server.js`. Keep it above your reverse proxy's idle timeout, or it answers `502` now and then (see [Deployment](deployment.md#https-and-reverse-proxies)). Empty, `0`, negative or non-numeric values fall back to Node.js's 5 seconds. |
 | `TZ` | `UTC` | Time zone of the stats (hourly and daily buckets), of scheduled backups and of the demo's reset, and the default of events' programmes, e.g. `Europe/Paris`. |
-| `GUESTROLL_IMAGE` | `ghcr.io/achedon12/guestroll:latest` | Compose only: image to run. Pin a version in production. |
+| `GUESTROLL_IMAGE` | `ghcr.io/achedon12/guestroll:1` | Compose only: image to run. `:1` follows every 1.x release (nothing that breaks, see [Stability](stability.md#docker-image)); `:1.0.0` pins one; `:latest` also moves to the next major version. |
 | `CONTAINER_NAME` | `guestroll` | Compose only: lets you run several instances side by side. |
 
 ## Instance

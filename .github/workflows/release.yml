@@ -233,7 +233,8 @@ jobs:
         run: |
           kit="guestroll-${TAG}-compose"
           mkdir "$kit"
-          sed "s#ghcr.io/achedon12/guestroll:latest#ghcr.io/achedon12/guestroll:${TAG#v}#" docker-compose.yml > "$kit/docker-compose.yml"
+          sed "s#ghcr.io/achedon12/guestroll:1}#ghcr.io/achedon12/guestroll:${TAG#v}}#" docker-compose.yml > "$kit/docker-compose.yml"
+          grep -q "guestroll:${TAG#v}}" "$kit/docker-compose.yml"
           cp .env.example "$kit/.env.example"
           cat > "$kit/INSTALL.md" <<'EOF'
           # Guestroll: install kit

@@ -47,6 +47,10 @@ always run on their own at startup; take a backup first all the same
 - **Docker tags from 1.0.0**: `1.0.0`, `1.0`, `1` and `latest`. `latest` and
   the major tag now move only for the newest release: a later 0.x or an older
   1.x patch no longer takes them back, and `0` stays on the last 0.x release.
+- **The default image is `:1`** in `docker-compose.yml`, the README and the
+  docs, instead of `:latest`: it follows every 1.x release and never a 2.0.
+  `.env.example` no longer sets `GUESTROLL_IMAGE` (it is commented out), so
+  the release's install kit really runs the version its compose file pins.
 - **Configuration docs**: the security table was split in two by the sign-in
   sections and is whole again; how switches (`true`/`false`) are read, what
   `TZ` applies to and the updater's `DOCKER_SOCKET` are now documented. The
@@ -90,6 +94,9 @@ always run on their own at startup; take a backup first all the same
   `FACE_SEARCH=enabled`) used to mean off without a word; it now stops the
   server at start with a `[config]` line naming the variable, like every other
   invalid setting. Check your `.env` before updating.
+- **`GUESTROLL_IMAGE` in your `.env`** still wins over the new `:1` default:
+  if it says `:latest`, keep it or switch to `:1` to stay on 1.x when 2.0
+  comes out.
 - **Set `PUBLIC_URL`** if you haven't: links in emails depend on it. An
   address remembered by an earlier version is kept only if it is a plain
   `http`/`https` address.
