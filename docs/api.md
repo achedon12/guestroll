@@ -16,7 +16,7 @@ Errors are JSON: `{ "error": "<code>", "details"?: { field: message } }`.
 | `quota_reached` | 403 | The guest reached the per-guest limit |
 | `not_found` | 404 | Doesn't exist, or exists but isn't yours |
 | `videos_off` | 403 | A video sent to an event that takes photos only |
-| `too_large` | 413 | Body above `MAX_UPLOAD_MB` (`MAX_VIDEO_MB` for a video) |
+| `too_large` | 413 | Body above `MAX_UPLOAD_MB` (`MAX_VIDEO_MB` for a video), or a JSON body above its cap (64 KB by default, see [Security](security.md#request-size)) |
 | `video_too_long` | 413 | A video longer than `MAX_VIDEO_SECONDS` |
 | `invalid_image` | 415 | Not a supported image |
 | `invalid_video` | 415 | Not an MP4, MOV or WebM with a video track |

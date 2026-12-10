@@ -18,6 +18,8 @@ export async function POST(request: Request, { params }: Context) {
   if (denied) return denied;
   if (config.demo.enabled) return apiError("forbidden", { demo: "disabled" });
   if (!getCloudSettings()) return apiError("bad_request", { cloud: "not_configured" });
-  const scope = ((await readJson(request)) as { scope?: unknown } | undefined)?.scope === "favorites" ? "favorites" : "visible";
+  const json = await readJson(request);
+  if (!json.ok) return json.response;
+  const scope = (json.body as { scope?: unknown } | undefined)?.scope === "favorites" ? "favorites" : "visible";
   return NextResponse.json({ export: toCloudExportDto(startExport(event.id, scope)) }, { status: 202 });
 }

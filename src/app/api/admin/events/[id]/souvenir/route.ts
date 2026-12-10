@@ -26,7 +26,9 @@ export async function POST(request: Request, { params }: Context) {
 export async function PATCH(request: Request, { params }: Context) {
   const { admin, event, denied } = await requireEventAdmin(request, (await params).id);
   if (denied) return denied;
-  const parsed = parseSouvenirSettings(await readJson(request));
+  const json = await readJson(request);
+  if (!json.ok) return json.response;
+  const parsed = parseSouvenirSettings(json.body);
   if (!parsed.ok) return apiError("bad_request", parsed.errors);
   const updated = updateSouvenirSettings(event.id, parsed.value);
   if (!updated) return apiError("not_found");

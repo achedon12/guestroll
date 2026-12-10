@@ -6,7 +6,9 @@ import { saveRetentionDays } from "@/lib/retention";
 export async function PUT(request: Request) {
   const { denied } = await requireAdmin(request, { owner: true, notInDemo: true });
   if (denied) return denied;
-  const body = (await readJson(request)) as { days?: unknown } | undefined;
+  const json = await readJson(request);
+  if (!json.ok) return json.response;
+  const body = json.body as { days?: unknown } | undefined;
   const days = body?.days;
   if (typeof days !== "number" || !Number.isInteger(days) || days < 0 || (days > 0 && days < 14) || days > 3650) {
     return apiError("bad_request", { days: "invalid" });

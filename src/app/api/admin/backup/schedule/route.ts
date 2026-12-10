@@ -7,7 +7,9 @@ export async function PUT(request: Request) {
   const { denied } = await requireAdmin(request, { owner: true, notInDemo: true });
   if (denied) return denied;
   if (scheduleFromEnv()) return apiError("forbidden", { schedule: "managed_by_env" });
-  const body = (await readJson(request)) as { enabled?: unknown; cron?: unknown; keep?: unknown } | undefined;
+  const json = await readJson(request);
+  if (!json.ok) return json.response;
+  const body = json.body as { enabled?: unknown; cron?: unknown; keep?: unknown } | undefined;
   const cron = typeof body?.cron === "string" ? body.cron.trim() : "";
   const keep = body?.keep;
   const errors: Record<string, string> = {};

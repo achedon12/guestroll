@@ -16,7 +16,9 @@ export async function GET(request: Request, { params }: Context) {
 export async function PATCH(request: Request, { params }: Context) {
   const { event, denied } = await requireEventAdmin(request, (await params).id);
   if (denied) return denied;
-  const next = applyGamesChange(gamesOf(event), await readJson(request));
+  const json = await readJson(request);
+  if (!json.ok) return json.response;
+  const next = applyGamesChange(gamesOf(event), json.body);
   if (!next) return apiError("bad_request", { games: "invalid" });
   saveGames(event.id, next);
   return NextResponse.json(gamesState({ ...event, games: JSON.stringify(next) }));

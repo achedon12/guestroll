@@ -24,7 +24,9 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const { admin, denied } = await requireAdmin(request, { owner: true, notInDemo: true });
   if (denied) return denied;
-  const body = (await readJson(request)) as { email?: unknown; role?: unknown; eventIds?: unknown } | undefined;
+  const json = await readJson(request);
+  if (!json.ok) return json.response;
+  const body = json.body as { email?: unknown; role?: unknown; eventIds?: unknown } | undefined;
   const email = parseEmail(body?.email);
   const role = body?.role === "owner" || body?.role === "organizer" ? body.role : null;
   const eventIds = Array.isArray(body?.eventIds) ? body.eventIds.filter((id): id is string => typeof id === "string" && /^[0-9a-f-]{36}$/.test(id)).slice(0, 500) : [];

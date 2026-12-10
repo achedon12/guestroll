@@ -10,7 +10,9 @@ export async function PATCH(request: Request, { params }: Context) {
   const { id, photoId } = await params;
   const { admin, event, denied } = await requireEventAdmin(request, id);
   if (denied) return denied;
-  const body = (await readJson(request)) as { pinned?: unknown; position?: unknown } | undefined;
+  const json = await readJson(request);
+  if (!json.ok) return json.response;
+  const body = json.body as { pinned?: unknown; position?: unknown } | undefined;
   let found: boolean;
   if (typeof body?.position === "number" && Number.isInteger(body.position) && body.position >= 0) found = moveSouvenirPhoto(event.id, photoId, body.position);
   else if (typeof body?.pinned === "boolean") found = pinSouvenirPhoto(event.id, photoId, body.pinned);

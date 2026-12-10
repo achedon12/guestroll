@@ -20,7 +20,9 @@ export async function GET(request: Request, { params }: Context) {
 export async function PUT(request: Request, { params }: Context) {
   const { event, denied } = await requireEventAdmin(request, (await params).id);
   if (denied) return denied;
-  const body = (await readJson(request)) as { moments?: unknown; timeZone?: unknown } | undefined;
+  const json = await readJson(request);
+  if (!json.ok) return json.response;
+  const body = json.body as { moments?: unknown; timeZone?: unknown } | undefined;
   const parsed = parseMoments(body?.moments);
   if (!parsed.ok) return apiError("bad_request", { moments: parsed.error });
   const zone = body?.timeZone === null || body?.timeZone === undefined || body.timeZone === "" ? null : body.timeZone;

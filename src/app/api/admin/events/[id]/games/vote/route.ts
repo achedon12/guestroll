@@ -19,7 +19,9 @@ export async function POST(request: Request, { params }: Context) {
   const { event, denied } = await requireEventAdmin(request, (await params).id);
   if (denied) return denied;
   if (!gamesOf(event).vote) return apiError("games_off");
-  const body = (await readJson(request)) as { source?: unknown; count?: unknown; photoIds?: unknown } | undefined;
+  const json = await readJson(request);
+  if (!json.ok) return json.response;
+  const body = json.body as { source?: unknown; count?: unknown; photoIds?: unknown } | undefined;
   const source = body?.source;
   if (!(VOTE_SOURCES as readonly unknown[]).includes(source)) return apiError("bad_request", { source: "invalid" });
   const count = typeof body?.count === "number" && Number.isFinite(body.count) ? body.count : undefined;
@@ -35,7 +37,9 @@ export async function POST(request: Request, { params }: Context) {
 export async function PATCH(request: Request, { params }: Context) {
   const { event, denied } = await requireEventAdmin(request, (await params).id);
   if (denied) return denied;
-  const body = (await readJson(request)) as { status?: unknown } | undefined;
+  const json = await readJson(request);
+  if (!json.ok) return json.response;
+  const body = json.body as { status?: unknown } | undefined;
   if (body?.status !== "closed") return apiError("bad_request", { status: "invalid" });
   try {
     closeVote(event.id);

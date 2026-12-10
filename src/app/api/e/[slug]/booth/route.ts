@@ -14,7 +14,9 @@ export async function POST(request: Request, { params }: RouteContext<"/api/e/[s
   const attempt = limiters.unlock.consume(`booth:${clientIp(request)}`);
   if (!attempt.allowed) return rateLimited(attempt.retryAfterMs);
 
-  const key = ((await readJson(request)) as { key?: unknown } | undefined)?.key;
+  const json = await readJson(request);
+  if (!json.ok) return json.response;
+  const key = (json.body as { key?: unknown } | undefined)?.key;
   // A booth link that was turned off or replaced answers like a wrong one.
   if (!boothKeyMatches(event, key)) return apiError("forbidden");
 

@@ -21,7 +21,9 @@ export async function GET(request: Request, { params }: Context) {
 export async function PUT(request: Request, { params }: Context) {
   const { event, denied } = await requireEventAdmin(request, (await params).id);
   if (denied) return denied;
-  const body = (await readJson(request)) as { enabled?: unknown; acknowledged?: unknown } | undefined;
+  const json = await readJson(request);
+  if (!json.ok) return json.response;
+  const body = json.body as { enabled?: unknown; acknowledged?: unknown } | undefined;
   if (typeof body?.enabled !== "boolean") return apiError("bad_request", { enabled: "invalid" });
   if (body.enabled && !faceInstance().enabled) return apiError("face_search_off");
   if (body.enabled && body.acknowledged !== true) return apiError("bad_request", { acknowledged: "required" });
@@ -34,7 +36,9 @@ export async function PUT(request: Request, { params }: Context) {
 export async function POST(request: Request, { params }: Context) {
   const { event, denied } = await requireEventAdmin(request, (await params).id);
   if (denied) return denied;
-  const body = (await readJson(request)) as { action?: unknown } | undefined;
+  const json = await readJson(request);
+  if (!json.ok) return json.response;
+  const body = json.body as { action?: unknown } | undefined;
   if (body?.action !== "index-existing") return apiError("bad_request", { action: "index-existing" });
   if (!faceStatus(event).indexing) return apiError("face_search_off");
   indexExistingPhotos(event.id);

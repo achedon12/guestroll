@@ -26,7 +26,9 @@ export async function GET(request: Request) {
 export async function PUT(request: Request) {
   const { denied } = await requireAdmin(request, { owner: true, notInDemo: true });
   if (denied) return denied;
-  const body = (await readJson(request)) as Record<string, unknown> | undefined;
+  const json = await readJson(request);
+  if (!json.ok) return json.response;
+  const body = json.body as Record<string, unknown> | undefined;
   if (!body) return apiError("bad_request");
   const errors: Record<string, string> = {};
 

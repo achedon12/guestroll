@@ -20,7 +20,9 @@ export async function GET(request: Request, { params }: Context) {
 export async function POST(request: Request, { params }: Context) {
   const { event, denied } = await requireEventAdmin(request, (await params).id);
   if (denied) return denied;
-  const parsed = parseBookOptions(await readJson(request), await getLocale());
+  const json = await readJson(request);
+  if (!json.ok) return json.response;
+  const parsed = parseBookOptions(json.body, await getLocale());
   if (!parsed.ok) return apiError("bad_request", { [parsed.error]: "invalid" });
   try {
     return NextResponse.json({ book: toPhotoBookDto(startBook(event, parsed.value)) }, { status: 202 });

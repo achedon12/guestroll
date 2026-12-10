@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createEvent, listEvents, pageEvents, toAdminEvent } from "@/lib/events";
-import { apiError, readJson, requireAdmin } from "@/lib/http";
+import { apiError, EVENT_BODY_LIMIT, readJson, requireAdmin } from "@/lib/http";
 import { parseEventInput } from "@/lib/validation";
 
 export async function GET(request: Request) {
@@ -19,7 +19,10 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const { denied } = await requireAdmin(request, { owner: true });
   if (denied) return denied;
-  const parsed = parseEventInput(await readJson(request), false);
+  // The guest page carries its texts in every language: more room than the default.
+  const json = await readJson(request, EVENT_BODY_LIMIT);
+  if (!json.ok) return json.response;
+  const parsed = parseEventInput(json.body, false);
   if (!parsed.ok) return apiError("bad_request", parsed.errors);
   const event = createEvent(parsed.value as Parameters<typeof createEvent>[0]);
   return NextResponse.json({ event: toAdminEvent(event) }, { status: 201 });

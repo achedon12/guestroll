@@ -40,7 +40,9 @@ export async function GET(request: Request) {
 export async function PATCH(request: Request) {
   const { admin, denied } = await requireAdmin(request);
   if (denied) return denied;
-  const body = (await readJson(request)) as Record<string, unknown> | undefined;
+  const json = await readJson(request);
+  if (!json.ok) return json.response;
+  const body = json.body as Record<string, unknown> | undefined;
   const parsed = parseAccountInput({ name: body?.name, email: body?.email }, true);
   if (!parsed.ok) return apiError("bad_request", parsed.errors);
   const { name, email } = parsed.value;

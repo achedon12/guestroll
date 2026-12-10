@@ -12,7 +12,9 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const { denied } = await requireAdmin(request, { owner: true, notInDemo: true });
   if (denied) return denied;
-  const parsed = parseWebhookInput(await readJson(request), false);
+  const json = await readJson(request);
+  if (!json.ok) return json.response;
+  const parsed = parseWebhookInput(json.body, false);
   if (!parsed.ok) return apiError("bad_request", parsed.errors);
   const saved = saveWebhook(null, parsed.value);
   if (saved === "limit") return apiError("bad_request", { webhook: "limit" });

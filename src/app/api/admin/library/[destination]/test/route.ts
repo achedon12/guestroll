@@ -19,7 +19,9 @@ export async function POST(request: Request, { params }: Context) {
   if (!isLibraryDestination(destination)) return apiError("not_found");
   const limit = limiters.mailTest.consume(`library:${admin.id}`);
   if (!limit.allowed) return rateLimited(limit.retryAfterMs);
-  const body = await readJson(request);
+  const json = await readJson(request);
+  if (!json.ok) return json.response;
+  const body = json.body;
   try {
     if (destination === "immich") {
       const parsed = parseImmichBody(body);

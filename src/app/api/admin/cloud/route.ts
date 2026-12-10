@@ -12,7 +12,9 @@ export async function GET(request: Request) {
 export async function PUT(request: Request) {
   const { denied } = await requireAdmin(request, { owner: true, notInDemo: true });
   if (denied) return denied;
-  const parsed = parseCloudBody(await readJson(request));
+  const json = await readJson(request);
+  if (!json.ok) return json.response;
+  const parsed = parseCloudBody(json.body);
   if ("errors" in parsed) return apiError("bad_request", parsed.errors);
   if (cloudNeedsPassword(parsed.value)) return apiError("bad_request", { password: "required" });
   saveCloudSettings(parsed.value);

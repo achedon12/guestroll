@@ -19,7 +19,9 @@ export async function PATCH(request: Request, { params }: Context) {
   const { event, denied } = await requireEventAdmin(request, id);
   if (denied) return denied;
 
-  const body = await readJson(request);
+  const json = await readJson(request);
+  if (!json.ok) return json.response;
+  const body = json.body;
   if (typeof body !== "object" || body === null) return apiError("bad_request");
   const input = body as { caption?: unknown; captionStatus?: unknown; seen?: unknown };
   let change: HostCaptionChange;

@@ -21,7 +21,9 @@ export async function PUT(request: Request, { params }: Context) {
   if (denied) return denied;
   if (admin.role !== "owner") return apiError("forbidden");
   if (config.demo.enabled) return apiError("forbidden", { demo: "disabled" });
-  const body = (await readJson(request)) as { destination?: unknown } | undefined;
+  const json = await readJson(request);
+  if (!json.ok) return json.response;
+  const body = json.body as { destination?: unknown } | undefined;
   const destination = body?.destination;
   if (!isLibraryDestination(destination)) return apiError("bad_request", { destination: "invalid" });
   if (!isConfigured(destination)) return apiError("bad_request", { destination: "not_configured" });

@@ -8,7 +8,9 @@ const GAMES: readonly GameName[] = ["leaderboard", "bingo", "vote"];
 export async function POST(request: Request, { params }: RouteContext<"/api/admin/events/[id]/games/reset">) {
   const { event, denied } = await requireEventAdmin(request, (await params).id);
   if (denied) return denied;
-  const game = ((await readJson(request)) as { game?: unknown } | undefined)?.game;
+  const json = await readJson(request);
+  if (!json.ok) return json.response;
+  const game = (json.body as { game?: unknown } | undefined)?.game;
   if (!(GAMES as readonly unknown[]).includes(game)) return apiError("bad_request", { game: "invalid" });
   const settings = resetGame(event, game as GameName);
   return NextResponse.json(gamesState({ ...event, games: JSON.stringify(settings) }));

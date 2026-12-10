@@ -23,7 +23,9 @@ export async function POST(request: Request, { params }: RouteContext<"/api/e/[s
   const failures = limiters.unlockFailures.consume(event.id);
   if (!failures.allowed) return rateLimited(failures.retryAfterMs);
 
-  const body = (await readJson(request)) as { code?: unknown } | undefined;
+  const json = await readJson(request);
+  if (!json.ok) return json.response;
+  const body = json.body as { code?: unknown } | undefined;
   const code = typeof body?.code === "string" ? body.code.trim() : "";
 
   if (!code || !(await checkAccessCode(event, code))) {

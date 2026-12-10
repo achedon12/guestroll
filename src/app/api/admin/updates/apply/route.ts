@@ -14,7 +14,9 @@ export async function POST(request: Request) {
   const { denied } = await requireAdmin(request, { owner: true, notInDemo: true });
   if (denied) return denied;
   if (!updaterConfigured()) return apiError("bad_request", { updater: "not_configured" });
-  const body = (await readJson(request)) as { version?: unknown; skipBackup?: unknown } | undefined;
+  const json = await readJson(request);
+  if (!json.ok) return json.response;
+  const body = json.body as { version?: unknown; skipBackup?: unknown } | undefined;
   const available = availableUpdate();
   // Only the version GitHub announced: the request can't name an arbitrary tag.
   if (!available || body?.version !== available.version || !VERSION_PATTERN.test(available.version)) return apiError("bad_request", { version: "not_available" });

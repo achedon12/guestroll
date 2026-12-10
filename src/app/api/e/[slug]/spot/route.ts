@@ -19,7 +19,9 @@ export async function POST(request: Request, { params }: RouteContext<"/api/e/[s
   if (!event) return apiError("not_found");
   if (!canEnterEvent(event, await getViewer())) return apiError("forbidden");
 
-  const spot = getSpot(event.id, ((await readJson(request)) as { at?: unknown } | undefined)?.at);
+  const json = await readJson(request);
+  if (!json.ok) return json.response;
+  const spot = getSpot(event.id, (json.body as { at?: unknown } | undefined)?.at);
   if (!spot) return NextResponse.json({ spot: null });
   const session = await getGuestSession();
   const minted = ensureGuestId(session, request, event.id);

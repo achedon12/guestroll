@@ -5,7 +5,7 @@ import { config } from "@/lib/config";
 import type { EventRow } from "@/lib/db/schema";
 import { getEventById } from "@/lib/events";
 import { isEventAdmin } from "@/lib/policy";
-import { isSameOrigin } from "@/lib/security/request";
+import { BodyTooLargeError, isSameOrigin, readBodyCapped } from "@/lib/security/request";
 
 export type ErrorCode =
   | "bad_request"
@@ -106,10 +106,40 @@ export async function requireEventAdmin(request: Request, eventId: string): Prom
   return { denied: null, admin, event };
 }
 
-export async function readJson(request: Request): Promise<unknown> {
+/**
+ * Cap on a JSON body unless the route asks for more. Next.js puts no limit on
+ * a route handler's body, and many of these routes answer before anyone signs
+ * in: without it, one request could make the server buffer as much as it sends.
+ * Every API payload but a few admin bulk ones fits in a fraction of it.
+ */
+export const JSON_BODY_LIMIT = 64 * 1024;
+
+/** Creating or editing an event: its guest page texts in every language. */
+export const EVENT_BODY_LIMIT = 256 * 1024;
+/** Bulk photo actions: up to `BULK_CHUNK` ids, each with its caption. */
+export const BULK_BODY_LIMIT = 1024 * 1024;
+
+export type JsonBody = { ok: true; body: unknown } | { ok: false; response: NextResponse };
+
+/**
+ * The request's JSON, read through `readBodyCapped`: refused on a declared
+ * `Content-Length` past `maxBytes` before reading anything, and cut off as soon
+ * as the bytes received go past it (chunked or lying requests). Too large
+ * answers 413 `too_large`; a body that isn't JSON gives `body: undefined`, as
+ * before, for the route's own validation to refuse.
+ */
+export async function readJson(request: Request, maxBytes = JSON_BODY_LIMIT): Promise<JsonBody> {
+  let bytes: Uint8Array;
   try {
-    return await request.json();
+    bytes = await readBodyCapped(request, maxBytes);
+  } catch (error) {
+    if (error instanceof BodyTooLargeError) return { ok: false, response: apiError("too_large") };
+    // A stream broken mid-way: the same as a body that doesn't parse.
+    return { ok: true, body: undefined };
+  }
+  try {
+    return { ok: true, body: JSON.parse(new TextDecoder().decode(bytes)) };
   } catch {
-    return undefined;
+    return { ok: true, body: undefined };
   }
 }

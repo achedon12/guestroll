@@ -39,6 +39,11 @@ export default async function SystemSettingsPage() {
             </div>
           ))}
         </dl>
+        {!config.publicUrl && (
+          <p role="status" className="rounded-lg border border-accent bg-accent/15 px-3 py-2 text-sm text-ink">
+            {t("admin.about.publicUrlMissing")}
+          </p>
+        )}
         <a href="https://github.com/achedon12/guestroll" className="inline-block text-sm text-accent underline-offset-2 hover:underline">
           github.com/achedon12/guestroll
         </a>
