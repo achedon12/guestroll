@@ -52,6 +52,11 @@ export class ImageQueueFullError extends Error {}
 let running = 0;
 const waiting: (() => void)[] = [];
 
+/** Uploads being processed or waiting for it: the background analysis makes way for them. */
+export function imageQueueBusy(): boolean {
+  return running > 0 || waiting.length > 0;
+}
+
 async function withSlot<T>(work: () => Promise<T>): Promise<T> {
   if (running >= config.imageQueueConcurrency) {
     if (waiting.length >= config.imageQueueWaiting) throw new ImageQueueFullError("Too many images waiting");

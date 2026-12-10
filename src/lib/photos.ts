@@ -1,12 +1,17 @@
 import "server-only";
 import { and, count, desc, eq, inArray, isNotNull, isNull, lt, lte, ne, or, sql, type SQL } from "drizzle-orm";
-import { blurryThreshold, findDuplicate, type Analysis } from "@/lib/images/analysis";
+import { blurryThreshold, findDuplicate, hammingDistance, type Analysis } from "@/lib/images/analysis";
+import { nudityAvailable } from "@/lib/moderation/nudity";
+import { levelFor, photoFlags } from "@/lib/moderation/reasons";
+import type { PhotoReview } from "@/lib/moderation/review";
+import { readAutoModeration } from "@/lib/moderation/settings";
 import { getDb } from "@/lib/db/client";
 import { photoReactions, photos, type EventRow, type PhotoRow } from "@/lib/db/schema";
 import { canReadCaption, captionWrite, isEventAdmin, type AdminScope, type Viewer } from "@/lib/policy";
 import { NO_SPOT } from "@/lib/constants";
 import { spotCondition } from "@/lib/spots";
 import { deletePhotoFiles } from "@/lib/storage/files";
+import { forgetPhotos } from "@/lib/faces/store";
 
 /** The client only ever receives ids and URLs that go back through `/api/media`. */
 export interface PhotoDto {
@@ -39,6 +44,8 @@ export interface PhotoDto {
   caption?: string;
   /** Its state, for the event's admins and for the guest who wrote it. */
   captionStatus?: NonNullable<PhotoRow["captionStatus"]>;
+  /** Admins only, from their list: why the automatic checks flagged it (see lib/moderation/review.ts). */
+  review?: PhotoReview;
   /** The guest's own photos only: whether they can write, change or remove its caption now. */
   captionEditable?: boolean;
 }
@@ -85,7 +92,8 @@ export function getPhoto(id: string): PhotoRow | undefined {
   return getDb().select().from(photos).where(eq(photos.id, id)).get();
 }
 
-type NewPhoto = Omit<PhotoRow, "downloads" | "createdAt" | "favorite" | "challengeId" | "spotId" | "sharpness" | "hash" | "duplicateOf" | "mediaType" | "durationMs" | "uploadKey" | "caption" | "captionStatus" | "captionByHost"> & {
+type Analysed = "sharpness" | "hash" | "duplicateOf" | "brightness" | "contrast" | "nudity" | "nudityCheck" | "held" | "reviewedAt";
+type NewPhoto = Omit<PhotoRow, "downloads" | "createdAt" | "favorite" | "challengeId" | "spotId" | Analysed | "mediaType" | "durationMs" | "uploadKey" | "caption" | "captionStatus" | "captionByHost"> & {
   uploadKey?: string | null;
   caption?: string | null;
   captionStatus?: PhotoRow["captionStatus"];
@@ -94,14 +102,40 @@ type NewPhoto = Omit<PhotoRow, "downloads" | "createdAt" | "favorite" | "challen
   challengeId?: string | null;
   spotId?: string | null;
   analysis?: Analysis;
+  /**
+   * The event, for its automatic moderation (lib/moderation): the nudity check
+   * is queued when it's on, and with `hold`, a guest's photo the checks flag
+   * waits as pending. Without it (an import by the hosts), nothing is held.
+   */
+  moderate?: Pick<EventRow, "id" | "autoModeration">;
+  /** The hosts' own photo: checked like the others, never held. */
+  trusted?: boolean;
 };
 
 /** With an analysis, the photo is checked against the event's earlier ones for a duplicate. */
-export function insertPhoto({ analysis, ...photo }: NewPhoto): PhotoRow {
-  const duplicateOf = analysis ? findDuplicate(analysis.hash, analysedPhotos(photo.eventId)) : null;
+export function insertPhoto({ analysis, moderate, trusted, ...photo }: NewPhoto): PhotoRow {
+  const earlier = analysis ? analysedPhotos(photo.eventId) : [];
+  const duplicateOf = analysis ? findDuplicate(analysis.hash, earlier) : null;
+  let { status } = photo;
+  let held = false;
+  let nudityCheck: PhotoRow["nudityCheck"] = null;
+  if (moderate && !photo.mediaType) {
+    const settings = readAutoModeration(moderate.autoModeration);
+    if (settings.nudity !== "off" && nudityAvailable()) nudityCheck = "queued";
+    if (status === "visible" && !trusted) {
+      // A copy of a photo the hosts hid is no duplicate to sort any more (as in "To review").
+      const root = duplicateOf ? earlier.find((p) => p.id === duplicateOf && p.status !== "hidden") : undefined;
+      const flags = analysis
+        ? photoFlags({ ...analysis, nudity: null, duplicateDistance: root?.hash ? hammingDistance(analysis.hash, root.hash) : null }, settings, eventBlurThreshold(photo.eventId))
+        : [];
+      // Held until the check ran: the guests never see it before.
+      held = levelFor(flags, settings) === "hold" || (settings.nudity === "hold" && nudityCheck === "queued");
+      if (held) status = "pending";
+    }
+  }
   return getDb()
     .insert(photos)
-    .values({ ...photo, sharpness: analysis?.sharpness ?? null, hash: analysis?.hash ?? null, duplicateOf })
+    .values({ ...photo, status, held, nudityCheck, sharpness: analysis?.sharpness ?? null, hash: analysis?.hash ?? null, brightness: analysis?.brightness ?? null, contrast: analysis?.contrast ?? null, duplicateOf })
     .returning()
     .get();
 }
@@ -141,12 +175,12 @@ function isUniqueViolation(error: unknown): boolean {
 }
 
 /** The event's analysed photos, oldest first: a duplicate points at the first of its kind. */
-export function analysedPhotos(eventId: string, before?: number): { id: string; hash: string | null }[] {
+export function analysedPhotos(eventId: string, before?: number): { id: string; hash: string | null; status: PhotoRow["status"] }[] {
   const filters: SQL[] = [eq(photos.eventId, eventId), isNotNull(photos.hash)];
   // `created_at` has second precision: a photo of the same second counts as earlier
   // (the caller excludes the photo itself by its still-null hash).
   if (before !== undefined) filters.push(lte(photos.createdAt, before));
-  return getDb().select({ id: photos.id, hash: photos.hash }).from(photos).where(and(...filters)).orderBy(photos.createdAt, photos.id).all();
+  return getDb().select({ id: photos.id, hash: photos.hash, status: photos.status }).from(photos).where(and(...filters)).orderBy(photos.createdAt, photos.id).all();
 }
 
 export function countGuestPhotos(eventId: string, guestId: string): number {
@@ -186,6 +220,8 @@ export interface ListOptions {
   beforeLoves?: number;
   /** Album only: the photos whose caption waits for the hosts. */
   captions?: boolean;
+  /** Album only: the photos "To review" (`reviewFilter` in lib/moderation/review.ts). */
+  review?: SQL;
 }
 
 /** A photo's hearts, as a subquery on its row: "most loved" filters and sorts on it. */
@@ -217,6 +253,7 @@ export function listPhotos(event: EventRow, who: "album" | { guestId?: string; s
     if (options.loved) filters.push(eq(photos.status, "visible"), sql`${loves} > 0`);
     // A hidden photo's caption shows nowhere: nothing to approve there.
     if (options.captions) filters.push(eq(photos.captionStatus, "pending"), ne(photos.status, "hidden"));
+    if (options.review) filters.push(options.review);
   } else if (who.shared) {
     const own = who.guestId ? and(eq(photos.guestId, who.guestId), ne(photos.status, "hidden")) : undefined;
     filters.push(or(eq(photos.status, "visible"), own)!);
@@ -250,13 +287,15 @@ export interface PhotoCounts {
   loved: number;
   /** Photos whose caption waits for the hosts. */
   captions: number;
+  /** Photos "To review" (with `options.review`, else 0). */
+  toReview: number;
 }
 
 /**
  * How many photos each moderation filter shows, in one pass over the event's
  * rows (the `photos_event_idx` range). `blurryBelow` is `eventBlurThreshold`.
  */
-export function countPhotosByFilter(eventId: string, blurryBelow: number, options: { challengeId?: string; spotId?: string } = {}): PhotoCounts {
+export function countPhotosByFilter(eventId: string, blurryBelow: number, options: { challengeId?: string; spotId?: string; review?: SQL } = {}): PhotoCounts {
   const filters: SQL[] = [eq(photos.eventId, eventId)];
   if (options.challengeId) filters.push(eq(photos.challengeId, options.challengeId));
   const spot = spotCondition(photos.spotId, options.spotId);
@@ -273,12 +312,13 @@ export function countPhotosByFilter(eventId: string, blurryBelow: number, option
       duplicates: when(sql`${photos.duplicateOf} is not null`),
       loved: when(sql`${photos.status} = 'visible' and exists (select 1 from ${photoReactions} where ${photoReactions.photoId} = ${photos.id})`),
       captions: when(sql`${photos.captionStatus} = 'pending' and ${photos.status} <> 'hidden'`),
+      toReview: options.review ? when(options.review) : sql<number>`0`,
     })
     .from(photos)
     .where(and(...filters))
     .get();
   const n = (v: unknown) => Number(v ?? 0);
-  return { all: n(row?.all), pending: n(row?.pending), visible: n(row?.visible), hidden: n(row?.hidden), favorites: n(row?.favorites), blurry: n(row?.blurry), duplicates: n(row?.duplicates), loved: n(row?.loved), captions: n(row?.captions) };
+  return { all: n(row?.all), pending: n(row?.pending), visible: n(row?.visible), hidden: n(row?.hidden), favorites: n(row?.favorites), blurry: n(row?.blurry), duplicates: n(row?.duplicates), loved: n(row?.loved), captions: n(row?.captions), toReview: n(row?.toReview) };
 }
 
 /** Pending photos of one event: the tab badge, without the whole statistics. */
@@ -334,6 +374,7 @@ function adminFilters(eventId: string, options: AdminFilters): SQL[] {
   if (options.loved) filters.push(eq(photos.status, "visible"), sql`${loves} > 0`);
   // A hidden photo's caption shows nowhere: nothing to approve there.
   if (options.captions) filters.push(eq(photos.captionStatus, "pending"), ne(photos.status, "hidden"));
+  if (options.review) filters.push(options.review);
   return filters;
 }
 
@@ -406,6 +447,8 @@ export function setPhotoStatus(ids: string[], eventId: string, status: PhotoRow[
 /** `setPhotoStatus`, with the ids of the photos whose caption was approved along. */
 export function changePhotoStatus(ids: string[], eventId: string, status: PhotoRow["status"], seen?: ReadonlyMap<string, string>): { changed: number; captionsApproved: string[] } {
   if (ids.length === 0) return { changed: 0, captionsApproved: [] };
+  // A photo hidden or sent back to review leaves the face search at once.
+  if (status !== "visible") forgetPhotos(eventId, ids);
   return getDb().transaction((tx) => {
     const firstLook =
       status === "visible" && seen && seen.size > 0
@@ -419,7 +462,8 @@ export function changePhotoStatus(ids: string[], eventId: string, status: PhotoR
         : [];
     const changed = tx
       .update(photos)
-      .set({ status })
+      // A photo the automatic checks set aside: the hosts decided, it leaves "To review".
+      .set({ status, held: false, reviewedAt: sql`case when ${photos.held} = 1 then coalesce(${photos.reviewedAt}, ${Date.now()}) else ${photos.reviewedAt} end` })
       .where(and(eq(photos.eventId, eventId), inArray(photos.id, ids)))
       .run().changes;
     // In the same transaction as the read: no guest edit can land in between.
@@ -494,6 +538,7 @@ export async function deletePhotos(ids: string[], eventId: string): Promise<numb
     .where(and(eq(photos.eventId, eventId), inArray(photos.id, ids)))
     .returning({ id: photos.id })
     .all();
+  forgetPhotos(eventId, deleted.map((p) => p.id));
   await Promise.all(deleted.map((p) => deletePhotoFiles(eventId, p.id)));
   return deleted.length;
 }
@@ -524,6 +569,7 @@ export async function deleteGuestPhoto(photoId: string, eventId: string, guestId
     .where(and(eq(photos.id, photoId), eq(photos.eventId, eventId), eq(photos.guestId, guestId)))
     .returning({ id: photos.id })
     .get();
+  if (deleted) forgetPhotos(eventId, [deleted.id]);
   if (deleted) await deletePhotoFiles(eventId, deleted.id);
   return Boolean(deleted);
 }

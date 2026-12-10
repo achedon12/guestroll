@@ -1,7 +1,7 @@
 import "server-only";
 import { startExport } from "@/lib/cloud/export";
 import { getCloudSettings } from "@/lib/cloud/settings";
-import { and, count, eq, gte, isNotNull, isNull, lte } from "drizzle-orm";
+import { and, count, eq, gte, isNotNull, isNull, lte, or } from "drizzle-orm";
 import { config } from "@/lib/config";
 import { listGuestContacts, uniqueRecipients } from "@/lib/contacts";
 import { getDb } from "@/lib/db/client";
@@ -150,8 +150,9 @@ export function eventsToEnd(now = Date.now()): EventRow[] {
 }
 
 /**
- * Digest of photos waiting for approval: at most one mail per event every 30
- * minutes, and only when the count went up since the last one.
+ * Digest of photos waiting for approval (pre-moderation, or set aside by the
+ * automatic checks): at most one mail per event every 30 minutes, and only
+ * when the count went up since the last one.
  */
 export function pendingPhotoAlerts(now = Date.now()): number {
   const byEmail = getAlertSettings().pendingPhotos;
@@ -159,8 +160,9 @@ export function pendingPhotoAlerts(now = Date.now()): number {
   const rows = getDb()
     .select({ event: events, pending: count(photos.id) })
     .from(events)
-    .innerJoin(photos, and(eq(photos.eventId, events.id), eq(photos.status, "pending")))
-    .where(and(eq(events.moderation, "pre"), isNull(events.endedAt)))
+    // Pending photos of pre-moderated events, and those the automatic moderation set aside anywhere.
+    .innerJoin(photos, and(eq(photos.eventId, events.id), eq(photos.status, "pending"), or(eq(events.moderation, "pre"), eq(photos.held, true))))
+    .where(isNull(events.endedAt))
     .groupBy(events.id)
     .all();
   let queued = 0;

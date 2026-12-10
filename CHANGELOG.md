@@ -13,6 +13,28 @@ always run on their own at startup; take a backup first all the same
 
 ### Added
 
+- **Find my photos.** A guest takes a selfie and sees the shared album's
+  photos they appear in. Faces are biometric data, so it is off unless the
+  server allows it (`FACE_SEARCH=true`) and the hosts turn it on for an event.
+  Before it turns on, the hosts read what they take on (informing their
+  guests, relying on their explicit consent) and tick a box saying so; the
+  section then gives them an information text to share, in five languages.
+  - **Guests.** A consent box they tick themselves, never in advance, comes
+    before the selfie. Saying no changes nothing else.
+  - **Selfies.** Analysed in memory and never stored.
+  - **Face data.** The faces' descriptions are kept apart from the album
+    (`DATA_DIR/faces.db`), never in backups, ZIPs or the API, and deleted
+    `FACE_SEARCH_KEEP_DAYS` days after the event (7 by default), when the
+    hosts turn it off, or when a photo is hidden.
+  - **Local.** Everything runs on the server, offline, on `amd64` and
+    `arm64`, with two openly licensed models (YuNet, MIT; SFace,
+    Apache 2.0); the image grows by about 25 MB.
+  - **Results.** Only approved photos the guest may already see come back.
+    The match is cautious, and searches are rate limited.
+  - **Earlier photos.** Photos sent before the search was turned on are
+    analysed only when the hosts ask. See
+    [Security](docs/security.md#find-my-photos).
+
 - **Photo library sync: send an event's photos to Immich or Nextcloud.**
   Owners set up an Immich server (address and API key) and a Nextcloud or any
   WebDAV folder (address, username, app password, folder) in
@@ -36,6 +58,23 @@ always run on their own at startup; take a backup first all the same
   cloud metadata never. See the new [Photo library sync](docs/photo-library.md) guide and
   [Security](docs/security.md#photo-library-sync). Off for every event until
   an owner turns it on.
+- **Automatic checks.** The server looks at every photo it receives, with no
+  outside service: blurry photos, too dark or overexposed ones, pocket shots
+  (nearly uniform frames), duplicates and bursts (grouped, with the photo to
+  keep marked), and, if the hosts turn it on, possible nudity from a small
+  model shipped inside the app (NSFWJS MobileNetV2, MIT, 2.6 MB, run in
+  WebAssembly on amd64 and arm64; nothing is downloaded). Per event, in
+  **Settings → Uploads → Automatic checks**, each check is off, flags the
+  photo, or sets it aside as pending until the hosts approve it. Flagged
+  photos go to a new **To review** filter, by reason, each flag with how sure
+  the check is; **Keep**, **Hide** and **Keep the best** (of each group of
+  duplicates; the others are hidden, never deleted) act on a selection. Photos
+  set aside count as pending in the badge and the *photos to approve* alert.
+  The nudity check runs in the background, one photo at a time, behind the
+  uploads; photos already there are analysed with **Analyse existing
+  photos**. Videos are not checked. Guests never see a flag.
+- `NUDITY_DETECTION` (default `true`): `false` takes the nudity check away
+  from every event.
 - **Custom guest page.** A new *Guest page* tab gives an event the hosts'
   look, with a live preview on a phone in the light and the dark theme: a
   picture behind the page or above the title (with a position to keep the
@@ -53,12 +92,6 @@ always run on their own at startup; take a backup first all the same
   backups. Fonts are served by the instance, never by a font service, and
   only downloaded when a page uses them; the guest page sends no more
   JavaScript than before.
-
-### Upgrading
-
-- Off for every event, existing or new: nothing changes for guests until the
-  hosts turn it on. The update adds a column to the events table (migration
-  `0027`).
 - **Live games**, in a new **Games** tab of each event, every one off until
   the hosts turn it on (events made before the update don't change):
   - **Challenge leaderboard**: guests, and tables when the event has a QR code
@@ -82,6 +115,25 @@ always run on their own at startup; take a backup first all the same
   - The wall gives the games a slide now and then in every layout. Every game
     counts published photos only, and can be reset without deleting a photo.
 - `/api/metrics` reports `guestroll_game_ballots` and `guestroll_game_bingos`.
+
+### Changed
+
+- The **Blurry** and **Duplicates** filters of the photos are now reasons
+  under **To review**, next to the new ones. Existing events flag as before
+  and set nothing aside; the nudity check stays off until the hosts turn it
+  on.
+
+### Upgrading
+
+- Photos sent before this version are measured for exposure in the
+  background, a few at a time; **Analyse existing photos** under **To
+  review** does an event at once.
+- The image is about 11 MB larger (TensorFlow.js and the model). The nudity
+  check takes about 150 MB of memory while it runs, only on events that use
+  it; set `NUDITY_DETECTION=false` on a device short of memory.
+- The custom guest page is off for every event, existing or new: nothing
+  changes for guests until the hosts turn it on. The update adds a column to
+  the events table (migration `0027`).
 - New guest sessions are limited wherever one is made: 60 a minute per
   address behind `TRUST_PROXY`, 1,000 per event. A guest can change their
   name 20 times a minute.

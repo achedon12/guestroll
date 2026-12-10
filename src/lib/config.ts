@@ -120,6 +120,12 @@ export const config = {
   // time: the last one in line must be answered before the proxy gives up.
   // 0 means no waiting room: past the running ones, every upload gets a 429.
   imageQueueWaiting: int("IMAGE_QUEUE_WAITING", 12, 0, 100),
+  /**
+   * The nudity check of the automatic moderation (lib/moderation/nudity.ts): a
+   * model shipped in the image, run on this server, never downloaded. `false`
+   * takes the check away from every event (a small board short of memory).
+   */
+  nudityDetection: bool("NUDITY_DETECTION", true),
   // A phone films 1080p at about 2 MB a second, 4K at 6: a minute of 1080p fits.
   // Videos are kept as filmed, never re-encoded: the server has no ffmpeg to spare.
   maxVideoBytes: int("MAX_VIDEO_MB", 200, 1) * 1024 * 1024,
@@ -276,6 +282,16 @@ export const config = {
    * in a demo. See lib/anonymousStats.
    */
   anonymousStats: statsFromEnv(),
+  /**
+   * "Find my photos": a guest takes a selfie and sees the album's photos they
+   * appear in. Faces are biometric data: off unless FACE_SEARCH is on, then
+   * off for every event until its hosts turn it on. Never in a public demo.
+   * Prints are deleted FACE_SEARCH_KEEP_DAYS after the event ends. See lib/faces.
+   */
+  faceSearch: {
+    enabled: bool("FACE_SEARCH", false) && !bool("DEMO_MODE", false),
+    keepDays: int("FACE_SEARCH_KEEP_DAYS", 7, 0, 90),
+  },
   /** Time zone of scheduled backups (and of stats): the container's TZ. */
   timeZone: process.env.TZ?.trim() || "UTC",
 

@@ -2,6 +2,7 @@ import type { AdminEvent } from "@/lib/events";
 import type { Challenge } from "@/lib/challenges";
 import type { Frame } from "@/lib/effects";
 import type { CaptureMode, Locale } from "@/lib/constants";
+import { DEFAULT_AUTO_MODERATION, type AutoModeration } from "@/lib/moderation/settings";
 
 /** Form values as the inputs hold them (strings for dates), converted by `toRequestBody`. */
 export interface EventFormState {
@@ -35,6 +36,8 @@ export interface EventFormState {
   allowVideos: boolean;
   liveCamera: boolean;
   frame: Frame;
+  /** What each automatic check does: off, flag, set aside (lib/moderation/settings.ts). */
+  autoModeration: AutoModeration;
   /** New rows have an empty id: the server assigns one. */
   challenges: Challenge[];
 }
@@ -88,6 +91,7 @@ export function initialState(event?: AdminEvent): EventFormState {
     allowVideos: event?.allowVideos ?? false,
     liveCamera: event?.liveCamera ?? false,
     frame: event?.frame ?? "none",
+    autoModeration: event?.autoModeration ?? { ...DEFAULT_AUTO_MODERATION },
   };
 }
 

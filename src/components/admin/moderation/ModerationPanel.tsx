@@ -16,11 +16,16 @@ import { ImportPhotos } from "./ImportPhotos";
 import { ListError } from "./ListError";
 import { ModerationGrid, type GridKey } from "./ModerationGrid";
 import { ModerationToolbar } from "./ModerationToolbar";
+import { ReviewBar } from "./ReviewBar";
+import type { ReviewReason } from "@/lib/moderation/settings";
 import type { CaptionChange } from "./ReviewCaption";
 import { SelectionBar, type BulkAction } from "./SelectionBar";
 import { matchesFilter, useAdminPhotos, type PhotoFilter } from "./useAdminPhotos";
 import { EFFECT, usePhotoActions } from "./usePhotoActions";
 import { useSelection } from "./useSelection";
+
+// "To review": keep (the flags are dealt with), hide, keep the best of each group of duplicates.
+const REVIEW_ACTIONS: readonly BulkAction[] = ["keep", "hide", "keepBest", "delete"];
 
 // The review view loads on first use: most visits only select and act in bulk.
 const ReviewLightbox = dynamic(() => import("./ReviewLightbox").then((m) => m.ReviewLightbox));
@@ -34,7 +39,9 @@ export function ModerationPanel({ eventId, pendingCount, challenges = [], spots 
   const [filter, setFilter] = useState<PhotoFilter>(pendingCount > 0 ? "pending" : "all");
   const [challengeId, setChallengeId] = useState("");
   const [spotId, setSpotId] = useState("");
-  const list = useAdminPhotos(eventId, filter, challengeId, spotId);
+  // "To review": one reason, or all of them.
+  const [reason, setReason] = useState<ReviewReason | "">("");
+  const list = useAdminPhotos(eventId, filter, challengeId, spotId, filter === "toReview" ? reason : "");
   // The tile and the review name the place; filtered on one, it goes without saying.
   const places = useMemo(() => new Map(spotId ? [] : spots.map((s) => [s.id, s.label])), [spots, spotId]);
   const photos = list.items;
@@ -51,7 +58,7 @@ export function ModerationPanel({ eventId, pendingCount, challenges = [], spots 
   const [unwatched, setUnwatched] = useState(0);
   // Pending videos among ids selected beyond the loaded pages ("select all").
   const unloadedVideos = useRef<ReadonlySet<string>>(new Set());
-  const total = list.counts?.[filter] ?? photos.length;
+  const total = (filter === "toReview" && reason ? list.reasons?.[reason] : list.counts?.[filter]) ?? photos.length;
 
   const changeFilter = (apply: () => void) => {
     selection.clear();
@@ -194,13 +201,13 @@ export function ModerationPanel({ eventId, pendingCount, challenges = [], spots 
           {t("admin.moderation.watchFirst", { n: unwatched })}
         </p>
       )}
-      {(filter === "blurry" || filter === "duplicates") && <p className="text-sm text-ink-muted">{t("admin.moderation.flagHint")}</p>}
+      {filter === "toReview" && <ReviewBar eventId={eventId} reason={reason} onReason={(r) => changeFilter(() => setReason(r))} counts={list.reasons} onAnalysed={list.reload} />}
 
       {list.status === "error" ? (
         <ListError message={t("admin.moderation.loadFailed")} code={list.error} onRetry={list.reload} />
       ) : list.status === "ready" && photos.length === 0 ? (
         <EmptyPanel icon={Images}>
-          {t(filter === "favorites" ? "admin.moderation.noFavorites" : filter === "loved" ? "admin.moderation.noLoved" : filter === "captions" ? "admin.moderation.noCaptions" : filter === "blurry" ? "admin.moderation.noBlurry" : filter === "duplicates" ? "admin.moderation.noDuplicates" : "admin.moderation.empty")}
+          {t(filter === "favorites" ? "admin.moderation.noFavorites" : filter === "loved" ? "admin.moderation.noLoved" : filter === "captions" ? "admin.moderation.noCaptions" : filter === "toReview" ? "admin.moderation.noToReview" : "admin.moderation.empty")}
         </EmptyPanel>
       ) : (
         <ModerationGrid
@@ -225,9 +232,15 @@ export function ModerationPanel({ eventId, pendingCount, challenges = [], spots 
         </div>
       )}
 
-      {reviewed && <ReviewLightbox photos={photos} index={reviewIndex} total={total} places={places} busy={actions.busy} onIndex={openReview} onClose={closeReview} onAction={reviewAction} onCaption={captionAction} />}
+      {reviewed && <ReviewLightbox photos={photos} index={reviewIndex} total={total} places={places} busy={actions.busy} onIndex={openReview} onClose={closeReview} onAction={reviewAction} onCaption={captionAction} review={filter === "toReview"} />}
 
-      <SelectionBar count={selection.count} busy={actions.busy} onAction={(action) => void act(action, [...selection.selected])} onClear={selection.clear} />
+      <SelectionBar
+        count={selection.count}
+        busy={actions.busy}
+        onAction={(action) => void act(action, [...selection.selected])}
+        onClear={selection.clear}
+        actions={filter === "toReview" ? REVIEW_ACTIONS : undefined}
+      />
     </div>
   );
 }

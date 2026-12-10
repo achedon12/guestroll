@@ -246,6 +246,7 @@ provider.
 | `MAX_VIDEO_MB` | `200` | Largest accepted video, for events that take videos. Videos are kept as filmed, never re-encoded: a phone films about 2 MB a second in 1080p, 6 in 4K. Raise your reverse proxy's body limit above this too. |
 | `MAX_VIDEO_SECONDS` | `60` | Longest accepted video. Checked on the phone before sending, and again by the server. |
 | `DEFAULT_CAPTURE_MODE` | `camera` | Capture mode preselected for new events: `camera`, `picker` or `both`. |
+| `NUDITY_DETECTION` | `true` | Offers the nudity check of the [automatic checks](admin-guide.md#automatic-checks) to events (each event still turns it on). The model ships inside the image and runs on the server: nothing is downloaded. `false` takes the check away from every event, for a small board short of memory (it uses about 150 MB while it runs, given back a minute after). |
 
 ## Rate limits
 
@@ -305,6 +306,24 @@ voice note, and the generated session secret.
 
 A failed backup emails the owners and the instance address, and notifies
 webhooks subscribed to *A scheduled backup failed*.
+
+## Find my photos
+
+Lets the hosts turn on a selfie search on their events: a guest takes a selfie
+and sees the album's photos they appear in. Faces are biometric data, so it is
+off unless you allow it here, and then off for each event until its hosts turn
+it on and acknowledge their duties. Everything runs inside the server, offline,
+on `amd64` and `arm64`. See [Security](security.md#find-my-photos).
+
+| Variable | Default | Description |
+|---|---|---|
+| `FACE_SEARCH` | `false` | `true` shows the option in each event's settings. Always off with `DEMO_MODE`. Turning it back off deletes every face description within a minute. |
+| `FACE_SEARCH_KEEP_DAYS` | `7` | Days the photos' face descriptions are kept after an event ends, from 0 to 90. Selfies are never kept. |
+
+Analysing photos takes about 0.15 s of one core per face, in a worker thread
+that holds about 220 MB of memory while it runs and stops after a minute idle.
+The face descriptions live in `DATA_DIR/faces.db`, which backups leave out on
+purpose.
 
 ## Demo
 

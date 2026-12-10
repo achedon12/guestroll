@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "74f747ae-bfc4-400c-9e7d-2d30998b23b7",
+  "id": "4f8dab54-8ad8-4913-b072-1182edd31061",
   "prevId": "7b713d53-9efb-4c22-a678-32c287d2a529",
   "tables": {
     "account_events": {
@@ -752,12 +752,13 @@
           "autoincrement": false,
           "default": false
         },
-        "games": {
-          "name": "games",
+        "auto_moderation": {
+          "name": "auto_moderation",
           "type": "text",
           "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'{}'"
         },
         "created_at": {
           "name": "created_at",
@@ -778,285 +779,6 @@
         }
       },
       "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "checkConstraints": {}
-    },
-    "game_bingos": {
-      "name": "game_bingos",
-      "columns": {
-        "event_id": {
-          "name": "event_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "guest_id": {
-          "name": "guest_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "(unixepoch() * 1000)"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "game_bingos_event_id_events_id_fk": {
-          "name": "game_bingos_event_id_events_id_fk",
-          "tableFrom": "game_bingos",
-          "tableTo": "events",
-          "columnsFrom": [
-            "event_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "game_bingos_event_id_guest_id_pk": {
-          "columns": [
-            "event_id",
-            "guest_id"
-          ],
-          "name": "game_bingos_event_id_guest_id_pk"
-        }
-      },
-      "uniqueConstraints": {},
-      "checkConstraints": {}
-    },
-    "game_vote_ballots": {
-      "name": "game_vote_ballots",
-      "columns": {
-        "vote_id": {
-          "name": "vote_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "voter_key": {
-          "name": "voter_key",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "game_vote_ballots_vote_id_game_votes_id_fk": {
-          "name": "game_vote_ballots_vote_id_game_votes_id_fk",
-          "tableFrom": "game_vote_ballots",
-          "tableTo": "game_votes",
-          "columnsFrom": [
-            "vote_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "game_vote_ballots_vote_id_voter_key_pk": {
-          "columns": [
-            "vote_id",
-            "voter_key"
-          ],
-          "name": "game_vote_ballots_vote_id_voter_key_pk"
-        }
-      },
-      "uniqueConstraints": {},
-      "checkConstraints": {}
-    },
-    "game_vote_photos": {
-      "name": "game_vote_photos",
-      "columns": {
-        "vote_id": {
-          "name": "vote_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "photo_id": {
-          "name": "photo_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "position": {
-          "name": "position",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "votes": {
-          "name": "votes",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": 0
-        }
-      },
-      "indexes": {
-        "game_vote_photos_photo_idx": {
-          "name": "game_vote_photos_photo_idx",
-          "columns": [
-            "photo_id"
-          ],
-          "isUnique": false
-        }
-      },
-      "foreignKeys": {
-        "game_vote_photos_vote_id_game_votes_id_fk": {
-          "name": "game_vote_photos_vote_id_game_votes_id_fk",
-          "tableFrom": "game_vote_photos",
-          "tableTo": "game_votes",
-          "columnsFrom": [
-            "vote_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "game_vote_photos_photo_id_photos_id_fk": {
-          "name": "game_vote_photos_photo_id_photos_id_fk",
-          "tableFrom": "game_vote_photos",
-          "tableTo": "photos",
-          "columnsFrom": [
-            "photo_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "game_vote_photos_vote_id_photo_id_pk": {
-          "columns": [
-            "vote_id",
-            "photo_id"
-          ],
-          "name": "game_vote_photos_vote_id_photo_id_pk"
-        }
-      },
-      "uniqueConstraints": {},
-      "checkConstraints": {}
-    },
-    "game_votes": {
-      "name": "game_votes",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "event_id": {
-          "name": "event_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "status": {
-          "name": "status",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "'open'"
-        },
-        "source": {
-          "name": "source",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "winner_photo_id": {
-          "name": "winner_photo_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "(unixepoch() * 1000)"
-        },
-        "closed_at": {
-          "name": "closed_at",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        }
-      },
-      "indexes": {
-        "game_votes_event_idx": {
-          "name": "game_votes_event_idx",
-          "columns": [
-            "event_id",
-            "created_at"
-          ],
-          "isUnique": false
-        }
-      },
-      "foreignKeys": {
-        "game_votes_event_id_events_id_fk": {
-          "name": "game_votes_event_id_events_id_fk",
-          "tableFrom": "game_votes",
-          "tableTo": "events",
-          "columnsFrom": [
-            "event_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "game_votes_winner_photo_id_photos_id_fk": {
-          "name": "game_votes_winner_photo_id_photos_id_fk",
-          "tableFrom": "game_votes",
-          "tableTo": "photos",
-          "columnsFrom": [
-            "winner_photo_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "checkConstraints": {}
@@ -1984,6 +1706,49 @@
           "notNull": false,
           "autoincrement": false
         },
+        "brightness": {
+          "name": "brightness",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "contrast": {
+          "name": "contrast",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "nudity": {
+          "name": "nudity",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "nudity_check": {
+          "name": "nudity_check",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "held": {
+          "name": "held",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": false
+        },
+        "reviewed_at": {
+          "name": "reviewed_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
         "upload_key": {
           "name": "upload_key",
           "type": "text",
@@ -2043,6 +1808,20 @@
           "name": "photos_spot_idx",
           "columns": [
             "spot_id"
+          ],
+          "isUnique": false
+        },
+        "photos_duplicate_idx": {
+          "name": "photos_duplicate_idx",
+          "columns": [
+            "duplicate_of"
+          ],
+          "isUnique": false
+        },
+        "photos_nudity_check_idx": {
+          "name": "photos_nudity_check_idx",
+          "columns": [
+            "nudity_check"
           ],
           "isUnique": false
         },

@@ -15,4 +15,5 @@ export const SharePanel = dynamic(() => import("./SharePanel").then((m) => m.Sha
 export const EventForm = dynamic(() => import("./event-form/EventForm").then((m) => m.EventForm));
 export const SouvenirPanel = dynamic(() => import("./SouvenirPanel").then((m) => m.SouvenirPanel));
 export const GamesPanel = dynamic(() => import("./GamesPanel").then((m) => m.GamesPanel));
+export const FaceSearchSettings = dynamic(() => import("./FaceSearchSettings").then((m) => m.FaceSearchSettings));
 export const GuestPagePanel = dynamic(() => import("./guestPage/GuestPagePanel").then((m) => m.GuestPagePanel));
