@@ -23,7 +23,7 @@ by up to 30 seconds; pending photos are always current.
 
 **New event** asks for a name and nothing else; every other setting has a
 default you can change later. Each event has its tabs: Photos, Guestbook
-(once you turn it on), Stats, Souvenir, QR & sharing, Guest page and Settings.
+(once you turn it on), Games, Stats, Souvenir, QR & sharing, Guest page and Settings.
 
 ### Photos
 
@@ -160,6 +160,67 @@ approve, hide or delete; **Download the guestbook** gets a ZIP with
 match. *Show the messages behind gallery links* adds the approved ones under
 the photos of every gallery link of the event (off by default: they were
 written for you). The end-of-event summary counts them.
+
+### Games
+
+Three games for the party, on the guests' phones and on the live wall. Each is
+off until you turn it on in the **Games** tab, and guests see nothing of a game
+that is off: events made before the games don't change. The tab refreshes
+every few seconds, so you can follow from your phone. **Reset** starts a game
+over; it never deletes a photo.
+
+Every game follows your moderation: only **published** photos count. A photo
+waiting for approval counts once you approve it, and a photo you hide takes its
+point back.
+
+- **Challenge leaderboard** (needs [challenges](#settings)). Guests are ranked
+  by the challenges they answered with a published photo: each challenge counts
+  once per guest, however many photos answer it, and a tie goes to whoever got
+  there first. Tables are ranked too when the event has
+  [a QR code per table](#setting-up-tables): each guest and challenge counts
+  once per table the photo was sent from. It takes turns on the wall; *Show it
+  to guests too* adds the top five and the guest's own score to their page.
+  **Privacy**: a guest who gave no name never appears in the guests' ranking
+  (an anonymous line would say nothing to the room); their photos still count
+  for their table, and they see their own score. Guests see names and scores
+  only, never another guest's photos. A reset counts only the photos sent from
+  then on.
+- **Photo bingo** (needs 9 challenges for a 3 × 3 grid, 16 for 4 × 4). Each
+  guest gets their own grid of the event's challenges, shuffled for them (two
+  tables don't chase the same line) and the same on every visit. A cell fills
+  when a published photo answers its challenge; one waiting for your approval
+  shows a clock. A full row, column or diagonal is a bingo: the guest's grid
+  lights the line up once (not with *reduce motion*), and the wall announces
+  it with the guest's name, or "A guest" without one. A reset deals new grids,
+  filled only by photos sent from then on, and forgets the bingos.
+- **Photo of the night**. Turn it on, pick the photos (2 to 12): **your
+  favorites** (the latest), the **most loved** (the guests' hearts), or **pick
+  them** yourself, then **Start the vote**. Guests see those photos on their
+  page, and only those (even when the album isn't shared), as thumbnails,
+  never the originals, and vote once each. The wall shows the results live;
+  guests don't see them until you **Close the vote**: then the winner shows on
+  the wall and on every guest's page. A tie goes to the photo listed first.
+  Only published photos can be picked, never videos; a photo you hide during
+  the vote leaves it. Start a new vote any time after closing one; **Reset**
+  removes the vote, its results and its winner.
+
+One ballot per **guest session** (the browser's guest cookie), and only from a
+session that was there when the vote opened: a guest who clears their cookies
+or opens another browser afterwards can't simply vote again. A guest who
+arrives later votes once they have been at the event for ten minutes and sent
+a photo (still waiting for your approval counts); until then their phone says
+the vote is for the guests who were there when it opened. An
+[access code](#settings) keeps strangers out altogether. The photo booth
+doesn't vote. Nobody, you included, can see who voted for what: the
+server records that a session voted, through a keyed hash, and separately adds
+one to the chosen photo's count. The guest's own choice is remembered on their
+phone only.
+
+**On the wall**, the games take a slide now and then in every layout (one in
+four, one in two while a vote is open), between the photos: the vote's live
+results, the winner once closed, the leaderboard, the bingos. A new bingo comes
+as a banner at the top without stopping the photos. A wall with no game on
+works exactly as before.
 
 ### Stats
 
@@ -306,7 +367,8 @@ again.
 - **Live wall**: a full-screen slideshow for a projector or a TV. New photos
   jump the queue and appear within five seconds; in between, it cycles through
   the latest ones. Only visible photos are shown, so with *Approve each photo
-  first* nothing reaches the screen until you approve it. Its settings:
+  first* nothing reaches the screen until you approve it. With a
+  [game](#games) on, its panels take turns with the photos. Its settings:
 
   | Setting | What it does |
   |---|---|
@@ -564,6 +626,83 @@ whenever the guest switches apps, locks the phone or leaves the page. The
 Turn it on when getting the camera up fast matters more than every photo's
 sharpness, a party where guests shoot quickly. Leave it off for an event where
 guests take fewer, better photos, or to avoid any permission prompt.
+
+#### Find my photos
+
+Guests take a selfie and see the album's photos they appear in. The section
+only shows when the server's administrator allows it (`FACE_SEARCH=true`, see
+[Configuration](configuration.md#find-my-photos)), and it is **off** for every
+event until you turn it on.
+
+Faces are **biometric data**: under the GDPR (article 9), recognising people
+from their face takes their explicit consent. As the hosts, you take
+responsibility for it. **Turn on…** lists what that means and asks you to tick
+*I have informed the guests, and I take responsibility for their consent*:
+
+- Tell your guests before the event (invitation, website) and on site (a
+  poster) that the photos are analysed for this, how, and for how long. Use
+  the text below as a start.
+- Rely on their explicit consent, and leave out the guests who object: hide
+  the photos they ask you to, or turn the search off.
+- Answer their questions and requests.
+
+Guestroll takes care of the rest:
+
+- Faces are analysed on this server only, and nothing is sent anywhere.
+- Guests see a **Find photos of me** card, and a consent box they must tick
+  themselves before taking a selfie. Saying no changes nothing else.
+- Selfies are never stored.
+- The faces' descriptions are kept apart from the album: never in backups,
+  ZIPs, gallery links or the API. They are deleted `FACE_SEARCH_KEEP_DAYS`
+  days after the event ends (7 by default), or at once when you turn the
+  search off. See [Security](security.md#find-my-photos).
+
+How it works, once on:
+
+- **Only the shared album.** Guests can only find photos they could already
+  see in *The whole album*: approved photos, never videos. With the album not
+  shared, nothing is analysed and guests don't see the card. With *once it is
+  over*, guests search after the event.
+- **New photos only, unless you ask.** Photos sent after you turn it on are
+  analysed in the background as they arrive or are approved. The ones sent
+  before are left out, since your guests may not have been told yet. Once
+  they have been, **Analyse them too** covers them.
+- **Status.** The section counts the photos analysed and the faces found, and
+  gives the date the face data will be deleted.
+- **Leaving someone out.** Hiding a photo removes its faces at once. A guest
+  who doesn't want to be found asks you; you hide the photos concerned.
+- **Cautious matching.** Guestroll would rather miss a photo than show
+  someone else's. Faces that are small, blurred, turned away or hidden are
+  often missed, and guests are told so.
+
+**Turn off** deletes every face description of the event at once.
+
+Under **Information for your guests**, a text ready to copy, with your event's
+name and the deletion delay. Fill in your contact details. In English:
+
+> **Find your photos with a selfie**
+>
+> At *[event]*, the guests' photos are gathered in an online album. If you
+> wish, you can find the photos you appear in by taking a selfie in the album.
+>
+> How it works: your selfie is turned into a numerical description of your
+> face and compared with the faces in the album's photos, which are analysed
+> the same way.
+>
+> Your choice: it's optional, and only happens once you tick the consent box
+> before your selfie (legal basis: your explicit consent, article 9(2)(a)
+> GDPR). Saying no changes nothing else.
+>
+> Your data: everything happens on the album's own server, and nothing is
+> passed on to anyone. Your selfie is never stored. The descriptions of the
+> faces in the photos are deleted 7 days after the event at the latest.
+>
+> Your rights: you can withdraw your consent or object at any time. If you
+> don't want the photos you appear in to be analysed, tell us and we'll leave
+> them out. Contact: *[your name and email]*.
+
+The admin gives it in the language you use it in (English, French, Italian,
+Spanish or German).
 
 ### Gallery links
 

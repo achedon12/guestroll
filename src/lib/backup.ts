@@ -10,6 +10,7 @@ import { appendStream, ArchiveCancelled, finalizeArchive } from "@/lib/archive";
 import { forgetSessionSecret } from "@/lib/auth/secret";
 import { config } from "@/lib/config";
 import { closeDb, getDb, snapshotDb } from "@/lib/db/client";
+import { dropFacesDb } from "@/lib/faces/store";
 import { newId } from "@/lib/security/ids";
 import { storage } from "@/lib/storage";
 import pkg from "../../package.json";
@@ -226,6 +227,9 @@ async function restore(file: string): Promise<Manifest> {
       await fsp.rm(`${config.dbFile}-wal`, { force: true });
       await fsp.rm(`${config.dbFile}-shm`, { force: true });
       await fsp.rename(dbTmp, config.dbFile);
+      // Face prints described the photos just replaced, and backups never carry any:
+      // the restored events start without, the hosts index again if they want.
+      dropFacesDb();
       getDb();
       return manifest;
     } finally {

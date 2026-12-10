@@ -86,6 +86,35 @@ function create() {
     caption: new RateLimiter(20, MINUTE),
     captionPerEvent: new RateLimiter(400, MINUTE),
     captionPerIp: new RateLimiter(80, MINUTE),
+    // "Photo of the night" ballots: one counts per guest session, the rest is a
+    // script trying again. The event and address ceilings stop one that joins
+    // again and again (a fresh session each time) from stuffing the ballot box.
+    vote: new RateLimiter(5, MINUTE),
+    votePerEvent: new RateLimiter(600, MINUTE),
+    votePerIp: new RateLimiter(60, MINUTE),
+    // Without TRUST_PROXY every client is "direct": no address to key on, so a
+    // lower ceiling per event stands in for the per-address one. Still far above
+    // a crowd voting at once: who may vote is what keeps ballots honest there.
+    votePerEventDirect: new RateLimiter(300, MINUTE),
+    /**
+     * New guest sessions (see ensureGuestId), whichever route makes them: a
+     * real guest gets one, a script throwing its cookie away asks again and
+     * again. Generous per event, for a crowd arriving together; per address
+     * only behind TRUST_PROXY, like the others.
+     */
+    newGuestPerEvent: new RateLimiter(1_000, MINUTE),
+    newGuestPerIp: new RateLimiter(60, MINUTE),
+    // Name changes, per guest: the name lives in the cookie, but each one is a request to answer.
+    guestName: new RateLimiter(20, MINUTE),
+    /**
+     * "Find my photos": each search compares a face with every face of the
+     * album. A guest needs one or two tries; the ceilings stop anyone from
+     * walking through faces to learn who is in the album (a fresh guest id per
+     * try runs into the event's and the address's).
+     */
+    faceSearch: new RateLimiter(5, 10 * MINUTE),
+    faceSearchPerIp: new RateLimiter(20, 10 * MINUTE),
+    faceSearchPerEvent: new RateLimiter(60, 10 * MINUTE),
     // A test email per click is plenty; this stops a stuck button from spamming.
     mailTest: new RateLimiter(5, MINUTE),
   };

@@ -29,6 +29,8 @@ export interface PolicyEvent {
   guestReactions?: boolean;
   /** Absent means on: guests write captions unless the hosts turn them off. */
   guestCaptions?: boolean;
+  /** "Find my photos" turned on by the hosts. Absent means off. */
+  faceSearch?: boolean;
 }
 
 export interface PolicyPhoto {
@@ -43,6 +45,12 @@ export interface PolicyPhoto {
    * caller only for a viewer holding a souvenir link; absent means no.
    */
   inSouvenir?: boolean;
+  /**
+   * One of the photos of the event's open "photo of the night" vote, or the
+   * closed vote's winner (see `isVotePhoto`). Looked up by the caller only for
+   * a viewer nothing else lets see the photo; absent means no.
+   */
+  inVote?: boolean;
 }
 
 export interface CaptionPhoto extends PolicyPhoto {
@@ -164,6 +172,9 @@ export function canViewPhoto(event: PolicyEvent, photo: PolicyPhoto, viewer: Vie
   if (sharesFor(event, viewer).some((s) => shareShows(s, photo) && (variant !== "original" || s.allowDownload))) return true;
   if (!canEnterEvent(event, viewer) || photo.status === "hidden") return false;
   if (viewer.guestId !== undefined && photo.guestId === viewer.guestId) return true;
+  // The hosts put it to the vote: every guest of the event sees it to vote, as a
+  // still (the vote takes photos only), never the original. Published only.
+  if (photo.inVote === true && photo.status === "visible" && (variant === "thumb" || variant === "display")) return true;
   // A shared album shows the others' visible photos, never their originals: downloading
   // full-size copies of everyone's photos stays the hosts' and gallery links' business.
   return albumShared(event) && photo.status === "visible" && variant !== "original";
@@ -240,6 +251,53 @@ export function guestCaptionStatus(
   if (event.moderation === "pre") return "pending";
   const closed = !event.uploadsOpen || (event.uploadsCloseAt !== null && now >= event.uploadsCloseAt) || (event.endedAt ?? null) !== null;
   return closed ? "pending" : "visible";
+}
+
+/** The instance's side of "find my photos": FACE_SEARCH, and how long prints outlive the event. */
+export interface FaceSearchInstance {
+  enabled: boolean;
+  keepDays: number;
+}
+
+const DAY = 86_400_000;
+
+/** When the prints of an event's photos go: `keepDays` after it ended. Null while it hasn't. */
+export function facePrintsExpireAt(event: Pick<PolicyEvent, "endedAt">, keepDays: number): number | null {
+  return (event.endedAt ?? null) === null ? null : event.endedAt! + keepDays * DAY;
+}
+
+/**
+ * Whether the server computes and keeps prints of this event's photos now:
+ * the instance allows it, the hosts turned it on, guests can ever see each
+ * other's photos (with a private album nobody could find anything but their
+ * own photos: nothing is analysed), and the prints haven't expired. Whenever
+ * this turns false, the prints are deleted (see lib/faces).
+ */
+export function faceIndexing(event: PolicyEvent, instance: FaceSearchInstance, now = Date.now()): boolean {
+  if (!instance.enabled || event.faceSearch !== true || (event.sharedAlbum ?? "off") === "off") return false;
+  const expires = facePrintsExpireAt(event, instance.keepDays);
+  return expires === null || now < expires;
+}
+
+/** Whether guests can look for themselves right now: indexing, and the album shared (with `after`, once the event ended). */
+export function faceSearchOpen(event: PolicyEvent, instance: FaceSearchInstance, now = Date.now()): boolean {
+  return faceIndexing(event, instance, now) && albumShared(event, now);
+}
+
+/**
+ * A search, by a guest of the event: their own session with the event
+ * joined, never the photo booth (a shared kiosk: whoever stands in front of it
+ * isn't its owner), never as an admin or through a gallery link. What it finds
+ * is then filtered by `canViewPhoto` like any other listing, visible photos only.
+ */
+export function canSearchFaces(event: PolicyEvent, viewer: Viewer, instance: FaceSearchInstance, now = Date.now()): boolean {
+  if (viewer.guestId === undefined || !viewer.unlocked.includes(event.id) || viewer.booth) return false;
+  return faceSearchOpen(event, instance, now);
+}
+
+/** A photo a face search may show this guest: visible (never pending, even their own), a photo (not a video), and theirs to see. */
+export function faceResultVisible(event: PolicyEvent, photo: PolicyPhoto, viewer: Viewer): boolean {
+  return photo.status === "visible" && !photo.mediaType && canViewPhoto(event, photo, { ...viewer, admin: undefined, shares: undefined }, "display");
 }
 
 /** Album ZIP: the admin, or a gallery link that allows downloads (its ZIP holds what the link shows). */

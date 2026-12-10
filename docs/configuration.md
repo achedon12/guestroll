@@ -144,7 +144,7 @@ asked to add one (it can wait); once added, the username no longer signs in.
 - Two-step verification lost too? Sign in with a recovery code, or have
   another owner reset it in **Team**.
 | `SESSION_SECRET` | *(generated)* | Key that signs and encrypts cookies, 32+ characters. When empty, one is generated and stored in `DATA_DIR/.session-secret`. Changing it signs everyone out. |
-| `TRUST_PROXY` | `false` | Read the client IP from `X-Forwarded-For` and the host from `X-Forwarded-Host`. Turn it on **only** behind a reverse proxy you control, or rate limits can be dodged with a forged header. |
+| `TRUST_PROXY` | `false` | Read the client IP from `X-Forwarded-For` and the host from `X-Forwarded-Host`. Turn it on **only** behind a reverse proxy you control, or rate limits can be dodged with a forged header. Behind one, do turn it on: without it every guest looks like the same address, and limits per address (uploads, the photo-of-the-night vote, new guest sessions) fall back to looser limits per event. |
 | `SECURE_COOKIES` | `true` in production | Cookies only travel over HTTPS. Set to `false` only to test over plain HTTP on a local network. |
 | `WEBHOOK_ALLOW_PRIVATE` | `false` | Let webhooks reach private, loopback and link-local addresses (a self-hosted ntfy or Home Assistant on your network). Off, a webhook to such an address fails with a message saying so: an owner's webhook can't probe the server's own network or cloud metadata. |
 | `CLOUD_ALLOW_PRIVATE` | `false` | Let the cloud export reach a WebDAV server on your own network (a Nextcloud at home). Off, such an address is refused, like for webhooks. The [photo library sync](photo-library.md) has its own two settings, below. |
@@ -171,7 +171,7 @@ scrape_configs:
 ```
 
 It reports events (total, open), photos by status and their size, guests,
-guestbook messages, the email, webhook and cloud export queues, the photos'
+guestbook messages, photo-of-the-night ballots and bingos, the email, webhook and cloud export queues, the photos'
 disk, the last scheduled backup, the version, memory and uptime. Nothing that
 names an event or a person.
 
@@ -306,6 +306,24 @@ voice note, and the generated session secret.
 
 A failed backup emails the owners and the instance address, and notifies
 webhooks subscribed to *A scheduled backup failed*.
+
+## Find my photos
+
+Lets the hosts turn on a selfie search on their events: a guest takes a selfie
+and sees the album's photos they appear in. Faces are biometric data, so it is
+off unless you allow it here, and then off for each event until its hosts turn
+it on and acknowledge their duties. Everything runs inside the server, offline,
+on `amd64` and `arm64`. See [Security](security.md#find-my-photos).
+
+| Variable | Default | Description |
+|---|---|---|
+| `FACE_SEARCH` | `false` | `true` shows the option in each event's settings. Always off with `DEMO_MODE`. Turning it back off deletes every face description within a minute. |
+| `FACE_SEARCH_KEEP_DAYS` | `7` | Days the photos' face descriptions are kept after an event ends, from 0 to 90. Selfies are never kept. |
+
+Analysing photos takes about 0.15 s of one core per face, in a worker thread
+that holds about 220 MB of memory while it runs and stops after a minute idle.
+The face descriptions live in `DATA_DIR/faces.db`, which backups leave out on
+purpose.
 
 ## Demo
 

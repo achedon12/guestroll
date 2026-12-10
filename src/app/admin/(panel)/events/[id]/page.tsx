@@ -1,7 +1,7 @@
 import { ExternalLink } from "lucide-react";
 import { DeleteEvent } from "@/components/admin/DeleteEvent";
 import { DuplicateEvent } from "@/components/admin/DuplicateEvent";
-import { EventForm, GuestbookPanel, GuestPagePanel, ModerationPanel, SharePanel, SouvenirPanel, StatsPanel } from "@/components/admin/EventPanels";
+import { EventForm, FaceSearchSettings, GamesPanel, GuestbookPanel, GuestPagePanel, ModerationPanel, SharePanel, SouvenirPanel, StatsPanel } from "@/components/admin/EventPanels";
 import { EventTabs } from "@/components/admin/EventTabs";
 import { SettingsOutline } from "@/components/admin/event-form/SettingsOutline";
 import { SettingsSection } from "@/components/admin/settings/SettingsSection";
@@ -31,8 +31,10 @@ import { getStats } from "@/lib/stats";
 import { souvenirState } from "@/lib/souvenir/page";
 import { eventUrl } from "@/lib/urls";
 import { requireEventAdminPage } from "@/lib/auth/guard";
+import { gamesState } from "@/lib/games";
+import { faceStatus } from "@/lib/faces";
 
-const TABS = ["photos", "guestbook", "stats", "souvenir", "share", "page", "settings"] as const;
+const TABS = ["photos", "guestbook", "games", "stats", "souvenir", "share", "page", "settings"] as const;
 type Tab = (typeof TABS)[number];
 
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string }> };
@@ -50,7 +52,7 @@ export default async function EventPage({ params, searchParams }: Props) {
   const url = await eventUrl(event.slug);
   // Each tab computes what it shows; the badge only needs the pending count.
   const pending = countPending(event.id);
-  const spots = tab === "photos" || tab === "stats" || tab === "share" ? listSpots(event.id) : [];
+  const spots = tab === "photos" || tab === "stats" || tab === "share" || tab === "games" ? listSpots(event.id) : [];
   // The "No place" line of the photo filter and the stats, once the event has places.
   const unplaced = spots.length > 0 && tab !== "share" ? countUnplaced(event.id) : 0;
   const support = tab === "share" ? supportLinks(config.support) : [];
@@ -100,6 +102,7 @@ export default async function EventPage({ params, searchParams }: Props) {
 
       {tab === "photos" && <ModerationPanel eventId={event.id} pendingCount={pending} challenges={event.challenges} spots={spots} unplaced={unplaced} moments={momentOptions} />}
       {tab === "guestbook" && <GuestbookPanel eventId={event.id} locale={locale} moments={momentOptions} />}
+      {tab === "games" && <GamesPanel eventId={event.id} initial={gamesState(row)} hasPlaces={spots.length > 0} />}
       {tab === "stats" && <StatsPanel stats={getStats(event.id)} locale={locale} challenges={event.challenges} spots={spots} unplaced={unplaced} hearts={event.sharedAlbum !== "off" && event.guestReactions} />}
       {tab === "souvenir" && <SouvenirPanel eventId={event.id} baseUrl={url.slice(0, url.indexOf("/e/"))} initial={souvenirState(row, { admin: admin.scope })} />}
       {tab === "share" && (
@@ -130,6 +133,8 @@ export default async function EventPage({ params, searchParams }: Props) {
               { id: "guestbook", label: t("guestbook.title") },
               { id: "after", label: t("admin.form.sectionAfter") },
               { id: "moments", label: t("admin.moments.title") },
+              // Only where the instance allows it (FACE_SEARCH): elsewhere it would be a setting that does nothing.
+              ...(config.faceSearch.enabled ? [{ id: "faces", label: t("faces.admin.title") }] : []),
               ...(admin.role === "owner"
                 ? [
                     { id: "duplicate", label: t("admin.duplicate.title") },
@@ -144,6 +149,11 @@ export default async function EventPage({ params, searchParams }: Props) {
             <SettingsSection id="moments" title={t("admin.moments.title")} description={t("admin.moments.sectionHint")}>
               <MomentsEditor eventId={event.id} eventDate={event.eventDate} initial={momentsStateFor(row)} />
             </SettingsSection>
+            {config.faceSearch.enabled && (
+            <SettingsSection id="faces" title={t("faces.admin.title")} description={t("faces.admin.description")}>
+              <FaceSearchSettings eventId={event.id} eventName={event.name} initial={faceStatus(row)} />
+            </SettingsSection>
+            )}
             {admin.role === "owner" && (
               <>
                 <SettingsSection id="duplicate" title={t("admin.duplicate.title")} description={t("admin.duplicate.sectionHint")}>

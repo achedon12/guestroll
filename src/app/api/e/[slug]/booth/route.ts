@@ -19,7 +19,8 @@ export async function POST(request: Request, { params }: RouteContext<"/api/e/[s
   if (!boothKeyMatches(event, key)) return apiError("forbidden");
 
   const session = await getGuestSession();
-  ensureGuestId(session);
+  const minted = ensureGuestId(session, request, event.id);
+  if (typeof minted !== "string") return rateLimited(minted.retryAfterMs);
   session.unlocked = [...new Set([...(session.unlocked ?? []), event.id])].slice(-50);
   rememberBooth(session, event.id, key as string);
   await session.save();

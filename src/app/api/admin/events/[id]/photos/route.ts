@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { BULK_CHUNK, SELECT_MAX } from "@/lib/constants";
 import { apiError, readJson, requireEventAdmin } from "@/lib/http";
+import { kickFaceIndexing } from "@/lib/faces";
 import { changePhotoStatus, countPhotosByFilter, countPhotosBySpot, countPhotosByMoment, deletePhotos, listPhotoIds, listPhotos, setFavorite, setPhotoStatus, toPhotoDto, eventBlurThreshold } from "@/lib/photos";
 import { withReactions } from "@/lib/reactions";
 import { eventMomentRanges, momentCondition } from "@/lib/eventMoments";
@@ -92,9 +93,13 @@ export async function POST(request: Request, { params }: Context) {
   if (ids.length === 0) return apiError("bad_request", { ids: "required" });
 
   switch (body?.action) {
-    case "approve":
+    case "approve": {
       // `captionsApproved`: the photos whose caption went along (the words the hosts saw).
-      return NextResponse.json(changePhotoStatus(ids, event.id, "visible", seenCaptions(body.captions, ids)));
+      const result = changePhotoStatus(ids, event.id, "visible", seenCaptions(body.captions, ids));
+      // Visible now: "find my photos" may cover them, when the event has it on.
+      if (event.faceSearch) kickFaceIndexing();
+      return NextResponse.json(result);
+    }
     case "hide":
       return NextResponse.json({ changed: setPhotoStatus(ids, event.id, "hidden") });
     case "delete":

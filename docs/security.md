@@ -72,6 +72,15 @@ formula (`=`, `+`, `-`, `@`) is kept as text.
   event's hosts get them. Re-encoded on upload (no metadata), `private`
   caching, never a file under `public/`.
 - **Optional access code** per event, hashed with bcrypt.
+- **Live games show names and counts, not photos**, with one exception the
+  hosts make on purpose: the photos they put to a "photo of the night" vote
+  (published ones, never videos) are shown to every guest of the event, as
+  thumbnails, while the vote is open, then only the winner. Never the
+  originals, and nothing once the game is off or reset. The vote never records
+  who voted for what: a keyed hash (HMAC with the session secret) of the vote
+  and the guest session stops a second ballot, and the choice only adds one to
+  the photo's count, in another table. Guests without a name never appear on
+  the leaderboard. Everything counts published photos only.
 - **Guests can take their photos back**, at any time, even after the event:
   deleting one removes its files, from the album, the gallery links and the
   wall. Only the browser that sent it can (same guest cookie).
@@ -203,6 +212,165 @@ Copies of an event's photos to the hosts' Immich or Nextcloud (see
   from `SESSION_SECRET`), so the hosts can read it again in the *Souvenir*
   tab; it is never sent to webhooks. Changing `SESSION_SECRET` makes it
   unreadable (the link still works with the password the guests have).
+
+## Find my photos
+
+A guest takes a selfie and sees the album's photos they appear in. Recognising
+people from their face is processing of **biometric data** (GDPR article 9):
+it needs the explicit consent of the people concerned, and the hosts who turn
+it on are responsible for it. Guestroll is built so that this is the only
+thing they have to bring.
+
+**Off unless two people turn it on.**
+
+- The server's administrator first allows it on the instance with
+  `FACE_SEARCH=true` (off by default, and always off in a public demo).
+- Then the hosts turn it on per event, in the event's settings. Before it
+  turns on they see what they take on (informing the guests, relying on their
+  explicit consent, leaving out those who object, answering requests) and
+  must tick a box saying they did. The server refuses the switch without that
+  acknowledgement.
+- It is not part of the event form, so saving the form, an update or
+  duplicating an event never turns it on. Existing events stay off.
+
+**The guest's consent.**
+
+- The guest page shows an optional card; nothing is analysed until a guest
+  opens it.
+- The dialog says, before anything happens:
+  - what is done and where (on this server only);
+  - that the selfie and its description are not kept;
+  - when the photos' face data is deleted;
+  - that saying no changes nothing else.
+- The consent box is never ticked in advance. Without it the camera doesn't
+  open, and the server refuses a search whose form doesn't carry the consent
+  (`consent=yes`), whatever the client.
+- Refusing, closing the dialog or never opening it sends nothing and changes
+  nothing: the album, the camera and every other feature work the same.
+- Consent is given for one search. There is nothing to withdraw afterwards
+  because nothing about the guest is kept.
+
+**The selfie is never stored.**
+
+- It is read into memory, its one face is turned into a print (128 numbers)
+  and compared with the event's prints. Then the image buffer is overwritten
+  with zeros, and the print too once the comparison is done.
+- It never touches the disk, the photo storage, the logs or any queue. Only
+  the matching photos' identifiers go back to the guest, never the prints or
+  how close they were.
+- Keeping it any longer would serve nothing: a new search takes a new selfie.
+
+**The photos' face prints.**
+
+- They are kept in a separate SQLite file, `DATA_DIR/faces.db`:
+  - file mode 0600;
+  - SQLite's `secure_delete` on, so deleted prints are overwritten rather than
+    left in free pages;
+  - no write-ahead log.
+- It is never part of a backup (the backup holds `guestroll.db` and the
+  uploads only), the ZIP exports, gallery links, webhooks or any API answer.
+  A restore deletes it: the restored photos are analysed again only for the
+  events that still have the search on.
+- A print says which photo it comes from, nothing about the guest who took it.
+- They are deleted:
+  - when the hosts turn the search off for the event (at once);
+  - when the instance's `FACE_SEARCH` is turned off (at the next start, or the
+    next minute);
+  - `FACE_SEARCH_KEEP_DAYS` days after the event ends (7 by default, from 0 to
+    90);
+  - with the event, and when the album stops being shared;
+  - with a photo when it is hidden, deleted or goes back to pending.
+
+  The checks run every minute. When no event has prints left, the file itself
+  is deleted.
+
+**What is analysed.**
+
+- Only photos the guests can already see in the shared album: approved
+  ones, never pending or hidden ones, never videos.
+- With the album not shared (the default), nothing is analysed: a guest
+  could only find their own photos.
+- Photos sent before the hosts turned the search on are only analysed if the
+  hosts ask (*Analyse them too*): the information given to guests can then
+  cover them.
+- A search only answers with photos that the guest's own album view would
+  show at that moment, through the same access checks. Pending, hidden,
+  another event's photos and videos never come back.
+
+**Who can search.** Only a guest who joined the event, on their own device:
+
+- the access code applies;
+- the photo booth can't search (a shared kiosk);
+- admin sessions and gallery links can't search either;
+- the request must come from the album's own page (same-origin check).
+
+**Limits against enumeration.** A search costs a selfie that the server finds
+exactly one clear, frontal face in, large enough (80 px or more). A picture of
+a group is refused (`several_faces`). The searches are limited:
+
+| Limit | Value |
+|---|---|
+| Per guest | 5 per 10 minutes |
+| Per IP | 20 per 10 minutes |
+| Per event | 60 per 10 minutes |
+
+At most 200 photos come back.
+
+**A cautious threshold.** Two faces count as the same person above a cosine
+similarity of 0.5. OpenCV recommends 0.363 for this model; Guestroll's is
+stricter, missing a photo rather than showing someone else's. On the test
+portraits:
+
+- the same person years apart scores 0.62 to 0.83;
+- different people score 0.32 at most.
+
+Faces narrower than 40 px in the photo (resized to 1600 px) and unsure
+detections are left out: too small to tell.
+
+**The models.** Everything runs inside the server, offline. Both models ship
+in the image (`assets/faces`, with their licences), and nothing is downloaded
+at run time.
+
+| Part | What | Licence | Size |
+|---|---|---|---|
+| Detector | YuNet (OpenCV Zoo, 2026 release) | MIT | 0.2 MB |
+| Face prints | SFace, int8 (OpenCV Zoo) | Apache 2.0 | 9.9 MB |
+| Runtime | onnxruntime-web, WebAssembly build | MIT | 15 MB |
+
+Both models allow commercial use and redistribution. They were trained on
+public research datasets (WIDER FACE for YuNet; CASIA-WebFace and MS-Celeb-1M
+for SFace), whose own terms cover the datasets themselves, not the published
+weights.
+
+The WebAssembly build is the same file on `amd64` and `arm64`, glibc and musl
+(the image is Alpine), with no native binary to compile.
+
+Options that were not kept:
+
+- InsightFace's ArcFace models: weights for non-commercial research only.
+- dlib's face recognition: one of its required models (68 landmarks) is
+  non-commercial.
+- face-api.js: unmaintained, and tied to TensorFlow.js.
+- onnxruntime-node: native binaries for glibc only, so not the Alpine image.
+
+**Cost.** The image grows by about 25 MB. The models run in a worker thread,
+one photo at a time, behind a bounded queue (24 waiting; a search goes before
+indexing, and past the limit a search gets a 429). The worker stops after a
+minute without work, which frees its memory.
+
+Measured on one core of a recent laptop (x86-64, 2025), Node.js 22:
+
+| Step | Time |
+|---|---|
+| Loading both models | 0.3 s, once per worker |
+| Finding faces in a photo | about 25 ms |
+| One face's print | about 150 ms |
+| A photo of 4 people | about 0.65 s |
+| A search | under 0.5 s |
+
+The worker with both models loaded adds about 220 MB of memory while it runs.
+Photos are analysed in the background, one at a time, right after each upload
+or approval and every minute, never holding up an upload.
 
 ## Updates
 
@@ -504,6 +672,9 @@ deleted by a check: **Keep the best** hides the other photos of a group.
 | Uploads | 30 per minute per guest, 300 per event, 120 per address (behind `TRUST_PROXY`), plus the per-guest quota |
 | Guestbook | 10 messages per minute per guest, 60 per event, 30 per address (behind `TRUST_PROXY`) |
 | Hearts | 60 per minute per guest, 1,200 per event, 240 per address (behind `TRUST_PROXY`) |
+| Photo-of-the-night ballots | 5 per minute per guest, then, counted on accepted ballots only: 600 per event, and 60 per address (behind `TRUST_PROXY`) or 300 per event without it; on top of one ballot per guest session and the voting rule below |
+| New guest sessions (joining, or any first request that makes one) | 60 per minute per address (behind `TRUST_PROXY`), 1,000 per event; a guest who already has a session is never counted |
+| Guest name | 20 changes per minute per guest |
 | Captions | 20 changes per minute per guest, 400 per event, 80 per address (behind `TRUST_PROXY`); one sent with a photo counts with the upload |
 | Gallery link password | 10 attempts per minute per IP and link |
 | Test email | 5 per minute |
@@ -525,9 +696,32 @@ script can add hearts up to the per-event ceiling, 1,200 a minute: counts can be
 inflated, nothing else (no photo is shown, hidden or exposed). With
 `TRUST_PROXY`, a venue where every phone goes out through one address (one Wi-Fi
 behind NAT) shares the 240 a minute of that address, which a real crowd tapping
-hearts stays well under. Joining has no limit of its own: it would not lower
-that ceiling, and could hold up real guests arriving together. An access code
-keeps strangers from joining at all.
+hearts stays well under. New guest sessions are limited wherever one is made
+(joining, naming oneself, a first upload...): 60 a minute per address behind
+`TRUST_PROXY`, and 1,000 per event, far above a crowd arriving together so
+that a script can't lock the real guests out. That barely lowers the hearts
+ceiling. An access code keeps strangers from joining at all.
+
+The photo-of-the-night vote can't be stuffed the same way. One ballot per guest
+session is enforced by the database, and a session is a cookie, so the guest
+cookie records when the session was made (sealed, like the rest of it) and only
+a session made **before the vote opened** may vote. A session made later votes
+once it is ten minutes old and has sent the event a photo: real guests arriving
+late still get a say, while a script dropping its cookie for a fresh one has to
+wait ten minutes and get a real image accepted, under the upload limits, for
+each extra ballot. Cookies from before sessions were dated count as made before
+the vote. What remains is a script that piles up sessions before the vote
+opens, under the limit on new sessions above. Ballots are checked first (a
+known photo, a session allowed to vote) and only accepted ones count against
+the shared limits: 600 a minute per event, and 60 per address behind
+`TRUST_PROXY` or 300 per event without it. A flood of refused requests spends
+nothing a real guest needs. Without `TRUST_PROXY` the app can't tell addresses
+apart, so the rule on who may vote does the real work there; **behind a
+reverse proxy, set `TRUST_PROXY=true`** for limits per address that hold. At
+worst a script tilts a party game, nothing more: the hosts see the tally grow
+and close the vote; an access code keeps strangers out.
+There is no ceiling on voters tied to the number of guests: a guest is a
+cookie, so that count is no harder to inflate than the ballots.
 
 The per-event ceiling on wrong codes is a deliberate trade-off: someone flooding
 wrong codes can make real guests wait up to a minute, but can't brute-force a

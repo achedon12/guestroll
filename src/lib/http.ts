@@ -25,7 +25,14 @@ export type ErrorCode =
   | "reactions_off"
   | "captions_off"
   | "caption_locked"
-  | "caption_changed";
+  | "caption_changed"
+  | "games_off"
+  | "vote_closed"
+  | "already_voted"
+  | "vote_not_eligible"
+  | "face_search_off"
+  | "no_face"
+  | "several_faces";
 
 const STATUS: Record<ErrorCode, number> = {
   bad_request: 400,
@@ -46,6 +53,13 @@ const STATUS: Record<ErrorCode, number> = {
   captions_off: 403,
   caption_locked: 403,
   caption_changed: 409,
+  games_off: 403,
+  vote_closed: 409,
+  already_voted: 409,
+  vote_not_eligible: 403,
+  face_search_off: 403,
+  no_face: 422,
+  several_faces: 422,
 };
 
 /** Error bodies carry a stable `code` the UI translates; `details` is for field errors. */

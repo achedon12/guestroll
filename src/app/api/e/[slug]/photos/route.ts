@@ -5,6 +5,7 @@ import { ensureGuestId, getGuestSession } from "@/lib/auth/session";
 import { getViewer } from "@/lib/auth/viewer";
 import { config } from "@/lib/config";
 import { getEventBySlug } from "@/lib/events";
+import { kickFaceIndexing } from "@/lib/faces";
 import { apiError, rateLimited } from "@/lib/http";
 import { ImageQueueFullError, InvalidImageError, processPhoto, type ProcessedPhoto } from "@/lib/images/process";
 import {
@@ -81,7 +82,8 @@ export async function POST(
 
   const session = await getGuestSession();
   const isNewGuest = !session.guestId;
-  const guestId = ensureGuestId(session);
+  const guestId = ensureGuestId(session, request, event.id);
+  if (typeof guestId !== "string") return rateLimited(guestId.retryAfterMs);
   // Persist the id now: early returns below must not leave the browser without one.
   if (isNewGuest) await session.save();
   const viewer = { ...(await getViewer()), guestId, booth: boothDevice(event, session) };
@@ -342,6 +344,7 @@ async function created(inserted: { photo: PhotoRow; created: boolean }, writtenI
     return alreadyStored(inserted.photo, viewer, event);
   }
   track("upload", event.id, guestId);
+  if (event.faceSearch && inserted.photo.status === "visible" && !inserted.photo.mediaType) kickFaceIndexing();
   // The nudity check runs after the answer, in the background (lib/moderation/queue.ts).
   if (inserted.photo.nudityCheck === "queued") void runNudityQueue().catch((error) => console.error("[moderation]", error));
   return NextResponse.json({ photo: toPhotoDto(inserted.photo, asUploader(viewer), undefined, event) }, { status: 201 });

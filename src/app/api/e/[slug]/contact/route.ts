@@ -3,7 +3,7 @@ import { ensureGuestId, getGuestSession } from "@/lib/auth/session";
 import { getViewer } from "@/lib/auth/viewer";
 import { deleteGuestContact, parseEmail, saveGuestContact } from "@/lib/contacts";
 import { getEventBySlug } from "@/lib/events";
-import { apiError, readJson } from "@/lib/http";
+import { apiError, rateLimited, readJson } from "@/lib/http";
 import { getLocale } from "@/lib/i18n/server";
 import { canEnterEvent } from "@/lib/policy";
 import { isSameOrigin } from "@/lib/security/request";
@@ -26,7 +26,8 @@ export async function POST(request: Request, { params }: Context) {
   const email = parseEmail(body?.email);
   if (!email) return apiError("bad_request", { email: "invalid" });
   const session = await getGuestSession();
-  const guestId = ensureGuestId(session);
+  const guestId = ensureGuestId(session, request, event.id);
+  if (typeof guestId !== "string") return rateLimited(guestId.retryAfterMs);
   await session.save();
   saveGuestContact(event.id, guestId, email, await getLocale(event.defaultLocale));
   return NextResponse.json({ email });

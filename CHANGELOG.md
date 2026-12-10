@@ -29,8 +29,33 @@ always run on their own at startup; take a backup first all the same
 - The image is about 11 MB larger (TensorFlow.js and the model). The nudity
   check takes about 150 MB of memory while it runs, only on events that use
   it; set `NUDITY_DETECTION=false` on a device short of memory.
+- New guest sessions are limited wherever one is made: 60 a minute per
+  address behind `TRUST_PROXY`, 1,000 per event. A guest can change their
+  name 20 times a minute.
 
 ### Added
+
+- **Find my photos.** A guest takes a selfie and sees the shared album's
+  photos they appear in. Faces are biometric data, so it is off unless the
+  server allows it (`FACE_SEARCH=true`) and the hosts turn it on for an event.
+  Before it turns on, the hosts read what they take on (informing their
+  guests, relying on their explicit consent) and tick a box saying so; the
+  section then gives them an information text to share, in five languages.
+  - **Guests.** A consent box they tick themselves, never in advance, comes
+    before the selfie. Saying no changes nothing else.
+  - **Selfies.** Analysed in memory and never stored.
+  - **Face data.** The faces' descriptions are kept apart from the album
+    (`DATA_DIR/faces.db`), never in backups, ZIPs or the API, and deleted
+    `FACE_SEARCH_KEEP_DAYS` days after the event (7 by default), when the
+    hosts turn it off, or when a photo is hidden.
+  - **Local.** Everything runs on the server, offline, on `amd64` and
+    `arm64`, with two openly licensed models (YuNet, MIT; SFace,
+    Apache 2.0); the image grows by about 25 MB.
+  - **Results.** Only approved photos the guest may already see come back.
+    The match is cautious, and searches are rate limited.
+  - **Earlier photos.** Photos sent before the search was turned on are
+    analysed only when the hosts ask. See
+    [Security](docs/security.md#find-my-photos).
 
 - **Photo library sync: send an event's photos to Immich or Nextcloud.**
   Owners set up an Immich server (address and API key) and a Nextcloud or any
@@ -89,6 +114,29 @@ always run on their own at startup; take a backup first all the same
   backups. Fonts are served by the instance, never by a font service, and
   only downloaded when a page uses them; the guest page sends no more
   JavaScript than before.
+- **Live games**, in a new **Games** tab of each event, every one off until
+  the hosts turn it on (events made before the update don't change):
+  - **Challenge leaderboard**: guests, and tables when the event has a QR code
+    per table, ranked by the challenges they answered with a published photo
+    (each counts once per guest). On the live wall, and on the guests' page if
+    the hosts want. Guests who gave no name are left out of the guests'
+    ranking; their photos still count for their table.
+  - **Photo bingo**: each guest gets their own 3 × 3 or 4 × 4 grid of the
+    event's challenges, filled as their photos are published; a full line is
+    a bingo, lit up once on their phone and announced on the wall, with their
+    name or as "a guest".
+  - **Photo of the night**: the hosts put 2 to 12 photos to the vote (their
+    favorites, the most loved, or picked by hand). Guests vote once per guest
+    session on their phone, the wall shows the results live, and the winner
+    shows on the wall and to every guest once the hosts close the vote. Who
+    voted for what is never recorded. Only guest sessions made before the
+    vote opened may vote, or later ones once ten minutes old and with a photo
+    sent, so a new cookie is no new ballot. Rate limited per guest, per event
+    and per address (a lower per-event limit without `TRUST_PROXY`), counting
+    accepted ballots only.
+  - The wall gives the games a slide now and then in every layout. Every game
+    counts published photos only, and can be reset without deleting a photo.
+- `/api/metrics` reports `guestroll_game_ballots` and `guestroll_game_bingos`.
 
 - **Moments**: in **Settings → Programme**, list the moments of the event
   (ceremony, cocktail, dinner, party: a name, a start and an optional end)

@@ -34,6 +34,8 @@ describe("Prometheus metrics", () => {
     expect(text).toContain('guestroll_photos{status="hidden"} 0\n');
     expect(text).toContain("guestroll_photos_bytes 300\n");
     expect(text).toContain("guestroll_guests 2\n");
+    expect(text).toContain("guestroll_game_ballots 0\n");
+    expect(text).toContain("guestroll_game_bingos 0\n");
     expect(text).toMatch(/guestroll_info\{version="\d+\.\d+\.\d+"\} 1/);
     // Nothing that names an event: those are the hosts' data.
     expect(text).not.toContain("Open");

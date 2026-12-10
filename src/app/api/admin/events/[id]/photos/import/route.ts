@@ -3,6 +3,7 @@ import { config } from "@/lib/config";
 import { apiError, rateLimited, requireEventAdmin } from "@/lib/http";
 import { ImageQueueFullError, InvalidImageError, processPhoto } from "@/lib/images/process";
 import { insertPhoto, toPhotoDto } from "@/lib/photos";
+import { kickFaceIndexing } from "@/lib/faces";
 import { runNudityQueue } from "@/lib/moderation/queue";
 import { newId } from "@/lib/security/ids";
 import { BodyTooLargeError, readBodyCapped } from "@/lib/security/request";
@@ -58,6 +59,7 @@ export async function POST(request: Request, { params }: RouteContext<"/api/admi
       moderate: event,
       trusted: true,
     });
+    if (event.faceSearch) kickFaceIndexing();
     if (photo.nudityCheck === "queued") void runNudityQueue().catch((error) => console.error("[moderation]", error));
     return NextResponse.json({ photo: toPhotoDto(photo, { admin: admin.scope }) }, { status: 201 });
   } catch (error) {

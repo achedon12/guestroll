@@ -3,6 +3,8 @@ import { cookies } from "next/headers";
 import { getIronSession, type SessionOptions } from "iron-session";
 import { config } from "@/lib/config";
 import { newId } from "@/lib/security/ids";
+import { limiters } from "@/lib/security/limiters";
+import { clientIp } from "@/lib/security/request";
 import { sessionSecret } from "./secret";
 
 export interface AdminSession {
@@ -27,6 +29,12 @@ export interface GuestSession {
   booths?: Record<string, string>;
   /** Ids of the places (tables) whose QR code this phone scanned last, one per event, most recent last; see `rememberSpot`. */
   spots?: string[];
+  /**
+   * When this guest id was minted (epoch ms). Absent on cookies made before it
+   * was recorded. A "photo of the night" vote asks for a session that already
+   * existed when it opened (see `voteEligibility`).
+   */
+  since?: number;
 }
 
 export interface ShareSession {
@@ -77,8 +85,28 @@ export async function getShareSession() {
   return getIronSession<ShareSession>(await cookies(), options("gr_share", GUEST_TTL_SECONDS));
 }
 
-/** Returns the guest id, minting one on first visit. Callers must `save()` the session. */
-export function ensureGuestId(session: GuestSession): string {
-  session.guestId ??= newId();
+/**
+ * Returns the guest id, minting one on first visit; callers must `save()` the
+ * session. Every guest session is made here, whichever route asks, so this is
+ * where new ones are limited: a guest gets one, a script dropping its cookie
+ * asks again and again. `{ retryAfterMs }` past 60 new sessions a minute from
+ * one address (behind TRUST_PROXY), or 1,000 for the event: far above what a
+ * crowd arriving together needs, and only spent on a session actually made.
+ * An existing session never counts.
+ */
+export function ensureGuestId(session: GuestSession, request: Request, eventId: string): string | { retryAfterMs: number } {
+  if (session.guestId) return session.guestId;
+  const ip = clientIp(request);
+  if (ip !== "direct") {
+    const mine = limiters.newGuestPerIp.consume(ip);
+    if (!mine.allowed) return { retryAfterMs: mine.retryAfterMs };
+  }
+  const shared = limiters.newGuestPerEvent.consume(eventId);
+  if (!shared.allowed) {
+    if (ip !== "direct") limiters.newGuestPerIp.refund(ip);
+    return { retryAfterMs: shared.retryAfterMs };
+  }
+  session.guestId = newId();
+  session.since = Date.now();
   return session.guestId;
 }
