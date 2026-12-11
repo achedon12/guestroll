@@ -266,8 +266,8 @@ const it: Strings<MailMessages> = {
     linkLabel: "Inviato agli ospiti a fine evento",
   },
   souvenir: {
-    subject: "Grazie per «{event}»: il tuo album ricordo",
-    title: "Grazie per «{event}».",
+    subject: "Il tuo album ricordo di «{event}»",
+    title: "Grazie per aver partecipato a «{event}».",
     body: "Gli organizzatori hanno scelto le foto più belle della giornata e le hanno raccolte per te in un album.",
     fromHosts: "Due parole dagli organizzatori:",
     cta: "Apri l'album ricordo",
@@ -299,8 +299,8 @@ const it: Strings<MailMessages> = {
   },
   failedLogins: {
     subject: "{app}: {count} tentativi di accesso falliti",
-    title: "Qualcuno sta provando password admin.",
-    body: "Negli ultimi 15 minuti sono state inserite {count} password admin errate. Se non sei stato tu, verifica che la password sia lunga e unica; i tentativi sono limitati.",
+    title: "Qualcuno sta provando a indovinare la password.",
+    body: "Negli ultimi 15 minuti sono state inserite {count} password admin errate. Se non l'hai fatto tu, verifica che la password sia lunga e unica; i tentativi sono limitati.",
     cta: "Apri l'admin",
   },
   notice: {
@@ -342,15 +342,15 @@ const it: Strings<MailMessages> = {
   confirmEmail: {
     subject: "Conferma il tuo indirizzo di accesso a {app}",
     title: "Conferma il nuovo indirizzo",
-    body: "Il tuo account di amministrazione di {app} ha chiesto di accedere d'ora in poi con {email}. Apri il link per confermare: fino ad allora non cambia nulla.",
+    body: "Dal tuo account di amministrazione di {app} è stato chiesto di accedere d'ora in poi con {email}. Apri il link per confermare: fino ad allora non cambia nulla.",
     cta: "Conferma questo indirizzo",
     expires: "Questo link funziona una volta, fino al {date}. Se non l'hai chiesto tu, ignora questa e-mail.",
   },
   emailChange: {
     subject: "{app}: è stato chiesto un nuovo indirizzo di accesso",
     title: "Il tuo indirizzo di accesso potrebbe cambiare",
-    body: "Il tuo account di amministrazione di {app} ha chiesto di accedere con {email} invece di questo indirizzo. Cambia solo quando viene aperto il link inviato a {email}.",
-    warning: "Se non sei stato tu, accedi e cambia la password: chi l'ha chiesto aveva la tua sessione aperta.",
+    body: "Dal tuo account di amministrazione di {app} è stato chiesto di accedere con {email} invece di questo indirizzo. Cambia solo quando viene aperto il link inviato a {email}.",
+    warning: "Se non l'hai fatto tu, accedi e cambia la password: chi l'ha chiesto aveva la tua sessione aperta.",
     cta: "Apri l'amministrazione",
   },
   update: {
