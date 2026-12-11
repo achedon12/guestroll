@@ -14,5 +14,5 @@ export function compareVersions(a: string, b: string): number {
   }
   if (x.pre && !y.pre) return -1;
   if (!x.pre && y.pre) return 1;
-  return (x.pre ?? "").localeCompare(y.pre ?? "");
+  return (x.pre ?? "").localeCompare(y.pre ?? "", undefined, { numeric: true });
 }
