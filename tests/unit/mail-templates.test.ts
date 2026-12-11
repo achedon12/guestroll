@@ -74,9 +74,27 @@ describe("email templates", () => {
     });
     expect(text).toContain("Photos: 120");
     expect(text).toContain("Waiting for approval: 4");
-    expect(text).toContain("- Léa: 18");
+    expect(text).toContain("Most photos\n- Léa: 18");
     expect(text).not.toContain("- : 9");
     expect(text).toContain("Guests who received a gallery link: 12.");
+  });
+
+  it("leaves out the top photographers heading when nobody signed their photos", () => {
+    const { text, html } = summaryMail({
+      app: "Guestroll",
+      locale: "en",
+      event: "Party",
+      accent: "#ffc72c",
+      url: "https://x.test/admin/events/1",
+      photos: 3,
+      guests: 2,
+      pending: 0,
+      views: 5,
+      topGuests: [{ name: "", photos: 3 }],
+      galleryRecipients: 0,
+    });
+    expect(text).not.toContain("Most photos");
+    expect(html).not.toContain("Most photos");
   });
 });
 

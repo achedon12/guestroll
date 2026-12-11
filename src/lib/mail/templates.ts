@@ -27,6 +27,8 @@ interface Block {
   paragraphs: string[];
   rows?: [string, string][];
   list?: string[];
+  /** A small heading above the list ("Most photos"). */
+  listTitle?: string;
   cta?: { label: string; url: string };
   /** A value the reader must copy (the gallery password): shown in its own box. */
   secret?: { label: string; value: string };
@@ -48,8 +50,9 @@ function layout(block: Block, opts: { app: string; accent: string; footer: strin
         )
         .join("")}</table>`
     : "";
+  const listTitle = block.list?.length && block.listTitle ? `<p style="margin:0 0 6px;font-size:14px;color:#63676b">${esc(block.listTitle)}</p>` : "";
   const list = block.list?.length
-    ? `<ul style="margin:0 0 16px;padding-left:20px;color:#45484c;font-size:15px;line-height:1.6">${block.list.map((li) => `<li>${esc(li)}</li>`).join("")}</ul>`
+    ? `${listTitle}<ul style="margin:0 0 16px;padding-left:20px;color:#45484c;font-size:15px;line-height:1.6">${block.list.map((li) => `<li>${esc(li)}</li>`).join("")}</ul>`
     : "";
   // Any accent is allowed: the button's text (and, for a few mid-tones, its colour) must still read at 4.5:1.
   const button = readableButton(accent);
@@ -85,7 +88,7 @@ ${block.paragraphs.map(p).join("")}${quote}${rows}${list}${cta}${secret}${notes}
     ...block.paragraphs,
     ...(block.quote ? ["", block.quote.label, block.quote.text] : []),
     ...(block.rows?.length ? ["", ...block.rows.map(([k, v]) => `${k}: ${v}`)] : []),
-    ...(block.list?.length ? ["", ...block.list.map((li) => `- ${li}`)] : []),
+    ...(block.list?.length ? ["", ...(block.listTitle ? [block.listTitle] : []), ...block.list.map((li) => `- ${li}`)] : []),
     ...(block.cta ? ["", `${block.cta.label}: ${block.cta.url}`] : []),
     ...(block.secret ? ["", `${block.secret.label} ${block.secret.value}`] : []),
     ...(block.notes?.length ? ["", ...block.notes] : []),
@@ -201,6 +204,7 @@ export function summaryMail(
         ...(c.messages ? ([[m.summary.messages, String(c.messages)]] as [string, string][]) : []),
       ],
       list: top.length ? top.map((g) => `${g.name}: ${g.photos}`) : undefined,
+      listTitle: m.summary.topGuests,
       cta: { label: m.summary.cta, url: c.url },
       secret: c.gallery ? { label: fill(m.summary.galleryPassword, { url: c.gallery.url }), value: c.gallery.password } : undefined,
       notes: [
