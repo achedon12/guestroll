@@ -36,6 +36,11 @@ code are all welcome.
   and `de`; machine translation is fine as a start, say so in the PR.
 - **Tokens, not colors.** Use `bg-surface`, `text-ink-muted`… so light and
   dark themes both work.
+- **No mention of AI tools in the history.** You may use any tool you like, but
+  commits, pull request descriptions and code comments don't name them: no
+  `Co-Authored-By` trailer for an assistant, no "Generated with…" line. If a
+  tool added one, amend the commit (`git commit --amend`, then
+  `git push --force-with-lease`) and edit the description.
 
 By contributing, you agree that your contributions are licensed under the
 [MIT License](LICENSE) and that you follow the [code of conduct](CODE_OF_CONDUCT.md).
