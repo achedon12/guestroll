@@ -11,6 +11,17 @@ always run on their own at startup; take a backup first all the same
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-11
+
+### Fixed
+
+- **The Spanish translation reads naturally in Latin America**: the guest
+  page, the gallery and the emails now use neutral wording ("video",
+  "celular", "Vence el" instead of Spain-only forms), awkward sentences were
+  rephrased, and the "vivid" filter is now called "Vívido" instead of "Vivo"
+  ("alive"). Thanks to @gardemia-desing
+  ([#78](https://github.com/achedon12/guestroll/pull/78)).
+
 ## [1.0.0] - 2026-12-10
 
 The first stable release. From now on, what is listed in the
@@ -1061,7 +1072,8 @@ First release.
 - English, French, Italian and Spanish; light and dark themes.
 - One multi-arch Docker image with a `/data` volume.
 
-[Unreleased]: https://github.com/achedon12/guestroll/compare/v1.0.0...develop
+[Unreleased]: https://github.com/achedon12/guestroll/compare/v1.0.1...develop
+[1.0.1]: https://github.com/achedon12/guestroll/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/achedon12/guestroll/compare/v0.11.0...v1.0.0
 [0.11.0]: https://github.com/achedon12/guestroll/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/achedon12/guestroll/compare/v0.9.0...v0.10.0
