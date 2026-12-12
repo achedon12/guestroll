@@ -248,7 +248,8 @@ const en = {
       totalOther: "hearts from guests",
     },
     stats: {
-      noUploads: "No uploads yet.", noTopGuests: "Nobody has sent a photo yet.",
+      noUploads: "No uploads yet.",
+      noTopGuests: "Nobody has sent a photo yet.",
       table: "Show as a table",
       when: "When",
     },
@@ -2177,7 +2178,8 @@ const fr: DeepPartialStrings<Messages> = {
       totalOther: "cœurs des invités",
     },
     stats: {
-      noUploads: "Aucun envoi pour l'instant.", noTopGuests: "Personne n'a encore envoyé de photo.",
+      noUploads: "Aucun envoi pour l'instant.",
+      noTopGuests: "Personne n'a encore envoyé de photo.",
       table: "Voir sous forme de tableau",
       when: "Quand",
     },
@@ -4102,7 +4104,8 @@ const it: DeepPartialStrings<Messages> = {
       totalOther: "cuori dagli ospiti",
     },
     stats: {
-      noUploads: "Ancora nessun caricamento.", noTopGuests: "Nessuno ha ancora inviato una foto.",
+      noUploads: "Ancora nessun caricamento.",
+      noTopGuests: "Nessuno ha ancora inviato una foto.",
       table: "Mostra come tabella",
       when: "Quando",
     },
@@ -6027,7 +6030,8 @@ const es: DeepPartialStrings<Messages> = {
       totalOther: "corazones de los invitados",
     },
     stats: {
-      noUploads: "Todavía no hay envíos.", noTopGuests: "Todavía nadie ha enviado una foto.",
+      noUploads: "Todavía no hay envíos.",
+      noTopGuests: "Todavía nadie ha enviado una foto.",
       table: "Ver como tabla",
       when: "Cuándo",
     },
@@ -7952,7 +7956,8 @@ const de: DeepPartialStrings<Messages> = {
       totalOther: "Herzen von Gästen",
     },
     stats: {
-      noUploads: "Noch keine Uploads.", noTopGuests: "Es hat noch niemand ein Foto gesendet.",
+      noUploads: "Noch keine Uploads.",
+      noTopGuests: "Es hat noch niemand ein Foto gesendet.",
       table: "Als Tabelle anzeigen",
       when: "Wann",
     },
