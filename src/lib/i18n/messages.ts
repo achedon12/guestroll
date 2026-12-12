@@ -249,6 +249,7 @@ const en = {
     },
     stats: {
       noUploads: "No uploads yet.",
+      noTopGuests: "Nobody has sent a photo yet.",
       table: "Show as a table",
       when: "When",
     },
@@ -2178,6 +2179,7 @@ const fr: DeepPartialStrings<Messages> = {
     },
     stats: {
       noUploads: "Aucun envoi pour l'instant.",
+      noTopGuests: "Personne n'a encore envoyé de photo.",
       table: "Voir sous forme de tableau",
       when: "Quand",
     },
@@ -4103,6 +4105,7 @@ const it: DeepPartialStrings<Messages> = {
     },
     stats: {
       noUploads: "Ancora nessun caricamento.",
+      noTopGuests: "Nessuno ha ancora inviato una foto.",
       table: "Mostra come tabella",
       when: "Quando",
     },
@@ -6028,6 +6031,7 @@ const es: DeepPartialStrings<Messages> = {
     },
     stats: {
       noUploads: "Todavía no hay envíos.",
+      noTopGuests: "Todavía nadie ha enviado una foto.",
       table: "Ver como tabla",
       when: "Cuándo",
     },
@@ -7953,6 +7957,7 @@ const de: DeepPartialStrings<Messages> = {
     },
     stats: {
       noUploads: "Noch keine Uploads.",
+      noTopGuests: "Es hat noch niemand ein Foto gesendet.",
       table: "Als Tabelle anzeigen",
       when: "Wann",
     },
