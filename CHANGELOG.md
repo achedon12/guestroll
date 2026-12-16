@@ -20,6 +20,13 @@ always run on their own at startup; take a backup first all the same
   ([#75](https://github.com/achedon12/guestroll/issues/75),
   [#76](https://github.com/achedon12/guestroll/issues/76)).
 
+### Fixed
+
+- **E-mails sent the moment they're queued, even when another batch is going
+  out**: publishing the souvenir album (or anything that sends right away)
+  while the scheduler was already sending used to leave the new e-mails
+  waiting for its next run, up to a minute later.
+
 ## [1.0.1] - 2026-12-11
 
 ### Fixed
