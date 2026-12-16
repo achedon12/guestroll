@@ -148,9 +148,12 @@ All text lives in `src/lib/i18n/messages.ts`: English is the reference, and the
 other languages must provide every key (`tests/unit/translate.test.ts` fails
 otherwise). To add a language:
 
-1. add its code to `LOCALES` in `src/lib/constants.ts`, and its name to
-   `LOCALE_NAMES` in `src/lib/i18n/locale.ts`;
-2. add a dictionary in `messages.ts` and register it in `messages`;
-3. add it to the `defaultLocale` enum in `src/lib/db/schema.ts` and run `npm run db:generate`.
+1. add its code to `LOCALES` in `src/lib/constants.ts`, its own name to
+   `LOCALE_NAMES` in `src/lib/i18n/locale.ts`, and its name in every language
+   to `NAMES_IN` (plus a row with every language's name in it);
+2. add a dictionary in `messages.ts` and register it in `messages`, and its
+   e-mails in `src/lib/mail/messages.ts`;
+3. add it to the two locale enums in `src/lib/db/schema.ts` and run `npm run db:generate`;
+4. list it wherever the docs name the languages (`grep -rn "Dutch" README.md docs/*.md`).
 
 Pull requests with new languages are very welcome.

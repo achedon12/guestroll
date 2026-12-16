@@ -54,7 +54,7 @@ describe("event field errors", () => {
   });
 
   it("are translated in every language, and something sensible for an unknown field", () => {
-    for (const locale of ["en", "fr", "it", "es", "de"] as const) {
+    for (const locale of ["en", "fr", "it", "es", "de", "pt", "nl"] as const) {
       for (const key of new Set(Object.values(EVENT_FIELD_ERRORS))) {
         const text = translate(locale, key);
         expect(text, `${locale} ${key}`).not.toBe(key);

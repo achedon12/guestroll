@@ -48,7 +48,7 @@ function expectUsageShape(usage: Usage) {
   for (const key of ["updater", "mail", "sso", "backups"] as const) expect(typeof usage[key]).toBe("boolean");
 }
 
-const LOCALES = ["en", "fr", "it", "es", "de"] as const;
+const LOCALES = ["en", "fr", "it", "es", "de", "pt", "nl"] as const;
 const en = messages.en.admin.anonymousStats;
 const fr = messages.fr.admin.anonymousStats;
 
