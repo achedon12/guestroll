@@ -60,7 +60,8 @@ describe("guest page style", () => {
   });
 
   it("refuses unknown languages, fields and shapes", () => {
-    expect(parseGuestPageInput({ texts: { pt: { title: "Olá" } } }).ok).toBe(false);
+    expect(parseGuestPageInput({ texts: { ja: { title: "こんにちは" } } }).ok).toBe(false);
+    expect(parseGuestPageInput({ texts: { pt: { title: "Olá" }, nl: { title: "Hallo" } } }).ok).toBe(true);
     expect(parseGuestPageInput({ texts: { all: { footer: "x" } } }).ok).toBe(false);
     expect(parseGuestPageInput({ texts: { all: { title: 3 } } }).ok).toBe(false);
     expect(parseGuestPageInput({ texts: [] }).ok).toBe(false);
