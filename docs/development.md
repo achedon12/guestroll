@@ -183,6 +183,29 @@ before its shot), then:
 node scripts/brand/home-shots.mjs <raw-dir>   # writes src/components/home/shots/
 ```
 
+The website's home page (`docs/index.md`) has its own: the guest page, the
+contact sheet, the QR code designer and the dashboard's figures, under
+`docs/public/img/` in both themes. `capture-screenshots.mjs` takes them, with
+the README's, from a production build seeded with `npm run seed:demo`. Use a
+fresh data folder and any free port; the account's email is given to the owner
+on the first run (until then it signs in with the password alone), and
+`DATA_DIR` lets the script spread the demo's uploads over the last days for the
+chart:
+
+```bash
+npm run build
+PORT=3317 DATA_DIR=/tmp/shots-data PUBLIC_URL=https://photos.example.com \
+  ADMIN_PASSWORD=dev-password-123 SECURE_COOKIES=false ANONYMOUS_STATS=false npm start
+BASE_URL=http://localhost:3317 ADMIN_PASSWORD=dev-password-123 npm run seed:demo
+DATA_DIR=/tmp/shots-data node scripts/brand/capture-screenshots.mjs \
+  http://localhost:3317 host@example.com dev-password-123 /tmp/shots-raw
+node scripts/brand/site-shots.mjs /tmp/shots-raw     # writes docs/public/img/
+npm run screenshots -- /tmp/shots-raw docs/assets/screenshots   # the README's
+```
+
+Look at every picture before committing it: the right screen, nothing cut, no
+error message, and `photos.example.com` wherever the guest link shows.
+
 ## Database changes
 
 Edit `src/lib/db/schema.ts`, then:
