@@ -1,5 +1,7 @@
-// Frames raw screenshots for the README: a phone, a laptop window, and the
-// hero that puts them side by side. Usage:
+// Frames raw screenshots for the README and docs/docker-hub.md: a phone, a
+// laptop window, and the hero that puts them side by side. Writes only the
+// pictures those pages show (hero, guest, guest-dark, guest-phone, moderation,
+// share, wall). Usage:
 //   node scripts/brand/compose-screenshots.mjs <raw-dir> <out-dir>
 import fs from "node:fs";
 import path from "node:path";
@@ -71,7 +73,7 @@ await onPaper([{ ...g1, left: 120, top: 100 }], g1.width + 240, g1.height + 220,
 const gd = await phone("guest-dark.png", 600);
 await onPaper([{ ...gd, left: 120, top: 100 }], gd.width + 240, gd.height + 220, "guest-dark.png");
 
-for (const name of ["moderation", "share", "settings", "dashboard-dark", "wall"]) {
+for (const name of ["moderation", "share", "wall"]) {
   const win = await windowFrame(`${name}.png`, 1600);
   await onPaper([{ ...win, left: 100, top: 90 }], win.width + 200, win.height + 200, `${name}.png`);
 }

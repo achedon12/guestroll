@@ -181,7 +181,7 @@ The image is on GHCR (`ghcr.io/achedon12/guestroll`) and Docker Hub
 
 | QR code designer | Live wall |
 |---|---|
-| <img src="docs/assets/screenshots/share.png" alt="QR code designer with a logo, rounded dots and a caption" width="400" /> | <img src="docs/assets/screenshots/wall.png" alt="Full-screen live wall showing a print credited to its photographer" width="400" /> |
+| <img src="docs/assets/screenshots/share.png" alt="QR and sharing tab: the guest link, and the QR code designer with a logo and rounded dots" width="400" /> | <img src="docs/assets/screenshots/wall.png" alt="Full-screen live wall showing a print credited to its photographer" width="400" /> |
 
 ## Documentation
 

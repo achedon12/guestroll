@@ -203,6 +203,11 @@ node scripts/brand/site-shots.mjs /tmp/shots-raw     # writes docs/public/img/
 npm run screenshots -- /tmp/shots-raw docs/assets/screenshots   # the README's
 ```
 
+`npm run screenshots` writes only the pictures the README and
+`docs/docker-hub.md` show: `hero.png`, `guest.png`, `guest-dark.png`,
+`guest-phone.png`, `moderation.png`, `share.png` and `wall.png`. To show another
+screen there, add it to `scripts/brand/compose-screenshots.mjs` too.
+
 Look at every picture before committing it: the right screen, nothing cut, no
 error message, and `photos.example.com` wherever the guest link shows.
 
