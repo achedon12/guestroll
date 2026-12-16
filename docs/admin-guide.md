@@ -702,7 +702,7 @@ name and the deletion delay. Fill in your contact details. In English:
 > them out. Contact: *[your name and email]*.
 
 The admin gives it in the language you use it in (English, French, Italian,
-Spanish or German).
+Spanish, German, Portuguese or Dutch).
 
 ### Gallery links
 

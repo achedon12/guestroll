@@ -60,7 +60,7 @@ test.describe("admin on a phone", () => {
       ["owner", page],
       ["organizer", organizer],
     ] as const) {
-      for (const locale of ["fr", "en", "de", "es", "it"]) {
+      for (const locale of ["fr", "en", "de", "es", "it", "pt", "nl"]) {
         if (who === "owner") await signInPage(p, baseURL!, { locale });
         else await p.context().addCookies([{ name: "gr_locale", value: locale, url: baseURL! }]);
         for (const width of [320, 360, 390, 412]) {
@@ -120,7 +120,7 @@ test.describe("admin on a phone", () => {
       ...["photos", "stats", "share", "settings"].map((tab) => `/admin/events/${event.id}?tab=${tab}`),
       ...["account", "team", "notifications", "data", "system"].map((area) => `/admin/settings/${area}`),
     ];
-    for (const locale of ["fr", "de", "es", "it", "en"]) {
+    for (const locale of ["fr", "de", "es", "it", "en", "pt", "nl"]) {
       await signInPage(page, baseURL!, { locale });
       for (const width of [320, 390]) {
         await page.setViewportSize({ width, height: 700 });
@@ -226,7 +226,7 @@ test.describe("admin on a phone", () => {
         await signInPageAt(page, server.url);
         const card = page.locator("[data-support-card]");
         const footer = page.getByRole("contentinfo");
-        for (const locale of ["en", "fr", "it", "es", "de"]) {
+        for (const locale of ["en", "fr", "it", "es", "de", "pt", "nl"]) {
           await context.addCookies([{ name: "gr_locale", value: locale, url: server.url }]);
           await page.goto(`${server.url}/admin/events/${eventId}?tab=share`);
           await expect(card).toHaveCount(1);
@@ -265,7 +265,7 @@ test.describe("admin on a phone", () => {
         // The support card put off in this browser, the dashboard shows the anonymous statistics notice instead:
         // it fits too, in every language, with full touch targets and nothing past its edge.
         const stats = page.locator("[data-stats-card]");
-        for (const locale of ["en", "fr", "it", "es", "de"]) {
+        for (const locale of ["en", "fr", "it", "es", "de", "pt", "nl"]) {
           await context.addCookies([{ name: "gr_locale", value: locale, url: server.url }]);
           await page.goto(`${server.url}/admin`);
           await expect(stats).toHaveCount(1);

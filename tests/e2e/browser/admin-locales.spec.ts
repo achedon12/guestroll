@@ -7,7 +7,7 @@ type Tree = { [key: string]: string | Tree };
 const leaves = (tree: Tree, prefix = ""): [string, string][] =>
   Object.entries(tree).flatMap(([key, value]) => (typeof value === "string" ? [[`${prefix}${key}`, value] as [string, string]] : leaves(value, `${prefix}${key}.`)));
 
-const LOCALES = ["fr", "it", "es", "de"] as const;
+const LOCALES = ["fr", "it", "es", "de", "pt", "nl"] as const;
 // Hard-coded words seen in the admin before, outside the dictionary.
 const SENTINELS = ["Table", "Status", "Loading…"];
 

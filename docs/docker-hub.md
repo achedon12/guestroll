@@ -79,7 +79,7 @@ share the album, where they can put a heart on the ones they love and, if the
 server and the hosts turn it on, find the ones they appear in with a selfie
 (with their consent, analysed on the server only); a page in the hosts' style
 if they want one (picture, fonts, their words, the invitation); English,
-French, Italian, Spanish and German; light and dark themes.
+French, Italian, Spanish, German, Portuguese and Dutch; light and dark themes.
 
 **For hosts**: an admin redesigned in the home page's style, at ease on a
 phone or a tablet; as many events as you like, each with its own link, QR code,
@@ -140,7 +140,7 @@ Everything is an environment variable; all are optional.
 | `PORT` | `3000` | Listening port inside the container; the health check follows it |
 | `PUID` / `PGID` | `1001` | Owner of `/data`: match your host user for bind mounts |
 | `TZ` | `UTC` | Time zone of the stats and scheduled backups, e.g. `Europe/Paris` |
-| `DEFAULT_LOCALE` | `en` | `en`, `fr`, `it`, `es` or `de`, when the browser's language isn't supported |
+| `DEFAULT_LOCALE` | `en` | `en`, `fr`, `it`, `es`, `de`, `pt` or `nl`, when the browser's language isn't supported |
 | `DETECT_BROWSER_LOCALE` | `true` | `false` to always start in `DEFAULT_LOCALE` |
 | `TRUST_PROXY` | `false` | `true` behind a reverse proxy you control |
 | `KEEP_ALIVE_TIMEOUT` | `130000` | Milliseconds idle connections stay open; keep it above your reverse proxy's idle timeout |

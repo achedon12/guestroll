@@ -88,7 +88,8 @@ from the platforms. `SUPPORT_LINKS=off` removes all of it.
 
 ## Languages
 
-Guestroll speaks English (`en`), French (`fr`), Italian (`it`), Spanish (`es`) and German (`de`).
+Guestroll speaks English (`en`), French (`fr`), Italian (`it`), Spanish (`es`), German (`de`),
+Portuguese (`pt`) and Dutch (`nl`). A phone set to `pt-BR` or `pt-PT` gets Portuguese, `nl-BE` Dutch.
 Each visitor gets, in this order:
 
 1. the language they picked with the language menu (kept in their browser);

@@ -11,6 +11,15 @@ always run on their own at startup; take a backup first all the same
 
 ## [Unreleased]
 
+### Added
+
+- **Portuguese and Dutch**: guests, hosts and e-mails can now be in
+  Portuguese (`pt`, chosen for phones set to `pt-BR` or `pt-PT`) and Dutch
+  (`nl`, also for `nl-BE`). Both are in the language menu, as an album's
+  language and as `DEFAULT_LOCALE`
+  ([#75](https://github.com/achedon12/guestroll/issues/75),
+  [#76](https://github.com/achedon12/guestroll/issues/76)).
+
 ## [1.0.1] - 2026-12-11
 
 ### Fixed
