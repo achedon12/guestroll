@@ -23,10 +23,15 @@ test.beforeAll(async () => {
 });
 test.afterAll(() => new Promise<void>((resolve) => sink.close(resolve)));
 
-async function waitForMail(to: string, subject?: RegExp): Promise<ParsedMail> {
+/**
+ * The first mail to `to` received from `from` on (an index in the inbox): a
+ * test that marks the inbox before acting never picks up the mail of an
+ * earlier attempt to the same address (Playwright retries on CI).
+ */
+async function waitForMail(to: string, subject?: RegExp, from = 0): Promise<ParsedMail> {
   const recipient = (m: ParsedMail) => [m.to].flat().some((a) => a?.text.includes(to));
   for (let i = 0; i < 50; i++) {
-    const found = inbox.find((m) => recipient(m) && (!subject || subject.test(m.subject ?? "")));
+    const found = inbox.slice(from).find((m) => recipient(m) && (!subject || subject.test(m.subject ?? "")));
     if (found) return found;
     await new Promise((r) => setTimeout(r, 200));
   }
@@ -180,6 +185,7 @@ test.describe("souvenir album", () => {
     expect((await host.patch(`/api/admin/events/${event.id}/souvenir`, { data: { message: "Thank you for coming!" } })).status()).toBe(200);
     expect((await host.patch(`/api/admin/events/${event.id}/souvenir`, { data: { size: 2 } })).status()).toBe(400);
 
+    const mark = inbox.length;
     const published = await host.post(`/api/admin/events/${event.id}/souvenir/publish`, { data: { includePassword: true } });
     expect(published.status()).toBe(200);
     const body = await published.json();
@@ -187,7 +193,7 @@ test.describe("souvenir album", () => {
     const link = body.souvenir.link;
     expect(link.password).toBeTruthy();
 
-    const mail = await waitForMail("souvenir.lea@example.test", /souvenir album/);
+    const mail = await waitForMail("souvenir.lea@example.test", /souvenir album/, mark);
     expect(mail.text).toContain("Thank you for coming!");
     const token = mail.text!.match(/https?:\/\/\S+\/g\/([a-z0-9]+)/)![1];
     expect(token).toBe(link.token);
