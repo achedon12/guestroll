@@ -224,6 +224,10 @@ works exactly as before.
 
 ### Stats
 
+**Download CSV** saves the chart’s time buckets with uploads, views and
+downloads in server time. It excludes guest names and all-time totals.
+An empty chart gives you a file with just the column headers.
+
 Uploads over the event, page views, downloads, wrong access codes, top
 photographers, and photos per challenge. The chart runs from the first upload
 to the last: per hour when that fits in 72 hours (a party lasts a night, so
