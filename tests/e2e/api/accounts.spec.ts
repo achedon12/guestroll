@@ -24,6 +24,29 @@ test.describe("accounts", () => {
     expect((await (await client(baseURL!)).post("/api/admin/login", { data: { password: ADMIN_PASSWORD } })).status()).toBe(401);
   });
 
+  test("an organizer can export only their event's stats as CSV", async ({ baseURL }) => {
+    const owner = await admin(baseURL!);
+    const mine = await createEvent(owner, { name: "CSV" });
+    const other = await createEvent(owner, { name: "Private" });
+    const { api } = await organizerOf(baseURL!, [mine.id]);
+    const url = `/api/admin/stats?eventId=${mine.id}`;
+    const header = "\ufeffbucket,uploads,views,downloads\r\n";
+    expect((await api.get("/api/admin/stats?format=csv")).status()).toBe(400);
+    expect((await api.get(`/api/admin/stats?eventId=${other.id}&format=csv`)).status()).toBe(404);
+    expect((await (await api.get(`${url}&format=csv`)).body()).toString()).toBe(header);
+
+    await joinAndUpload(await client(baseURL!), mine.slug, 2);
+    const { series } = await (await api.get(url)).json();
+    expect(series.length).toBeGreaterThan(0);
+    const csv = await api.get(`${url}&format=csv`);
+    expect(csv.status()).toBe(200);
+    expect(csv.headers()["content-type"]).toBe("text/csv; charset=utf-8");
+    expect(csv.headers()["content-disposition"]).toBe(`attachment; filename="guestroll-stats-${mine.slug}.csv"`);
+    let expected = header;
+    for (const point of series) expected += `"${point.bucket}",${point.uploads},${point.views},${point.downloads}\r\n`;
+    expect((await csv.body()).toString()).toBe(expected);
+  });
+
   test("an organizer sees and runs only the events given to them", async ({ baseURL }) => {
     const owner = await admin(baseURL!);
     const mine = await createEvent(owner, { name: "Mine" });

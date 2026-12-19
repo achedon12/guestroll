@@ -11,6 +11,7 @@ import { TopGuests } from "./TopGuests";
 import { UploadsChart } from "./UploadsChart";
 
 export function StatsPanel({
+  eventId,
   stats,
   locale,
   challenges = [],
@@ -21,6 +22,7 @@ export function StatsPanel({
 }: {
   /** The event takes guests' hearts: their card shows even before the first one. */
   hearts?: boolean;
+  eventId?: string;
   stats: Stats;
   locale: string;
   challenges?: Challenge[];
@@ -38,6 +40,11 @@ export function StatsPanel({
         <Card className="lg:col-span-2">
           <CardTitle className="mb-4">{t("admin.uploadsSeries")}</CardTitle>
           <UploadsChart series={stats.series} />
+          {eventId && (
+            <a className="mt-4 inline-block text-sm underline" href={`/api/admin/stats?eventId=${encodeURIComponent(eventId)}&format=csv`} download>
+              {t("admin.stats.downloadCsv")}
+            </a>
+          )}
         </Card>
         <Card>
           <CardTitle className="mb-4">{t("admin.topGuests")}</CardTitle>

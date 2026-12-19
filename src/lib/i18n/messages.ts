@@ -250,6 +250,7 @@ const en = {
     stats: {
       noUploads: "No uploads yet.",
       noTopGuests: "Nobody has sent a photo yet.",
+      downloadCsv: "Download CSV",
       table: "Show as a table",
       when: "When",
     },
@@ -2180,6 +2181,7 @@ const fr: DeepPartialStrings<Messages> = {
     stats: {
       noUploads: "Aucun envoi pour l'instant.",
       noTopGuests: "Personne n'a encore envoyé de photo.",
+      downloadCsv: "Télécharger le CSV",
       table: "Voir sous forme de tableau",
       when: "Quand",
     },
@@ -4106,6 +4108,7 @@ const it: DeepPartialStrings<Messages> = {
     stats: {
       noUploads: "Ancora nessun caricamento.",
       noTopGuests: "Nessuno ha ancora inviato una foto.",
+      downloadCsv: "Scarica CSV",
       table: "Mostra come tabella",
       when: "Quando",
     },
@@ -6032,6 +6035,7 @@ const es: DeepPartialStrings<Messages> = {
     stats: {
       noUploads: "Todavía no hay envíos.",
       noTopGuests: "Todavía nadie ha enviado una foto.",
+      downloadCsv: "Descargar CSV",
       table: "Ver como tabla",
       when: "Cuándo",
     },
@@ -7958,6 +7962,7 @@ const de: DeepPartialStrings<Messages> = {
     stats: {
       noUploads: "Noch keine Uploads.",
       noTopGuests: "Es hat noch niemand ein Foto gesendet.",
+      downloadCsv: "CSV herunterladen",
       table: "Als Tabelle anzeigen",
       when: "Wann",
     },
@@ -9884,6 +9889,7 @@ const pt: DeepPartialStrings<Messages> = {
     stats: {
       noUploads: "Nenhum envio ainda.",
       noTopGuests: "Ninguém enviou uma foto ainda.",
+      downloadCsv: "Baixar CSV",
       table: "Ver como tabela",
       when: "Quando",
     },
@@ -11810,6 +11816,7 @@ const nl: DeepPartialStrings<Messages> = {
     stats: {
       noUploads: "Nog geen uploads.",
       noTopGuests: "Nog niemand heeft een foto gestuurd.",
+      downloadCsv: "CSV downloaden",
       table: "Als tabel tonen",
       when: "Wanneer",
     },

@@ -277,6 +277,7 @@ deletion, accounts and email settings are for owners (`403` otherwise).
 | `GET /api/admin/updates` | | Owners: `{ current, latest, available, checkEnabled, history, updater }` |
 | `POST /api/admin/updates/check` | | `{ available }`, or `502` when GitHub can't be reached |
 | `POST /api/admin/updates/apply` | `{ version, skipBackup? }` (the available version only) | `202 { job, backup }`; `409/502` if the backup or the updater fails |
+| `GET /api/admin/stats?eventId=…&format=csv` | | Downloads `guestroll-stats-<slug>.csv` (UTF-8 BOM, CRLF). One row per series bucket in chart order, header only if empty. Columns: `bucket,uploads,views,downloads`. Server `TZ` labels: `YYYY-MM-DD HH:00` hourly or `YYYY-MM-DD` daily. Missing event ID returns 400, unknown or out-of-scope event returns 404. |
 | `GET /api/admin/stats[?eventId=]` | | Totals, time series, top guests; with `eventId`, `reactions: { total, top: [{ id, reactions, guestName }] }` (hearts on visible photos, the six most loved), `null` otherwise |
 | `GET /api/admin/events/:id/messages?status=&moment=&before=&beforeId=` | | `{ messages, nextCursor, nextCursorId }`, paged like photos; `moment` as for photos, by when each message was written; each message carries `place`, the name of its place or null |
 | `POST /api/admin/events/:id/messages` | `{ action: "approve"\|"hide"\|"delete", ids }` | `{ changed }` |
