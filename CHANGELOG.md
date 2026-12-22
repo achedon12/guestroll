@@ -13,6 +13,8 @@ always run on their own at startup; take a backup first all the same
 
 ### Added
 
+- Download an event’s Stats time series as a CSV file.
+
 - **Portuguese and Dutch**: guests, hosts and e-mails can now be in
   Portuguese (`pt`, chosen for phones set to `pt-BR` or `pt-PT`) and Dutch
   (`nl`, also for `nl-BE`). Both are in the language menu, as an album's
