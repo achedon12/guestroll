@@ -4,6 +4,7 @@
 import { Check, Film, MessageSquareText, RotateCcw, X } from "lucide-react";
 import { useT } from "@/components/I18nProvider";
 import { errorText } from "@/lib/i18n/errors";
+import { isHeld } from "./uploadFailure";
 import type { UploadItem } from "./useUploadQueue";
 
 interface UploadTrayProps {
@@ -92,6 +93,7 @@ export function UploadTray({ items, onRetry, onDismiss, onCaption }: UploadTrayP
           {errorText(t, failed.error)}
         </p>
       )}
+      {failed && isHeld(failed.error) && <p className="text-sm text-ink-muted">{t(failed.error === "quota_reached" ? "guest.heldQuota" : "guest.heldClosed")}</p>}
       {captionFailed && !failed && (
         <p role="alert" className="text-sm font-medium text-danger">
           {t("guest.caption.notSaved")}

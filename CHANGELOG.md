@@ -24,6 +24,15 @@ always run on their own at startup; take a backup first all the same
 
 ### Fixed
 
+- **A photo waiting on a guest's phone is no longer deleted when the event
+  closes first**: a file refused because uploads were closed or the guest's
+  limit was reached stays saved on the phone (for a week at most, like any
+  waiting file) instead of being thrown away, which lost photos taken offline
+  with the in-page camera. The guest sees it's kept, and it goes again on the
+  next visit, when they come back to the page (once a minute at most) or with
+  the retry button, so reopening uploads or raising the limit gets it through
+  ([#121](https://github.com/achedon12/guestroll/issues/121)).
+
 - **E-mails sent the moment they're queued, even when another batch is going
   out**: publishing the souvenir album (or anything that sends right away)
   while the scheduler was already sending used to leave the new e-mails
