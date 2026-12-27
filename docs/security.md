@@ -653,6 +653,10 @@ deleted by a check: **Keep the best** hides the other photos of a group.
   full-size video on the disk on top of the 512 MB margin. One that stops
   sending for 30 seconds, averages under 32 KB/s past its first minute, or
   runs past 30 minutes is dropped, so a trickle of bytes can't hold a slot.
+  For those 30 minutes to be usable, Node.js's own limit on a request's
+  arrival (`requestTimeout`, 5 minutes by default) is raised to 31 minutes for
+  every route. Headers must still arrive within 60 seconds, photo uploads stop
+  being read after 2 minutes, and the other routes accept only small bodies.
   A video's poster is drawn by the guest's phone and may not match the video:
   with moderation on, the contact sheet approves a pending video only once
   the host has watched it. Videos play for whoever may see their poster: in

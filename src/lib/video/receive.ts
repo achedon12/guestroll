@@ -28,7 +28,7 @@ const IDLE_MS = 30_000;
 // (32 KB/s, a tenth of a poor 4G uplink), and none lasts beyond 30 minutes.
 const GRACE_MS = 60_000;
 const MIN_BYTES_PER_S = 32 * 1024;
-const MAX_MS = 30 * 60_000;
+export const MAX_VIDEO_UPLOAD_MS = 30 * 60_000;
 // Each one writes to disk at network speed: few at once keeps the disk for the photos.
 const MAX_AT_ONCE = 4;
 const STALE_MS = 3600_000;
@@ -56,7 +56,7 @@ export function videoSlot(): { release: () => void } | null {
 
 /** Whether an upload that sent `bytes` in `elapsedMs` should be cut off. */
 export function tooSlow(bytes: number, elapsedMs: number): boolean {
-  if (elapsedMs > MAX_MS) return true;
+  if (elapsedMs > MAX_VIDEO_UPLOAD_MS) return true;
   return elapsedMs > GRACE_MS && bytes / (elapsedMs / 1000) < MIN_BYTES_PER_S;
 }
 
