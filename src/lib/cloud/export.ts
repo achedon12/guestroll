@@ -8,8 +8,7 @@ import { getEventById } from "@/lib/events";
 import { listForArchive } from "@/lib/photos";
 import { newId } from "@/lib/security/ids";
 import { fileMime, openPhotoStream } from "@/lib/storage/files";
-import { getCloudSettings } from "./settings";
-import { ensureFolders, putFile } from "./webdav";
+import { getDestination } from "./destination";
 
 export type CloudExportDto = Pick<CloudExportRow, "id" | "scope" | "status" | "done" | "total" | "error" | "createdAt" | "finishedAt">;
 
@@ -42,10 +41,12 @@ export function eventFolder(event: { name: string; eventDate: string | null }): 
 const globalForExports = globalThis as unknown as { guestrollCloudRun?: Promise<void>; guestrollCloudRecovered?: boolean };
 
 /**
- * Sends the queued albums, one after the other. Each photo is streamed from
- * storage to the server, its progress saved: a restart (or a failure) sends the
- * album again from the start, which is harmless, a PUT overwrites. A call while
- * a run is going returns that run, which also picks up what was queued since.
+ * Sends the queued albums, one after the other, to the destination picked in
+ * the settings (WebDAV or Google Drive). Each photo is streamed from storage to
+ * it, its progress saved: a restart (or a failure) sends the album again from
+ * the start, which is harmless: a WebDAV PUT overwrites, Google Drive skips the
+ * files it already has whole and updates the others in place. A call while a
+ * run is going returns that run, which also picks up what was queued since.
  */
 export function runExports(): Promise<void> {
   if (config.demo.enabled) return Promise.resolve();
@@ -70,18 +71,18 @@ async function drain(): Promise<void> {
 
 async function runOne(job: CloudExportRow): Promise<void> {
   const update = (values: Partial<CloudExportRow>) => getDb().update(cloudExports).set(values).where(eq(cloudExports.id, job.id)).run();
-  const cloud = getCloudSettings();
+  const destination = getDestination();
   const event = getEventById(job.eventId);
-  if (!cloud || !event) return void update({ status: "failed", error: cloud ? "Event deleted" : "Cloud export isn't set up", finishedAt: Date.now() });
+  if (!destination || !event) return void update({ status: "failed", error: destination ? "Event deleted" : "Cloud export isn't set up", finishedAt: Date.now() });
 
   const photos = listForArchive(event.id, job.scope);
   update({ status: "running", done: 0, total: photos.length, error: null });
   try {
-    const folder = [...cloud.folder.split("/").filter(Boolean), eventFolder(event)];
-    await ensureFolders(cloud, folder);
+    const put = await destination.openFolder([...destination.folder, eventFolder(event)]);
     for (const [i, photo] of photos.entries()) {
       const file = await openPhotoStream(event.id, photo.id, "original", photo.mediaType);
-      if (file) await putFile(cloud, [...folder, photoFileName(i, photo)], file, fileMime("original", photo.mediaType));
+      // A resumed upload asks for the rest of the file, from where the destination stopped.
+      if (file) await put(photoFileName(i, photo), file, fileMime("original", photo.mediaType), (start) => openPhotoStream(event.id, photo.id, "original", photo.mediaType, { start, end: file.size - 1 }));
       update({ done: i + 1 });
     }
     update({ status: "done", finishedAt: Date.now() });

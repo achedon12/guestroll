@@ -166,6 +166,14 @@ export const config = {
   /** Same, for the cloud export: a Nextcloud at home is a common case. */
   cloudAllowPrivate: bool("CLOUD_ALLOW_PRIVATE", false),
   /**
+   * Google Drive as a cloud export destination: the OAuth client the operator
+   * created in their own Google Cloud project. Offered in the admin when both are set.
+   */
+  googleDrive: {
+    clientId: process.env.GOOGLE_DRIVE_CLIENT_ID?.trim() || "",
+    clientSecret: process.env.GOOGLE_DRIVE_CLIENT_SECRET?.trim() || "",
+  },
+  /**
    * The photo library sync (Immich, Nextcloud) may reach private networks:
    * 10/8, 172.16/12, 192.168/16, 100.64/10, fc00::/7. On by default: that's
    * where these servers run (a Docker network is 172.x).
