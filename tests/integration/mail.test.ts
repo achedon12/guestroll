@@ -164,6 +164,54 @@ describe("end of event", () => {
     expect(queued.filter((m) => m.kind === "summary").map((m) => m.to)).toEqual(["admin@example.com", "admin@example.com"]);
   });
 
+  it("ends again when a reopened event without closing time has its uploads turned off", async () => {
+    const { event, events } = await setup();
+    const contacts = await import("@/lib/contacts");
+    const { endEvent, eventsToEnd } = await import("@/lib/mail/automation");
+    const { purgeDate, saveRetentionDays } = await import("@/lib/retention");
+    const { facePrintsExpireAt } = await import("@/lib/policy");
+    const { getDb } = await import("@/lib/db/client");
+    const { outbox } = await import("@/lib/db/schema");
+    const DAY = 86_400_000;
+    const now = Date.now();
+    saveRetentionDays(30);
+
+    endEvent(events.updateEvent(event.id, { uploadsOpen: false })!, now);
+    expect(events.updateEvent(event.id, { uploadsOpen: true, uploadsCloseAt: null })!.endedAt).toBeNull();
+    expect(eventsToEnd(now + DAY)).toEqual([]);
+    contacts.saveGuestContact(event.id, "g4", "sam@x.test", "en");
+
+    // Closed with the toggle only: no closing time, yet the next scheduler pass ends it.
+    events.updateEvent(event.id, { uploadsOpen: false });
+    const later = now + DAY;
+    const due = eventsToEnd(later);
+    expect(due.map((e) => e.id)).toEqual([event.id]);
+    expect(endEvent(due[0]!, later)).toMatchObject({ summaryQueued: true, galleryRecipients: 1 });
+    expect(eventsToEnd(later + DAY)).toEqual([]);
+
+    const ended = events.getEventById(event.id)!;
+    expect(ended.endedAt).toBe(later);
+    expect(purgeDate(ended)).toBe(later + 30 * DAY);
+    expect(facePrintsExpireAt(ended, 7)).toBe(later + 7 * DAY);
+    const queued = getDb().select().from(outbox).all();
+    expect(queued.filter((m) => m.kind === "gallery").map((m) => m.to).sort()).toEqual(["lea@x.test", "nora@x.test", "sam@x.test"]);
+    expect(queued.filter((m) => m.kind === "summary")).toHaveLength(2);
+  });
+
+  it("leaves alone an event never ended whose uploads are simply off", async () => {
+    const events = await import("@/lib/events");
+    const { endEvent, eventsToEnd } = await import("@/lib/mail/automation");
+    const off = events.createEvent({ name: "Paused" });
+    expect(events.updateEvent(off.id, { uploadsOpen: false })!.reopenedAt).toBeNull();
+    expect(eventsToEnd(Date.now() + 86_400_000)).toEqual([]);
+    // A copy of a reopened event starts fresh, as one never ended.
+    endEvent(events.getEventById(off.id)!);
+    const reopened = events.updateEvent(off.id, { uploadsOpen: true })!;
+    expect(reopened.reopenedAt).not.toBeNull();
+    const copy = await events.duplicateEvent(reopened, "Paused again");
+    expect(copy).toMatchObject({ endedAt: null, reopenedAt: null });
+  });
+
   it("clears the end only when an update leaves uploads open", async () => {
     const { event, events } = await setup();
     const { endEvent } = await import("@/lib/mail/automation");

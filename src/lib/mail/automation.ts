@@ -150,12 +150,21 @@ function galleryMailed(eventId: string, email: string): boolean {
   return getDb().select({ id: outbox.id }).from(outbox).where(eq(outbox.dedupeKey, galleryKey(eventId, email))).get() !== undefined;
 }
 
-/** Events whose scheduled closing time passed and that weren't processed yet. */
+/**
+ * Events whose scheduled closing time passed and that weren't processed yet, and
+ * events reopened after they ended whose uploads were turned off again: those
+ * may have no closing time, and must not stay open-ended (retention, face prints).
+ */
 export function eventsToEnd(now = Date.now()): EventRow[] {
   return getDb()
     .select()
     .from(events)
-    .where(and(isNull(events.endedAt), isNotNull(events.uploadsCloseAt), lte(events.uploadsCloseAt, now)))
+    .where(
+      and(
+        isNull(events.endedAt),
+        or(and(isNotNull(events.uploadsCloseAt), lte(events.uploadsCloseAt, now)), and(isNotNull(events.reopenedAt), eq(events.uploadsOpen, false))),
+      ),
+    )
     .all();
 }
 
