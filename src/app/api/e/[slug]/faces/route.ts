@@ -7,12 +7,12 @@ import { getEventBySlug } from "@/lib/events";
 import { faceInstance, searchFaces } from "@/lib/faces";
 import { readSearchForm } from "@/lib/faces/consent";
 import { FaceEngineBusyError, FaceImageError, selfiePrint } from "@/lib/faces/engine";
-import { apiError, rateLimited } from "@/lib/http";
+import { apiError, rateLimited, uploadCutOff } from "@/lib/http";
 import { toPhotoDto } from "@/lib/photos";
 import { canEnterEvent, canSearchFaces, reactionsOpen } from "@/lib/policy";
 import { withReactions } from "@/lib/reactions";
 import { limiters, uploadMemory } from "@/lib/security/limiters";
-import { BodyTooLargeError, clientIp, isSameOrigin, readBodyCapped, ServerBusyError } from "@/lib/security/request";
+import { BodyTooLargeError, clientIp, isSameOrigin, readBodyCapped } from "@/lib/security/request";
 
 type Context = RouteContext<"/api/e/[slug]/faces">;
 
@@ -55,7 +55,8 @@ export async function POST(request: Request, { params }: Context) {
       const body = await readBodyCapped(request, Math.min(MAX_SELFIE_BYTES, config.maxUploadBytes) + MULTIPART_OVERHEAD, hold);
       form = await new Response(body, { headers: { "Content-Type": request.headers.get("content-type") ?? "" } }).formData();
     } catch (error) {
-      if (error instanceof ServerBusyError) return rateLimited(2_000);
+      const cutOff = uploadCutOff(error);
+      if (cutOff) return cutOff;
       return apiError(error instanceof BodyTooLargeError ? "too_large" : "bad_request");
     }
     // Checked by the server too: no consent, no analysis, whatever the page did.
