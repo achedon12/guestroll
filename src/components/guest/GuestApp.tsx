@@ -350,6 +350,7 @@ export function GuestApp({ event, guestName, initialPhotos, initialCursor, close
           canDownload={(p) => p.mine}
           onReact={event.reactions ? hearts.react : undefined}
           reactError={hearts.error}
+          reactSaid={hearts.said}
           onCaption={event.captions ? setCaptioning : undefined}
           onDelete={async (photo) => {
             const res = await fetch(`/api/e/${event.slug}/photos/${photo.id}`, { method: "DELETE" }).catch(() => null);

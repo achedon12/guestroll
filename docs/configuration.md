@@ -185,6 +185,24 @@ guestbook messages, photo-of-the-night ballots and bingos, the email, webhook an
 disk, the last scheduled backup, the version, memory and uptime. Nothing that
 names an event or a person.
 
+### Grafana dashboard
+
+A ready-made dashboard for Grafana 11 or later shows photos over time, the
+email, webhook and cloud export queues, the disk (free and used), the time
+since the last successful backup, the version and the uptime:
+[grafana-dashboard.json](https://achedon12.github.io/guestroll/grafana-dashboard.json)
+(also in the repository, `docs/public/grafana-dashboard.json`). To import it:
+
+1. Download the file.
+2. In Grafana, **Dashboards → New → Import**, then upload it.
+3. Pick the Prometheus data source that scrapes Guestroll, then **Import**.
+
+The **Data source** and **Instance** menus at the top switch to another
+Prometheus or another Guestroll. It only queries the metrics above, whose names
+are covered by the [stability promise](stability.md), so it keeps working
+across 1.x updates. The backup panels stay empty until a scheduled backup has
+run.
+
 ## Analytics
 
 Off by default: until you turn it on, pages load nothing from another site.

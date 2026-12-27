@@ -53,6 +53,8 @@ export function PhotoGrid({ photos, onOpen, selected, onToggle, onPlay, variant 
                 onClick={() => (onToggle ? onToggle(photo.id) : onOpen?.(index))}
                 aria-pressed={onToggle ? isSelected : undefined}
                 aria-label={photo.guestName ?? t("admin.anonymous")}
+                // Where the viewer gives focus back when it closes.
+                data-photo-id={photo.id}
                 className="block aspect-square w-full overflow-hidden bg-sunken focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-ink"
               >
                 <img

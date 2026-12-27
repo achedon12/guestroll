@@ -70,10 +70,17 @@ export function finalizeArchive(zip: ZipArchive): Promise<void> {
   });
 }
 
-/** Stops a ZIP whose filling failed; a cancelled download is not worth a log line. */
+/**
+ * Stops a ZIP whose filling failed. Destroyed with the error, not aborted:
+ * abort() ends the stream as if the ZIP were whole, so the download would
+ * finish normally with files missing and no central directory. A destroyed
+ * stream breaks the response, and the browser reports a failed download.
+ * A cancelled download is not worth a log line.
+ */
 function stopArchive(zip: ZipArchive, error: unknown) {
-  if (!(error instanceof ArchiveCancelled)) console.error("[archive]", error);
-  zip.abort();
+  if (error instanceof ArchiveCancelled) return void zip.destroy();
+  console.error("[archive]", error);
+  zip.destroy(error instanceof Error ? error : new Error(String(error)));
 }
 
 /** `0001-camille-1a2b3c4d.jpg` (or `.mp4`): sorts in the order photos were taken, says who took them. Shared by the ZIP and the cloud export. */
@@ -128,7 +135,10 @@ export function archiveResponse(event: EventRow, rows: PhotoRow[], suffix?: stri
   void (async () => {
     for (const [i, photo] of rows.entries()) {
       if (zip.destroyed) throw new ArchiveCancelled();
-      const opened = await openPhotoStream(event.id, photo.id, "original", photo.mediaType).catch(() => null);
+      // Null only when the file isn't there (deleted meanwhile). Any other
+      // failure (a 5xx from S3, a dropped connection) stops the ZIP: an
+      // album that silently misses photos is worse than a failed download.
+      const opened = await openPhotoStream(event.id, photo.id, "original", photo.mediaType);
       if (!opened) continue;
       await appendStream(zip, opened.stream, { name: entryName(i, photo, options.folders, options.moments) });
     }
@@ -205,7 +215,8 @@ export function guestbookArchiveResponse(event: EventRow, rows: MessageRow[]): R
     for (const [i, m] of rows.entries()) {
       if (!m.audioExt) continue;
       if (zip.destroyed) throw new ArchiveCancelled();
-      const opened = await storage().open(audioKey(m)).catch(() => null);
+      // As for photos: a missing file is skipped, a failure to open one stops the ZIP.
+      const opened = await storage().open(audioKey(m));
       if (!opened) continue;
       await appendStream(zip, opened.stream, { name: `${names[i]}.${m.audioExt}`, store: true });
     }

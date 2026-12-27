@@ -42,6 +42,13 @@ export class BodyTooLargeError extends Error {}
 export class ServerBusyError extends Error {}
 
 /**
+ * The body came in too slowly, or stopped coming: the server cut it off. Not
+ * the server's fault but the guest's signal, so the phone counts it as an
+ * attempt and gives up after a few, instead of waiting its turn forever.
+ */
+export class UploadTooSlowError extends Error {}
+
+/**
  * Bytes of request bodies held in memory at once, across all requests. Counted
  * as they arrive, so a connection trickling its upload in costs next to nothing,
  * while a burst of fast ones reaches the ceiling and is turned away. Counting
@@ -88,7 +95,7 @@ export async function readBodyCapped(request: Request, maxBytes: number, hold?: 
   let timer: ReturnType<typeof setTimeout> | undefined;
   const deadline = hold
     ? new Promise<never>((_, reject) => {
-        timer = setTimeout(() => reject(new ServerBusyError("Upload too slow")), BUDGETED_READ_MS);
+        timer = setTimeout(() => reject(new UploadTooSlowError("Upload too slow")), BUDGETED_READ_MS);
       })
     : null;
   try {

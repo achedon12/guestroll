@@ -29,16 +29,6 @@ always run on their own at startup; take a backup first all the same
   while the scheduler was already sending used to leave the new e-mails
   waiting for its next run, up to a minute later.
 
-- **Reopening an ended event really reopens it**: turning uploads back on, or
-  moving the closing time later, used to leave the event marked as ended. An
-  album shared "after the event" stayed visible to guests while it ran, the
-  real end sent no summary and no gallery email, and deleting ended events
-  counted from the first end. The event now ends again when it really closes
-  (its closing time passes, or its uploads are turned off again):
-  the hosts get a new summary, the gallery email goes only to guests who
-  didn't get it the first time, and the deletion warning comes again for the
-  new date ([#120](https://github.com/achedon12/guestroll/issues/120)).
-
 ## [1.0.1] - 2026-12-11
 
 ### Fixed
