@@ -201,6 +201,15 @@ export function canReact(event: PolicyEvent, photo: PolicyPhoto, viewer: Viewer,
   return reactionsOpen(event, now);
 }
 
+/**
+ * Whether a guest must give a name before sending anything (photo, video,
+ * guestbook message). Only while the event asks for names at all: with names
+ * off, nothing is signed, so nothing can be required.
+ */
+export function guestNameRequired(event: { askGuestName: boolean; requireGuestName?: boolean }): boolean {
+  return event.askGuestName && event.requireGuestName === true;
+}
+
 /** Whether guests can write captions, and read them. Off, captions are the hosts' alone. */
 export function captionsOpen(event: Pick<PolicyEvent, "guestCaptions">): boolean {
   return event.guestCaptions !== false;

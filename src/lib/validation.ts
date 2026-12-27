@@ -20,6 +20,7 @@ export interface EventInput {
   moderation: "post" | "pre";
   captureMode: CaptureMode;
   askGuestName: boolean;
+  requireGuestName: boolean;
   maxPhotosPerGuest: number;
   defaultLocale: Locale | null;
   collectGuestEmails: boolean;
@@ -105,6 +106,7 @@ export function parseEventInput(body: unknown, partial: boolean): ValidationResu
   for (const key of [
     "uploadsOpen",
     "askGuestName",
+    "requireGuestName",
     "collectGuestEmails",
     "notifyAdminSummary",
     "emailGuestsGallery",

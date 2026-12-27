@@ -16,7 +16,7 @@ import {
   MAX_MESSAGES_PER_GUEST,
   toMessageDto,
 } from "@/lib/messages";
-import { canEnterEvent, uploadState } from "@/lib/policy";
+import { canEnterEvent, guestNameRequired, uploadState } from "@/lib/policy";
 import { guestbookNotice } from "@/lib/mail/automation";
 import { newId } from "@/lib/security/ids";
 import { limiters, uploadMemory } from "@/lib/security/limiters";
@@ -75,6 +75,8 @@ async function post(request: Request, { params }: Context, hold: MemoryHold) {
   const state = uploadState(event, viewer, 0);
   if (!state.open)
     return apiError(state.reason === "locked" ? "forbidden" : "uploads_closed");
+  // The hosts want every message signed: none without the name the guest gave (see the guest route).
+  if (guestNameRequired(event) && !session.name) return apiError("name_required");
   if (countGuestMessages(event.id, guestId) >= MAX_MESSAGES_PER_GUEST)
     return apiError("quota_reached");
   const limit = limiters.message.consume(guestId);

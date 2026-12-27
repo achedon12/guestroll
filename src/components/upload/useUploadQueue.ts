@@ -52,6 +52,9 @@ const MAX_DIMENSION = 3200;
 const MAX_ATTEMPTS = 3;
 // Errors that will fail identically on retry: don't hammer the server.
 const PERMANENT = new Set(["too_large", "invalid_image", "invalid_video", "video_too_long", "videos_off", "uploads_closed", "quota_reached", "forbidden", "not_found"]);
+// Refused until the guest gives the name the hosts require: retrying won't help,
+// but the photo stays saved and goes once they have (the page asks on the next visit).
+const NEEDS_NAME = "name_required";
 // The server allows the same second of slack (see the photos route).
 const DURATION_SLACK_MS = 1_000;
 
@@ -243,7 +246,7 @@ export function useUploadQueue(endpoint: string, onUploaded: (photo: PhotoDto) =
             await wait(4_000 + Math.random() * 4_000);
             continue;
           }
-          if (PERMANENT.has(code) || attempt >= MAX_ATTEMPTS) {
+          if (PERMANENT.has(code) || code === NEEDS_NAME || attempt >= MAX_ATTEMPTS) {
             // A network that gave up stays saved for the next visit; a refusal never changes.
             if (PERMANENT.has(code)) void removePending(item.id);
             patch(item.id, { status: "error", error: code });

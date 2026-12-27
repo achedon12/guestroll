@@ -19,6 +19,7 @@ Errors are JSON: `{ "error": "<code>", "details"?: { field: message } }`.
 | `quota_reached` | 403 | The guest reached the per-guest limit |
 | `not_found` | 404 | Doesn't exist, or exists but isn't yours |
 | `videos_off` | 403 | A video sent to an event that takes photos only |
+| `name_required` | 403 | The event requires a name (`requireGuestName`) and this guest hasn't given one with `POST /api/e/:slug/guest`: no photo, video or guestbook message until they do |
 | `too_large` | 413 | Body above `MAX_UPLOAD_MB` (`MAX_VIDEO_MB` for a video), or a JSON body above its cap (64 KB by default, see [Security](security.md#request-size)) |
 | `video_too_long` | 413 | A video longer than `MAX_VIDEO_SECONDS` |
 | `invalid_image` | 415 | Not a supported image |
@@ -41,7 +42,7 @@ Authenticated by the `gr_guest` cookie.
 |---|---|---|
 | `POST /api/e/:slug/join` | none | `{ ok }`. Events without an access code only. `429` past 60 new guest sessions a minute per address (behind `TRUST_PROXY`) or 1,000 per event; the same limit applies wherever a first request makes a guest session |
 | `POST /api/e/:slug/unlock` | `{ code }` | `{ ok }` |
-| `POST /api/e/:slug/guest` | `{ name }` | `{ name }`. Stored in the cookie. |
+| `POST /api/e/:slug/guest` | `{ name }` | `{ name }`. Stored in the cookie. `400 { name: "required" }` for a blank name. Where the event requires a name, the photo and message routes answer `403 name_required` until this was called |
 | `POST /api/e/:slug/spot` | `{ at }` (a place's code) | `{ spot: { id, label } }`: remembered in the cookie (one place per event, for the 10 most recent events; a cookie too full skips it), so later photos, videos and messages from this browser carry it; `{ spot: null }` for a code that isn't one of the event's places, which changes nothing. Needs access to the event |
 | `POST /api/e/:slug/booth` | `{ key }` | `{ ok }`: sets this device up as the event's booth; `403` for a wrong or replaced key |
 | `POST /api/e/:slug/photos?at=<spot id>` | multipart, field `photo`, optional `challenge` (a challenge id), `caption` (see *Captions* below) and `taken` (the date the camera wrote, `YYYY-MM-DDTHH:mm:ss[±HH:MM]`, read by the page before it compresses the photo; the file's own EXIF date wins) | `201 { photo: PhotoDto }`; an unknown challenge, or a place of another event, is ignored, and so is an `at` that is no longer a place (no place, not the remembered one). Without `at`, the place remembered by `POST /api/e/:slug/spot`, if it still exists; never for the photo booth |
@@ -301,7 +302,10 @@ deletion, accounts and email settings are for owners (`403` otherwise).
 Event fields: `name`, `description`, `eventDate` (`YYYY-MM-DD`), `accentColor`
 (`#rrggbb`), `accessCode` (string to set, `null` to remove), `uploadsOpen`,
 `uploadsCloseAt` (epoch ms or `null`), `moderation` (`post`|`pre`),
-`captureMode` (`camera`|`picker`|`both`), `askGuestName`, `maxPhotosPerGuest`,
+`captureMode` (`camera`|`picker`|`both`), `askGuestName`, `requireGuestName`
+(off by default; applies while `askGuestName` is on: uploads and guestbook
+messages without a name are refused with `403 name_required`, the photo booth
+excepted), `maxPhotosPerGuest`,
 `defaultLocale` (`en`|`fr`|`it`|`es`|`de`|`pt`|`nl`|`null`), `collectGuestEmails`,
 `notifyAdminSummary`, `emailGuestsGallery`, `galleryLinkDays` (0–3650),
 `galleryLinkDownload`, `galleryMailIncludesPassword`, `galleryLinkFavorites`, `guestbookEnabled`, `guestbookVoice`, `guestbookInGallery`, `sharedAlbum` (`off`\|`during`\|`after`), `guestReactions` (on by default, applies while the album is shared), `guestCaptions` (on by default for new events), `challenges` (list of `{ id?, label }` or strings; ids are kept, new ones assigned), `wallStyle` (object, see `src/lib/wall.ts`), `frame` (`none`\|`print`\|`border`\|`stamp`), `captureFilters`, `allowVideos`, `liveCamera`, `qrStyle` (object, see

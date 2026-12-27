@@ -41,6 +41,10 @@ export function GuestsSection({ form, set }: SectionProps) {
       )}
       <Switch label={t("admin.form.guestCaptions")} hint={t("admin.form.guestCaptionsHint")} checked={form.guestCaptions} onChange={(v) => set("guestCaptions", v)} />
       <Switch label={t("admin.form.askGuestName")} checked={form.askGuestName} onChange={(v) => set("askGuestName", v)} />
+      {/* Requiring a name only means something while names are asked. */}
+      {form.askGuestName && (
+        <Switch label={t("admin.form.requireGuestName")} hint={t("admin.form.requireGuestNameHint")} checked={form.requireGuestName} onChange={(v) => set("requireGuestName", v)} />
+      )}
     </FormSection>
   );
 }

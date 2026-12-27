@@ -17,6 +17,7 @@ export interface EventFormState {
   moderation: "post" | "pre";
   captureMode: CaptureMode;
   askGuestName: boolean;
+  requireGuestName: boolean;
   maxPhotosPerGuest: number;
   defaultLocale: Locale | "";
   collectGuestEmails: boolean;
@@ -71,6 +72,7 @@ export function initialState(event?: AdminEvent): EventFormState {
     moderation: event?.moderation ?? "post",
     captureMode: event?.captureMode ?? "camera",
     askGuestName: event?.askGuestName ?? true,
+    requireGuestName: event?.requireGuestName ?? false,
     maxPhotosPerGuest: event?.maxPhotosPerGuest ?? 0,
     defaultLocale: event?.defaultLocale ?? "",
     collectGuestEmails: event?.collectGuestEmails ?? false,

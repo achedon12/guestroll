@@ -7,7 +7,7 @@ import { config } from "@/lib/config";
 import { eventSlug, newId } from "@/lib/security/ids";
 import { deleteEventFiles, readLogo, writeLogo } from "@/lib/storage/files";
 import type { EventInput } from "@/lib/validation";
-import { albumShared, captionsOpen, faceSearchOpen, reactionsOpen, type AdminScope } from "@/lib/policy";
+import { albumShared, captionsOpen, faceSearchOpen, guestNameRequired, reactionsOpen, type AdminScope } from "@/lib/policy";
 import { dropFacesDb, forgetEvent, storedEventIds } from "@/lib/faces/store";
 import { parseQrStyle, type QrStyle } from "@/lib/qr/style";
 import { readChallenges, type Challenge } from "@/lib/challenges";
@@ -33,6 +33,8 @@ export interface PublicEvent {
   locked: boolean;
   captureMode: EventRow["captureMode"];
   askGuestName: boolean;
+  /** Guests can't send anything before giving a name: the page asks it without a way to skip. */
+  requireGuestName: boolean;
   moderation: EventRow["moderation"];
   maxPhotosPerGuest: number;
   logoVersion: number | null;
@@ -76,6 +78,7 @@ export function toPublicEvent(event: EventRow): PublicEvent {
     locked: event.accessCodeHash !== null,
     captureMode: event.captureMode,
     askGuestName: event.askGuestName,
+    requireGuestName: guestNameRequired(event),
     moderation: event.moderation,
     maxPhotosPerGuest: event.maxPhotosPerGuest,
     logoVersion: event.logoVersion,

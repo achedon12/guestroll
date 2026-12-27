@@ -15,6 +15,14 @@ always run on their own at startup; take a backup first all the same
 
 - Download an event’s Stats time series as a CSV file.
 
+- **Require a name before sharing**: a new per-event switch under
+  Settings → Guests, off by default. On, guests must give a name before the
+  camera, the library or the guestbook opens, and the server refuses photos,
+  videos and guestbook messages without one (`403 name_required`), so every
+  picture is signed in the album, on the live wall and in the souvenir album.
+  The photo booth stays unsigned
+  ([#112](https://github.com/achedon12/guestroll/issues/112)).
+
 - **Portuguese and Dutch**: guests, hosts and e-mails can now be in
   Portuguese (`pt`, chosen for phones set to `pt-BR` or `pt-PT`) and Dutch
   (`nl`, also for `nl-BE`). Both are in the language menu, as an album's

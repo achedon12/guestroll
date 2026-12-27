@@ -110,4 +110,10 @@ describe("parseShareLinkInput", () => {
     expect(res).toEqual({ ok: true, value: { collectGuestEmails: true, emailGuestsGallery: true, galleryLinkDays: 0, galleryMailIncludesPassword: false } });
     expect(parseEventInput({ galleryLinkDays: 99999 }, true).ok).toBe(false);
   });
+
+  it("takes requireGuestName as a boolean only", async () => {
+    const { parseEventInput } = await import("@/lib/validation");
+    expect(parseEventInput({ requireGuestName: true }, true)).toEqual({ ok: true, value: { requireGuestName: true } });
+    expect(parseEventInput({ requireGuestName: "yes" }, true)).toEqual({ ok: false, errors: { requireGuestName: "Expected a boolean" } });
+  });
 });

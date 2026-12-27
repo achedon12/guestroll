@@ -53,7 +53,8 @@ const legacySpotKey = (slug: string) => `guestroll:spot:${slug}`;
 export function GuestApp({ event, guestName, initialPhotos, initialCursor, closedReason, remaining: initialRemaining, sentCount, contactEmail, locale, initialMessages, spot: scanned }: GuestAppProps) {
   const t = useT();
   const [name, setName] = useState(guestName);
-  const [askName, setAskName] = useState(false);
+  // A name the hosts require is asked at once, with no way to skip it: nothing can be sent before.
+  const [askName, setAskName] = useState(event.requireGuestName && !guestName);
   const [photos, setPhotos] = useState(initialPhotos);
   const [cursor, setCursor] = useState(initialCursor);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -98,14 +99,14 @@ export function GuestApp({ event, guestName, initialPhotos, initialCursor, close
   }, [scanned, event.slug]);
 
   useEffect(() => {
-    if (!event.askGuestName || guestName) return;
+    if (!event.askGuestName || event.requireGuestName || guestName) return;
     let skipped = false;
     try {
       skipped = localStorage.getItem(skipKey(event.slug)) === "1";
     } catch {}
     // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage is only readable after mount
     if (!skipped) setAskName(true);
-  }, [event.askGuestName, event.slug, guestName]);
+  }, [event.askGuestName, event.requireGuestName, event.slug, guestName]);
 
   // What the page already shows and counts: a resend whose first answer was lost
   // comes back with a photo the server had, often already listed from the last visit.
@@ -197,6 +198,8 @@ export function GuestApp({ event, guestName, initialPhotos, initialCursor, close
       <NamePrompt
         slug={event.slug}
         initial={name ?? ""}
+        required={event.requireGuestName}
+        onCancel={event.requireGuestName && name ? () => setAskName(false) : undefined}
         onDone={(value) => {
           if (value) setName(value);
           else

@@ -16,6 +16,7 @@ const ALL_INVALID = {
   uploadsCloseAt: "soon",
   uploadsOpen: "yes",
   askGuestName: 1,
+  requireGuestName: "yes",
   collectGuestEmails: 1,
   notifyAdminSummary: 1,
   emailGuestsGallery: 1,
