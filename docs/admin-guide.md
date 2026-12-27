@@ -724,6 +724,12 @@ Uploads end on their own at the scheduled closing time; the end-of-event emails
 then go out within a minute. **End the event now** does it immediately. It runs
 once per event: ending again does nothing.
 
+A photo still on its way when uploads close (a guest without signal, say) isn't
+lost: it's refused, but kept on the guest's phone for up to a week after it was
+taken. Reopen uploads (or push the closing time back) and it goes through the next
+time they open or come back to the page. The same goes for a photo refused
+because the guest reached their limit, once you raise **Photos per guest**.
+
 **Duplicate this event** (owners): a new event with the same settings,
 colors, QR code design, logo, challenges and organizers, ready for next year.
 No photos, messages or links come along, and it gets its own QR code: the old
