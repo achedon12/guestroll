@@ -545,6 +545,49 @@ def verify(raw_body: bytes, headers, secret: str, window_seconds: int = 300) -> 
     return timestamp.isdigit() and abs(time.time() - int(timestamp)) <= window_seconds
 ```
 
+```go
+// Go (net/http: read r.Body with io.ReadAll first)
+import (
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/hex"
+	"net/http"
+	"strconv"
+	"time"
+)
+
+func verify(rawBody []byte, header http.Header, secret string, now time.Time) bool {
+	timestamp := header.Get("X-Guestroll-Timestamp")
+	received := []byte(header.Get("X-Guestroll-Signature-Timestamped"))
+	mac := hmac.New(sha256.New, []byte(secret))
+	mac.Write([]byte(timestamp + "."))
+	mac.Write(rawBody)
+	expected := []byte("sha256=" + hex.EncodeToString(mac.Sum(nil)))
+	if !hmac.Equal(received, expected) {
+		return false
+	}
+	// Digits only, like the Node.js and Python versions (ParseInt alone takes "+1" or "-1").
+	if timestamp == "" || len(timestamp) > 18 {
+		return false
+	}
+	for _, c := range timestamp {
+		if c < '0' || c > '9' {
+			return false
+		}
+	}
+	seconds, err := strconv.ParseInt(timestamp, 10, 64)
+	if err != nil {
+		return false
+	}
+	age := now.Sub(time.Unix(seconds, 0))
+	return age <= 5*time.Minute && age >= -5*time.Minute
+}
+```
+
+A complete Go receiver built on this function, with its tests, is in
+[`examples/webhook-receiver-go`](https://github.com/achedon12/guestroll/tree/develop/examples/webhook-receiver-go)
+in the repository: `go run .` and point a JSON webhook at it.
+
 The body's `format` field is the version of its layout, `1` today. It changes
 only if a field changes meaning or goes away, which the
 [stability promise](stability.md#webhooks) keeps for a major version: new

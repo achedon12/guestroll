@@ -15,6 +15,12 @@ always run on their own at startup; take a backup first all the same
 
 - Download an event’s Stats time series as a CSV file.
 
+- **A Go webhook receiver to start from**: `examples/webhook-receiver-go` is
+  a standard-library server that checks a JSON webhook's timestamped
+  signature, refuses replayed or changed requests with `401` and prints the
+  notice; `docs/security.md` shows the same check in Go next to Node.js and
+  Python ([#84](https://github.com/achedon12/guestroll/issues/84)).
+
 - **Portuguese and Dutch**: guests, hosts and e-mails can now be in
   Portuguese (`pt`, chosen for phones set to `pt-BR` or `pt-PT`) and Dutch
   (`nl`, also for `nl-BE`). Both are in the language menu, as an album's
