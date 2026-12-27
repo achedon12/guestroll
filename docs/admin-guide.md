@@ -724,6 +724,14 @@ Uploads end on their own at the scheduled closing time; the end-of-event emails
 then go out within a minute. **End the event now** does it immediately. It runs
 once per event: ending again does nothing.
 
+Turning uploads back on (or moving the closing time later) reopens an ended
+event: the album shared *after the event* is hidden from guests again, and
+deleting ended events counts from its next end. It ends again at its new
+closing time, with **End the event now**, or within a minute of turning its
+uploads off again, closing time or not. When it ends again, you get a
+new summary, and the gallery email goes only to guests who didn't get it the
+first time, with a link of its own; the others keep theirs.
+
 A photo still on its way when uploads close (a guest without signal, say) isn't
 lost: it's refused, but kept on the guest's phone for up to a week after it was
 taken. Reopen uploads (or push the closing time back) and it goes through the next

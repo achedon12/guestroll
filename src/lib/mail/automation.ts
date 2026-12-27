@@ -5,7 +5,7 @@ import { and, count, eq, gte, isNotNull, isNull, lte, or } from "drizzle-orm";
 import { config } from "@/lib/config";
 import { listGuestContacts, uniqueRecipients } from "@/lib/contacts";
 import { getDb } from "@/lib/db/client";
-import { activity, events, photos, type EventRow } from "@/lib/db/schema";
+import { activity, events, outbox, photos, type EventRow } from "@/lib/db/schema";
 import { formatBytes } from "@/lib/format";
 import { createShareLink, generateSharePassword } from "@/lib/shares";
 import { readSetting, writeSetting } from "@/lib/settings";
@@ -41,6 +41,8 @@ export interface EndResult {
  * Runs what the event asked for once its uploads close: the admin summary and
  * the gallery link for guests who left their email. Idempotent: the atomic
  * claim on `ended_at` makes a second call (another tick, a double click) a no-op.
+ * Reopening the event clears `ended_at`: its next end runs again, with a fresh
+ * summary for the hosts, and a gallery email only for guests who had none yet.
  */
 export function endEvent(event: EventRow, now = Date.now()): EndResult | null {
   const claimed = getDb()
@@ -56,7 +58,9 @@ export function endEvent(event: EventRow, now = Date.now()): EndResult | null {
   const result: EndResult = { summaryQueued: false, galleryRecipients: 0, shareId: null, galleryPassword: null, souvenir: { photos: 0, published: false } };
   let gallery: { url: string; password: string } | undefined;
 
-  const recipients = event.emailGuestsGallery ? uniqueRecipients(listGuestContacts(event.id)) : [];
+  // An event reopened after it ended ends a second time: only the guests who didn't
+  // get the gallery email the first time get one now, with a link of their own.
+  const recipients = event.emailGuestsGallery ? uniqueRecipients(listGuestContacts(event.id)).filter((contact) => !galleryMailed(event.id, contact.email)) : [];
   if (recipients.length > 0) {
     const password = generateSharePassword();
     const expiresAt = event.galleryLinkDays > 0 ? now + event.galleryLinkDays * DAY : null;
@@ -84,7 +88,7 @@ export function endEvent(event: EventRow, now = Date.now()): EndResult | null {
         expiresAt,
         downloads: event.galleryLinkDownload,
       });
-      if (enqueueMail({ to: contact.email, mail, kind: "gallery", eventId: event.id, dedupeKey: `gallery:${event.id}:${contact.email}` })) {
+      if (enqueueMail({ to: contact.email, mail, kind: "gallery", eventId: event.id, dedupeKey: galleryKey(event.id, contact.email) })) {
         result.galleryRecipients++;
       }
     }
@@ -120,7 +124,7 @@ export function endEvent(event: EventRow, now = Date.now()): EndResult | null {
       souvenir: result.souvenir,
     });
     for (const to of hosts) {
-      if (enqueueMail({ to, mail, kind: "summary", eventId: event.id, dedupeKey: `summary:${event.id}:${to}` })) result.summaryQueued = true;
+      if (enqueueMail({ to, mail, kind: "summary", eventId: event.id, dedupeKey: `summary:${event.id}:${now}:${to}` })) result.summaryQueued = true;
     }
   }
 
@@ -135,17 +139,32 @@ export function endEvent(event: EventRow, now = Date.now()): EndResult | null {
       event: { id: event.id, name: event.name },
       data: { photos: stats.totals.photos, guests: stats.totals.guests, pending: stats.totals.pending, galleryRecipients: result.galleryRecipients },
     },
-    `ended:${event.id}`,
+    `ended:${event.id}:${now}`,
   );
   return result;
 }
 
-/** Events whose scheduled closing time passed and that weren't processed yet. */
+const galleryKey = (eventId: string, email: string) => `gallery:${eventId}:${email}`;
+
+function galleryMailed(eventId: string, email: string): boolean {
+  return getDb().select({ id: outbox.id }).from(outbox).where(eq(outbox.dedupeKey, galleryKey(eventId, email))).get() !== undefined;
+}
+
+/**
+ * Events whose scheduled closing time passed and that weren't processed yet, and
+ * events reopened after they ended whose uploads were turned off again: those
+ * may have no closing time, and must not stay open-ended (retention, face prints).
+ */
 export function eventsToEnd(now = Date.now()): EventRow[] {
   return getDb()
     .select()
     .from(events)
-    .where(and(isNull(events.endedAt), isNotNull(events.uploadsCloseAt), lte(events.uploadsCloseAt, now)))
+    .where(
+      and(
+        isNull(events.endedAt),
+        or(and(isNotNull(events.uploadsCloseAt), lte(events.uploadsCloseAt, now)), and(isNotNull(events.reopenedAt), eq(events.uploadsOpen, false))),
+      ),
+    )
     .all();
 }
 

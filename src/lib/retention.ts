@@ -1,8 +1,8 @@
 import "server-only";
-import { and, isNotNull, lte } from "drizzle-orm";
+import { and, eq, gte, isNotNull, lte } from "drizzle-orm";
 import { config } from "@/lib/config";
 import { getDb } from "@/lib/db/client";
-import { events, type EventRow } from "@/lib/db/schema";
+import { events, outbox, type EventRow } from "@/lib/db/schema";
 import { deleteEvent } from "@/lib/events";
 import { enqueueMail } from "@/lib/mail/outbox";
 import { eventRecipients } from "@/lib/mail/settings";
@@ -59,10 +59,23 @@ export async function runRetention(now = Date.now()): Promise<{ warned: number; 
       url: `${backgroundBaseUrl()}/admin/events/${event.id}`,
       date: new Intl.DateTimeFormat(locale, { dateStyle: "long" }).format(new Date(date)),
     });
+    // Once per end: an event reopened and ended again gets a warning for its new
+    // date. The check on the time covers warnings queued under the older key.
+    if (warnedSince(event.id, event.endedAt!)) continue;
     for (const to of eventRecipients(event.id)) {
-      if (enqueueMail({ to, mail, kind: "purge-warning", eventId: event.id, dedupeKey: `purge-warning:${event.id}:${to}` })) warned++;
+      if (enqueueMail({ to, mail, kind: "purge-warning", eventId: event.id, dedupeKey: `purge-warning:${event.id}:${event.endedAt}:${to}` })) warned++;
     }
   }
   return { warned, purged };
 }
 
+/** A purge warning was queued for the event after it last ended. */
+function warnedSince(eventId: string, endedAt: number): boolean {
+  return (
+    getDb()
+      .select({ id: outbox.id })
+      .from(outbox)
+      .where(and(eq(outbox.eventId, eventId), eq(outbox.kind, "purge-warning"), gte(outbox.createdAt, endedAt)))
+      .get() !== undefined
+  );
+}

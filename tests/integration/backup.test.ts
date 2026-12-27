@@ -223,4 +223,29 @@ describe("retention", () => {
     expect(events.getEventById(ended.id)).toBeUndefined();
     expect(events.getEventById(open.id)).toBeDefined();
   });
+
+  it("counts from the last end when the event was reopened, and warns again", async () => {
+    vi.stubEnv("ADMIN_EMAIL", "host@x.test");
+    const events = await import("@/lib/events");
+    const { endEvent } = await import("@/lib/mail/automation");
+    const { runRetention, saveRetentionDays } = await import("@/lib/retention");
+    const DAY = 86_400_000;
+    const t0 = Date.now();
+    saveRetentionDays(30);
+    const event = events.createEvent({ name: "Reopened" });
+    endEvent(events.updateEvent(event.id, { uploadsOpen: false })!, t0);
+    expect((await runRetention(t0 + 24 * DAY)).warned).toBe(1);
+
+    // Reopened before the purge: nothing is deleted while it runs.
+    events.updateEvent(event.id, { uploadsOpen: true });
+    expect(events.getEventById(event.id)!.endedAt).toBeNull();
+    expect(await runRetention(t0 + 31 * DAY)).toEqual({ warned: 0, purged: 0 });
+
+    const t1 = t0 + 40 * DAY;
+    endEvent(events.updateEvent(event.id, { uploadsOpen: false })!, t1);
+    expect(await runRetention(t1 + 20 * DAY)).toEqual({ warned: 0, purged: 0 });
+    expect((await runRetention(t1 + 24 * DAY)).warned).toBe(1);
+    expect((await runRetention(t1 + 25 * DAY)).warned).toBe(0);
+    expect(await runRetention(t1 + 30 * DAY)).toEqual({ warned: 0, purged: 1 });
+  });
 });
