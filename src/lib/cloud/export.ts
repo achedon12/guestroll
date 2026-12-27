@@ -9,6 +9,7 @@ import { listForArchive } from "@/lib/photos";
 import { newId } from "@/lib/security/ids";
 import { fileMime, openPhotoStream } from "@/lib/storage/files";
 import { getDestination } from "./destination";
+import { discard } from "./streams";
 
 export type CloudExportDto = Pick<CloudExportRow, "id" | "scope" | "status" | "done" | "total" | "error" | "createdAt" | "finishedAt">;
 
@@ -81,8 +82,15 @@ async function runOne(job: CloudExportRow): Promise<void> {
     const put = await destination.openFolder([...destination.folder, eventFolder(event)]);
     for (const [i, photo] of photos.entries()) {
       const file = await openPhotoStream(event.id, photo.id, "original", photo.mediaType);
-      // A resumed upload asks for the rest of the file, from where the destination stopped.
-      if (file) await put(photoFileName(i, photo), file, fileMime("original", photo.mediaType), (start) => openPhotoStream(event.id, photo.id, "original", photo.mediaType, { start, end: file.size - 1 }));
+      if (file) {
+        try {
+          // A resumed upload asks for the rest of the file, from where the destination stopped.
+          await put(photoFileName(i, photo), file, fileMime("original", photo.mediaType), (start) => openPhotoStream(event.id, photo.id, "original", photo.mediaType, { start, end: file.size - 1 }));
+        } finally {
+          // Sent, skipped or failed: never a stream left open without an error listener.
+          discard(file.stream);
+        }
+      }
       update({ done: i + 1 });
     }
     update({ status: "done", finishedAt: Date.now() });

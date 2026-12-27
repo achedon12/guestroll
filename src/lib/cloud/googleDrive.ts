@@ -2,6 +2,7 @@ import "server-only";
 import { createHash, randomBytes } from "node:crypto";
 import { Readable } from "node:stream";
 import { config } from "@/lib/config";
+import { discard } from "./streams";
 
 /**
  * Google Drive, reached with plain `fetch` over its v3 REST API: the OAuth
@@ -225,7 +226,7 @@ export class Drive {
       headers: { "X-Upload-Content-Type": contentType, "X-Upload-Content-Length": String(file.size) },
     });
     if (!res.ok) {
-      file.stream.destroy();
+      discard(file.stream);
       throw await driveError(res, `upload ${target.name}`);
     }
     const session = uploadSession(res.headers.get("location"));
@@ -233,6 +234,8 @@ export class Drive {
     let offset = 0;
     for (let attempt = 0; ; attempt++) {
       const status = await sendBytes(session, body, offset, file.size, contentType).catch(() => 0);
+      // Whatever Google answered, this stream is done: a resume reopens the file.
+      discard(body.stream);
       if (status === 200 || status === 201) return;
       // 404/410: the session expired (a week) or was cancelled; 4xx: refused for good.
       if (status >= 400 && status < 500) throw new GoogleDriveError(status, `Can't upload ${target.name} (HTTP ${status})`);

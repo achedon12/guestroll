@@ -15,7 +15,9 @@ vi.mock("next/headers", () => ({
 const ORIGIN = "https://photos.example.test";
 const CALLBACK = `${ORIGIN}/api/admin/cloud/google/callback`;
 
-afterEach(() => {
+afterEach(async () => {
+  // An export still going in the background finishes before its files are removed.
+  await (globalThis as { guestrollCloudRun?: Promise<void> }).guestrollCloudRun;
   env?.cleanup();
   vi.unstubAllGlobals();
   vi.doUnmock("@/lib/auth/session");
@@ -285,12 +287,12 @@ describe("Google Drive: sending albums", () => {
   it("never sends a photo to an upload address off Google's API", async () => {
     await setup();
     await connected();
-    drive.state.sessionHost = "https://evil.example";
+    drive.state.sessionHost = "https://evil.example.test";
     const event = await eventWithPhotos("Party", 1);
     const job = await exported(event.id);
     expect(job.status).toBe("failed");
     expect(job.error).toContain("unexpected upload address");
-    expect(drive.state.requests.some((r) => r.url.startsWith("https://evil.example"))).toBe(false);
+    expect(drive.state.requests.some((r) => new URL(r.url).host === "evil.example.test")).toBe(false);
   });
 
   it("sends the album on its own when the event ends, and saving WebDAV again picks WebDAV", async () => {

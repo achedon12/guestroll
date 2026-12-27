@@ -4,6 +4,7 @@ import { open, seal } from "@/lib/crypto/secretBox";
 import { deleteSetting, readSetting, writeSetting } from "@/lib/settings";
 import { Drive, googleDriveAvailable, revoke } from "./googleDrive";
 import { getCloudSettings, parseFolder } from "./settings";
+import { discard } from "./streams";
 import { ensureFolders, putFile } from "./webdav";
 
 /**
@@ -135,7 +136,7 @@ export function getDestination(): Destination | null {
         return async (name, file, contentType, reopen) => {
           const there = existing.get(name);
           // Already sent whole (an earlier run, or one cut short): not sent twice.
-          if (there && there.size === file.size) return void file.stream.destroy();
+          if (there && there.size === file.size) return discard(file.stream);
           await drive.upload({ parent, name, existing: there?.id }, file, contentType, reopen);
         };
       },
