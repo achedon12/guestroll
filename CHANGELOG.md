@@ -22,14 +22,6 @@ always run on their own at startup; take a backup first all the same
   ([#75](https://github.com/achedon12/guestroll/issues/75),
   [#76](https://github.com/achedon12/guestroll/issues/76)).
 
-- **Keep every photo guests send**: *Guests can delete their photos*
-  (Settings → Guests, on by default) can now be turned off per event. Guests
-  then no longer see a delete button on the photos and videos they sent, and
-  the server refuses it, so a shared tablet or a playful friend can't lose a
-  group shot; the hosts still delete from the admin. Guestbook messages stay
-  theirs to delete
-  ([#110](https://github.com/achedon12/guestroll/issues/110)).
-
 ### Fixed
 
 - **E-mails sent the moment they're queued, even when another batch is going

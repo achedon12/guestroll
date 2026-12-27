@@ -33,6 +33,7 @@ Errors are JSON: `{ "error": "<code>", "details"?: { field: message } }`.
 | `deletion_off` | 403 | The hosts keep every photo sent (*Guests can delete their photos* is off): only they remove photos |
 | `caption_changed` | 409 | The guest changed the caption since the hosts read it: approve the new words, not the old |
 | `rate_limited` | 429 | Slow down; see `Retry-After` |
+| `upload_too_slow` | 400 | An upload body came in too slowly or stopped coming, and the server cut it off. Unlike `rate_limited`, the guest page counts it as a failed attempt |
 
 ## Guest routes
 

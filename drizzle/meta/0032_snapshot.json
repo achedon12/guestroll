@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "a4092dc9-22c4-4eb0-aac6-bdf8dc509a3e",
+  "id": "15769c56-3aa3-47ad-a515-b966076c8cb7",
   "prevId": "d31b9dde-b2dc-4bfd-8d12-396f5a50bfbb",
   "tables": {
     "account_events": {
@@ -692,14 +692,6 @@
           "autoincrement": false,
           "default": true
         },
-        "guest_deletion": {
-          "name": "guest_deletion",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": true
-        },
         "booth_key": {
           "name": "booth_key",
           "type": "text",
@@ -709,6 +701,13 @@
         },
         "ended_at": {
           "name": "ended_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "reopened_at": {
+          "name": "reopened_at",
           "type": "integer",
           "primaryKey": false,
           "notNull": false,

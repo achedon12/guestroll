@@ -14,6 +14,9 @@ export async function register() {
     // Before the bucket check below: it is the first outgoing connection.
     const { raiseConnectAttemptTimeout } = await import("@/lib/network");
     raiseConnectAttemptTimeout();
+    // Node cuts a request still arriving after 5 minutes: a long video upload would restart for ever.
+    const { raiseRequestTimeoutOfServers } = await import("@/lib/httpServer");
+    raiseRequestTimeoutOfServers();
     const { bootstrapAdmin } = await import("@/lib/auth/admin");
     bootstrapAdmin();
     const { recordStartup } = await import("@/lib/updates");

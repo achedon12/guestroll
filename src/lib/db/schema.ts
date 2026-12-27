@@ -84,8 +84,13 @@ export const events = sqliteTable("events", {
   guestDeletion: integer("guest_deletion", { mode: "boolean" }).notNull().default(true),
   /** Secret of the photo booth link (`/e/<slug>/booth?key=`); null when the booth is off. A new one revokes the old link. */
   boothKey: text("booth_key"),
-  /** Set once the end-of-event automation ran: it never runs twice for the same event. */
+  /** Set once the end-of-event automation ran: it never runs twice for the same event (until it is reopened). */
   endedAt: integer("ended_at"),
+  /**
+   * When an ended event was reopened (uploads back on, `ended_at` cleared); null for one never reopened.
+   * Turning its uploads off again then ends it again, like a closing time passing.
+   */
+  reopenedAt: integer("reopened_at"),
   // ---- Souvenir album: the hosts' "best of", published to guests (see lib/souvenir) ----
   /** Last time the selection was computed (by hand or when the event ended); null before. */
   souvenirGeneratedAt: integer("souvenir_generated_at"),

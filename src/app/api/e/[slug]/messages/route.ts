@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { ensureGuestId, getGuestSession } from "@/lib/auth/session";
 import { getViewer } from "@/lib/auth/viewer";
 import { getEventBySlug } from "@/lib/events";
-import { apiError, rateLimited } from "@/lib/http";
+import { apiError, rateLimited, uploadCutOff } from "@/lib/http";
 import {
   checkAudio,
   audioKey,
@@ -25,7 +25,6 @@ import {
   clientIp,
   isSameOrigin,
   readBodyCapped,
-  ServerBusyError,
   type MemoryHold,
 } from "@/lib/security/request";
 import { storage, storageFull } from "@/lib/storage";
@@ -112,7 +111,8 @@ async function post(request: Request, { params }: Context, hold: MemoryHold) {
         Number.isFinite(s) && s > 0 ? Math.min(Math.round(s), 600) : null;
     }
   } catch (error) {
-    if (error instanceof ServerBusyError) return rateLimited(2_000);
+    const cutOff = uploadCutOff(error);
+    if (cutOff) return cutOff;
     return apiError(
       error instanceof BodyTooLargeError ? "too_large" : "bad_request",
     );

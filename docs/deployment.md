@@ -65,6 +65,14 @@ after 5 seconds: a proxy that reuses one just as it closes answers `502`, and
 under a burst of uploads a guest can lose a photo. If your proxy keeps idle
 connections longer than 130 seconds, raise `KEEP_ALIVE_TIMEOUT` above it.
 
+A video upload may take up to 30 minutes on a slow connection (a 200 MB video
+over a 4 Mbit/s uplink takes about 7), and Guestroll waits that long for it.
+Your proxy must too: Traefik v3 stops reading a request after 60 seconds by
+default (`respondingTimeouts.readTimeout` on the entry point, set it to `31m`
+or `0s`). nginx (which receives the whole body before passing it on, with
+`client_body_timeout` only between two reads) and Caddy have no such overall
+limit by default.
+
 ### Caddy
 
 ```caddy

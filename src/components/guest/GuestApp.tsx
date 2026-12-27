@@ -355,6 +355,7 @@ export function GuestApp({ event, guestName, initialPhotos, initialCursor, close
           canDownload={(p) => p.mine}
           onReact={event.reactions ? hearts.react : undefined}
           reactError={hearts.error}
+          reactSaid={hearts.said}
           onCaption={event.captions ? setCaptioning : undefined}
           deleteError={deleteError?.id === shown[open]?.id ? deleteError.text : null}
           onDelete={deletion ? async (photo) => {

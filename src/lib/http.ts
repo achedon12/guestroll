@@ -5,7 +5,7 @@ import { config } from "@/lib/config";
 import type { EventRow } from "@/lib/db/schema";
 import { getEventById } from "@/lib/events";
 import { isEventAdmin } from "@/lib/policy";
-import { BodyTooLargeError, isSameOrigin, readBodyCapped } from "@/lib/security/request";
+import { BodyTooLargeError, isSameOrigin, readBodyCapped, ServerBusyError, UploadTooSlowError } from "@/lib/security/request";
 
 export type ErrorCode =
   | "bad_request"
@@ -14,6 +14,7 @@ export type ErrorCode =
   | "not_found"
   | "too_large"
   | "rate_limited"
+  | "upload_too_slow"
   | "uploads_closed"
   | "quota_reached"
   | "invalid_image"
@@ -42,6 +43,8 @@ const STATUS: Record<ErrorCode, number> = {
   not_found: 404,
   too_large: 413,
   rate_limited: 429,
+  // Not 408: browsers silently send the whole body again after a 408 on a reused connection.
+  upload_too_slow: 400,
   uploads_closed: 403,
   quota_reached: 403,
   invalid_image: 415,
@@ -71,6 +74,19 @@ export function apiError(code: ErrorCode, details?: Record<string, string>, head
 
 export function rateLimited(retryAfterMs: number) {
   return apiError("rate_limited", undefined, { "Retry-After": String(Math.ceil(retryAfterMs / 1000)) });
+}
+
+/**
+ * The answer to an upload body the server stopped reading for its own sake, or
+ * null for any other error. No room left is `rate_limited`: the phone waits its
+ * turn without using up an attempt. A body too slow or stalled is
+ * `upload_too_slow`: it counts as an attempt, or a weak signal would send the
+ * same file forever and hold up everything queued behind it.
+ */
+export function uploadCutOff(error: unknown): NextResponse | null {
+  if (error instanceof UploadTooSlowError) return apiError("upload_too_slow");
+  if (error instanceof ServerBusyError) return rateLimited(2_000);
+  return null;
 }
 
 type Guarded<T> = ({ denied: null } & T) | ({ denied: NextResponse } & { [K in keyof T]: null });
