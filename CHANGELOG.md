@@ -24,15 +24,6 @@ always run on their own at startup; take a backup first all the same
 
 ### Fixed
 
-- **Album ZIPs and backups no longer leave out files they fail to read**: when
-  a stored photo or voice note couldn't be opened (S3 answering an error, a
-  dropped connection), the ZIP download and the backup skipped it and finished
-  as if nothing was wrong. A scheduled backup was then recorded as successful
-  and older, complete backups were deleted to make room for it. The download
-  now fails, and the backup is recorded as failed, the owners are alerted and
-  the older backups are kept. Files deleted in the meantime are still skipped
-  ([#117](https://github.com/achedon12/guestroll/issues/117)).
-
 - **E-mails sent the moment they're queued, even when another batch is going
   out**: publishing the souvenir album (or anything that sends right away)
   while the scheduler was already sending used to leave the new e-mails
