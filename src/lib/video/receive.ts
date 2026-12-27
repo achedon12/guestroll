@@ -4,7 +4,7 @@ import fsp from "node:fs/promises";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { config } from "@/lib/config";
-import { BodyTooLargeError, ServerBusyError } from "@/lib/security/request";
+import { BodyTooLargeError, UploadTooSlowError } from "@/lib/security/request";
 
 /**
  * A video upload is not multipart: `formData()` would hold the whole body in
@@ -103,12 +103,12 @@ export async function readVideoUpload(request: Request): Promise<{ poster: Buffe
     for (;;) {
       let timer: ReturnType<typeof setTimeout> | undefined;
       const idle = new Promise<never>((_, reject) => {
-        timer = setTimeout(() => reject(new ServerBusyError("Upload stalled")), IDLE_MS);
+        timer = setTimeout(() => reject(new UploadTooSlowError("Upload stalled")), IDLE_MS);
       });
       const { done, value } = await Promise.race([reader.read(), idle]).finally(() => clearTimeout(timer));
       if (done) break;
       total += value.byteLength;
-      if (tooSlow(total, Date.now() - started)) throw new ServerBusyError("Upload too slow");
+      if (tooSlow(total, Date.now() - started)) throw new UploadTooSlowError("Upload too slow");
       if (total > max) throw new BodyTooLargeError();
       let chunk = value;
       if (posterHave < posterBytes) {

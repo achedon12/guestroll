@@ -6,7 +6,7 @@ import { getViewer } from "@/lib/auth/viewer";
 import { config } from "@/lib/config";
 import { getEventBySlug } from "@/lib/events";
 import { kickFaceIndexing } from "@/lib/faces";
-import { apiError, rateLimited } from "@/lib/http";
+import { apiError, rateLimited, uploadCutOff } from "@/lib/http";
 import { ImageQueueFullError, InvalidImageError, processPhoto, type ProcessedPhoto } from "@/lib/images/process";
 import {
   countGuestPhotos,
@@ -28,7 +28,6 @@ import {
   clientIp,
   isSameOrigin,
   readBodyCapped,
-  ServerBusyError,
   type MemoryHold,
 } from "@/lib/security/request";
 import { storageFull } from "@/lib/storage";
@@ -192,7 +191,8 @@ async function receive(
     const exif = form.get("taken");
     taken = typeof exif === "string" ? exif.slice(0, 40) : null;
   } catch (error) {
-    if (error instanceof ServerBusyError) return rateLimited(2_000);
+    const cutOff = uploadCutOff(error);
+    if (cutOff) return cutOff;
     return apiError(
       error instanceof BodyTooLargeError ? "too_large" : "bad_request",
     );
@@ -230,7 +230,8 @@ async function receiveVideo(
   try {
     upload = await readVideoUpload(request);
   } catch (error) {
-    if (error instanceof ServerBusyError) return rateLimited(2_000);
+    const cutOff = uploadCutOff(error);
+    if (cutOff) return cutOff;
     if (error instanceof BodyTooLargeError) return apiError("too_large");
     if (error instanceof BadVideoUploadError) return apiError("bad_request");
     throw error;
