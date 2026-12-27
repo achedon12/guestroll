@@ -8,6 +8,7 @@ tests
 .env*
 !.env.example
 docs
+examples
 *.md
 scripts
 
