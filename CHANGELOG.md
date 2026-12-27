@@ -29,14 +29,6 @@ always run on their own at startup; take a backup first all the same
   while the scheduler was already sending used to leave the new e-mails
   waiting for its next run, up to a minute later.
 
-- **Videos that take more than 5 minutes to upload get through**: Node.js
-  cut any request still arriving after 5 minutes, so a large video on a slow
-  connection was dropped and sent again from the start, over and over. The
-  server now waits up to 31 minutes, just past the 30 minutes a video upload
-  may last. Behind Traefik v3, raise its 60-second `readTimeout` too (see
-  [Deployment](docs/deployment.md#https-and-reverse-proxies))
-  ([#118](https://github.com/achedon12/guestroll/issues/118)).
-
 ## [1.0.1] - 2026-12-11
 
 ### Fixed
