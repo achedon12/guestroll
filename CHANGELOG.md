@@ -15,6 +15,15 @@ always run on their own at startup; take a backup first all the same
 
 - Download an event’s Stats time series as a CSV file.
 
+- **Originals without the frame**: with a frame on, guests' phones now send
+  the photo as taken (filter included) and the server draws the frame, so it
+  keeps the photo without it too. Everything that showed framed photos still
+  does (album, live wall, gallery links, souvenir album, photo book, ZIP);
+  *All the photos* in *QR & sharing* adds a choice between **With the frame**
+  and **Originals, no frame**, for prints or editing. Photos sent before, and
+  from pages still open from before, only exist framed and come as they are
+  ([#111](https://github.com/achedon12/guestroll/issues/111)).
+
 - **Portuguese and Dutch**: guests, hosts and e-mails can now be in
   Portuguese (`pt`, chosen for phones set to `pt-BR` or `pt-PT`) and Dutch
   (`nl`, also for `nl-BE`). Both are in the language menu, as an album's

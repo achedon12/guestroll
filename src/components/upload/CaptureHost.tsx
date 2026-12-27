@@ -40,7 +40,7 @@ export function CaptureHost({ event, spotId, doneChallenges, closedReason, remai
   const [challengeId, setChallengeId] = useState<string | null>(null);
   const challenge = event.challenges.find((c) => c.id === challengeId);
   const [filter, setFilter] = useState<Filter>("none");
-  const effects = useMemo(() => ({ frame: event.frame, event }), [event]);
+  const effects = useMemo(() => ({ event }), [event]);
   const queue = useUploadQueue(`/api/e/${event.slug}/photos${spotId ? `?at=${encodeURIComponent(spotId)}` : ""}`, onUploaded, effects);
   // The live camera stands in for the shutter of the camera modes; a library-only event has no camera to open.
   const Capture = event.liveCamera && event.captureMode !== "picker" ? LiveCameraCapture : captureComponents[event.captureMode];

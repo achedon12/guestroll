@@ -1,6 +1,7 @@
 "use client";
 
-import { applyFilter, frameLayout, type Filter, type Frame } from "@/lib/effects";
+import { readableInk } from "@/lib/color";
+import { applyFilter, fitTextSize, frameDate, framePlan, type Filter, type Frame } from "@/lib/effects";
 import type { PublicEvent } from "@/lib/events";
 
 const MAX_DIMENSION = 3200;
@@ -13,20 +14,14 @@ function loadLogo(url: string): Promise<ImageBitmap | null> {
   return logoCache.image;
 }
 
-function fitText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number, size: number, weight: number, family: string) {
-  let px = size;
-  ctx.font = `${weight} ${px}px ${family}`;
-  while (px > 10 && ctx.measureText(text).width > maxWidth) {
-    px = Math.floor(px * 0.92);
-    ctx.font = `${weight} ${px}px ${family}`;
-  }
-  return px;
-}
-
 /**
  * Draws the filter and the frame into a JPEG. Returns the file untouched when
  * there's nothing to apply, or when the browser can't decode it (HEIC on
  * desktop Chrome…): a plain photo beats no photo.
+ *
+ * Guests' photos are sent with the filter only: the server draws the frame
+ * (lib/images/frame.ts) from the same plan, and keeps the photo without it.
+ * The frame drawn here is the photo booth's preview of what the server makes.
  */
 export async function applyEffects(file: File, effects: { filter: Filter; frame: Frame; event: PublicEvent }): Promise<File> {
   const { filter, frame, event } = effects;
@@ -41,65 +36,51 @@ export async function applyEffects(file: File, effects: { filter: Filter; frame:
   const scale = Math.min(1, MAX_DIMENSION / Math.max(bitmap.width, bitmap.height));
   const w = Math.round(bitmap.width * scale);
   const h = Math.round(bitmap.height * scale);
-  const layout = frameLayout(frame, w, h);
+  // The page's language: the date reads as the guest reads dates.
+  const plan = framePlan(frame, w, h, {
+    name: event.name,
+    date: frameDate(event.eventDate, document.documentElement.lang),
+    accent: event.accentColor,
+    ink: readableInk(event.accentColor),
+    logo: Boolean(event.logoVersion),
+  });
   const canvas = document.createElement("canvas");
-  canvas.width = layout.width;
-  canvas.height = layout.height;
+  canvas.width = plan.width;
+  canvas.height = plan.height;
   const ctx = canvas.getContext("2d");
   if (!ctx) return file;
 
-  const accent = event.accentColor;
-  ctx.fillStyle = frame === "border" ? accent : "#ffffff";
-  ctx.fillRect(0, 0, layout.width, layout.height);
-  ctx.drawImage(bitmap, layout.x, layout.y, w, h);
+  ctx.fillStyle = plan.background;
+  ctx.fillRect(0, 0, plan.width, plan.height);
+  ctx.drawImage(bitmap, plan.x, plan.y, w, h);
   bitmap.close();
 
   if (filter !== "none") {
-    const pixels = ctx.getImageData(layout.x, layout.y, w, h);
+    const pixels = ctx.getImageData(plan.x, plan.y, w, h);
     applyFilter(pixels.data, filter);
-    ctx.putImageData(pixels, layout.x, layout.y);
+    ctx.putImageData(pixels, plan.x, plan.y);
   }
 
   const family = getComputedStyle(document.body).fontFamily || "sans-serif";
-  if (frame === "print" || frame === "border") {
-    const area = layout.captionHeight;
-    const top = layout.y + h;
-    // The page's language: the date reads as the guest reads dates.
-    const date = event.eventDate
-      ? new Intl.DateTimeFormat(document.documentElement.lang || undefined, { dateStyle: "long" }).format(new Date(`${event.eventDate}T12:00:00`))
-      : "";
-    // On the event color, the text takes the same ink as the buttons do.
-    ctx.fillStyle = frame === "print" ? "#1a1b1d" : getComputedStyle(document.documentElement).getPropertyValue("--color-accent-ink").trim() || "#1a1b1d";
-    ctx.textBaseline = "middle";
-    const maxWidth = layout.width - layout.x * 2 - (event.logoVersion ? area : 0) * 1.2;
-    if (frame === "print") {
-      ctx.textAlign = "center";
-      fitText(ctx, event.name, maxWidth, Math.round(area * 0.28), 700, family);
-      ctx.fillText(event.name, layout.width / 2, top + area * (date ? 0.4 : 0.5));
-      if (date) {
-        ctx.globalAlpha = 0.6;
-        fitText(ctx, date, maxWidth, Math.round(area * 0.15), 500, family);
-        ctx.fillText(date, layout.width / 2, top + area * 0.72);
-        ctx.globalAlpha = 1;
-      }
-    } else {
-      ctx.textAlign = "left";
-      const caption = date ? `${event.name}, ${date}` : event.name;
-      fitText(ctx, caption, maxWidth, Math.round(area * 0.42), 700, family);
-      ctx.fillText(caption, layout.x, top + area / 2);
-    }
+  ctx.fillStyle = plan.ink;
+  ctx.textBaseline = "middle";
+  for (const line of plan.texts) {
+    const font = (px: number) => `${line.weight} ${px}px ${family}`;
+    ctx.font = font(
+      await fitTextSize(line.size, plan.maxTextWidth, (px) => {
+        ctx.font = font(px);
+        return ctx.measureText(line.text).width;
+      }),
+    );
+    ctx.textAlign = line.align;
+    ctx.globalAlpha = line.alpha;
+    ctx.fillText(line.text, line.x, line.y);
+    ctx.globalAlpha = 1;
   }
 
-  if (frame === "stamp" || ((frame === "print" || frame === "border") && event.logoVersion)) {
-    const logo = event.logoVersion ? await loadLogo(`/api/e/${event.slug}/logo?v=${event.logoVersion}`) : null;
-    if (logo) {
-      // In a frame the logo sits in the caption band, so it can't be taller than the band.
-      const size = Math.round(frame === "stamp" ? Math.min(w, h) * 0.16 : Math.min(Math.min(w, h) * 0.1, layout.captionHeight * 0.8));
-      const margin = Math.round(size * 0.25);
-      const x = layout.x + w - size - margin;
-      const y = frame === "stamp" ? layout.y + h - size - margin : layout.y + h + (layout.captionHeight - size) / 2;
-      ctx.drawImage(logo, frame === "stamp" ? x : layout.width - layout.x - size, y, size, size);
-    }
+  if (plan.logo) {
+    const logo = await loadLogo(`/api/e/${event.slug}/logo?v=${event.logoVersion}`);
+    if (logo) ctx.drawImage(logo, plan.logo.x, plan.logo.y, plan.logo.size, plan.logo.size);
   }
 
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.9));

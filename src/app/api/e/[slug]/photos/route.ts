@@ -8,6 +8,7 @@ import { getEventBySlug } from "@/lib/events";
 import { kickFaceIndexing } from "@/lib/faces";
 import { apiError, rateLimited } from "@/lib/http";
 import { ImageQueueFullError, InvalidImageError, processPhoto, type ProcessedPhoto } from "@/lib/images/process";
+import { eventFrameLook } from "@/lib/images/frame";
 import {
   countGuestPhotos,
   findPhotoByUploadKey,
@@ -171,6 +172,10 @@ async function receive(
   let caption: ReturnType<typeof parseCaption> = { ok: true, caption: null };
   // The date the phone read from the photo before re-encoding it (see lib/exifDate.ts).
   let taken: string | null = null;
+  // Sent without its frame (`unframed=1`): the server draws it, in the page's language
+  // (`lang`). Older pages drew the frame on the phone and say nothing: kept as they come.
+  let unframed = false;
+  let lang: string | null = null;
   try {
     const body = await readBodyCapped(
       request,
@@ -191,6 +196,9 @@ async function receive(
     if (written !== null) caption = typeof written === "string" ? parseCaption(written) : { ok: false, error: "invalid" };
     const exif = form.get("taken");
     taken = typeof exif === "string" ? exif.slice(0, 40) : null;
+    unframed = form.get("unframed") === "1";
+    const language = form.get("lang");
+    lang = typeof language === "string" ? language.slice(0, 16) : null;
   } catch (error) {
     if (error instanceof ServerBusyError) return rateLimited(2_000);
     return apiError(
@@ -204,7 +212,9 @@ async function receive(
 
   let processed;
   try {
-    processed = await processPhoto(Buffer.from(await file.arrayBuffer()));
+    // The event's frame as it is now: a page loaded before the hosts changed it gets the new one.
+    const frame = unframed ? await eventFrameLook(event, lang) : null;
+    processed = await processPhoto(Buffer.from(await file.arrayBuffer()), frame);
   } catch (error) {
     if (error instanceof InvalidImageError) return apiError("invalid_image");
     // The guest's queue retries on its own: busy, not broken.
@@ -303,7 +313,7 @@ async function store(
   taken: string | null = null,
 ) {
   const id = newId();
-  await writePhotoFiles(event.id, id, processed.files);
+  await writePhotoFiles(event.id, id, processed.files, processed.unframed);
   let inserted;
   try {
     inserted = insertPhotoOnce({
@@ -315,6 +325,7 @@ async function store(
       height: processed.height,
       bytes: processed.files.original.length,
       status: event.moderation === "pre" ? "pending" : "visible",
+      unframed: processed.unframed !== null,
       challengeId,
       // Checked again after the files are written: the place may have been deleted meanwhile.
       spotId: spotId && getSpot(event.id, spotId) ? spotId : null,

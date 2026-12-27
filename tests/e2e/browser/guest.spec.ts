@@ -284,7 +284,7 @@ test.describe("guestbook on a phone", () => {
 });
 
 test.describe("filters and frames on a phone", () => {
-  test("the photo is framed and filtered before it's sent", async ({ page, baseURL }) => {
+  test("the photo is filtered on the phone and framed by the server", async ({ page, baseURL }) => {
     const host = await admin(baseURL!);
     const event = await createEvent(host, { name: "Framed", askGuestName: false, frame: "print", captureFilters: true });
     await page.goto(`/e/${event.slug}`);
@@ -307,6 +307,13 @@ test.describe("filters and frames on a phone", () => {
     const [r, g, b] = at(Math.round(info.width / 2), Math.round(info.height * 0.4));
     expect(Math.abs(r - g) + Math.abs(g - b)).toBeLessThan(12);
     expect(at(2, 2).every((v) => v > 240)).toBe(true);
+    // The page sent the photo filtered but without its frame: the ZIP of originals has it as sent.
+    const zip = await (await host.get(`/api/admin/events/${event.id}/archive?files=originals`)).body();
+    // One file, stored: it starts after the local header, its name and its extra field.
+    const sentFile = await sharp(zip.subarray(30 + zip.readUInt16LE(26) + zip.readUInt16LE(28))).raw().toBuffer({ resolveWithObject: true });
+    expect([sentFile.info.width, sentFile.info.height]).toEqual([800, 600]);
+    const [sr, sg, sb] = sentFile.data.subarray(0, 3);
+    expect(Math.abs(sr - sg) + Math.abs(sg - sb)).toBeLessThan(12);
   });
 });
 

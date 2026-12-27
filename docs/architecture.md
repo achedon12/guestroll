@@ -110,10 +110,13 @@ contract test (`tests/integration/storage.test.ts`); the S3 one signs plain
 
 ## Choices worth knowing
 
-- **Heavy media work happens in the browser.** Frames and filters are drawn on
-  the guest's phone before upload, and the slideshow video is encoded by the
+- **Heavy media work happens in the browser.** Filters are applied on the
+  guest's phone before upload, and the slideshow video is encoded by the
   admin's browser (WebCodecs, muxed by mediabunny). The image never ships
-  ffmpeg, its size or its CVEs.
+  ffmpeg, its size or its CVEs. Frames are the exception: the server draws them
+  with sharp (`src/lib/images/frame.ts`) from the plan the browser uses too
+  (`framePlan` in `src/lib/effects.ts`), so it keeps the photo without its
+  frame for the hosts.
 
 - **Email goes through a queue in SQLite**, drained by an in-process scheduler
   (`src/lib/scheduler.ts`, started from `instrumentation.ts`). An SMTP outage

@@ -88,11 +88,16 @@ export function BoothApp({ event, boothKey }: { event: PublicEvent; boothKey: st
     const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.92));
     if (!blob) return setPhase("ready");
     setPhase("sending");
-    const shot = await applyEffects(new File([blob], "booth.jpg", { type: "image/jpeg" }), { filter: "none", frame: event.frame, event }).catch(() => new File([blob], "booth.jpg", { type: "image/jpeg" }));
+    const raw = new File([blob], "booth.jpg", { type: "image/jpeg" });
+    // The frame drawn here is only the screen's preview: the photo goes without it, and
+    // the server draws the same one (lib/images/frame.ts), keeping the photo as taken too.
+    const shot = await applyEffects(raw, { filter: "none", frame: event.frame, event }).catch(() => raw);
     setResult(URL.createObjectURL(shot));
 
     const body = new FormData();
-    body.append("photo", shot, "booth.jpg");
+    body.append("photo", raw, "booth.jpg");
+    body.append("unframed", "1");
+    if (document.documentElement.lang) body.append("lang", document.documentElement.lang);
     // The same key on every attempt: a send whose answer was lost isn't stored twice.
     const headers = { [UPLOAD_KEY_HEADER]: newUploadKey() };
     // A busy server answers 429: wait a moment and send again, the photo isn't lost.

@@ -346,7 +346,11 @@ again.
 - **Printable poster**: an A4 card with the event name, date and QR code.
 - **All the photos**: one ZIP at full size, of the visible photos, the
   favorites, or everything including pending and hidden photos. The same
-  archive as the *Download* menu of the *Photos* tab. Once the event has
+  archive as the *Download* menu of the *Photos* tab. When the event has a
+  frame (or had one), **Files** picks **With the frame** (the default, as the
+  album shows them) or **Originals, no frame**: each photo as the guest sent
+  it, filter included, for prints or editing. Photos sent before Guestroll
+  kept originals only exist framed: they come framed. Once the event has
   moments, **One folder per moment** puts each moment's photos in its own
   folder (`01-ceremony/`, `02-dinner/`…), the others in a folder of their own.
 - **Photo book**: a PDF ready for a print shop. See [Photo book](#photo-book)
@@ -579,8 +583,8 @@ caught: save before using it.
 | | Guests can react with a heart | On by default; shown once the album is shared. Guests tap ♥ on a photo (or double-tap it full size) and see how many hearts each photo has, never who gave them. Only approved photos take hearts, and closing uploads doesn't stop them: guests keep browsing the album afterwards. See *Hearts* under [Photos](#photos). |
 | | Guests can add a caption | On by default for new events (events created before the update start with it off). A line under their own photos, 140 characters, plain text, following the moderation above. Off, guests can't write one and see none (the live wall and gallery links neither); you keep them in the admin and the ZIP. See *Captions* under [Photos](#photos). |
 | | Ask guests for their name | Shown next to their photos in the admin and on the live wall. |
-| Look | Frame | **Instant print** (white border, event name and date below, logo), **Event color** (a border in the accent color with the name), or **Logo stamp** in a corner. Drawn on the phone before sending. |
-| | Let guests pick a filter | Black & white, warm, vintage or vivid, chosen above the shutter. Frames and filters are part of the photo sent: the original isn't kept. Phones that can't decode a format in the browser (rare) send it plain. |
+| Look | Frame | **Instant print** (white border, event name and date below, logo), **Event color** (a border in the accent color with the name), or **Logo stamp** in a corner. Drawn by the server when the photo arrives, with the frame set at that moment (the date in the guest page's language): the album, live wall, gallery links, souvenir album, photo book and ZIP show the framed photo, and the photo without its frame is kept for the ZIP's *Originals, no frame* (see *All the photos* under [QR & sharing](#qr--sharing)). Changing the frame later doesn't redraw photos already sent. |
+| | Let guests pick a filter | Black & white, warm, vintage or vivid, chosen above the shutter. The filter is applied on the phone and is part of the photo sent, original included. Phones that can't decode a format in the browser (rare) send it plain. |
 | Challenges | List of prompts | Up to 30 photo ideas ("The dance floor", "The couple with a stranger"). Guests pick one above the shutter and see which ones they already did. Renaming a challenge keeps its photos; removing it keeps them too, untagged in the filter. |
 
 | After the event | Let guests leave their email to get the album | Adds a card on the guest page. Opt-in; addresses are deleted with the event. |

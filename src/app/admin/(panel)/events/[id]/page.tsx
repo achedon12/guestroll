@@ -16,7 +16,7 @@ import { MomentsEditor } from "@/components/admin/MomentsEditor";
 import { getCloudSettings } from "@/lib/cloud/settings";
 import { listTargets } from "@/lib/library/sync";
 import { listShareLinks, toShareDto } from "@/lib/shares";
-import { countFavorites, countPending, countPendingInScope, countVisiblePhotos } from "@/lib/photos";
+import { countFavorites, countPending, countPendingInScope, countVisiblePhotos, hasUnframedPhotos } from "@/lib/photos";
 import { SupportCard } from "@/components/support/SupportCard";
 import { config } from "@/lib/config";
 import { supportLinks } from "@/lib/support";
@@ -107,6 +107,8 @@ export default async function EventPage({ params, searchParams }: Props) {
       {tab === "souvenir" && <SouvenirPanel eventId={event.id} baseUrl={url.slice(0, url.indexOf("/e/"))} initial={souvenirState(row, { admin: admin.scope })} />}
       {tab === "share" && (
         <SharePanel event={event} url={url} locale={locale} purgeAt={purgeDate(event)} favoriteCount={countFavorites(event.id)} spots={spots} owner={admin.role === "owner"}
+          // Framed photos: the ZIP may hold them framed or as sent (once the frame is off, for those already taken).
+          framed={event.frame !== "none" || hasUnframedPhotos(event.id)}
           // Read with the tab, not fetched by its cards once loaded.
           shares={listShareLinks(event.id).map(toShareDto)}
           cloud={{ configured: getCloudSettings() !== null, exports: listExports(event.id).map(toCloudExportDto) }}

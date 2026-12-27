@@ -4,6 +4,7 @@ import { fileTypeFromBuffer } from "file-type";
 import { config } from "@/lib/config";
 import { readExifDate } from "@/lib/exifDate";
 import { analyze, type Analysis } from "./analysis";
+import { drawFrame, type FrameLook } from "./frame";
 import type { PhotoVariant } from "@/lib/policy";
 import { PAGE_IMAGE_FORMATS, PAGE_IMAGE_WIDTHS, type PageImageFormat } from "@/lib/guestPage/formats";
 
@@ -12,7 +13,10 @@ const ACCEPTED = new Set(["image/jpeg", "image/png", "image/webp", "image/heic",
 export class InvalidImageError extends Error {}
 
 export interface ProcessedPhoto {
+  /** With a frame, every variant is the framed photo (see `processPhoto`). */
   files: Record<PhotoVariant, Buffer>;
+  /** The photo as it came, without the frame drawn on the variants (a JPEG); null without a frame. */
+  unframed: Buffer | null;
   width: number;
   height: number;
   analysis: Analysis;
@@ -85,8 +89,12 @@ async function open(input: Buffer): Promise<ReturnType<typeof sharp>> {
  * Trusts the bytes, never the client's filename or Content-Type. Every variant
  * is re-encoded, which drops EXIF — GPS position and device serials included —
  * and neutralises anything smuggled after the image data.
+ *
+ * With `frame`, the variants show the photo in the event's frame (drawn here,
+ * see ./frame.ts), and `unframed` keeps it without: the hosts' originals. The
+ * analysis (blur, darkness, duplicates) reads the photo itself, not its frame.
  */
-export function processPhoto(input: Buffer): Promise<ProcessedPhoto> {
+export function processPhoto(input: Buffer, frame: FrameLook | null = null): Promise<ProcessedPhoto> {
   return withSlot(async () => {
     let base: ReturnType<typeof sharp>;
     let exifDate: string | null = null;
@@ -101,15 +109,28 @@ export function processPhoto(input: Buffer): Promise<ProcessedPhoto> {
       throw new InvalidImageError("Unreadable image");
     }
 
-    const original = await base.clone().jpeg({ quality: 92, mozjpeg: true }).toBuffer({ resolveWithObject: true });
+    let unframed: Buffer | null = null;
+    let shown = base;
+    if (frame) {
+      try {
+        [unframed, shown] = await Promise.all([base.clone().jpeg({ quality: 92, mozjpeg: true }).toBuffer(), drawFrame(base, frame)]);
+      } catch (error) {
+        // A plain photo beats no photo: stored without the frame, as if there were none.
+        console.error("[frame]", error);
+        unframed = null;
+        shown = base;
+      }
+    }
+    const original = await shown.clone().jpeg({ quality: 92, mozjpeg: true }).toBuffer({ resolveWithObject: true });
     const [display, thumb, analysis] = await Promise.all([
-      base.clone().resize({ width: 1600, height: 1600, fit: "inside", withoutEnlargement: true }).webp({ quality: 82 }).toBuffer(),
-      base.clone().resize({ width: 480, height: 480, fit: "cover", position: "attention" }).webp({ quality: 72 }).toBuffer(),
+      shown.clone().resize({ width: 1600, height: 1600, fit: "inside", withoutEnlargement: true }).webp({ quality: 82 }).toBuffer(),
+      shown.clone().resize({ width: 480, height: 480, fit: "cover", position: "attention" }).webp({ quality: 72 }).toBuffer(),
       analyze(base),
     ]);
 
     return {
       files: { original: original.data, display, thumb },
+      unframed,
       width: original.info.width,
       height: original.info.height,
       analysis,
