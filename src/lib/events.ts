@@ -338,6 +338,12 @@ export function updateEvent(id: string, input: Partial<EventInput>): EventRow | 
     const stored = readGuestPage(getDb().select({ guestPage: events.guestPage }).from(events).where(eq(events.id, id)).get()?.guestPage);
     patch.guestPage = JSON.stringify({ ...readGuestPage(guestPage), image: stored.image, card: stored.card });
   }
+  if (patch.uploadsOpen !== undefined || patch.uploadsCloseAt !== undefined) {
+    // Uploads open again (turned back on, or the closing time moved later): the
+    // event isn't over any more, and its end runs again when it really comes.
+    const current = getEventById(id);
+    if (current && current.endedAt !== null && acceptingUploads({ ...current, ...patch })) patch.endedAt = null;
+  }
   if (Object.keys(patch).length === 0) return getEventById(id);
   return getDb().update(events).set(patch).where(eq(events.id, id)).returning().get();
 }

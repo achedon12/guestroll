@@ -724,6 +724,12 @@ Uploads end on their own at the scheduled closing time; the end-of-event emails
 then go out within a minute. **End the event now** does it immediately. It runs
 once per event: ending again does nothing.
 
+Turning uploads back on (or moving the closing time later) reopens an ended
+event: the album shared *after the event* is hidden from guests again, and
+deleting ended events counts from its next end. When it ends again, you get a
+new summary, and the gallery email goes only to guests who didn't get it the
+first time, with a link of its own; the others keep theirs.
+
 **Duplicate this event** (owners): a new event with the same settings,
 colors, QR code design, logo, challenges and organizers, ready for next year.
 No photos, messages or links come along, and it gets its own QR code: the old

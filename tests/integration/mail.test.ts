@@ -134,6 +134,57 @@ describe("end of event", () => {
     expect(outboxSummary().pending).toBe(3);
   });
 
+  it("is no longer over once reopened, and ends again at the real end without mailing a guest twice", async () => {
+    const { event, events } = await setup();
+    const contacts = await import("@/lib/contacts");
+    const { endEvent, eventsToEnd } = await import("@/lib/mail/automation");
+    const { albumShared } = await import("@/lib/policy");
+    const { getDb } = await import("@/lib/db/client");
+    const { outbox } = await import("@/lib/db/schema");
+    const now = Date.now();
+
+    const first = endEvent(events.updateEvent(event.id, { uploadsOpen: false, sharedAlbum: "after" })!, now)!;
+    expect(first.galleryRecipients).toBe(2);
+    // The hosts turn uploads back on and set a closing time later that evening.
+    const reopened = events.updateEvent(event.id, { uploadsOpen: true, uploadsCloseAt: now + 3_600_000 })!;
+    expect(reopened.endedAt).toBeNull();
+    expect(albumShared(reopened, now)).toBe(false);
+    expect(eventsToEnd(now)).toEqual([]);
+
+    contacts.saveGuestContact(event.id, "g4", "sam@x.test", "en");
+    const [due] = eventsToEnd(now + 3_600_000);
+    expect(due?.id).toBe(event.id);
+    const second = endEvent(due!, now + 3_600_000)!;
+    expect(second).toMatchObject({ summaryQueued: true, galleryRecipients: 1 });
+    expect(second.shareId).not.toBe(first.shareId);
+    expect(events.getEventById(event.id)!.endedAt).toBe(now + 3_600_000);
+
+    const queued = getDb().select().from(outbox).all();
+    expect(queued.filter((m) => m.kind === "gallery").map((m) => m.to).sort()).toEqual(["lea@x.test", "nora@x.test", "sam@x.test"]);
+    expect(queued.filter((m) => m.kind === "summary").map((m) => m.to)).toEqual(["admin@example.com", "admin@example.com"]);
+  });
+
+  it("clears the end only when an update leaves uploads open", async () => {
+    const { event, events } = await setup();
+    const { endEvent } = await import("@/lib/mail/automation");
+    const now = Date.now();
+    const end = () => {
+      events.updateEvent(event.id, { uploadsOpen: false });
+      endEvent(events.getEventById(event.id)!, now);
+      return events.getEventById(event.id)!.endedAt;
+    };
+
+    expect(end()).toBe(now);
+    // Still closed: uploads stay off, or the new closing time already passed.
+    expect(events.updateEvent(event.id, { uploadsCloseAt: now + 3_600_000 })!.endedAt).toBe(now);
+    expect(events.updateEvent(event.id, { uploadsOpen: true, uploadsCloseAt: now - 1_000 })!.endedAt).toBe(now);
+    expect(events.updateEvent(event.id, { name: "Party!" })!.endedAt).toBe(now);
+    // Open again: closing time moved later, then removed with uploads on.
+    expect(events.updateEvent(event.id, { uploadsCloseAt: now + 3_600_000 })!.endedAt).toBeNull();
+    expect(end()).toBe(now);
+    expect(events.updateEvent(event.id, { uploadsOpen: true, uploadsCloseAt: null })!.endedAt).toBeNull();
+  });
+
   it("does nothing the hosts didn't ask for", async () => {
     const { event } = await setup({ emailGuestsGallery: false, notifyAdminSummary: false });
     const { endEvent } = await import("@/lib/mail/automation");
