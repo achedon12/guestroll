@@ -13,6 +13,13 @@ always run on their own at startup; take a backup first all the same
 
 ### Added
 
+- **Grafana dashboard** for `/api/metrics`, ready to import in Grafana 11 or
+  later: photos over time, the email, webhook and cloud export queues, the
+  disk, the time since the last successful backup, the version and the uptime,
+  with a Prometheus data source menu. Download it from the
+  [metrics docs](https://achedon12.github.io/guestroll/configuration#grafana-dashboard)
+  ([#77](https://github.com/achedon12/guestroll/issues/77)).
+
 - Download an event’s Stats time series as a CSV file.
 
 - **Portuguese and Dutch**: guests, hosts and e-mails can now be in
