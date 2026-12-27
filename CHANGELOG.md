@@ -13,18 +13,6 @@ always run on their own at startup; take a backup first all the same
 
 ### Added
 
-- **Google Drive as a cloud export destination**: next to WebDAV, an owner
-  connects a Google Drive from Settings → Data → Cloud export, and each
-  event's album goes to its own folder there, by hand or when the event ends.
-  Photos stay on Guestroll's own storage during the event, so no paid S3
-  bucket is needed just to end up in Drive. The server's operator creates an
-  OAuth client in their own Google Cloud project and sets
-  `GOOGLE_DRIVE_CLIENT_ID` and `GOOGLE_DRIVE_CLIENT_SECRET` (step by step in
-  the admin guide). Access is limited to the files Guestroll creates
-  (`drive.file`), sending again doesn't make copies, and large files use
-  resumable uploads
-  ([#116](https://github.com/achedon12/guestroll/issues/116)).
-
 - Download an event’s Stats time series as a CSV file.
 
 - **Portuguese and Dutch**: guests, hosts and e-mails can now be in
