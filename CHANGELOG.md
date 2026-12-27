@@ -29,14 +29,6 @@ always run on their own at startup; take a backup first all the same
   while the scheduler was already sending used to leave the new e-mails
   waiting for its next run, up to a minute later.
 
-- **A photo or video on a weak signal no longer blocks the guest's queue**:
-  an upload the server cut off for coming in too slowly, or for stalling, was
-  answered like a busy server, so the phone sent the same file again and
-  again without ever giving up, and everything queued behind it waited. It is
-  now answered with its own error (`upload_too_slow`), counted as a failed
-  attempt, and after a few tries the file is left for the guest to retry
-  ([#119](https://github.com/achedon12/guestroll/issues/119)).
-
 ## [1.0.1] - 2026-12-11
 
 ### Fixed
