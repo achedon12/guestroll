@@ -1,0 +1,1 @@
+ALTER TABLE `events` ADD `guest_deletion` integer DEFAULT true NOT NULL;

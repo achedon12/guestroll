@@ -77,6 +77,11 @@ export const events = sqliteTable("events", {
    * On by default; off, guests can't write one and see none (the hosts still do).
    */
   guestCaptions: integer("guest_captions", { mode: "boolean" }).notNull().default(true),
+  /**
+   * Guests can delete the photos and videos they sent (see `guestDeletionOpen`).
+   * On by default; off, what they sent stays until the hosts remove it.
+   */
+  guestDeletion: integer("guest_deletion", { mode: "boolean" }).notNull().default(true),
   /** Secret of the photo booth link (`/e/<slug>/booth?key=`); null when the booth is off. A new one revokes the old link. */
   boothKey: text("booth_key"),
   /** Set once the end-of-event automation ran: it never runs twice for the same event. */

@@ -14,8 +14,10 @@ interface LightboxProps {
   index: number;
   onIndex: (index: number | null) => void;
   canDownload: (photo: PhotoDto) => boolean;
-  /** Shown on the guest's own photos: they can take them back. */
+  /** Shown on the guest's own photos while the hosts let guests delete: they can take them back. */
   onDelete?: (photo: PhotoDto) => Promise<void>;
+  /** Why the last deletion didn't go through, shown under the top bar. */
+  deleteError?: string | null;
   /**
    * While the event takes hearts: the heart button sets or takes back the guest's
    * heart (`on` omitted: the other way round), a double tap on a photo sets it.
@@ -32,7 +34,7 @@ interface LightboxProps {
 /** Two taps closer than this are a double tap. */
 const DOUBLE_TAP_MS = 300;
 
-export function Lightbox({ photos, index, onIndex, canDownload, onDelete, onReact, reactError, onCaption, showHearts }: LightboxProps) {
+export function Lightbox({ photos, index, onIndex, canDownload, onDelete, deleteError, onReact, reactError, onCaption, showHearts }: LightboxProps) {
   const t = useT();
   const [confirming, setConfirming] = useState<string | null>(null);
   // A new key per double tap replays the big heart.
@@ -99,6 +101,11 @@ export function Lightbox({ photos, index, onIndex, canDownload, onDelete, onReac
           </button>
         </div>
       </div>
+      {deleteError && (
+        <p role="alert" className="px-4 pb-2 text-center text-sm text-[#ff8a7a]">
+          {deleteError}
+        </p>
+      )}
       <div className="relative flex min-h-0 flex-1 items-center justify-center px-2 pb-6">
         {photo.video ? (
           // No autoplay: the sound of a toast in a quiet room is the guest's call.

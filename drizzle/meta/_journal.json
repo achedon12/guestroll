@@ -225,6 +225,13 @@
       "when": 1796890022940,
       "tag": "0031_moments_photo_book",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "6",
+      "when": 1798412168437,
+      "tag": "0032_guest_deletion",
+      "breakpoints": true
     }
   ]
 }

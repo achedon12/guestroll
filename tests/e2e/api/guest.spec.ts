@@ -191,4 +191,27 @@ test.describe("taking a photo back", () => {
     // The quota of one counts what's kept: Alice can send another.
     await joinAndUpload(alice, event.slug, 1);
   });
+
+  test("locked by the hosts, a guest can't delete what they sent, the hosts still can", async ({ baseURL }) => {
+    const host = await admin(baseURL!);
+    const event = await createEvent(host, { guestDeletion: false });
+    const alice = await client(baseURL!);
+    const [mine] = await joinAndUpload(alice, event.slug, 1);
+
+    const refused = await alice.delete(`/api/e/${event.slug}/photos/${mine}`);
+    expect(refused.status()).toBe(403);
+    expect(await refused.json()).toEqual({ error: "deletion_off" });
+    // The same answer for an id that isn't theirs or doesn't exist: nothing to probe.
+    expect(await (await alice.delete(`/api/e/${event.slug}/photos/not-a-photo`)).json()).toEqual({ error: "deletion_off" });
+    expect((await host.get(`/api/media/${mine}?v=original`)).status()).toBe(200);
+
+    expect((await host.patch(`/api/admin/events/${event.id}`, { data: { guestDeletion: "no" } })).status()).toBe(400);
+    expect((await host.post(`/api/admin/events/${event.id}/photos`, { data: { action: "delete", ids: [mine] } })).ok()).toBe(true);
+    expect((await host.get(`/api/media/${mine}?v=original`)).status()).toBe(404);
+
+    // Turned back on: the guest's photos are theirs to take back again.
+    await host.patch(`/api/admin/events/${event.id}`, { data: { guestDeletion: true } });
+    const [again] = await joinAndUpload(alice, event.slug, 1);
+    expect((await alice.delete(`/api/e/${event.slug}/photos/${again}`)).status()).toBe(200);
+  });
 });

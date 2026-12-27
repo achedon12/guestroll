@@ -7,7 +7,7 @@ import { config } from "@/lib/config";
 import { eventSlug, newId } from "@/lib/security/ids";
 import { deleteEventFiles, readLogo, writeLogo } from "@/lib/storage/files";
 import type { EventInput } from "@/lib/validation";
-import { albumShared, captionsOpen, faceSearchOpen, reactionsOpen, type AdminScope } from "@/lib/policy";
+import { albumShared, captionsOpen, faceSearchOpen, guestDeletionOpen, reactionsOpen, type AdminScope } from "@/lib/policy";
 import { dropFacesDb, forgetEvent, storedEventIds } from "@/lib/faces/store";
 import { parseQrStyle, type QrStyle } from "@/lib/qr/style";
 import { readChallenges, type Challenge } from "@/lib/challenges";
@@ -52,6 +52,8 @@ export interface PublicEvent {
   reactions: boolean;
   /** Guests can write captions on their photos, and read the visible ones. */
   captions: boolean;
+  /** Guests can delete the photos and videos they sent (the hosts allow it). */
+  deletion: boolean;
   /** Null when the event takes photos only. */
   videos: { maxSeconds: number; maxBytes: number } | null;
   /** The hosts' programme, as instants; empty until they write one (no moment filter then). */
@@ -91,6 +93,7 @@ export function toPublicEvent(event: EventRow): PublicEvent {
     albumShared: albumShared(event),
     reactions: reactionsOpen(event),
     captions: captionsOpen(event),
+    deletion: guestDeletionOpen(event),
     videos: event.allowVideos ? { maxSeconds: config.maxVideoSeconds, maxBytes: config.maxVideoBytes } : null,
     moments: eventMomentRanges(event),
     games: guestGames(event),

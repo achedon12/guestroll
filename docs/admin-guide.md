@@ -152,7 +152,8 @@ photo; `NUDITY_DETECTION=false` turns it off for the whole server (see
 Turn it on in **Settings → Guestbook**: guests then find a card under their
 photos to leave a few words, a voice note of up to 2 minutes recorded in the
 browser, or both. Messages follow the event's moderation, like photos; a
-guest sees and can delete only their own.
+guest sees and can delete only their own (even with *Guests can delete their
+photos* off: that setting is about photos and videos).
 
 The **Guestbook** tab lists them with a player for each voice note. Select to
 approve, hide or delete; **Download the guestbook** gets a ZIP with
@@ -578,6 +579,7 @@ caught: save before using it.
 | | Guests see each other's photos | No (the default: each guest sees only their own), yes during and after the event, or yes once it is over. Guests then get a *The whole album* tab with the approved photos, in screen size: pending and hidden photos and the originals stay yours. |
 | | Guests can react with a heart | On by default; shown once the album is shared. Guests tap ♥ on a photo (or double-tap it full size) and see how many hearts each photo has, never who gave them. Only approved photos take hearts, and closing uploads doesn't stop them: guests keep browsing the album afterwards. See *Hearts* under [Photos](#photos). |
 | | Guests can add a caption | On by default for new events (events created before the update start with it off). A line under their own photos, 140 characters, plain text, following the moderation above. Off, guests can't write one and see none (the live wall and gallery links neither); you keep them in the admin and the ZIP. See *Captions* under [Photos](#photos). |
+| | Guests can delete their photos | On by default: guests can take back the photos and videos they sent, at any time, even after the event. Off, what they send stays in the album: the delete button is gone from their page and the server refuses it, so a joke on a shared tablet or a slip of the finger can't lose a group shot. You still delete anything from the admin, so a guest who wants a photo gone asks you. Their guestbook messages and voice notes stay theirs to delete. |
 | | Ask guests for their name | Shown next to their photos in the admin and on the live wall. |
 | Look | Frame | **Instant print** (white border, event name and date below, logo), **Event color** (a border in the accent color with the name), or **Logo stamp** in a corner. Drawn on the phone before sending. |
 | | Let guests pick a filter | Black & white, warm, vintage or vivid, chosen above the shutter. Frames and filters are part of the photo sent: the original isn't kept. Phones that can't decode a format in the browser (rare) send it plain. |

@@ -26,6 +26,7 @@ export type ErrorCode =
   | "captions_off"
   | "caption_locked"
   | "caption_changed"
+  | "deletion_off"
   | "games_off"
   | "vote_closed"
   | "already_voted"
@@ -53,6 +54,7 @@ const STATUS: Record<ErrorCode, number> = {
   captions_off: 403,
   caption_locked: 403,
   caption_changed: 409,
+  deletion_off: 403,
   games_off: 403,
   vote_closed: 409,
   already_voted: 409,
