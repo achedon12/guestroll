@@ -24,15 +24,6 @@ always run on their own at startup; take a backup first all the same
 
 ### Fixed
 
-- **The photo viewer works with a keyboard and a screen reader**: on the
-  guest page, a gallery link and the souvenir album, a photo opened full
-  screen is now a real modal. Focus moves to its close button, Tab stays
-  inside, the page behind is out of reach, and closing it (Escape or Close)
-  puts focus back on the thumbnail that opened it. The viewer is named after
-  the photo ("Photo 3 of 12, by Léa"), which is announced again at each
-  photo, and hearts given in it are announced too
-  ([#85](https://github.com/achedon12/guestroll/issues/85)).
-
 - **E-mails sent the moment they're queued, even when another batch is going
   out**: publishing the souvenir album (or anything that sends right away)
   while the scheduler was already sending used to leave the new e-mails
