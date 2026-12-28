@@ -11,9 +11,59 @@ always run on their own at startup; take a backup first all the same
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-28
+
+Thanks to @sylvainmetayer for reporting the five upload, backup and
+event-closing bugs fixed below, and to @Trustwbc and @tommyelgamer for the
+feature requests behind the new event switches, the unframed originals and the
+Google Drive export.
+
+The four migrations this release adds run on their own at startup; take a
+backup first all the same.
+
 ### Added
 
-- Download an event’s Stats time series as a CSV file.
+- **Google Drive as a cloud export destination**: next to WebDAV, an owner
+  connects a Google Drive from Settings → Data → Cloud export, and each
+  event's album goes to its own folder there, by hand or when the event ends.
+  Photos stay on Guestroll's own storage during the event, so no paid S3
+  bucket is needed just to end up in Drive. The server's operator creates an
+  OAuth client in their own Google Cloud project and sets
+  `GOOGLE_DRIVE_CLIENT_ID` and `GOOGLE_DRIVE_CLIENT_SECRET` (step by step in
+  the admin guide). Access is limited to the files Guestroll creates
+  (`drive.file`), sending again doesn't make copies, and large files use
+  resumable uploads
+  ([#116](https://github.com/achedon12/guestroll/issues/116)).
+
+- **Originals without the frame**: with a frame on, guests' phones now send
+  the photo as taken (filter included) and the server draws the frame, so it
+  keeps the photo without it too. Everything that showed framed photos still
+  does (album, live wall, gallery links, souvenir album, photo book, ZIP);
+  *All the photos* in *QR & sharing* adds a choice between **With the frame**
+  and **Originals, no frame**, for prints or editing. Photos sent before, and
+  from pages still open from before, only exist framed and come as they are
+  ([#111](https://github.com/achedon12/guestroll/issues/111)).
+
+- **Require a name before sharing**: a new per-event switch under
+  Settings → Guests, off by default. On, guests must give a name before the
+  camera, the library or the guestbook opens, and the server refuses photos,
+  videos and guestbook messages without one (`403 name_required`), so every
+  picture is signed in the album, on the live wall and in the souvenir album.
+  The photo booth stays unsigned
+  ([#112](https://github.com/achedon12/guestroll/issues/112)).
+
+- **Keep every photo guests send**: *Guests can delete their photos*
+  (Settings → Guests, on by default) can now be turned off per event. Guests
+  then no longer see a delete button on the photos and videos they sent, and
+  the server refuses it, so a shared tablet or a playful friend can't lose a
+  group shot; the hosts still delete from the admin. Guestbook messages stay
+  theirs to delete
+  ([#110](https://github.com/achedon12/guestroll/issues/110)).
+
+- **Export an event's statistics as CSV**: *Download CSV* on the Stats tab
+  saves the chart's time buckets with uploads, views and downloads, without
+  guest names. Thanks to @suirindo
+  ([#113](https://github.com/achedon12/guestroll/pull/113)).
 
 - **Portuguese and Dutch**: guests, hosts and e-mails can now be in
   Portuguese (`pt`, chosen for phones set to `pt-BR` or `pt-PT`) and Dutch
@@ -22,7 +72,73 @@ always run on their own at startup; take a backup first all the same
   ([#75](https://github.com/achedon12/guestroll/issues/75),
   [#76](https://github.com/achedon12/guestroll/issues/76)).
 
+- **Grafana dashboard** for `/api/metrics`, ready to import in Grafana 11 or
+  later: photos over time, the email, webhook and cloud export queues, the
+  disk, the time since the last successful backup, the version and the uptime,
+  with a Prometheus data source menu. Download it from the
+  [metrics docs](https://achedon12.github.io/guestroll/configuration#grafana-dashboard)
+  ([#77](https://github.com/achedon12/guestroll/issues/77)).
+
+- **A Go webhook receiver to start from**: `examples/webhook-receiver-go` is
+  a standard-library server that checks a JSON webhook's timestamped
+  signature, refuses replayed or changed requests with `401` and prints the
+  notice; `docs/security.md` shows the same check in Go next to Node.js and
+  Python ([#84](https://github.com/achedon12/guestroll/issues/84)).
+
 ### Fixed
+
+- **Album ZIPs and backups no longer leave out files they fail to read**: when
+  a stored photo or voice note couldn't be opened (S3 answering an error, a
+  dropped connection), the ZIP download and the backup skipped it and finished
+  as if nothing was wrong. A scheduled backup was then recorded as successful
+  and older, complete backups were deleted to make room for it. The download
+  now fails, and the backup is recorded as failed, the owners are alerted and
+  the older backups are kept. Files deleted in the meantime are still skipped
+  ([#117](https://github.com/achedon12/guestroll/issues/117)).
+
+- **Videos that take more than 5 minutes to upload get through**: Node.js
+  cut any request still arriving after 5 minutes, so a large video on a slow
+  connection was dropped and sent again from the start, over and over. The
+  server now waits up to 31 minutes, just past the 30 minutes a video upload
+  may last. Behind Traefik v3, raise its 60-second `readTimeout` too (see
+  [Deployment](docs/deployment.md#https-and-reverse-proxies))
+  ([#118](https://github.com/achedon12/guestroll/issues/118)).
+
+- **A photo or video on a weak signal no longer blocks the guest's queue**:
+  an upload the server cut off for coming in too slowly, or for stalling, was
+  answered like a busy server, so the phone sent the same file again and
+  again without ever giving up, and everything queued behind it waited. It is
+  now answered with its own error (`upload_too_slow`), counted as a failed
+  attempt, and after a few tries the file is left for the guest to retry
+  ([#119](https://github.com/achedon12/guestroll/issues/119)).
+
+- **A photo waiting on a guest's phone is no longer deleted when the event
+  closes first**: a file refused because uploads were closed or the guest's
+  limit was reached stays saved on the phone (for a week at most, like any
+  waiting file) instead of being thrown away, which lost photos taken offline
+  with the in-page camera. The guest sees it's kept, and it goes again on the
+  next visit, when they come back to the page (once a minute at most) or with
+  the retry button, so reopening uploads or raising the limit gets it through
+  ([#121](https://github.com/achedon12/guestroll/issues/121)).
+
+- **Reopening an ended event really reopens it**: turning uploads back on, or
+  moving the closing time later, used to leave the event marked as ended. An
+  album shared "after the event" stayed visible to guests while it ran, the
+  real end sent no summary and no gallery email, and deleting ended events
+  counted from the first end. The event now ends again when it really closes
+  (its closing time passes, or its uploads are turned off again):
+  the hosts get a new summary, the gallery email goes only to guests who
+  didn't get it the first time, and the deletion warning comes again for the
+  new date ([#120](https://github.com/achedon12/guestroll/issues/120)).
+
+- **The photo viewer works with a keyboard and a screen reader**: on the
+  guest page, a gallery link and the souvenir album, a photo opened full
+  screen is now a real modal. Focus moves to its close button, Tab stays
+  inside, the page behind is out of reach, and closing it (Escape or Close)
+  puts focus back on the thumbnail that opened it. The viewer is named after
+  the photo ("Photo 3 of 12, by Léa"), which is announced again at each
+  photo, and hearts given in it are announced too
+  ([#85](https://github.com/achedon12/guestroll/issues/85)).
 
 - **E-mails sent the moment they're queued, even when another batch is going
   out**: publishing the souvenir album (or anything that sends right away)
@@ -1090,7 +1206,8 @@ First release.
 - English, French, Italian and Spanish; light and dark themes.
 - One multi-arch Docker image with a `/data` volume.
 
-[Unreleased]: https://github.com/achedon12/guestroll/compare/v1.0.1...develop
+[Unreleased]: https://github.com/achedon12/guestroll/compare/v1.1.0...develop
+[1.1.0]: https://github.com/achedon12/guestroll/compare/v1.0.1...v1.1.0
 [1.0.1]: https://github.com/achedon12/guestroll/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/achedon12/guestroll/compare/v0.11.0...v1.0.0
 [0.11.0]: https://github.com/achedon12/guestroll/compare/v0.10.0...v0.11.0
