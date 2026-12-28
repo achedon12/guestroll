@@ -1,0 +1,83 @@
+# Guestroll for CasaOS and ZimaOS: App Store → Custom Install → Import, then
+# paste this file. Settings can be changed afterwards from the app's settings.
+#
+# Phone cameras only open on HTTPS pages: put the app behind a reverse proxy or
+# a tunnel with a certificate, set PUBLIC_URL to that address, TRUST_PROXY to
+# "true" and SECURE_COOKIES to "true". Over plain http://<nas>:3080 the admin
+# works, guests can pick photos from their gallery, but the camera stays off.
+name: guestroll
+services:
+  guestroll:
+    image: ghcr.io/achedon12/guestroll:1
+    container_name: guestroll
+    restart: unless-stopped
+    ports:
+      - target: 3000
+        published: "3080"
+        protocol: tcp
+    environment:
+      PUID: $PUID
+      PGID: $PGID
+      TZ: $TZ
+      PUBLIC_URL: ""
+      ADMIN_EMAIL: ""
+      ADMIN_PASSWORD: ""
+      TRUST_PROXY: "false"
+      SECURE_COOKIES: "false"
+    volumes:
+      - type: bind
+        source: /DATA/AppData/$AppID/data
+        target: /data
+    x-casaos:
+      envs:
+        - container: PUBLIC_URL
+          description:
+            en_us: Public HTTPS address guests open, e.g. https://photos.example.com (used in QR codes)
+        - container: ADMIN_EMAIL
+          description:
+            en_us: The email you sign in to the admin with
+        - container: ADMIN_PASSWORD
+          description:
+            en_us: Admin password. Leave empty to have one generated and printed in the app's logs
+        - container: TRUST_PROXY
+          description:
+            en_us: Set to true only behind a reverse proxy you control
+        - container: SECURE_COOKIES
+          description:
+            en_us: Set to true once the app is served over HTTPS
+      ports:
+        - container: "3000"
+          description:
+            en_us: Web interface
+      volumes:
+        - container: /data
+          description:
+            en_us: Database, photos and videos
+x-casaos:
+  architectures:
+    - amd64
+    - arm64
+  main: guestroll
+  author: achedon12
+  developer: achedon12
+  category: Gallery
+  icon: https://raw.githubusercontent.com/achedon12/guestroll/main/public/icons/icon-512.png
+  tagline:
+    en_us: Guests scan a QR code and share their photos, no app needed
+  description:
+    en_us: |
+      Self-hosted photo sharing for weddings and events. Print a QR code; guests
+      open it on their phone, take or pick photos and videos, and they land in a
+      shared album you moderate. No app, no account, your photos stay on your NAS.
+  tips:
+    before_install:
+      en_us: |
+        Phone cameras only work on HTTPS pages. Over http://<nas>:3080 guests can
+        still upload from their gallery. For the camera, serve the app through a
+        reverse proxy or tunnel with a certificate, then set PUBLIC_URL,
+        TRUST_PROXY=true and SECURE_COOKIES=true.
+  title:
+    en_us: Guestroll
+  index: /admin
+  port_map: "3080"
+  scheme: http

@@ -49,6 +49,59 @@ cp .env.example .env   # then edit it
 docker compose up -d
 ```
 
+## CasaOS and ZimaOS
+
+[`docker/casaos/docker-compose.yml`](https://github.com/achedon12/guestroll/blob/develop/docker/casaos/docker-compose.yml)
+is ready to import:
+
+1. In CasaOS, open the **App Store**, then **Custom Install** and the
+   **Import** icon at the top right.
+2. Paste the file and fill in `ADMIN_EMAIL`. Leave `ADMIN_PASSWORD` empty to
+   have one generated: it is printed in the app's logs (the app's menu →
+   **Logs**).
+3. Install. The dashboard tile opens the admin on `http://<nas>:3080/admin`.
+
+The photos live in `/DATA/AppData/guestroll/data`, and the container runs as
+CasaOS's own user (`PUID` and `PGID`), so they stay readable from the Files
+app.
+
+## TrueNAS SCALE
+
+TrueNAS SCALE 24.10 (Electric Eel) and later install apps from a Compose file.
+
+1. **A dataset for the data.** In **Datasets**, add one under your pool, for
+   example `tank/apps/guestroll`, with the **Apps** preset. Its path is
+   `/mnt/tank/apps/guestroll`.
+2. **The app.** In **Apps → Discover Apps**, open the ⋮ menu and choose
+   **Install via YAML**. Name it `guestroll`, paste
+   [`docker/truenas/guestroll.yaml`](https://github.com/achedon12/guestroll/blob/develop/docker/truenas/guestroll.yaml),
+   change the volume path to your dataset, set `TZ` and `ADMIN_EMAIL`, and
+   save.
+3. **Sign in** on `http://<truenas>:30080/admin`. Without `ADMIN_PASSWORD`, the
+   generated password is in the app's logs (**Apps → guestroll → Workloads →
+   Logs**).
+
+The container runs as TrueNAS's `apps` user (568): on first start it takes
+ownership of the dataset, then drops root. Photos and the database stay in the
+dataset, so they survive restarts, image updates and a reinstall of the app.
+To update, use **Pull Image** on the app (or **Update** when TrueNAS offers
+one): the `:1` tag follows every 1.x release.
+
+## On a NAS: HTTP first, HTTPS for the camera
+
+Both files start with `SECURE_COOKIES=false`, so you can sign in to the admin
+over plain `http://<nas>:port`, which a browser would otherwise refuse.
+Guests can already upload from their gallery that way, but phone cameras only
+open on HTTPS pages, and a NAS's own certificate isn't used by apps. Put
+Guestroll behind a reverse proxy app (Nginx Proxy Manager, Caddy, Traefik) or a
+tunnel (Cloudflare Tunnel, Tailscale Funnel) with a certificate, then set:
+
+```yaml
+PUBLIC_URL: https://photos.example.com # the address in the QR codes
+TRUST_PROXY: "true"
+SECURE_COOKIES: "true"
+```
+
 ## HTTPS and reverse proxies
 
 Always set `TRUST_PROXY=true` behind a proxy, and **only** then: it makes

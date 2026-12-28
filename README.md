@@ -143,6 +143,9 @@ Open `http://localhost:3000/admin`, sign in with that email and password, create
 > [deployment guide](docs/deployment.md) has copy-paste setups for Caddy, Traefik
 > and nginx.
 
+On a NAS, ready files install it on [CasaOS / ZimaOS](docs/deployment.md#casaos-and-zimaos)
+and [TrueNAS SCALE](docs/deployment.md#truenas-scale).
+
 ### With Docker Compose
 
 Every [release](https://github.com/achedon12/guestroll/releases/latest) has an
