@@ -33,6 +33,7 @@ export interface EventFormState {
   sharedAlbum: "off" | "during" | "after";
   guestReactions: boolean;
   guestCaptions: boolean;
+  guestDeletion: boolean;
   captureFilters: boolean;
   allowVideos: boolean;
   liveCamera: boolean;
@@ -89,6 +90,7 @@ export function initialState(event?: AdminEvent): EventFormState {
     sharedAlbum: event?.sharedAlbum ?? "off",
     guestReactions: event?.guestReactions ?? true,
     guestCaptions: event?.guestCaptions ?? true,
+    guestDeletion: event?.guestDeletion ?? true,
     captureFilters: event?.captureFilters ?? false,
     allowVideos: event?.allowVideos ?? false,
     liveCamera: event?.liveCamera ?? false,

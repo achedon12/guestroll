@@ -10,6 +10,7 @@ import {
   canViewPageImage,
   holdsSouvenirLink,
   canReact,
+  guestDeletionOpen,
   guestNameRequired,
   reactionsOpen,
   uploadState,
@@ -323,5 +324,13 @@ describe("guestNameRequired", () => {
 
   it("requires nothing while names aren't asked at all", () => {
     expect(guestNameRequired({ askGuestName: false, requireGuestName: true })).toBe(false);
+  });
+});
+
+describe("guests deleting what they sent", () => {
+  it("is on unless the hosts turn it off", () => {
+    expect(guestDeletionOpen(event())).toBe(true);
+    expect(guestDeletionOpen(event({ guestDeletion: true }))).toBe(true);
+    expect(guestDeletionOpen(event({ guestDeletion: false }))).toBe(false);
   });
 });

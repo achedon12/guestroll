@@ -29,6 +29,8 @@ export interface PolicyEvent {
   guestReactions?: boolean;
   /** Absent means on: guests write captions unless the hosts turn them off. */
   guestCaptions?: boolean;
+  /** Absent means on: guests delete what they sent unless the hosts turn it off. */
+  guestDeletion?: boolean;
   /** "Find my photos" turned on by the hosts. Absent means off. */
   faceSearch?: boolean;
 }
@@ -208,6 +210,15 @@ export function canReact(event: PolicyEvent, photo: PolicyPhoto, viewer: Viewer,
  */
 export function guestNameRequired(event: { askGuestName: boolean; requireGuestName?: boolean }): boolean {
   return event.askGuestName && event.requireGuestName === true;
+}
+
+/**
+ * Whether guests can delete the photos and videos they sent. Off, what was sent
+ * stays in the album until the hosts remove it (shared tablets, playful friends):
+ * the event's admins can always delete.
+ */
+export function guestDeletionOpen(event: Pick<PolicyEvent, "guestDeletion">): boolean {
+  return event.guestDeletion !== false;
 }
 
 /** Whether guests can write captions, and read them. Off, captions are the hosts' alone. */

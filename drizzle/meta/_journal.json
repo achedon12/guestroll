@@ -229,8 +229,22 @@
     {
       "idx": 32,
       "version": "6",
-      "when": 1798412093393,
-      "tag": "0032_require_guest_name",
+      "when": 1798412185396,
+      "tag": "0032_reopened_events",
+      "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "6",
+      "when": 1798415840517,
+      "tag": "0033_guest_deletion",
+      "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "6",
+      "when": 1798416775700,
+      "tag": "0034_require_guest_name",
       "breakpoints": true
     }
   ]

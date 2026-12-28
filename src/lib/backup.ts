@@ -100,7 +100,10 @@ async function createArchive(): Promise<{ zip: ZipArchive; manifest: Manifest; d
     await appendStream(zip, fs.createReadStream(/*turbopackIgnore: true*/ dbCopy), { name: "guestroll.db" });
     for (const file of files) {
       if (zip.destroyed) throw new ArchiveCancelled();
-      const opened = await storage().open(file.key).catch(() => null);
+      // Null only when the file was deleted since it was listed. Any other
+      // failure (a 5xx from S3, a dropped connection) fails the backup: one
+      // recorded as good with files missing would let the good ones be pruned.
+      const opened = await storage().open(file.key);
       if (!opened) continue;
       // Photos and voice notes are already compressed.
       await appendStream(zip, opened.stream, { name: `uploads/${file.key}`, store: true });
@@ -108,7 +111,9 @@ async function createArchive(): Promise<{ zip: ZipArchive; manifest: Manifest; d
     await finalizeArchive(zip);
   })()
     .catch((error) => {
-      zip.abort();
+      // Not abort(): it ends the stream as if the archive were whole, and a
+      // download or the scheduled backup's file would look complete.
+      zip.destroy(error instanceof Error ? error : new Error(String(error)));
       throw error;
     })
     // Cancelled or not, the snapshot goes.
@@ -281,6 +286,14 @@ export async function cleanTempFiles(maxAgeMs = 86_400_000): Promise<void> {
 export async function writeBackupFile(): Promise<{ file: string; name: string; manifest: Manifest }> {
   const { zip, manifest, done } = await createArchive();
   const file = tmpPath("scheduled-backup");
-  await Promise.all([pipeline(zip, fs.createWriteStream(/*turbopackIgnore: true*/ file, { mode: 0o600 })), done]);
+  // Both settle either way: a failure on one side destroys the archive, which fails the other.
+  const [written, filled] = await Promise.allSettled([pipeline(zip, fs.createWriteStream(/*turbopackIgnore: true*/ file, { mode: 0o600 })), done]);
+  if (written.status === "rejected" || filled.status === "rejected") {
+    // The caller never learns the file's name: remove the partial archive here.
+    await fsp.rm(file, { force: true });
+    // The archive's own error says what went wrong, unless it only saw the file fail.
+    if (filled.status === "rejected" && !(filled.reason instanceof ArchiveCancelled)) throw filled.reason;
+    throw written.status === "rejected" ? written.reason : (filled as PromiseRejectedResult).reason;
+  }
   return { file, name: backupName(manifest.createdAt), manifest };
 }

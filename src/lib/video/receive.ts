@@ -4,7 +4,7 @@ import fsp from "node:fs/promises";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { config } from "@/lib/config";
-import { BodyTooLargeError, ServerBusyError } from "@/lib/security/request";
+import { BodyTooLargeError, UploadTooSlowError } from "@/lib/security/request";
 
 /**
  * A video upload is not multipart: `formData()` would hold the whole body in
@@ -28,7 +28,7 @@ const IDLE_MS = 30_000;
 // (32 KB/s, a tenth of a poor 4G uplink), and none lasts beyond 30 minutes.
 const GRACE_MS = 60_000;
 const MIN_BYTES_PER_S = 32 * 1024;
-const MAX_MS = 30 * 60_000;
+export const MAX_VIDEO_UPLOAD_MS = 30 * 60_000;
 // Each one writes to disk at network speed: few at once keeps the disk for the photos.
 const MAX_AT_ONCE = 4;
 const STALE_MS = 3600_000;
@@ -56,7 +56,7 @@ export function videoSlot(): { release: () => void } | null {
 
 /** Whether an upload that sent `bytes` in `elapsedMs` should be cut off. */
 export function tooSlow(bytes: number, elapsedMs: number): boolean {
-  if (elapsedMs > MAX_MS) return true;
+  if (elapsedMs > MAX_VIDEO_UPLOAD_MS) return true;
   return elapsedMs > GRACE_MS && bytes / (elapsedMs / 1000) < MIN_BYTES_PER_S;
 }
 
@@ -103,12 +103,12 @@ export async function readVideoUpload(request: Request): Promise<{ poster: Buffe
     for (;;) {
       let timer: ReturnType<typeof setTimeout> | undefined;
       const idle = new Promise<never>((_, reject) => {
-        timer = setTimeout(() => reject(new ServerBusyError("Upload stalled")), IDLE_MS);
+        timer = setTimeout(() => reject(new UploadTooSlowError("Upload stalled")), IDLE_MS);
       });
       const { done, value } = await Promise.race([reader.read(), idle]).finally(() => clearTimeout(timer));
       if (done) break;
       total += value.byteLength;
-      if (tooSlow(total, Date.now() - started)) throw new ServerBusyError("Upload too slow");
+      if (tooSlow(total, Date.now() - started)) throw new UploadTooSlowError("Upload too slow");
       if (total > max) throw new BodyTooLargeError();
       let chunk = value;
       if (posterHave < posterBytes) {

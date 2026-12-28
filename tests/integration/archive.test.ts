@@ -114,6 +114,69 @@ describe("archiveResponse", () => {
   });
 });
 
+describe("a file that fails to open", () => {
+  /** Makes storage().open() fail like S3 answering 503 for the keys holding `id`. */
+  async function failOpen(id: string) {
+    const { storage } = await import("@/lib/storage");
+    const driver = storage();
+    const open = driver.open.bind(driver);
+    return vi.spyOn(driver, "open").mockImplementation((key, range) => (key.includes(id) ? Promise.reject(new Error("S3 answered 503")) : open(key, range)));
+  }
+
+  async function album(count: number) {
+    const { createEvent } = await import("@/lib/events");
+    const { insertPhoto, listForArchive } = await import("@/lib/photos");
+    const { writePhotoFiles } = await import("@/lib/storage/files");
+    const { newId } = await import("@/lib/security/ids");
+    const event = createEvent({ name: "Broken" });
+    const ids: string[] = [];
+    for (let i = 0; i < count; i++) {
+      const id = newId();
+      await writePhotoFiles(event.id, id, { original: Buffer.from(`jpeg-${id}`), display: Buffer.from("d"), thumb: Buffer.from("t") });
+      insertPhoto({ id, eventId: event.id, guestId: "g", guestName: null, width: 1, height: 1, bytes: 1, status: "visible" });
+      ids.push(id);
+      await new Promise((r) => setTimeout(r, 3));
+    }
+    return { event, ids, rows: listForArchive(event.id, "visible") };
+  }
+
+  it("fails the album download instead of finishing it without the photo", async () => {
+    const { archiveResponse } = await import("@/lib/archive");
+    const { event, ids, rows } = await album(3);
+    await failOpen(ids[1]);
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    await expect(archiveResponse(event, rows).arrayBuffer()).rejects.toThrow();
+    expect(error).toHaveBeenCalledWith("[archive]", expect.objectContaining({ message: "S3 answered 503" }));
+    error.mockRestore();
+  });
+
+  it("still skips a photo whose file is gone", async () => {
+    const { storage } = await import("@/lib/storage");
+    const { archiveResponse } = await import("@/lib/archive");
+    const { event, ids, rows } = await album(3);
+    const driver = storage();
+    const open = driver.open.bind(driver);
+    vi.spyOn(driver, "open").mockImplementation((key, range) => (key.includes(ids[1]) ? Promise.resolve(null) : open(key, range)));
+    const entries = await unzip(Buffer.from(await archiveResponse(event, rows).arrayBuffer()));
+    expect(entries.map((e) => e.name)).toEqual([expect.stringContaining(ids[0].slice(0, 8)), expect.stringContaining(ids[2].slice(0, 8))]);
+  });
+
+  it("fails the guestbook download instead of finishing it without the voice note", async () => {
+    const { createEvent } = await import("@/lib/events");
+    const m = await import("@/lib/messages");
+    const { storage } = await import("@/lib/storage");
+    const { guestbookArchiveResponse } = await import("@/lib/archive");
+    const event = createEvent({ name: "Book" });
+    const note = m.insertMessage({ id: crypto.randomUUID(), eventId: event.id, guestId: "b", guestName: "Tom", text: "", audioExt: "ogg", audioBytes: 3, audioSeconds: 1, status: "visible" });
+    await storage().put(m.audioKey(note), Buffer.from("ogg"), "audio/ogg");
+    await failOpen(note.id);
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    await expect(guestbookArchiveResponse(event, [note]).arrayBuffer()).rejects.toThrow();
+    expect(error).toHaveBeenCalledWith("[archive]", expect.objectContaining({ message: "S3 answered 503" }));
+    error.mockRestore();
+  });
+});
+
 describe("guestbookArchiveResponse", () => {
   it("holds the text deflated and each voice note stored, byte for byte", async () => {
     const { createEvent } = await import("@/lib/events");

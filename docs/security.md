@@ -114,6 +114,14 @@ formula (`=`, `+`, `-`, `@`) is kept as text.
   again. An app password from the cloud is recommended over the account's own.
 - Requests go to public addresses only, checked on the address actually
   connected to, unless `CLOUD_ALLOW_PRIVATE=true` (for a Nextcloud at home).
+- **Google Drive**: connected with the OAuth 2.0 code flow, PKCE and a
+  `state` held in a 10-minute encrypted cookie, bound to the owner who
+  started it: a forged or replayed callback is refused. The only scope asked
+  is `drive.file`: Guestroll sees the files and folders it created, nothing
+  else of the Drive. The refresh token is encrypted at rest and never sent to
+  the browser; **Disconnect** revokes it at Google and deletes it. Requests
+  go to Google's fixed endpoints only, never follow redirects, and an upload
+  address Google hands back is used only if it is https on `googleapis.com`.
 - Only owners set it up; an event's admins send its album.
 
 ## Photo library sync
@@ -545,6 +553,49 @@ def verify(raw_body: bytes, headers, secret: str, window_seconds: int = 300) -> 
     return timestamp.isdigit() and abs(time.time() - int(timestamp)) <= window_seconds
 ```
 
+```go
+// Go (net/http: read r.Body with io.ReadAll first)
+import (
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/hex"
+	"net/http"
+	"strconv"
+	"time"
+)
+
+func verify(rawBody []byte, header http.Header, secret string, now time.Time) bool {
+	timestamp := header.Get("X-Guestroll-Timestamp")
+	received := []byte(header.Get("X-Guestroll-Signature-Timestamped"))
+	mac := hmac.New(sha256.New, []byte(secret))
+	mac.Write([]byte(timestamp + "."))
+	mac.Write(rawBody)
+	expected := []byte("sha256=" + hex.EncodeToString(mac.Sum(nil)))
+	if !hmac.Equal(received, expected) {
+		return false
+	}
+	// Digits only, like the Node.js and Python versions (ParseInt alone takes "+1" or "-1").
+	if timestamp == "" || len(timestamp) > 18 {
+		return false
+	}
+	for _, c := range timestamp {
+		if c < '0' || c > '9' {
+			return false
+		}
+	}
+	seconds, err := strconv.ParseInt(timestamp, 10, 64)
+	if err != nil {
+		return false
+	}
+	age := now.Sub(time.Unix(seconds, 0))
+	return age <= 5*time.Minute && age >= -5*time.Minute
+}
+```
+
+A complete Go receiver built on this function, with its tests, is in
+[`examples/webhook-receiver-go`](https://github.com/achedon12/guestroll/tree/develop/examples/webhook-receiver-go)
+in the repository: `go run .` and point a JSON webhook at it.
+
 The body's `format` field is the version of its layout, `1` today. It changes
 only if a field changes meaning or goes away, which the
 [stability promise](stability.md#webhooks) keeps for a major version: new
@@ -653,6 +704,10 @@ deleted by a check: **Keep the best** hides the other photos of a group.
   full-size video on the disk on top of the 512 MB margin. One that stops
   sending for 30 seconds, averages under 32 KB/s past its first minute, or
   runs past 30 minutes is dropped, so a trickle of bytes can't hold a slot.
+  For those 30 minutes to be usable, Node.js's own limit on a request's
+  arrival (`requestTimeout`, 5 minutes by default) is raised to 31 minutes for
+  every route. Headers must still arrive within 60 seconds, photo uploads stop
+  being read after 2 minutes, and the other routes accept only small bodies.
   A video's poster is drawn by the guest's phone and may not match the video:
   with moderation on, the contact sheet approves a pending video only once
   the host has watched it. Videos play for whoever may see their poster: in

@@ -9,6 +9,7 @@ import { newUploadKey, UPLOAD_KEY_HEADER } from "@/lib/uploadKey";
 import { sendCaption, type CaptionResult } from "@/components/guest/sendCaption";
 import { applyEffects } from "./applyEffects";
 import { claimResume, listPending, removePending, savePending, scopeOf, updatePending } from "./pendingStore";
+import { heldRetryDue, isHeld } from "./uploadFailure";
 import { isVideoFile, videoPoster } from "./videoPoster";
 
 export type UploadStatus = "queued" | "compressing" | "uploading" | "done" | "error";
@@ -50,8 +51,10 @@ export interface UploadItem {
 // venue's 4G in a few seconds.
 const MAX_DIMENSION = 3200;
 const MAX_ATTEMPTS = 3;
-// Errors that will fail identically on retry: don't hammer the server.
-const PERMANENT = new Set(["too_large", "invalid_image", "invalid_video", "video_too_long", "videos_off", "uploads_closed", "quota_reached", "forbidden", "not_found"]);
+// Errors that will fail identically on retry: don't hammer the server. The ones
+// the hosts can lift (closed, limit reached) aren't retried either, but keep the
+// saved copy: see uploadFailure.
+export const PERMANENT = new Set(["too_large", "invalid_image", "invalid_video", "video_too_long", "videos_off", "forbidden", "not_found"]);
 // Refused until the guest gives the name the hosts require: retrying won't help,
 // but the photo stays saved and goes once they have (the page asks on the next visit).
 const NEEDS_NAME = "name_required";
@@ -166,6 +169,9 @@ export function useUploadQueue(endpoint: string, onUploaded: (photo: PhotoDto) =
   // Each item's first save to the store: a caption written right away waits for it.
   const saving = useRef(new Map<string, Promise<void>>());
   const sent = useRef(new Map<string, PhotoDto>());
+  // Refused for now (see uploadFailure), and when the last one was.
+  const held = useRef(new Map<string, UploadItem>());
+  const heldAt = useRef(0);
   useEffect(() => {
     onUploadedRef.current = onUploaded;
     effectsRef.current = effects;
@@ -246,9 +252,14 @@ export function useUploadQueue(endpoint: string, onUploaded: (photo: PhotoDto) =
             await wait(4_000 + Math.random() * 4_000);
             continue;
           }
-          if (PERMANENT.has(code) || code === NEEDS_NAME || attempt >= MAX_ATTEMPTS) {
-            // A network that gave up stays saved for the next visit; a refusal never changes.
+          if (PERMANENT.has(code) || isHeld(code) || code === NEEDS_NAME || attempt >= MAX_ATTEMPTS) {
+            // A network that gave up stays saved for the next visit, and so does a refusal
+            // the hosts can lift or a missing name; any other refusal never changes.
             if (PERMANENT.has(code)) void removePending(item.id);
+            if (isHeld(code)) {
+              held.current.set(item.id, item);
+              heldAt.current = Date.now();
+            }
             patch(item.id, { status: "error", error: code });
             break;
           }
@@ -317,10 +328,26 @@ export function useUploadQueue(endpoint: string, onUploaded: (photo: PhotoDto) =
     };
   }, [scope, enqueue]);
 
+  // Coming back to the page tries the held files again, once a minute at most:
+  // the hosts may have reopened uploads in the meantime.
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState !== "visible" || held.current.size === 0 || !heldRetryDue(heldAt.current, Date.now())) return;
+      const again = [...held.current.values()];
+      held.current.clear();
+      for (const item of again) patch(item.id, { status: "queued", error: undefined, progress: 0 });
+      queue.current.push(...again);
+      void run();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, [patch, run]);
+
   const retry = useCallback(
     (id: string) => {
       const item = items.find((i) => i.id === id);
       if (!item) return;
+      held.current.delete(id);
       patch(id, { status: "queued", error: undefined, progress: 0 });
       queue.current.push(item);
       void run();
@@ -331,6 +358,7 @@ export function useUploadQueue(endpoint: string, onUploaded: (photo: PhotoDto) =
   const dismiss = useCallback((id: string) => {
     // Dismissing a failed photo is the guest giving up on it.
     void removePending(id);
+    held.current.delete(id);
     setItems((list) => {
       const item = list.find((i) => i.id === id);
       if (item?.preview) URL.revokeObjectURL(item.preview);

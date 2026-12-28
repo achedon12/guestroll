@@ -13,7 +13,7 @@ import { listBooks, toPhotoBookDto } from "@/lib/book";
 import { souvenirPhotosForPage } from "@/lib/souvenir";
 import { momentsStateFor } from "@/lib/eventMoments";
 import { MomentsEditor } from "@/components/admin/MomentsEditor";
-import { getCloudSettings } from "@/lib/cloud/settings";
+import { activeDestination } from "@/lib/cloud/destination";
 import { listTargets } from "@/lib/library/sync";
 import { listShareLinks, toShareDto } from "@/lib/shares";
 import { countFavorites, countPending, countPendingInScope, countVisiblePhotos } from "@/lib/photos";
@@ -109,7 +109,7 @@ export default async function EventPage({ params, searchParams }: Props) {
         <SharePanel event={event} url={url} locale={locale} purgeAt={purgeDate(event)} favoriteCount={countFavorites(event.id)} spots={spots} owner={admin.role === "owner"}
           // Read with the tab, not fetched by its cards once loaded.
           shares={listShareLinks(event.id).map(toShareDto)}
-          cloud={{ configured: getCloudSettings() !== null, exports: listExports(event.id).map(toCloudExportDto) }}
+          cloud={{ configured: activeDestination() !== null, exports: listExports(event.id).map(toCloudExportDto) }}
           library={admin.role === "owner" && !config.demo.enabled ? listTargets(row) : null}
           moments={momentOptions}
           books={listBooks(event.id).map(toPhotoBookDto)}

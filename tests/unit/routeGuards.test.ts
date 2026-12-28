@@ -60,6 +60,15 @@ describe("admin guards", () => {
     expect(callback).toContain("hasTwoFactor(account)");
   });
 
+  it("connecting a Google Drive only finishes with the state this browser holds, for the owner who started it", () => {
+    const callback = fs.readFileSync(path.join(root, "api/admin/cloud/google/callback/route.ts"), "utf8");
+    expect(callback).toContain("same(state, expected.state)");
+    expect(callback).toContain("expected.accountId !== admin.id");
+    expect(callback).toContain("session.destroy()");
+    // The PKCE verifier goes with the code: a code alone is worth nothing.
+    expect(callback).toContain("exchangeCode(code, `${origin}/api/admin/cloud/google/callback`, expected.verifier)");
+  });
+
   it("invitation acceptance checks the origin, its token and the demo mode", () => {
     const source = fs.readFileSync(path.join(root, "api/admin/invite/[token]/route.ts"), "utf8");
     expect(source).toContain("if (!isSameOrigin(request))");

@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "347b35fe-b77d-43dd-a930-5624d129bdf8",
+  "id": "15769c56-3aa3-47ad-a515-b966076c8cb7",
   "prevId": "d31b9dde-b2dc-4bfd-8d12-396f5a50bfbb",
   "tables": {
     "account_events": {
@@ -505,14 +505,6 @@
           "autoincrement": false,
           "default": true
         },
-        "require_guest_name": {
-          "name": "require_guest_name",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": false
-        },
         "allow_videos": {
           "name": "allow_videos",
           "type": "integer",
@@ -709,6 +701,13 @@
         },
         "ended_at": {
           "name": "ended_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "reopened_at": {
+          "name": "reopened_at",
           "type": "integer",
           "primaryKey": false,
           "notNull": false,

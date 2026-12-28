@@ -38,6 +38,11 @@ describe("parseEventInput", () => {
     expect(parseEventInput({ liveCamera: 1 }, true).ok).toBe(false);
   });
 
+  it("takes the guest deletion switch as a boolean only", () => {
+    expect(parseEventInput({ guestDeletion: false }, true)).toEqual({ ok: true, value: { guestDeletion: false } });
+    expect(parseEventInput({ guestDeletion: "no" }, true)).toEqual({ ok: false, errors: { guestDeletion: "Expected a boolean" } });
+  });
+
   it("rejects a short access code and accepts null to remove it", () => {
     const short = parseEventInput({ accessCode: "12345" }, true);
     expect(short.ok).toBe(false);
