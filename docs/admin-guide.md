@@ -846,9 +846,11 @@ ends their access at once. The last owner can't be demoted or deleted.
   get an email a week before, and the date shows on the event's *QR & sharing*
   tab. Events that never ended (no closing time, never ended by hand) are kept.
 
-- **Cloud export**: a Nextcloud, ownCloud, Synology, kDrive or any WebDAV
-  folder (address, username, an app password, a folder). **Test the
-  connection** tries it. Each event's album then goes into its own subfolder,
+- **Cloud export**: a **Google Drive** (see [below](#google-drive)), or a
+  Nextcloud, ownCloud, Synology, kDrive or any WebDAV folder (address,
+  username, an app password, a folder). Pick one with the switch at the top:
+  saving one makes it the destination (the other stays set up, unused).
+  **Test the connection** tries it. Each event's album then goes into its own subfolder,
   named after its date and name, with the originals named like in the ZIP:
   from the event's *QR & sharing* tab (*Send the album*, with its progress),
   or on its own when the event ends if you turn that on. The transfer runs in
@@ -859,6 +861,72 @@ ends their access at once. The last owner can't be demoted or deleted.
   Each event then sends its photos there as they are published, once you turn
   it on from its *QR & sharing* tab. Step-by-step setup:
   [Photo library sync](photo-library.md).
+
+#### Google Drive
+
+Photos stay on Guestroll's own storage during the event (a local disk is
+free, and serves the guests fast); each event's album is then copied to a
+folder of your Google Drive, by hand or when the event ends, like the WebDAV
+export. Google Drive is an export destination, not a place Guestroll keeps
+photos in: serving every thumbnail and original through Drive's API would be
+slow, bound by its quotas, and would break the album the day the connection
+expires. No S3 bucket is needed for this.
+
+Once per server, whoever runs it creates an OAuth client in their own Google
+Cloud project (free):
+
+1. Open the [Google Cloud console](https://console.cloud.google.com/) and
+   create a project (or pick one), e.g. *Guestroll*.
+2. **APIs & Services → Library**: find **Google Drive API** and click
+   **Enable**.
+3. **Google Auth Platform** (*OAuth consent screen* in older consoles) →
+   **Get started**: an app name (*Guestroll*), your email as support and
+   contact address, and the audience: **External** for a personal Google
+   account (**Internal** if you use Google Workspace and only your
+   organization's accounts will connect).
+4. **Data access → Add or remove scopes**: add
+   `https://www.googleapis.com/auth/drive.file`, the only one Guestroll asks
+   for. It lets Guestroll see the files and folders it creates, nothing else
+   of your Drive.
+5. **Audience**: while the app is in *Testing*, add the Google account that
+   will connect under **Test users**. Google expires the connection of a
+   testing app after 7 days: once it works, click **Publish app** to put it
+   *In production* and keep the connection. With `drive.file`, a
+   non-sensitive scope, this doesn't need Google's review; the consent page
+   may still say the app isn't verified, which is expected for your own app.
+6. **Clients → Create client**: application type **Web application**, and
+   under **Authorized redirect URIs** add
+   `https://<your PUBLIC_URL>/api/admin/cloud/google/callback`, e.g.
+   `https://photos.example.com/api/admin/cloud/google/callback`. Google only
+   accepts https addresses (or `http://localhost` to try it on your machine).
+7. Copy the client ID and client secret into `GOOGLE_DRIVE_CLIENT_ID` and
+   `GOOGLE_DRIVE_CLIENT_SECRET` (see [Configuration](configuration.md#google-drive))
+   and restart Guestroll.
+
+Then an owner, in **Settings → Data → Cloud export**:
+
+1. Picks **Google Drive** and clicks **Connect Google Drive**, chooses the
+   Google account and allows access. Back in Guestroll, the panel says which
+   Drive is connected, and albums now go there.
+2. Sets the **Folder** (in *My Drive*, created if needed, `Guestroll` by
+   default) and, if wanted, **Send each album automatically when its event
+   ends**, then **Save**. **Test the connection** checks that the Drive answers
+   and creates the folder.
+
+Each event gets its own folder inside, named after its date and name, with
+the originals named like in the ZIP. Sending an album again doesn't make
+copies: files already there whole are skipped, the others are updated in
+place, and files deleted from the Drive are sent again. Large files (videos)
+go through Google's resumable uploads, and an upload cut short resumes where
+it stopped. Keep Guestroll's folders where they are: since it only sees what
+it created, a folder moved or renamed in the Drive is replaced by a new one
+on the next export.
+
+The albums count against the Drive's storage: a full Drive makes the export
+fail with *The Google Drive is full*. **Disconnect** revokes the access at
+Google and deletes the token. Removing Guestroll from your Google account
+(*Security → Third-party connections*) does the same from the other side; the
+next export then fails asking to connect again.
 
 ### System (owners)
 

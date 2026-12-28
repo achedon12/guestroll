@@ -1,6 +1,6 @@
 import "server-only";
 import { startExport } from "@/lib/cloud/export";
-import { getCloudSettings } from "@/lib/cloud/settings";
+import { getDestination } from "@/lib/cloud/destination";
 import { and, count, eq, gte, isNotNull, isNull, lte, or } from "drizzle-orm";
 import { config } from "@/lib/config";
 import { listGuestContacts, uniqueRecipients } from "@/lib/contacts";
@@ -52,7 +52,7 @@ export function endEvent(event: EventRow, now = Date.now()): EndResult | null {
     .run();
   if (claimed.changes === 0) return null;
   // The album goes to the cloud on its own when the owners asked for it.
-  if (getCloudSettings()?.autoExport) startExport(event.id, "visible");
+  if (getDestination()?.autoExport) startExport(event.id, "visible");
 
   const base = backgroundBaseUrl();
   const result: EndResult = { summaryQueued: false, galleryRecipients: 0, shareId: null, galleryPassword: null, souvenir: { photos: 0, published: false } };

@@ -81,6 +81,19 @@ export async function getOidcSession() {
   return getIronSession<OidcSession>(await cookies(), options("gr_oidc", 10 * 60));
 }
 
+/** The few minutes between leaving for Google to connect a Drive and coming back. */
+export interface GoogleDriveSession {
+  state?: string;
+  verifier?: string;
+  at?: number;
+  /** The owner who clicked "Connect": only they may finish it. */
+  accountId?: string;
+}
+
+export async function getGoogleDriveSession() {
+  return getIronSession<GoogleDriveSession>(await cookies(), options("gr_gdrive", 10 * 60));
+}
+
 export async function getShareSession() {
   return getIronSession<ShareSession>(await cookies(), options("gr_share", GUEST_TTL_SECONDS));
 }

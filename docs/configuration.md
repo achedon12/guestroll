@@ -266,6 +266,20 @@ After that, *Sign in with …* signs them in. Password sign-in stays available.
 An account with two-step verification still asks for its code after the
 provider.
 
+## Google Drive
+
+Lets owners send each event's album to a Google Drive from **Settings → Data →
+Cloud export**, next to WebDAV. Photos stay on Guestroll's own storage during
+the event: this is an export destination, not a storage backend. Create the
+OAuth client in your own Google Cloud project (step by step in the
+[admin guide](admin-guide.md#google-drive)), with the redirect URI
+`https://<your PUBLIC_URL>/api/admin/cloud/google/callback`.
+
+| Variable | Default | Description |
+|---|---|---|
+| `GOOGLE_DRIVE_CLIENT_ID` | | The OAuth client ID, `…apps.googleusercontent.com`. Google Drive is offered when both variables are set. |
+| `GOOGLE_DRIVE_CLIENT_SECRET` | | Its client secret. Removing either later stops the exports to Google Drive (the connection is kept, and works again once they're back). |
+
 ## Uploads
 
 | Variable | Default | Description |

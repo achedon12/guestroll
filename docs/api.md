@@ -229,10 +229,16 @@ deletion, accounts and email settings are for owners (`403` otherwise).
 | `DELETE /api/admin/invitations/:id` | | `{ ok }` |
 | `POST /api/admin/invite/:token` | `{ name, password }` (public, the token is the credential) | `201 { ok }` and signed in; the account signs in with the invited email. `400 { email: "taken" }` when an account took that address since (the link stays usable); `404` for a spent, expired or revoked link |
 | `GET /api/metrics` | `Authorization: Bearer <METRICS_TOKEN>` | Prometheus text format; `404` without the token |
-| `GET /api/admin/events/:id/cloud` | | `{ configured, exports }`: the latest cloud exports with their progress |
+| `GET /api/admin/events/:id/cloud` | | `{ configured, exports }`: the latest cloud exports with their progress (`configured`: a WebDAV server or a Google Drive is set up) |
 | `POST /api/admin/events/:id/cloud` | `{ scope: "visible" \| "favorites" }` | `202 { export }`: queued, sent in the background |
-| `GET/PUT/DELETE /api/admin/cloud` | `{ url, user, password, folder, autoExport }` | The WebDAV settings (owners; the password is never returned) |
+| `GET/PUT/DELETE /api/admin/cloud` | `{ url, user, password, folder, autoExport }` | The WebDAV settings (owners; the password is never returned). Saving them makes WebDAV the destination; `PUT` and `DELETE` also return `destination`: `"webdav" \| "google" \| null`, the one albums now go to |
 | `POST /api/admin/cloud/test` | same body | `{ ok, message? }` |
+| `GET /api/admin/cloud/google` | | `{ google: { available, connected, email, folder, autoExport }, destination }` (owners; the token is never returned) |
+| `PUT /api/admin/cloud/google` | `{ folder, autoExport }` | Same answer. Saves them and makes Google Drive the destination; `400` until a Drive is connected |
+| `DELETE /api/admin/cloud/google` | | Same answer. Revokes the token at Google and deletes it |
+| `POST /api/admin/cloud/google/connect` | | `{ url }`: Google's consent page to send the browser to (`drive.file` scope, PKCE); the state waits in a 10-minute encrypted cookie |
+| `GET /api/admin/cloud/google/callback` | `?code&state` (from Google) | Redirects to `/admin/settings/data?google=connected\|denied\|expired\|failed\|unavailable#cloud`. Only finishes for the owner who started, in the same browser |
+| `POST /api/admin/cloud/google/test` | `{ folder }` | `{ ok, email?, message? }`: the Drive answers and the folder exists (created when missing) |
 | `GET/PUT/DELETE /api/admin/library/immich` | `{ url, apiKey }` | The Immich destination of the photo library sync (owners; the key is never returned, `{ library: { immich: { url, hasApiKey }, webdav } }`); an empty key keeps the saved one for the same address |
 | `GET/PUT/DELETE /api/admin/library/webdav` | `{ url, user, password, folder }` | The Nextcloud / WebDAV destination, same rules |
 | `POST /api/admin/library/:destination/test` | same body | `{ ok, version?, user? }` or `{ ok: false, message }` |

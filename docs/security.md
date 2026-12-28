@@ -114,6 +114,14 @@ formula (`=`, `+`, `-`, `@`) is kept as text.
   again. An app password from the cloud is recommended over the account's own.
 - Requests go to public addresses only, checked on the address actually
   connected to, unless `CLOUD_ALLOW_PRIVATE=true` (for a Nextcloud at home).
+- **Google Drive**: connected with the OAuth 2.0 code flow, PKCE and a
+  `state` held in a 10-minute encrypted cookie, bound to the owner who
+  started it: a forged or replayed callback is refused. The only scope asked
+  is `drive.file`: Guestroll sees the files and folders it created, nothing
+  else of the Drive. The refresh token is encrypted at rest and never sent to
+  the browser; **Disconnect** revokes it at Google and deletes it. Requests
+  go to Google's fixed endpoints only, never follow redirects, and an upload
+  address Google hands back is used only if it is https on `googleapis.com`.
 - Only owners set it up; an event's admins send its album.
 
 ## Photo library sync
