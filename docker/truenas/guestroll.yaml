@@ -1,0 +1,27 @@
+# Guestroll on TrueNAS SCALE 24.10 or later: Apps → Discover Apps → ⋮ →
+# Install via YAML, name it "guestroll", paste this file.
+#
+# Before installing, create a dataset for the data (for example
+# tank/apps/guestroll) and change the path below to it. The container runs as
+# the "apps" user (568), which TrueNAS uses for apps; on first start it takes
+# ownership of the folder. See docs/deployment.md, "TrueNAS SCALE".
+services:
+  guestroll:
+    image: ghcr.io/achedon12/guestroll:1
+    restart: unless-stopped
+    ports:
+      - "30080:3000"
+    environment:
+      PUID: "568"
+      PGID: "568"
+      TZ: Europe/Paris
+      # The HTTPS address guests open: phone cameras need HTTPS.
+      PUBLIC_URL: ""
+      ADMIN_EMAIL: ""
+      # Empty: one is generated and printed in the app's logs on first start.
+      ADMIN_PASSWORD: ""
+      # Behind a reverse proxy with a certificate: set both to "true".
+      TRUST_PROXY: "false"
+      SECURE_COOKIES: "false"
+    volumes:
+      - /mnt/tank/apps/guestroll:/data

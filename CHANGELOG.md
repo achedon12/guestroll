@@ -13,6 +13,12 @@ always run on their own at startup; take a backup first all the same
 
 ### Added
 
+- **CasaOS, ZimaOS and TrueNAS SCALE**: ready files to install Guestroll from
+  the CasaOS app store's *Custom Install* and TrueNAS's *Install via YAML*,
+  with the data on the NAS and the right user, and a guide in the deployment
+  docs ([#89](https://github.com/achedon12/guestroll/issues/89),
+  [#90](https://github.com/achedon12/guestroll/issues/90)).
+
 - **Traditional Chinese** (`zh-TW`): the guest page, the admin, the home page
   and the emails. A browser asking for any Chinese (`zh`, `zh-HK`, `zh-CN`)
   gets it, since it's the only one for now.
