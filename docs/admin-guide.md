@@ -152,7 +152,8 @@ photo; `NUDITY_DETECTION=false` turns it off for the whole server (see
 Turn it on in **Settings → Guestbook**: guests then find a card under their
 photos to leave a few words, a voice note of up to 2 minutes recorded in the
 browser, or both. Messages follow the event's moderation, like photos; a
-guest sees and can delete only their own.
+guest sees and can delete only their own (even with *Guests can delete their
+photos* off: that setting is about photos and videos).
 
 The **Guestbook** tab lists them with a player for each voice note. Select to
 approve, hide or delete; **Download the guestbook** gets a ZIP with
@@ -582,6 +583,7 @@ caught: save before using it.
 | | Guests see each other's photos | No (the default: each guest sees only their own), yes during and after the event, or yes once it is over. Guests then get a *The whole album* tab with the approved photos, in screen size: pending and hidden photos and the originals stay yours. |
 | | Guests can react with a heart | On by default; shown once the album is shared. Guests tap ♥ on a photo (or double-tap it full size) and see how many hearts each photo has, never who gave them. Only approved photos take hearts, and closing uploads doesn't stop them: guests keep browsing the album afterwards. See *Hearts* under [Photos](#photos). |
 | | Guests can add a caption | On by default for new events (events created before the update start with it off). A line under their own photos, 140 characters, plain text, following the moderation above. Off, guests can't write one and see none (the live wall and gallery links neither); you keep them in the admin and the ZIP. See *Captions* under [Photos](#photos). |
+| | Guests can delete their photos | On by default: guests can take back the photos and videos they sent, at any time, even after the event. Off, what they send stays in the album: the delete button is gone from their page and the server refuses it, so a joke on a shared tablet or a slip of the finger can't lose a group shot. You still delete anything from the admin, so a guest who wants a photo gone asks you. Their guestbook messages and voice notes stay theirs to delete. |
 | | Ask guests for their name | Shown next to their photos in the admin and on the live wall. |
 | Look | Frame | **Instant print** (white border, event name and date below, logo), **Event color** (a border in the accent color with the name), or **Logo stamp** in a corner. Drawn by the server when the photo arrives, with the frame set at that moment (the date in the guest page's language): the album, live wall, gallery links, souvenir album, photo book and ZIP show the framed photo, and the photo without its frame is kept for the ZIP's *Originals, no frame* (see *All the photos* under [QR & sharing](#qr--sharing)). Changing the frame later doesn't redraw photos already sent. |
 | | Let guests pick a filter | Black & white, warm, vintage or vivid, chosen above the shutter. The filter is applied on the phone and is part of the photo sent, original included. Phones that can't decode a format in the browser (rare) send it plain. |
@@ -728,6 +730,20 @@ Uploads end on their own at the scheduled closing time; the end-of-event emails
 then go out within a minute. **End the event now** does it immediately. It runs
 once per event: ending again does nothing.
 
+Turning uploads back on (or moving the closing time later) reopens an ended
+event: the album shared *after the event* is hidden from guests again, and
+deleting ended events counts from its next end. It ends again at its new
+closing time, with **End the event now**, or within a minute of turning its
+uploads off again, closing time or not. When it ends again, you get a
+new summary, and the gallery email goes only to guests who didn't get it the
+first time, with a link of its own; the others keep theirs.
+
+A photo still on its way when uploads close (a guest without signal, say) isn't
+lost: it's refused, but kept on the guest's phone for up to a week after it was
+taken. Reopen uploads (or push the closing time back) and it goes through the next
+time they open or come back to the page. The same goes for a photo refused
+because the guest reached their limit, once you raise **Photos per guest**.
+
 **Duplicate this event** (owners): a new event with the same settings,
 colors, QR code design, logo, challenges and organizers, ready for next year.
 No photos, messages or links come along, and it gets its own QR code: the old
@@ -836,9 +852,11 @@ ends their access at once. The last owner can't be demoted or deleted.
   get an email a week before, and the date shows on the event's *QR & sharing*
   tab. Events that never ended (no closing time, never ended by hand) are kept.
 
-- **Cloud export**: a Nextcloud, ownCloud, Synology, kDrive or any WebDAV
-  folder (address, username, an app password, a folder). **Test the
-  connection** tries it. Each event's album then goes into its own subfolder,
+- **Cloud export**: a **Google Drive** (see [below](#google-drive)), or a
+  Nextcloud, ownCloud, Synology, kDrive or any WebDAV folder (address,
+  username, an app password, a folder). Pick one with the switch at the top:
+  saving one makes it the destination (the other stays set up, unused).
+  **Test the connection** tries it. Each event's album then goes into its own subfolder,
   named after its date and name, with the originals named like in the ZIP:
   from the event's *QR & sharing* tab (*Send the album*, with its progress),
   or on its own when the event ends if you turn that on. The transfer runs in
@@ -849,6 +867,72 @@ ends their access at once. The last owner can't be demoted or deleted.
   Each event then sends its photos there as they are published, once you turn
   it on from its *QR & sharing* tab. Step-by-step setup:
   [Photo library sync](photo-library.md).
+
+#### Google Drive
+
+Photos stay on Guestroll's own storage during the event (a local disk is
+free, and serves the guests fast); each event's album is then copied to a
+folder of your Google Drive, by hand or when the event ends, like the WebDAV
+export. Google Drive is an export destination, not a place Guestroll keeps
+photos in: serving every thumbnail and original through Drive's API would be
+slow, bound by its quotas, and would break the album the day the connection
+expires. No S3 bucket is needed for this.
+
+Once per server, whoever runs it creates an OAuth client in their own Google
+Cloud project (free):
+
+1. Open the [Google Cloud console](https://console.cloud.google.com/) and
+   create a project (or pick one), e.g. *Guestroll*.
+2. **APIs & Services → Library**: find **Google Drive API** and click
+   **Enable**.
+3. **Google Auth Platform** (*OAuth consent screen* in older consoles) →
+   **Get started**: an app name (*Guestroll*), your email as support and
+   contact address, and the audience: **External** for a personal Google
+   account (**Internal** if you use Google Workspace and only your
+   organization's accounts will connect).
+4. **Data access → Add or remove scopes**: add
+   `https://www.googleapis.com/auth/drive.file`, the only one Guestroll asks
+   for. It lets Guestroll see the files and folders it creates, nothing else
+   of your Drive.
+5. **Audience**: while the app is in *Testing*, add the Google account that
+   will connect under **Test users**. Google expires the connection of a
+   testing app after 7 days: once it works, click **Publish app** to put it
+   *In production* and keep the connection. With `drive.file`, a
+   non-sensitive scope, this doesn't need Google's review; the consent page
+   may still say the app isn't verified, which is expected for your own app.
+6. **Clients → Create client**: application type **Web application**, and
+   under **Authorized redirect URIs** add
+   `https://<your PUBLIC_URL>/api/admin/cloud/google/callback`, e.g.
+   `https://photos.example.com/api/admin/cloud/google/callback`. Google only
+   accepts https addresses (or `http://localhost` to try it on your machine).
+7. Copy the client ID and client secret into `GOOGLE_DRIVE_CLIENT_ID` and
+   `GOOGLE_DRIVE_CLIENT_SECRET` (see [Configuration](configuration.md#google-drive))
+   and restart Guestroll.
+
+Then an owner, in **Settings → Data → Cloud export**:
+
+1. Picks **Google Drive** and clicks **Connect Google Drive**, chooses the
+   Google account and allows access. Back in Guestroll, the panel says which
+   Drive is connected, and albums now go there.
+2. Sets the **Folder** (in *My Drive*, created if needed, `Guestroll` by
+   default) and, if wanted, **Send each album automatically when its event
+   ends**, then **Save**. **Test the connection** checks that the Drive answers
+   and creates the folder.
+
+Each event gets its own folder inside, named after its date and name, with
+the originals named like in the ZIP. Sending an album again doesn't make
+copies: files already there whole are skipped, the others are updated in
+place, and files deleted from the Drive are sent again. Large files (videos)
+go through Google's resumable uploads, and an upload cut short resumes where
+it stopped. Keep Guestroll's folders where they are: since it only sees what
+it created, a folder moved or renamed in the Drive is replaced by a new one
+on the next export.
+
+The albums count against the Drive's storage: a full Drive makes the export
+fail with *The Google Drive is full*. **Disconnect** revokes the access at
+Google and deletes the token. Removing Guestroll from your Google account
+(*Security → Third-party connections*) does the same from the other side; the
+next export then fails asking to connect again.
 
 ### System (owners)
 

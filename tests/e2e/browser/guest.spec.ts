@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import sharp from "sharp";
-import { admin, client, createEvent, joinAndUpload, photo } from "../helpers";
+import { admin, client, createEvent, distinctPhoto, joinAndUpload, photo } from "../helpers";
 
 test.describe("guest page on a phone", () => {
   test("name, shutter, and the print comes out", async ({ page, baseURL }) => {
@@ -354,6 +354,83 @@ test.describe("deleting a photo on a phone", () => {
     await page.getByRole("button", { name: "Delete for good?" }).click();
     await expect(page.getByText("Your photos will appear here.")).toBeVisible();
     await expect(page.getByText("00", { exact: true })).toBeVisible();
+  });
+
+  test("not offered once the hosts keep every photo, and refused when they lock it with the page open", async ({ page, baseURL }) => {
+    const host = await admin(baseURL!);
+    const event = await createEvent(host, { askGuestName: false, guestDeletion: false });
+    await page.goto(`/e/${event.slug}`);
+    const chooser = page.waitForEvent("filechooser");
+    await page.getByRole("button", { name: "Take a photo" }).click();
+    await (await chooser).setFiles({ name: "p.jpg", mimeType: "image/jpeg", buffer: await photo() });
+    await expect(page.getByText("01", { exact: true })).toBeVisible();
+    await expect(page.getByText("The hosts keep the photos sent: ask them if one should go.")).toBeVisible();
+    await page.getByRole("list").last().getByRole("button").first().click();
+    await expect(page.getByRole("link", { name: "Download" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Delete", exact: true })).toHaveCount(0);
+
+    // Allowed when the page loaded, locked meanwhile: the server says no, the button goes.
+    await host.patch(`/api/admin/events/${event.id}`, { data: { guestDeletion: true } });
+    await page.reload();
+    await page.getByRole("list").last().getByRole("button").first().click();
+    await host.patch(`/api/admin/events/${event.id}`, { data: { guestDeletion: false } });
+    await page.getByRole("button", { name: "Delete", exact: true }).click();
+    await page.getByRole("button", { name: "Delete for good?" }).click();
+    await expect(page.getByText("The hosts keep every photo sent: ask them if one should go.")).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Delete/ })).toHaveCount(0);
+    await page.getByRole("button", { name: "Close" }).click();
+    await expect(page.getByText("01", { exact: true })).toBeVisible();
+  });
+});
+
+test.describe("the photo viewer", () => {
+  test("from the keyboard: focus goes in, stays in, and comes back to the thumbnail", async ({ page, baseURL }) => {
+    const event = await createEvent(await admin(baseURL!), { sharedAlbum: "during" });
+    const lea = await client(baseURL!);
+    await lea.post(`/api/e/${event.slug}/join`);
+    await lea.post(`/api/e/${event.slug}/guest`, { data: { name: "Léa" } });
+    await joinAndUpload(lea, event.slug, 3, distinctPhoto);
+
+    await page.goto(`/e/${event.slug}`);
+    await page.getByRole("button", { name: "Stay anonymous" }).click();
+    await page.getByRole("tab", { name: "The whole album" }).click();
+    const thumbs = page.getByRole("button", { name: "Léa", exact: true });
+    await expect(thumbs).toHaveCount(3);
+
+    // Opened with Enter: named after the photo, focus on its close button.
+    const opener = thumbs.nth(1);
+    await opener.focus();
+    await page.keyboard.press("Enter");
+    const viewer = page.getByRole("dialog");
+    await expect(viewer).toHaveAccessibleName("Photo 2 of 3, by Léa");
+    await expect(viewer.getByRole("button", { name: "Close" })).toBeFocused();
+
+    // Each new photo renames the viewer and is said in its live region.
+    await page.keyboard.press("ArrowRight");
+    await expect(viewer).toHaveAccessibleName("Photo 3 of 3, by Léa");
+    await expect(viewer.locator("[aria-live=polite]")).toContainText("Photo 3 of 3, by Léa");
+    await page.keyboard.press("ArrowLeft");
+    await page.keyboard.press("ArrowLeft");
+    await expect(viewer).toHaveAccessibleName("Photo 1 of 3, by Léa");
+
+    // A real modal: Tab and Shift+Tab never reach the page behind.
+    const insideViewer = () => page.evaluate(() => document.activeElement?.closest("dialog[open]") !== null);
+    for (const key of ["Tab", "Tab", "Tab", "Tab", "Tab", "Tab", "Shift+Tab", "Shift+Tab", "Shift+Tab", "Shift+Tab", "Shift+Tab", "Shift+Tab", "Shift+Tab"]) {
+      await page.keyboard.press(key);
+      expect(await insideViewer(), key).toBe(true);
+    }
+
+    // Escape closes it: focus back on the thumbnail that opened it, wherever the guest browsed to.
+    await page.keyboard.press("Escape");
+    await expect(viewer).toBeHidden();
+    await expect(opener).toBeFocused();
+
+    // The close button does the same.
+    await thumbs.first().click();
+    await expect(viewer).toHaveAccessibleName("Photo 1 of 3, by Léa");
+    await viewer.getByRole("button", { name: "Close" }).click();
+    await expect(viewer).toBeHidden();
+    await expect(thumbs.first()).toBeFocused();
   });
 });
 

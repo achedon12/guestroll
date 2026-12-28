@@ -7,7 +7,7 @@ import { config } from "@/lib/config";
 import { eventSlug, newId } from "@/lib/security/ids";
 import { deleteEventFiles, readLogo, writeLogo } from "@/lib/storage/files";
 import type { EventInput } from "@/lib/validation";
-import { albumShared, captionsOpen, faceSearchOpen, reactionsOpen, type AdminScope } from "@/lib/policy";
+import { albumShared, captionsOpen, faceSearchOpen, guestDeletionOpen, reactionsOpen, type AdminScope } from "@/lib/policy";
 import { dropFacesDb, forgetEvent, storedEventIds } from "@/lib/faces/store";
 import { parseQrStyle, type QrStyle } from "@/lib/qr/style";
 import { readChallenges, type Challenge } from "@/lib/challenges";
@@ -52,6 +52,8 @@ export interface PublicEvent {
   reactions: boolean;
   /** Guests can write captions on their photos, and read the visible ones. */
   captions: boolean;
+  /** Guests can delete the photos and videos they sent (the hosts allow it). */
+  deletion: boolean;
   /** Null when the event takes photos only. */
   videos: { maxSeconds: number; maxBytes: number } | null;
   /** The hosts' programme, as instants; empty until they write one (no moment filter then). */
@@ -91,6 +93,7 @@ export function toPublicEvent(event: EventRow): PublicEvent {
     albumShared: albumShared(event),
     reactions: reactionsOpen(event),
     captions: captionsOpen(event),
+    deletion: guestDeletionOpen(event),
     videos: event.allowVideos ? { maxSeconds: config.maxVideoSeconds, maxBytes: config.maxVideoBytes } : null,
     moments: eventMomentRanges(event),
     games: guestGames(event),
@@ -338,6 +341,16 @@ export function updateEvent(id: string, input: Partial<EventInput>): EventRow | 
     const stored = readGuestPage(getDb().select({ guestPage: events.guestPage }).from(events).where(eq(events.id, id)).get()?.guestPage);
     patch.guestPage = JSON.stringify({ ...readGuestPage(guestPage), image: stored.image, card: stored.card });
   }
+  if (patch.uploadsOpen !== undefined || patch.uploadsCloseAt !== undefined) {
+    // Uploads open again (turned back on, or the closing time moved later): the
+    // event isn't over any more, and its end runs again when it really comes,
+    // its closing time passing or (remembered by `reopenedAt`) uploads turned off.
+    const current = getEventById(id);
+    if (current && current.endedAt !== null && acceptingUploads({ ...current, ...patch })) {
+      patch.endedAt = null;
+      patch.reopenedAt = Date.now();
+    }
+  }
   if (Object.keys(patch).length === 0) return getEventById(id);
   return getDb().update(events).set(patch).where(eq(events.id, id)).returning().get();
 }
@@ -368,13 +381,13 @@ export function checkAccessCode(event: EventRow, code: string): Promise<boolean>
  * old QR code keeps pointing at the old event; uploads open, no closing time.
  */
 export async function duplicateEvent(source: EventRow, name: string): Promise<EventRow> {
-  const { id: _id, slug: _slug, createdAt: _createdAt, endedAt: _endedAt, uploadsCloseAt: _close, logoVersion, souvenirGeneratedAt: _generated, souvenirPublishedAt: _published, ...settings } = source;
+  const { id: _id, slug: _slug, createdAt: _createdAt, endedAt: _endedAt, reopenedAt: _reopenedAt, uploadsCloseAt: _close, logoVersion, souvenirGeneratedAt: _generated, souvenirPublishedAt: _published, ...settings } = source;
   const copy = getDb().transaction(() => {
     const row = getDb()
       .insert(events)
       // No booth key: the old booth link must not open the copy. No face search: the
       // hosts turn it on again, acknowledging their duties for this event too.
-      .values({ ...settings, id: newId(), slug: eventSlug(name), name, uploadsOpen: true, uploadsCloseAt: null, endedAt: null, logoVersion: null, boothKey: null, faceSearch: false })
+      .values({ ...settings, id: newId(), slug: eventSlug(name), name, uploadsOpen: true, uploadsCloseAt: null, endedAt: null, reopenedAt: null, logoVersion: null, boothKey: null, faceSearch: false })
       .returning()
       .get();
     const organizers = getDb().select({ accountId: accountEvents.accountId }).from(accountEvents).where(eq(accountEvents.eventId, source.id)).all();

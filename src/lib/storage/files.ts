@@ -93,7 +93,9 @@ export const openPhotoStream = (eventId: string, photoId: string, variant: Photo
 /** The photo without its frame when it has one stored (`photos.unframed`), else its `original`: what the hosts' ZIP of originals holds. */
 export async function openOriginalStream(photo: Pick<PhotoRow, "eventId" | "id" | "mediaType" | "unframed">) {
   if (photo.unframed) {
-    const opened = await storage().open(unframedKey(photo.eventId, photo.id)).catch(() => null);
+    // Null when it isn't there (an older upload): the framed file stands in.
+    // Any other failure throws, like every other file in a ZIP.
+    const opened = await storage().open(unframedKey(photo.eventId, photo.id));
     if (opened) return opened;
   }
   return openPhotoStream(photo.eventId, photo.id, "original", photo.mediaType);

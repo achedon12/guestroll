@@ -35,6 +35,7 @@ export interface EventInput {
   sharedAlbum: "off" | "during" | "after";
   guestReactions: boolean;
   guestCaptions: boolean;
+  guestDeletion: boolean;
   captureFilters: boolean;
   liveCamera: boolean;
   allowVideos: boolean;
@@ -116,6 +117,7 @@ export function parseEventInput(body: unknown, partial: boolean): ValidationResu
     "guestbookInGallery",
     "guestReactions",
     "guestCaptions",
+    "guestDeletion",
     "captureFilters",
     "liveCamera",
     "allowVideos",

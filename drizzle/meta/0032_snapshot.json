@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "756c3181-a032-47e7-a4b4-be0f05bbe540",
+  "id": "15769c56-3aa3-47ad-a515-b966076c8cb7",
   "prevId": "d31b9dde-b2dc-4bfd-8d12-396f5a50bfbb",
   "tables": {
     "account_events": {
@@ -701,6 +701,13 @@
         },
         "ended_at": {
           "name": "ended_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "reopened_at": {
+          "name": "reopened_at",
           "type": "integer",
           "primaryKey": false,
           "notNull": false,
@@ -2214,14 +2221,6 @@
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
-        },
-        "unframed": {
-          "name": "unframed",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": false
         },
         "created_at": {
           "name": "created_at",

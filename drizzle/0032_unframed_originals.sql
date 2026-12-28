@@ -1,1 +1,0 @@
-ALTER TABLE `photos` ADD `unframed` integer DEFAULT false NOT NULL;

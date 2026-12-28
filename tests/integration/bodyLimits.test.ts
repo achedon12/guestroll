@@ -104,3 +104,31 @@ describe("routes reading JSON before sign-in", () => {
     expect(res.status).toBe(401);
   });
 });
+
+describe("uploadCutOff", () => {
+  it("answers a full memory budget as rate_limited, which the phone retries for free", async () => {
+    const { uploadCutOff } = await load();
+    const { ServerBusyError } = await import("@/lib/security/request");
+    const res = uploadCutOff(new ServerBusyError());
+    expect(res?.status).toBe(429);
+    expect(res?.headers.get("retry-after")).toBe("2");
+    expect(await res?.json()).toEqual({ error: "rate_limited" });
+  });
+
+  it("answers a body too slow or stalled as upload_too_slow, which counts as an attempt", async () => {
+    const { uploadCutOff } = await load();
+    const { UploadTooSlowError } = await import("@/lib/security/request");
+    for (const reason of ["Upload too slow", "Upload stalled"]) {
+      const res = uploadCutOff(new UploadTooSlowError(reason));
+      expect(res?.status).toBe(400);
+      expect(await res?.json()).toEqual({ error: "upload_too_slow" });
+    }
+  });
+
+  it("leaves any other error to the route", async () => {
+    const { uploadCutOff } = await load();
+    const { BodyTooLargeError } = await import("@/lib/security/request");
+    expect(uploadCutOff(new BodyTooLargeError())).toBeNull();
+    expect(uploadCutOff(new Error("boom"))).toBeNull();
+  });
+});

@@ -10,6 +10,7 @@ import {
   canViewPageImage,
   holdsSouvenirLink,
   canReact,
+  guestDeletionOpen,
   reactionsOpen,
   uploadState,
   type PolicyEvent,
@@ -307,5 +308,13 @@ describe("custom guest page pictures", () => {
     expect(canViewPageImage(off, otherOrganizer, "event")).toBe(false);
     expect(canViewPageImage(off, organizer, "event")).toBe(true);
     expect(canViewPageImage(off, admin, "event")).toBe(true);
+  });
+});
+
+describe("guests deleting what they sent", () => {
+  it("is on unless the hosts turn it off", () => {
+    expect(guestDeletionOpen(event())).toBe(true);
+    expect(guestDeletionOpen(event({ guestDeletion: true }))).toBe(true);
+    expect(guestDeletionOpen(event({ guestDeletion: false }))).toBe(false);
   });
 });

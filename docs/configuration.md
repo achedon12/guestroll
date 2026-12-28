@@ -185,6 +185,24 @@ guestbook messages, photo-of-the-night ballots and bingos, the email, webhook an
 disk, the last scheduled backup, the version, memory and uptime. Nothing that
 names an event or a person.
 
+### Grafana dashboard
+
+A ready-made dashboard for Grafana 11 or later shows photos over time, the
+email, webhook and cloud export queues, the disk (free and used), the time
+since the last successful backup, the version and the uptime:
+[grafana-dashboard.json](https://achedon12.github.io/guestroll/grafana-dashboard.json)
+(also in the repository, `docs/public/grafana-dashboard.json`). To import it:
+
+1. Download the file.
+2. In Grafana, **Dashboards → New → Import**, then upload it.
+3. Pick the Prometheus data source that scrapes Guestroll, then **Import**.
+
+The **Data source** and **Instance** menus at the top switch to another
+Prometheus or another Guestroll. It only queries the metrics above, whose names
+are covered by the [stability promise](stability.md), so it keeps working
+across 1.x updates. The backup panels stay empty until a scheduled backup has
+run.
+
 ## Analytics
 
 Off by default: until you turn it on, pages load nothing from another site.
@@ -247,6 +265,20 @@ hold both. Changing the password unlinks it (relink it afterwards).
 After that, *Sign in with …* signs them in. Password sign-in stays available.
 An account with two-step verification still asks for its code after the
 provider.
+
+## Google Drive
+
+Lets owners send each event's album to a Google Drive from **Settings → Data →
+Cloud export**, next to WebDAV. Photos stay on Guestroll's own storage during
+the event: this is an export destination, not a storage backend. Create the
+OAuth client in your own Google Cloud project (step by step in the
+[admin guide](admin-guide.md#google-drive)), with the redirect URI
+`https://<your PUBLIC_URL>/api/admin/cloud/google/callback`.
+
+| Variable | Default | Description |
+|---|---|---|
+| `GOOGLE_DRIVE_CLIENT_ID` | | The OAuth client ID, `…apps.googleusercontent.com`. Google Drive is offered when both variables are set. |
+| `GOOGLE_DRIVE_CLIENT_SECRET` | | Its client secret. Removing either later stops the exports to Google Drive (the connection is kept, and works again once they're back). |
 
 ## Uploads
 

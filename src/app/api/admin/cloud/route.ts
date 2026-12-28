@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { activeDestination, setDestination } from "@/lib/cloud/destination";
 import { clearCloudSettings, cloudNeedsPassword, cloudSettingsForForm, parseCloudBody, saveCloudSettings } from "@/lib/cloud/settings";
 import { apiError, readJson, requireAdmin } from "@/lib/http";
 
@@ -18,12 +19,14 @@ export async function PUT(request: Request) {
   if ("errors" in parsed) return apiError("bad_request", parsed.errors);
   if (cloudNeedsPassword(parsed.value)) return apiError("bad_request", { password: "required" });
   saveCloudSettings(parsed.value);
-  return NextResponse.json({ cloud: cloudSettingsForForm() });
+  // Saving the WebDAV settings picks WebDAV as the destination (Google Drive stays connected, unused).
+  setDestination("webdav");
+  return NextResponse.json({ cloud: cloudSettingsForForm(), destination: activeDestination() });
 }
 
 export async function DELETE(request: Request) {
   const { denied } = await requireAdmin(request, { owner: true, notInDemo: true });
   if (denied) return denied;
   clearCloudSettings();
-  return NextResponse.json({ ok: true });
+  return NextResponse.json({ ok: true, destination: activeDestination() });
 }
