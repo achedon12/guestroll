@@ -15,7 +15,7 @@ import {
   listPhotos,
   toPhotoDto,
 } from "@/lib/photos";
-import { albumShared, canEnterEvent, captionsOpen, guestCaptionStatus, reactionsOpen, uploadState, type Viewer } from "@/lib/policy";
+import { albumShared, canEnterEvent, captionsOpen, guestCaptionStatus, guestNameRequired, reactionsOpen, uploadState, type Viewer } from "@/lib/policy";
 import { CAPTION_HEADER, decodeCaptionHeader, parseCaption } from "@/lib/caption";
 import { withReactions } from "@/lib/reactions";
 import { readChallenges } from "@/lib/challenges";
@@ -117,6 +117,9 @@ export async function POST(
             : "uploads_closed",
       );
     }
+    // The hosts want every photo signed: none without the name the guest gave
+    // (see the guest route). The photo booth is a shared kiosk, with no one's name.
+    if (!booth && guestNameRequired(event) && !session.name) return apiError("name_required");
 
     const limit = limiters.upload.consume(guestId);
     if (!limit.allowed) return rateLimited(limit.retryAfterMs);

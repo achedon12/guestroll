@@ -239,6 +239,13 @@
       "when": 1798415840517,
       "tag": "0033_guest_deletion",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "6",
+      "when": 1798416775700,
+      "tag": "0034_require_guest_name",
+      "breakpoints": true
     }
   ]
 }

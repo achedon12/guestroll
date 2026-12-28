@@ -20,6 +20,7 @@ export const EVENT_FIELD_ERRORS = {
   // Switches, lists and objects the form fills itself: only a bug sends a bad one.
   uploadsOpen: "admin.fieldErrors.invalid",
   askGuestName: "admin.fieldErrors.invalid",
+  requireGuestName: "admin.fieldErrors.invalid",
   collectGuestEmails: "admin.fieldErrors.invalid",
   notifyAdminSummary: "admin.fieldErrors.invalid",
   emailGuestsGallery: "admin.fieldErrors.invalid",

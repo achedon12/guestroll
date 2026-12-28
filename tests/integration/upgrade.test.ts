@@ -99,7 +99,7 @@ describe.each(Object.keys(SHIPPED_MIGRATIONS) as Release[])("upgrading from %s",
     // Features added later start switched off, never changing what guests see.
     // Captions arrived in 0.8.0 (migration 0023): an event made from then on starts with them on.
     const captionsShipped = SHIPPED_MIGRATIONS[release] >= 24;
-    expect(event).toMatchObject({ guestbookEnabled: false, captureFilters: false, liveCamera: false, frame: "none", challenges: "[]", collectGuestEmails: false, guestCaptions: captionsShipped });
+    expect(event).toMatchObject({ guestbookEnabled: false, captureFilters: false, liveCamera: false, frame: "none", challenges: "[]", collectGuestEmails: false, requireGuestName: false, guestCaptions: captionsShipped });
     // The souvenir album: nothing made, nothing published, never sent on its own.
     expect(event).toMatchObject({ souvenirAutoSend: false, souvenirGeneratedAt: null, souvenirPublishedAt: null, souvenirMessage: "", souvenirVideos: false });
     const { souvenirSelection } = await import("@/lib/souvenir");
