@@ -89,7 +89,8 @@ from the platforms. `SUPPORT_LINKS=off` removes all of it.
 ## Languages
 
 Guestroll speaks English (`en`), French (`fr`), Italian (`it`), Spanish (`es`), German (`de`),
-Portuguese (`pt`) and Dutch (`nl`). A phone set to `pt-BR` or `pt-PT` gets Portuguese, `nl-BE` Dutch.
+Portuguese (`pt`), Dutch (`nl`) and Traditional Chinese (`zh-TW`). A phone set to `pt-BR` or `pt-PT` gets Portuguese,
+`nl-BE` Dutch, and any Chinese (`zh`, `zh-HK`, `zh-CN`) Traditional Chinese, the only one for now.
 Each visitor gets, in this order:
 
 1. the language they picked with the language menu (kept in their browser);

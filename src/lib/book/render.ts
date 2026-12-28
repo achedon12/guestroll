@@ -5,6 +5,7 @@ import path from "node:path";
 import { finished } from "node:stream/promises";
 import PDFDocument from "pdfkit";
 import sharp from "sharp";
+import { hasCjk } from "@/lib/cjk";
 import type { BookContent, BookPhoto } from "./content";
 import { fitInside, pageGeometry, planPages, printPixels, type Rect } from "./layout";
 import type { BookOptions } from "./options";
@@ -78,15 +79,20 @@ export async function renderBook(input: RenderInput): Promise<{ pages: number; b
   doc.registerFont("body", path.join(fontsDir, "BricolageGrotesque-400.woff"));
   doc.registerFont("semi", path.join(fontsDir, "BricolageGrotesque-600.woff"));
   doc.registerFont("bold", path.join(fontsDir, "BricolageGrotesque-800.woff"));
+  // Bricolage has no Chinese or Japanese: a line that needs them is set in Noto Sans TC, whole.
+  doc.registerFont("body-cjk", path.join(fontsDir, "NotoSansTC-Regular.otf"));
+  doc.registerFont("semi-cjk", path.join(fontsDir, "NotoSansTC-Bold.otf"));
+  doc.registerFont("bold-cjk", path.join(fontsDir, "NotoSansTC-Bold.otf"));
+  const face = (weight: "body" | "semi" | "bold", line: string) => (hasCjk(line) ? `${weight}-cjk` : weight);
 
   /** Drops what the font can't draw (emoji, scripts it lacks): a box would print instead. */
-  const printable = (value: string, font: string) => {
-    doc.font(font);
-    const face = (doc as unknown as { _font?: { font?: { hasGlyphForCodePoint?: (c: number) => boolean } } })._font?.font;
+  const printable = (value: string, weight: "body" | "semi" | "bold") => {
+    doc.font(face(weight, value));
+    const glyphs = (doc as unknown as { _font?: { font?: { hasGlyphForCodePoint?: (c: number) => boolean } } })._font?.font;
     return [...value.normalize("NFC")]
       .filter((ch) => {
         const cp = ch.codePointAt(0)!;
-        return cp === 10 || (cp >= 32 && (face?.hasGlyphForCodePoint?.(cp) ?? cp < 0x2000));
+        return cp === 10 || (cp >= 32 && (glyphs?.hasGlyphForCodePoint?.(cp) ?? cp < 0x2000));
       })
       .join("")
       .replace(/[ \t]+/g, " ")
@@ -146,12 +152,12 @@ export async function renderBook(input: RenderInput): Promise<{ pages: number; b
     }
     const name = printable(input.title, "bold");
     let size = 42 * s;
-    doc.font("bold").fontSize(size);
+    doc.font(face("bold", name)).fontSize(size);
     // Long names shrink until they fit on three lines.
     while (size > 14 * s && doc.heightOfString(name, { width: c.w }) > size * 1.25 * 3) doc.fontSize((size -= 2));
     doc.fillColor(ink).text(name, c.x, textTop, { width: c.w, align: "center", lineGap: -size * 0.1 });
     const subtitle = [text.date, text.count].filter(Boolean).join("  ·  ");
-    if (subtitle) doc.moveDown(0.5).font("body").fontSize(15 * s).fillColor(ink).text(printable(subtitle, "body"), c.x, undefined, { width: c.w, align: "center" });
+    if (subtitle) doc.moveDown(0.5).font(face("body", subtitle)).fontSize(15 * s).fillColor(ink).text(printable(subtitle, "body"), c.x, undefined, { width: c.w, align: "center" });
 
     // ---- The photos, a section per moment ----
     const captionHeight = options.captions ? 13 * Math.max(s, 0.8) : 0;
@@ -162,12 +168,12 @@ export async function renderBook(input: RenderInput): Promise<{ pages: number; b
         addPage("#ffffff");
         doc.rect(0, 0, geo.trim.x + 9 * s * (72 / 25.4), geo.height).fill(accent);
         const title = printable(section.moment?.label ?? text.otherMoment, "bold");
-        doc.font("bold").fontSize(38 * s);
+        doc.font(face("bold", title)).fontSize(38 * s);
         const h = doc.heightOfString(title, { width: c.w * 0.85 });
         const top = c.y + c.h * 0.42 - h;
         doc.fillColor(INK).text(title, c.x + c.w * 0.08, top, { width: c.w * 0.85 });
         const sub = [section.moment ? text.momentTime(section.moment) : null, text.sectionCount(section.photos.length)].filter(Boolean).join("  ·  ");
-        doc.moveDown(0.4).font("body").fontSize(13 * s).fillColor(MUTED).text(printable(sub, "body"), c.x + c.w * 0.08, undefined, { width: c.w * 0.85 });
+        doc.moveDown(0.4).font(face("body", sub)).fontSize(13 * s).fillColor(MUTED).text(printable(sub, "body"), c.x + c.w * 0.08, undefined, { width: c.w * 0.85 });
       }
       const plan = planPages(
         section.photos.map((p) => ({ aspect: p.width / p.height, favorite: p.favorite })),
@@ -184,7 +190,7 @@ export async function renderBook(input: RenderInput): Promise<{ pages: number; b
           input.onProgress(done);
           if (!at || !options.captions) continue;
           const line = printable([photo.guestName, photo.caption].filter(Boolean).join(" — "), "body");
-          if (line) doc.font("body").fontSize(7.5 * Math.max(s, 0.8)).fillColor(MUTED).text(line, at.x, at.y + at.h + 3, { width: Math.max(at.w, 60), height: captionHeight, align: "left", lineBreak: false, ellipsis: true });
+          if (line) doc.font(face("body", line)).fontSize(7.5 * Math.max(s, 0.8)).fillColor(MUTED).text(line, at.x, at.y + at.h + 3, { width: Math.max(at.w, 60), height: captionHeight, align: "left", lineBreak: false, ellipsis: true });
         }
         folio();
       }
@@ -197,13 +203,13 @@ export async function renderBook(input: RenderInput): Promise<{ pages: number; b
       const x = c.x + (c.w - width) / 2;
       const bottom = c.y + c.h;
       addPage("#ffffff");
-      doc.font("bold").fontSize(26 * s).fillColor(INK).text(printable(text.guestbook, "bold"), x, c.y, { width });
+      doc.font(face("bold", text.guestbook)).fontSize(26 * s).fillColor(INK).text(printable(text.guestbook, "bold"), x, c.y, { width });
       let y = doc.y + 18 * s;
       for (const message of content.messages) {
         const words = printable(message.text, "body");
         if (!words) continue;
         const who = message.name ? printable(`— ${message.name}`, "semi") : "";
-        doc.font("body").fontSize(11 * s);
+        doc.font(face("body", words)).fontSize(11 * s);
         const textHeight = doc.heightOfString(words, { width, lineGap: 2 });
         const needed = textHeight + (who ? 16 * s : 0) + 18 * s;
         if (y + needed > bottom && y > c.y + 1) {
@@ -211,8 +217,8 @@ export async function renderBook(input: RenderInput): Promise<{ pages: number; b
           addPage("#ffffff");
           y = c.y;
         }
-        doc.font("body").fontSize(11 * s).fillColor(INK).text(words, x, y, { width, lineGap: 2 });
-        if (who) doc.font("semi").fontSize(9 * s).fillColor(MUTED).text(who, x, doc.y + 4, { width });
+        doc.font(face("body", words)).fontSize(11 * s).fillColor(INK).text(words, x, y, { width, lineGap: 2 });
+        if (who) doc.font(face("semi", who)).fontSize(9 * s).fillColor(MUTED).text(who, x, doc.y + 4, { width });
         y = doc.y + 18 * s;
       }
       folio();

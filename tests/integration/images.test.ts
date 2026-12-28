@@ -257,6 +257,16 @@ describe("frames drawn by the server", () => {
     expect(name.right - name.left).toBeLessThanOrEqual(maxWidth + 2);
   });
 
+  it("writes a Chinese name in a font that has it, not as boxes", async () => {
+    const out = await processPhoto(await jpeg({ width: 1200, height: 900 }), await look({ name: "一一一一", date: "", logo: null }));
+    const layout = frameLayout("print", 1200, 900);
+    const framed = await pixels(out.files.original);
+    // 一 is one flat stroke; the box drawn for a missing character is as tall as the letters.
+    const rows = Array.from({ length: layout.height - layout.y - 900 }, (_, row) => layout.y + 900 + row).filter((y) => span(framed, y, y + 1, dark).count > 0);
+    expect(rows.length).toBeGreaterThan(2);
+    expect(rows.length).toBeLessThan(15);
+  });
+
   it("stamps the logo in the photo's corner without changing its size", async () => {
     const out = await processPhoto(await jpeg({ width: 1200, height: 900 }), await look({ frame: "stamp" }));
     expect([out.width, out.height]).toEqual([1200, 900]);

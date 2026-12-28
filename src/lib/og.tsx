@@ -19,7 +19,19 @@ export function ogFonts() {
       weight,
       style: "normal" as const,
     })),
-  );
+  ).then(async (latin) => [
+    ...latin,
+    // Fallback for Chinese and Japanese event names, which Bricolage doesn't have.
+    // The Bold also stands in for 800: next/og takes the closest weight.
+    ...(await Promise.all(
+      ([[400, "Regular"], [600, "Bold"]] as const).map(async ([weight, file]) => ({
+        name: "Noto Sans TC",
+        data: await fs.readFile(path.join(fontsDir, `NotoSansTC-${file}.otf`)),
+        weight,
+        style: "normal" as const,
+      })),
+    )),
+  ]);
   return fonts;
 }
 

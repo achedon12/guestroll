@@ -39,7 +39,7 @@ code, take photos, and the organizer gets them all in one private album.
 - [Gallery links](./admin-guide#gallery-links) with a password and an expiry date.
 - A [dashboard](./admin-guide#dashboard): photos, guests, uploads hour by hour.
 - Owners and organizers: [each organizer sees only their events](./admin-guide#team-owners).
-- Seven languages for guests: English, French, Italian, Spanish, German, Portuguese and Dutch.
+- Eight languages for guests: English, French, Italian, Spanish, German, Portuguese, Dutch and Traditional Chinese.
 
 ## Self-hosted
 

@@ -104,7 +104,7 @@ server draws it, so it keeps the photo without it too.
   event's frame as set at that moment (not the one the page loaded with) on
   `original`, `display` and `thumb`, and keeps the photo as sent beside them
   for the hosts' ZIP of originals (`files=originals`, see the admin API).
-  `lang` (`en`, `fr`, `it`, `es`, `de`, `pt` or `nl`) is the language the
+  `lang` (`en`, `fr`, `it`, `es`, `de`, `pt`, `nl` or `zh-TW`) is the language the
   frame writes the event's date in; missing or unknown, the event's language,
   then the instance's (`DEFAULT_LOCALE`). The guest page and the photo booth
   send both. Filters stay the page's: the photo is sent with its filter.
@@ -333,7 +333,7 @@ Event fields: `name`, `description`, `eventDate` (`YYYY-MM-DD`), `accentColor`
 (off by default; applies while `askGuestName` is on: uploads and guestbook
 messages without a name are refused with `403 name_required`, the photo booth
 excepted), `maxPhotosPerGuest`,
-`defaultLocale` (`en`|`fr`|`it`|`es`|`de`|`pt`|`nl`|`null`), `collectGuestEmails`,
+`defaultLocale` (`en`|`fr`|`it`|`es`|`de`|`pt`|`nl`|`zh-TW`|`null`), `collectGuestEmails`,
 `notifyAdminSummary`, `emailGuestsGallery`, `galleryLinkDays` (0–3650),
 `galleryLinkDownload`, `galleryMailIncludesPassword`, `galleryLinkFavorites`, `guestbookEnabled`, `guestbookVoice`, `guestbookInGallery`, `sharedAlbum` (`off`\|`during`\|`after`), `guestReactions` (on by default, applies while the album is shared), `guestCaptions` (on by default for new events), `guestDeletion` (on by default: guests delete the photos and videos they sent; off, `DELETE /api/e/:slug/photos/:id` answers `403 deletion_off`, guestbook messages stay theirs to delete), `challenges` (list of `{ id?, label }` or strings; ids are kept, new ones assigned), `wallStyle` (object, see `src/lib/wall.ts`), `frame` (`none`\|`print`\|`border`\|`stamp`), `captureFilters`, `allowVideos`, `liveCamera`, `qrStyle` (object, see
 `src/lib/qr/style.ts`), `guestPage` (object, see `src/lib/guestPage/style.ts`:
