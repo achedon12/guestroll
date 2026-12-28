@@ -18,6 +18,7 @@ import { mediaUrl, PhotoGrid } from "./PhotoGrid";
 import { captionFields, sendCaption } from "./sendCaption";
 import { useHearts } from "./useHearts";
 import { MomentChips } from "@/components/shared/MomentChips";
+import { errorText } from "@/lib/i18n/errors";
 import { pluralSuffix } from "@/lib/i18n/plural";
 import type { Locale } from "@/lib/constants";
 
@@ -137,6 +138,10 @@ export function GuestApp({ event, guestName, initialPhotos, initialCursor, close
     setFound(apply);
   }, []);
   const hearts = useHearts(event.slug, patchPhoto, t);
+  // The hosts can lock deletions while the page is open: the server's refusal hides the button then.
+  const [deletion, setDeletion] = useState(event.deletion);
+  // Said on the photo it was about only: moving on to another one leaves it behind.
+  const [deleteError, setDeleteError] = useState<{ id: string; text: string } | null>(null);
   // The guest's own photo whose caption they're writing, from the viewer.
   const [captioning, setCaptioning] = useState<PhotoDto | null>(null);
   const onPhotoChange = useCallback((photo: PhotoDto) => patchPhoto(photo.id, captionFields(photo)), [patchPhoto]);
@@ -302,7 +307,7 @@ export function GuestApp({ event, guestName, initialPhotos, initialCursor, close
         ) : (
           <>
             <PhotoGrid photos={shown} onOpen={setOpen} onReact={event.reactions ? (photo) => hearts.react(photo) : undefined} />
-            {view === "mine" && <p className="text-sm text-ink-muted">{t("guest.deleteHint")}</p>}
+            {view === "mine" && <p className="text-sm text-ink-muted">{t(deletion ? "guest.deleteHint" : "guest.deleteOffHint")}</p>}
           </>
         )}
 
@@ -352,9 +357,17 @@ export function GuestApp({ event, guestName, initialPhotos, initialCursor, close
           reactError={hearts.error}
           reactSaid={hearts.said}
           onCaption={event.captions ? setCaptioning : undefined}
-          onDelete={async (photo) => {
+          deleteError={deleteError?.id === shown[open]?.id ? deleteError.text : null}
+          onDelete={deletion ? async (photo) => {
+            setDeleteError(null);
             const res = await fetch(`/api/e/${event.slug}/photos/${photo.id}`, { method: "DELETE" }).catch(() => null);
-            if (!res?.ok) return;
+            if (!res?.ok) {
+              const body = (await res?.json().catch(() => null)) as { error?: string } | null;
+              // Turned off since the page loaded: no more delete button, and the guest is told why.
+              if (body?.error === "deletion_off") setDeletion(false);
+              setDeleteError({ id: photo.id, text: errorText(t, body?.error) });
+              return;
+            }
             setPhotos((list) => list.filter((p) => p.id !== photo.id));
             setAlbum((a) => (a ? { ...a, photos: a.photos.filter((p) => p.id !== photo.id) } : a));
             setFound((list) => list.filter((p) => p.id !== photo.id));
@@ -362,7 +375,7 @@ export function GuestApp({ event, guestName, initialPhotos, initialCursor, close
             setRemaining((n) => (n === null ? null : n + 1));
             setSent((n) => Math.max(n - 1, 0));
             setOpen(shown.length > 1 ? Math.min(open, shown.length - 2) : null);
-          }}
+          } : undefined}
         />
       )}
     </div>

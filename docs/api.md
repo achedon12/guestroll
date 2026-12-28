@@ -30,6 +30,7 @@ Errors are JSON: `{ "error": "<code>", "details"?: { field: message } }`.
 | `vote_not_eligible` | 403 | This guest session was made after the vote opened, less than ten minutes ago or without sending a photo |
 | `captions_off` | 403 | The event doesn't take guests' captions (*Guests can add a caption* is off) |
 | `caption_locked` | 403 | The hosts hid, removed or wrote this photo's caption: the guest can't change it |
+| `deletion_off` | 403 | The hosts keep every photo sent (*Guests can delete their photos* is off): only they remove photos |
 | `caption_changed` | 409 | The guest changed the caption since the hosts read it: approve the new words, not the old |
 | `rate_limited` | 429 | Slow down; see `Retry-After` |
 | `upload_too_slow` | 400 | An upload body came in too slowly or stopped coming, and the server cut it off. Unlike `rate_limited`, the guest page counts it as a failed attempt |
@@ -48,7 +49,7 @@ Authenticated by the `gr_guest` cookie.
 | `POST /api/e/:slug/photos?at=<spot id>` | multipart, field `photo`, optional `challenge` (a challenge id), `caption` (see *Captions* below) and `taken` (the date the camera wrote, `YYYY-MM-DDTHH:mm:ss[±HH:MM]`, read by the page before it compresses the photo; the file's own EXIF date wins) | `201 { photo: PhotoDto }`; an unknown challenge, or a place of another event, is ignored, and so is an `at` that is no longer a place (no place, not the remembered one). Without `at`, the place remembered by `POST /api/e/:slug/spot`, if it still exists; never for the photo booth |
 | `POST /api/e/:slug/photos?at=&challenge=` (video) | `Content-Type: application/vnd.guestroll.video`, `X-Poster-Bytes: <n>`, optional `X-Caption: <percent-encoded UTF-8>`; the body is the poster frame (a JPEG, `n` bytes), then the video | `201 { photo: PhotoDto }` with `video: { durationMs }`. The event must accept videos. Not multipart, so the video streams to disk instead of memory. |
 | `POST /api/e/:slug/photos` with `Idempotency-Key: <key>` (photo or video) | as above | The first time, `201` as above. Sent again by the same guest to the same event with the same key: `200 { photo }`, the photo stored the first time, with `Idempotent-Replayed: true`; nothing is stored or counted again (see below) |
-| `DELETE /api/e/:slug/photos/:id` | | `{ ok }`: the guest's own photo, files included; `404` otherwise |
+| `DELETE /api/e/:slug/photos/:id` | | `{ ok }`: the guest's own photo or video, files included; `404` otherwise. `403 deletion_off` for any id while the event's `guestDeletion` is off (the hosts still delete from the admin) |
 | `PATCH /api/e/:slug/photos/:id` | `{ caption: string \| null }` | `{ photo: PhotoDto }`: the guest's own photo's caption written, changed, or removed with `null` or a blank string; `404` otherwise |
 | `GET /api/e/:slug/photos?before=<ms>&scope=all&moment=<id>` | | `{ photos: PhotoDto[], nextCursor }`: the guest's own photos; with `scope=all` and a shared album, the others' approved ones too. `moment`: a moment id of the programme, or `none` (photos outside the programme); ignored without one. While the event takes hearts, visible photos carry `reactions` and `reacted` |
 | `PUT /api/e/:slug/photos/:id/reaction` | | `{ reacted: true, reactions }`: the guest's heart on a visible photo of a shared album (see below) |
@@ -311,7 +312,7 @@ Event fields: `name`, `description`, `eventDate` (`YYYY-MM-DD`), `accentColor`
 `captureMode` (`camera`|`picker`|`both`), `askGuestName`, `maxPhotosPerGuest`,
 `defaultLocale` (`en`|`fr`|`it`|`es`|`de`|`pt`|`nl`|`null`), `collectGuestEmails`,
 `notifyAdminSummary`, `emailGuestsGallery`, `galleryLinkDays` (0–3650),
-`galleryLinkDownload`, `galleryMailIncludesPassword`, `galleryLinkFavorites`, `guestbookEnabled`, `guestbookVoice`, `guestbookInGallery`, `sharedAlbum` (`off`\|`during`\|`after`), `guestReactions` (on by default, applies while the album is shared), `guestCaptions` (on by default for new events), `challenges` (list of `{ id?, label }` or strings; ids are kept, new ones assigned), `wallStyle` (object, see `src/lib/wall.ts`), `frame` (`none`\|`print`\|`border`\|`stamp`), `captureFilters`, `allowVideos`, `liveCamera`, `qrStyle` (object, see
+`galleryLinkDownload`, `galleryMailIncludesPassword`, `galleryLinkFavorites`, `guestbookEnabled`, `guestbookVoice`, `guestbookInGallery`, `sharedAlbum` (`off`\|`during`\|`after`), `guestReactions` (on by default, applies while the album is shared), `guestCaptions` (on by default for new events), `guestDeletion` (on by default: guests delete the photos and videos they sent; off, `DELETE /api/e/:slug/photos/:id` answers `403 deletion_off`, guestbook messages stay theirs to delete), `challenges` (list of `{ id?, label }` or strings; ids are kept, new ones assigned), `wallStyle` (object, see `src/lib/wall.ts`), `frame` (`none`\|`print`\|`border`\|`stamp`), `captureFilters`, `allowVideos`, `liveCamera`, `qrStyle` (object, see
 `src/lib/qr/style.ts`), `guestPage` (object, see `src/lib/guestPage/style.ts`:
 `enabled`, `preset`, `headingFont`, `bodyFont`, `align`, `imageMode`,
 `focusX`, `focusY`, `onWall`, and `texts` keyed by `all` or a language, each

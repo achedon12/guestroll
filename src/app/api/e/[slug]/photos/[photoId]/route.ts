@@ -6,7 +6,7 @@ import { parseCaption } from "@/lib/caption";
 import { getEventBySlug } from "@/lib/events";
 import { apiError, rateLimited, readJson } from "@/lib/http";
 import { deleteGuestPhoto, getPhoto, setGuestCaption, toPhotoDto } from "@/lib/photos";
-import { canEnterEvent, captionWrite, guestCaptionStatus } from "@/lib/policy";
+import { canEnterEvent, captionWrite, guestCaptionStatus, guestDeletionOpen } from "@/lib/policy";
 import { limiters } from "@/lib/security/limiters";
 import { clientIp, isSameOrigin } from "@/lib/security/request";
 
@@ -15,6 +15,8 @@ type Context = RouteContext<"/api/e/[slug]/photos/[photoId]">;
 /**
  * A guest takes back one of their photos, at any time, even after the event:
  * the photo is theirs to remove (right to erasure). Files go with the row.
+ * Unless the hosts locked deletions for the event (`guestDeletion` off): then
+ * only they remove photos, from the admin, and guests get `deletion_off`.
  */
 export async function DELETE(request: Request, { params }: Context) {
   if (!isSameOrigin(request)) return apiError("forbidden");
@@ -23,6 +25,8 @@ export async function DELETE(request: Request, { params }: Context) {
   const session = await getGuestSession();
   // Same answer for "not yours" and "doesn't exist": ids must not be probeable.
   if (!event || !session.guestId) return apiError("not_found");
+  // Said for any photo id, theirs or not: the lock is the event's, it tells nothing about the photo.
+  if (!guestDeletionOpen(event)) return apiError("deletion_off");
   return (await deleteGuestPhoto(photoId, event.id, session.guestId)) ? NextResponse.json({ ok: true }) : apiError("not_found");
 }
 

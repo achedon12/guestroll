@@ -232,6 +232,13 @@
       "when": 1798412185396,
       "tag": "0032_reopened_events",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "6",
+      "when": 1798415840517,
+      "tag": "0033_guest_deletion",
+      "breakpoints": true
     }
   ]
 }

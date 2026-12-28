@@ -348,6 +348,32 @@ test.describe("deleting a photo on a phone", () => {
     await expect(page.getByText("Your photos will appear here.")).toBeVisible();
     await expect(page.getByText("00", { exact: true })).toBeVisible();
   });
+
+  test("not offered once the hosts keep every photo, and refused when they lock it with the page open", async ({ page, baseURL }) => {
+    const host = await admin(baseURL!);
+    const event = await createEvent(host, { askGuestName: false, guestDeletion: false });
+    await page.goto(`/e/${event.slug}`);
+    const chooser = page.waitForEvent("filechooser");
+    await page.getByRole("button", { name: "Take a photo" }).click();
+    await (await chooser).setFiles({ name: "p.jpg", mimeType: "image/jpeg", buffer: await photo() });
+    await expect(page.getByText("01", { exact: true })).toBeVisible();
+    await expect(page.getByText("The hosts keep the photos sent: ask them if one should go.")).toBeVisible();
+    await page.getByRole("list").last().getByRole("button").first().click();
+    await expect(page.getByRole("link", { name: "Download" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Delete", exact: true })).toHaveCount(0);
+
+    // Allowed when the page loaded, locked meanwhile: the server says no, the button goes.
+    await host.patch(`/api/admin/events/${event.id}`, { data: { guestDeletion: true } });
+    await page.reload();
+    await page.getByRole("list").last().getByRole("button").first().click();
+    await host.patch(`/api/admin/events/${event.id}`, { data: { guestDeletion: false } });
+    await page.getByRole("button", { name: "Delete", exact: true }).click();
+    await page.getByRole("button", { name: "Delete for good?" }).click();
+    await expect(page.getByText("The hosts keep every photo sent: ask them if one should go.")).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Delete/ })).toHaveCount(0);
+    await page.getByRole("button", { name: "Close" }).click();
+    await expect(page.getByText("01", { exact: true })).toBeVisible();
+  });
 });
 
 test.describe("the photo viewer", () => {
