@@ -1,4 +1,5 @@
 import { ImageResponse } from "next/og";
+import { hasCjk } from "@/lib/cjk";
 import { readableInk } from "@/lib/color";
 import { config } from "@/lib/config";
 import { getEventBySlug } from "@/lib/events";
@@ -22,11 +23,12 @@ export default async function Image({ params }: { params: Promise<{ slug: string
   const accent = event?.accentColor ?? "#ffc72c";
   const accentInk = readableInk(accent);
   const logo = event?.logoVersion ? await readLogo(event.id) : null;
+  const name = event?.name ?? config.appName;
   const stamp = event?.eventDate ? event.eventDate.split("-").reverse().join(" ").replace(/ (\d{2})(\d{2})$/, " '$2") : null;
 
   return new ImageResponse(
     (
-      <div style={{ width: "100%", height: "100%", display: "flex", background: OG_COLORS.paper, color: OG_COLORS.ink, fontFamily: "Bricolage Grotesque" }}>
+      <div style={{ width: "100%", height: "100%", display: "flex", background: OG_COLORS.paper, color: OG_COLORS.ink, fontFamily: "Bricolage Grotesque, Noto Sans TC" }}>
         <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "space-between", padding: "72px 64px 72px 80px" }}>
           {logo ? (
             <img src={`data:image/png;base64,${logo.toString("base64")}`} width={110} height={110} alt="" style={{ objectFit: "contain" }} />
@@ -34,7 +36,7 @@ export default async function Image({ params }: { params: Promise<{ slug: string
             <OgLogo size={84} />
           )}
           <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
-            <div style={{ fontSize: 96, fontWeight: 800, lineHeight: 0.92, letterSpacing: -3 }}>{event?.name ?? config.appName}</div>
+            <div style={{ fontSize: 96, fontWeight: 800, lineHeight: hasCjk(name) ? 1.15 : 0.92, letterSpacing: -3 }}>{name}</div>
             {stamp && <div style={{ fontSize: 34, fontWeight: 600, color: OG_COLORS.stamp }}>{stamp}</div>}
           </div>
         </div>

@@ -1,6 +1,7 @@
 import "server-only";
 import path from "node:path";
 import sharp, { type OverlayOptions } from "sharp";
+import { hasCjk } from "@/lib/cjk";
 import { readableInk } from "@/lib/color";
 import { config } from "@/lib/config";
 import type { EventRow } from "@/lib/db/schema";
@@ -29,8 +30,10 @@ export interface FrameLook {
 // Bricolage Grotesque, the app's typeface, as a TTF for sharp's text renderer (see
 // assets/fonts/README.md). The family list ends with a comma: Pango would read
 // "SemiBold" as a weight otherwise, and fall back to another font.
-const FONT_FILE = path.join(/*turbopackIgnore: true*/ process.cwd(), "assets", "fonts", "BricolageGrotesque-600.ttf");
-const FONT = "Bricolage Grotesque SemiBold,";
+const fontFile = (name: string) => path.join(/*turbopackIgnore: true*/ process.cwd(), "assets", "fonts", name);
+const LATIN = { font: "Bricolage Grotesque SemiBold,", fontfile: fontFile("BricolageGrotesque-600.ttf") };
+// Bricolage has no Chinese or Japanese: a line that needs them is set in Noto Sans TC, whole.
+const CJK = { font: "Noto Sans TC Bold", fontfile: fontFile("NotoSansTC-Bold.otf") };
 
 /**
  * The event's frame for a photo sent today, or null when it draws nothing (no
@@ -50,8 +53,9 @@ const escapeMarkup = (text: string) => text.replace(/&/g, "&amp;").replace(/</g,
 /** One line rendered at `px`, cropped to its ink: a transparent PNG. */
 function renderLine(line: FrameText, px: number, ink: string) {
   const alpha = line.alpha < 1 ? ` alpha="${Math.round(line.alpha * 100)}%"` : "";
+  const { font, fontfile } = hasCjk(line.text) ? CJK : LATIN;
   return sharp({
-    text: { text: `<span foreground="${ink}"${alpha}>${escapeMarkup(line.text)}</span>`, font: `${FONT} ${px}`, fontfile: FONT_FILE, dpi: 72, rgba: true },
+    text: { text: `<span foreground="${ink}"${alpha}>${escapeMarkup(line.text)}</span>`, font: `${font} ${px}`, fontfile, dpi: 72, rgba: true },
   })
     .png()
     .toBuffer({ resolveWithObject: true });

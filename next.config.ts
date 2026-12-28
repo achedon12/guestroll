@@ -29,6 +29,7 @@ const nextConfig: NextConfig = {
     "/**": [
       "./assets/fonts/*.woff",
       "./assets/fonts/*.ttf",
+      "./assets/fonts/*.otf",
       "./assets/models/nsfw-mobilenet-v2/*",
       "./src/lib/moderation/nudity-worker.cjs",
       "./node_modules/@tensorflow/tfjs-core/package.json",

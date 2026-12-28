@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import zlib from "node:zlib";
 import sharp from "sharp";
 import { afterEach, describe, expect, it } from "vitest";
 import { freshEnv } from "../helpers/env";
@@ -158,6 +159,47 @@ describe("photo book", () => {
     expect(zip).toContain(`uploads/${event.id}/`);
     expect(zip).not.toContain("/books/");
     fs.rmSync(file);
+  });
+});
+
+/** Every character the PDF's embedded fonts say they draw (their ToUnicode tables). */
+function drawn(file: Buffer): string {
+  const text = new Set<string>();
+  const raw = file.toString("latin1");
+  for (const m of raw.matchAll(/stream\r?\n/g)) {
+    const start = m.index + m[0].length;
+    let cmap: string;
+    try {
+      cmap = zlib.inflateSync(file.subarray(start, raw.indexOf("endstream", start))).toString("latin1");
+    } catch {
+      continue; // a JPEG, or anything else that isn't deflated
+    }
+    if (!cmap.includes("beginbfrange") && !cmap.includes("beginbfchar")) continue;
+    for (const [, hex] of cmap.matchAll(/<([0-9a-fA-F]{4,8})>/g)) text.add(Buffer.from(hex, "hex").swap16().toString("utf16le"));
+  }
+  return [...text].join("");
+}
+
+describe("a photo book in Chinese", () => {
+  it("draws the title, a caption, the guest's name and the guestbook, in a font that has them", async () => {
+    const { event, ids } = await album(3);
+    const { updateEvent } = await import("@/lib/events");
+    const { insertMessage } = await import("@/lib/messages");
+    const { getDb } = await import("@/lib/db/client");
+    const schema = await import("@/lib/db/schema");
+    const { eq } = await import("drizzle-orm");
+    updateEvent(event.id, { name: "春天的婚禮晚宴" });
+    getDb().update(schema.photos).set({ guestName: "王小明", caption: "闔家同框", captionStatus: "visible" }).where(eq(schema.photos.id, ids[1])).run();
+    insertMessage({ id: crypto.randomUUID(), eventId: event.id, guestId: "g", guestName: "陳美華", text: "謝謝你們的邀請", audioExt: null, audioBytes: null, audioSeconds: null, status: "visible" });
+    const done = await generate(event, { captions: true, guestbook: true });
+    expect(done.status).toBe("done");
+    const { storage } = await import("@/lib/storage");
+    const { bookKey } = await import("@/lib/storage/files");
+    const file = (await storage().read(bookKey(event.id, done.id)))!;
+    const has = drawn(file);
+    expect([..."春天的婚禮晚宴王小明闔家同框陳美華謝謝你們的邀請"].filter((c) => !has.includes(c)).join("")).toBe("");
+    // The whole font is 6 MB; only the characters used go in.
+    expect(file.length).toBeLessThan(2_000_000);
   });
 });
 

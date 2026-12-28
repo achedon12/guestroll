@@ -1,5 +1,6 @@
 import QRCode from "qrcode";
 import type { QrStyle } from "./style";
+import { textEm } from "@/lib/cjk";
 
 /**
  * Pure SVG renderer shared by the admin's live preview (browser) and the
@@ -130,9 +131,9 @@ export function renderQrSvg(matrix: QrMatrix, style: QrStyle, options: RenderOpt
   let label = "";
   if (style.label) {
     const font = options.fontFamily ?? "Geist, Inter, 'DejaVu Sans', system-ui, sans-serif";
-    // A semibold sans averages ~0.6 em per character: shrink long captions so
-    // they stay inside the code's width instead of being cut at the edges.
-    const fontSize = Math.min(UNIT * 2.6, (width * 0.9) / (style.label.length * 0.6));
+    // Shrink long captions so they stay inside the code's width instead of
+    // being cut at the edges (a Chinese character is twice as wide as a Latin one).
+    const fontSize = Math.min(UNIT * 2.6, (width * 0.9) / textEm(style.label));
     label = `<text x="${width / 2}" y="${width + labelHeight / 2}" text-anchor="middle" dominant-baseline="central" font-family="${escapeXml(font)}" font-size="${fontSize.toFixed(2)}" font-weight="600" fill="${style.foreground}">${escapeXml(style.label)}</text>`;
   }
 

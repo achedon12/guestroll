@@ -19,7 +19,7 @@ export async function eventQrSvg(event: EventRow, spot?: Pick<SpotRow, "id" | "l
   return renderQrSvg(matrix, { ...style, logo: Boolean(logo) }, {
     logoHref: logo ? `data:image/png;base64,${logo.toString("base64")}` : undefined,
     // The bundled font (see docker/fonts.conf): exports look the same on every server.
-    fontFamily: "'Bricolage Grotesque', sans-serif",
+    fontFamily: "'Bricolage Grotesque', 'Noto Sans TC', sans-serif",
   });
 }
 

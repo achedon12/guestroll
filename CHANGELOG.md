@@ -11,6 +11,20 @@ always run on their own at startup; take a backup first all the same
 
 ## [Unreleased]
 
+### Added
+
+- **Traditional Chinese** (`zh-TW`): the guest page, the admin, the home page
+  and the emails. A browser asking for any Chinese (`zh`, `zh-HK`, `zh-CN`)
+  gets it, since it's the only one for now.
+
+### Fixed
+
+- **Chinese and Japanese names in what the server draws**: in photo frames,
+  the photo book, QR code captions and link previews they came out as empty
+  boxes, or were left out. Noto Sans TC is now bundled for them (11 MB more in
+  the image). It has Traditional Chinese, kana and most kanji; characters only
+  Simplified Chinese uses are still missing.
+
 ## [1.1.0] - 2026-12-28
 
 Thanks to @sylvainmetayer for reporting the five upload, backup and
