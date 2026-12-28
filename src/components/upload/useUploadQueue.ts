@@ -55,6 +55,9 @@ const MAX_ATTEMPTS = 3;
 // the hosts can lift (closed, limit reached) aren't retried either, but keep the
 // saved copy: see uploadFailure.
 export const PERMANENT = new Set(["too_large", "invalid_image", "invalid_video", "video_too_long", "videos_off", "forbidden", "not_found"]);
+// Refused until the guest gives the name the hosts require: retrying won't help,
+// but the photo stays saved and goes once they have (the page asks on the next visit).
+const NEEDS_NAME = "name_required";
 // The server allows the same second of slack (see the photos route).
 const DURATION_SLACK_MS = 1_000;
 
@@ -253,9 +256,9 @@ export function useUploadQueue(endpoint: string, onUploaded: (photo: PhotoDto) =
             await wait(4_000 + Math.random() * 4_000);
             continue;
           }
-          if (PERMANENT.has(code) || isHeld(code) || attempt >= MAX_ATTEMPTS) {
+          if (PERMANENT.has(code) || isHeld(code) || code === NEEDS_NAME || attempt >= MAX_ATTEMPTS) {
             // A network that gave up stays saved for the next visit, and so does a refusal
-            // the hosts can lift; any other refusal never changes.
+            // the hosts can lift or a missing name; any other refusal never changes.
             if (PERMANENT.has(code)) void removePending(item.id);
             if (isHeld(code)) {
               held.current.set(item.id, item);

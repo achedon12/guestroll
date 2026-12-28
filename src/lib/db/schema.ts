@@ -19,6 +19,12 @@ export const events = sqliteTable("events", {
   moderation: text("moderation", { enum: ["post", "pre"] }).notNull().default("post"),
   captureMode: text("capture_mode", { enum: ["camera", "picker", "both"] }).notNull().default("camera"),
   askGuestName: integer("ask_guest_name", { mode: "boolean" }).notNull().default(true),
+  /**
+   * Guests can't stay anonymous: no photo, video or guestbook message without a
+   * name (see `guestNameRequired`). Off by default; only applies while
+   * `askGuestName` is on. The photo booth, a shared kiosk, is exempt.
+   */
+  requireGuestName: integer("require_guest_name", { mode: "boolean" }).notNull().default(false),
   /** Guests may send short videos too (see MAX_VIDEO_SECONDS / MAX_VIDEO_MB). Off by default: they weigh 50 photos each. */
   allowVideos: integer("allow_videos", { mode: "boolean" }).notNull().default(false),
   /**

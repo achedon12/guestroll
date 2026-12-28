@@ -21,6 +21,7 @@ export type ErrorCode =
   | "invalid_video"
   | "video_too_long"
   | "videos_off"
+  | "name_required"
   | "invalid_code"
   | "storage_full"
   | "reactions_off"
@@ -51,6 +52,7 @@ const STATUS: Record<ErrorCode, number> = {
   invalid_video: 415,
   video_too_long: 413,
   videos_off: 403,
+  name_required: 403,
   invalid_code: 401,
   storage_full: 507,
   reactions_off: 403,

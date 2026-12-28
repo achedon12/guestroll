@@ -11,6 +11,7 @@ import {
   holdsSouvenirLink,
   canReact,
   guestDeletionOpen,
+  guestNameRequired,
   reactionsOpen,
   uploadState,
   type PolicyEvent,
@@ -308,6 +309,21 @@ describe("custom guest page pictures", () => {
     expect(canViewPageImage(off, otherOrganizer, "event")).toBe(false);
     expect(canViewPageImage(off, organizer, "event")).toBe(true);
     expect(canViewPageImage(off, admin, "event")).toBe(true);
+  });
+});
+
+describe("guestNameRequired", () => {
+  it("is off by default, and for events that predate the setting", () => {
+    expect(guestNameRequired({ askGuestName: true })).toBe(false);
+    expect(guestNameRequired({ askGuestName: true, requireGuestName: false })).toBe(false);
+  });
+
+  it("requires a name once the hosts turn it on", () => {
+    expect(guestNameRequired({ askGuestName: true, requireGuestName: true })).toBe(true);
+  });
+
+  it("requires nothing while names aren't asked at all", () => {
+    expect(guestNameRequired({ askGuestName: false, requireGuestName: true })).toBe(false);
   });
 });
 

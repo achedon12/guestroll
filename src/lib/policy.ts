@@ -204,6 +204,15 @@ export function canReact(event: PolicyEvent, photo: PolicyPhoto, viewer: Viewer,
 }
 
 /**
+ * Whether a guest must give a name before sending anything (photo, video,
+ * guestbook message). Only while the event asks for names at all: with names
+ * off, nothing is signed, so nothing can be required.
+ */
+export function guestNameRequired(event: { askGuestName: boolean; requireGuestName?: boolean }): boolean {
+  return event.askGuestName && event.requireGuestName === true;
+}
+
+/**
  * Whether guests can delete the photos and videos they sent. Off, what was sent
  * stays in the album until the hosts remove it (shared tablets, playful friends):
  * the event's admins can always delete.

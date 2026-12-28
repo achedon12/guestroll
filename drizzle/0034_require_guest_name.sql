@@ -1,0 +1,1 @@
+ALTER TABLE `events` ADD `require_guest_name` integer DEFAULT false NOT NULL;
