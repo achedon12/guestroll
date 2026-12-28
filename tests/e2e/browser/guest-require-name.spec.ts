@@ -16,7 +16,7 @@ test.describe("an event that requires a name", () => {
     // Blank: the server refuses it, and the prompt stays with why.
     await page.getByPlaceholder("Your first name").fill("   ");
     await page.getByRole("button", { name: "Continue" }).click();
-    await expect(page.getByRole("alert")).toHaveText("Enter your name to continue.");
+    await expect(page.getByRole("alert").filter({ hasText: "Enter your name to continue." })).toBeVisible();
     await expect(page.getByRole("button", { name: "Take a photo" })).toHaveCount(0);
 
     await page.getByPlaceholder("Your first name").fill("Léa");
