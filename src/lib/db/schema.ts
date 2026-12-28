@@ -207,6 +207,13 @@ export const photos = sqliteTable(
      * zone: `takenAt` was read in the event's zone, and is read again if it changes.
      */
     takenLocal: text("taken_local"),
+    /**
+     * The server drew the event's frame on it (see lib/images/frame.ts): its
+     * variants are framed, and the photo as the guest sent it is kept beside them
+     * (`<id>.unframed.jpg`, lib/storage/files.ts). False for photos framed on the
+     * phone (pages before the server drew frames), which only exist framed.
+     */
+    unframed: integer("unframed", { mode: "boolean" }).notNull().default(false),
     createdAt: integer("created_at").notNull().default(now),
   },
   (t) => [

@@ -5,7 +5,7 @@ import type { EventRow, MessageRow, PhotoRow } from "@/lib/db/schema";
 import { audioKey } from "@/lib/messages";
 import { storage } from "@/lib/storage";
 import { slugify } from "@/lib/security/ids";
-import { fileExt, openPhotoStream } from "@/lib/storage/files";
+import { fileExt, openOriginalStream, openPhotoStream } from "@/lib/storage/files";
 import type { MomentFolders } from "@/lib/eventMoments";
 
 /** The client went away: the ZIP stream was destroyed before it ended. */
@@ -123,8 +123,10 @@ export function captionsCsv(rows: PhotoRow[], folders?: PlaceFolders, moments?: 
  * download starts immediately. JPEGs and videos are already compressed, so `store` skips
  * a pointless deflate pass. `captions`: add `captions.csv` (see `captionsCsv`);
  * `folders`: one folder per place (see `placeFolders`); `moments`: one per moment (see `momentFolders`).
+ * `originals`: each photo without the frame the server drew on it, when it has
+ * one (`photos.unframed`); a photo framed on the phone only exists framed.
  */
-export function archiveResponse(event: EventRow, rows: PhotoRow[], suffix?: string, options: { captions?: boolean; folders?: PlaceFolders; moments?: MomentFolders } = {}): Response {
+export function archiveResponse(event: EventRow, rows: PhotoRow[], suffix?: string, options: { captions?: boolean; folders?: PlaceFolders; moments?: MomentFolders; originals?: boolean } = {}): Response {
   const zip = new ZipArchive({ store: true });
   zip.on("warning", (error: Error) => console.warn("[archive]", error));
   const csv = options.captions ? captionsCsv(rows, options.folders, options.moments) : null;
@@ -138,7 +140,7 @@ export function archiveResponse(event: EventRow, rows: PhotoRow[], suffix?: stri
       // Null only when the file isn't there (deleted meanwhile). Any other
       // failure (a 5xx from S3, a dropped connection) stops the ZIP: an
       // album that silently misses photos is worse than a failed download.
-      const opened = await openPhotoStream(event.id, photo.id, "original", photo.mediaType);
+      const opened = await (options.originals ? openOriginalStream(photo) : openPhotoStream(event.id, photo.id, "original", photo.mediaType));
       if (!opened) continue;
       await appendStream(zip, opened.stream, { name: entryName(i, photo, options.folders, options.moments) });
     }

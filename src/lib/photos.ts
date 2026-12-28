@@ -98,8 +98,9 @@ export function getPhoto(id: string): PhotoRow | undefined {
 }
 
 type Analysed = "sharpness" | "hash" | "duplicateOf" | "brightness" | "contrast" | "nudity" | "nudityCheck" | "held" | "reviewedAt";
-type NewPhoto = Omit<PhotoRow, "downloads" | "createdAt" | "favorite" | "challengeId" | "spotId" | Analysed | "mediaType" | "durationMs" | "uploadKey" | "caption" | "captionStatus" | "captionByHost" | "takenAt" | "takenLocal"> & {
+type NewPhoto = Omit<PhotoRow, "downloads" | "createdAt" | "favorite" | "challengeId" | "spotId" | Analysed | "mediaType" | "durationMs" | "uploadKey" | "caption" | "captionStatus" | "captionByHost" | "takenAt" | "takenLocal" | "unframed"> & {
   takenAt?: number | null;
+  unframed?: boolean;
   takenLocal?: string | null;
   uploadKey?: string | null;
   caption?: string | null;
@@ -573,6 +574,11 @@ export function countVisiblePhotos(eventId: string, favoritesOnly = false): numb
   const filters: SQL[] = [eq(photos.eventId, eventId), eq(photos.status, "visible")];
   if (favoritesOnly) filters.push(eq(photos.favorite, true));
   return getDb().select({ n: count() }).from(photos).where(and(...filters)).get()?.n ?? 0;
+}
+
+/** Some photo of the event has its unframed original kept (see `photos.unframed`): the hosts' ZIP may hold originals. */
+export function hasUnframedPhotos(eventId: string): boolean {
+  return getDb().select({ id: photos.id }).from(photos).where(and(eq(photos.eventId, eventId), eq(photos.unframed, true))).limit(1).get() !== undefined;
 }
 
 export function countFavorites(eventId: string): number {

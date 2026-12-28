@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { Filter, Frame } from "@/lib/effects";
+import type { Filter } from "@/lib/effects";
 import type { PublicEvent } from "@/lib/events";
 import type { PhotoDto } from "@/lib/photos";
 import { CAPTION_HEADER, encodeCaptionHeader } from "@/lib/caption";
@@ -27,7 +27,7 @@ export interface UploadItem {
   resumed?: boolean;
   /** Challenge picked when the photo was taken; sent with it. */
   challengeId: string | null;
-  /** Applied in the browser before compression (see applyEffects). Photos only. */
+  /** Applied in the browser before compression (see applyEffects); the frame is the server's. Photos only. */
   filter: Filter;
   /** Empty for a video until its poster is drawn. */
   preview: string;
@@ -110,6 +110,9 @@ function send(url: string, key: string, payload: Payload, challengeId: string | 
       if (challengeId) body.append("challenge", challengeId);
       if (caption) body.append("caption", caption);
       if (payload.taken) body.append("taken", payload.taken);
+      // The frame is the server's to draw, so it keeps the photo without it; the date it writes reads in the page's language.
+      body.append("unframed", "1");
+      if (document.documentElement.lang) body.append("lang", document.documentElement.lang);
       xhr.open("POST", url);
     } else {
       body = new Blob([payload.poster, payload.video]);
@@ -158,7 +161,7 @@ function waitOnline(): Promise<void> {
  * send, or the first attempt went through before they wrote it), the queue
  * sends the caption on its own afterwards, as an edit.
  */
-export function useUploadQueue(endpoint: string, onUploaded: (photo: PhotoDto) => void, effects?: { frame: Frame; event: PublicEvent }) {
+export function useUploadQueue(endpoint: string, onUploaded: (photo: PhotoDto) => void, effects?: { event: PublicEvent }) {
   const [items, setItems] = useState<UploadItem[]>([]);
   const queue = useRef<UploadItem[]>([]);
   const running = useRef(false);
@@ -183,7 +186,8 @@ export function useUploadQueue(endpoint: string, onUploaded: (photo: PhotoDto) =
 
   const preparePhoto = useCallback(async (item: UploadItem) => {
     const fx = effectsRef.current;
-    const withEffects = fx ? await applyEffects(item.file, { filter: item.filter, frame: fx.frame, event: fx.event }).catch(() => item.file) : item.file;
+    // The filter only: the server draws the event's frame (see `send`).
+    const withEffects = fx ? await applyEffects(item.file, { filter: item.filter, frame: "none", event: fx.event }).catch(() => item.file) : item.file;
     return compress(withEffects);
   }, []);
 

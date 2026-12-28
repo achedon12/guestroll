@@ -114,6 +114,71 @@ describe("archiveResponse", () => {
   });
 });
 
+describe("archiveResponse with the originals", () => {
+  it("holds each photo without the frame the server drew, and the others as stored", async () => {
+    const { createEvent } = await import("@/lib/events");
+    const { hasUnframedPhotos, insertPhoto, listForArchive } = await import("@/lib/photos");
+    const { writePhotoFiles } = await import("@/lib/storage/files");
+    const { newId } = await import("@/lib/security/ids");
+    const { archiveResponse } = await import("@/lib/archive");
+
+    const event = createEvent({ name: "Framed" });
+    expect(hasUnframedPhotos(event.id)).toBe(false);
+    // Framed by the server, with the photo as sent beside it.
+    const framedId = newId();
+    await writePhotoFiles(event.id, framedId, { original: Buffer.from("framed"), display: Buffer.from("d"), thumb: Buffer.from("t") }, Buffer.from("as-sent"));
+    insertPhoto({ id: framedId, eventId: event.id, guestId: "g", guestName: "Léa", width: 1, height: 1, bytes: 6, status: "visible", unframed: true });
+    await new Promise((r) => setTimeout(r, 3));
+    // Framed on the phone by an older page: only the framed file exists.
+    const oldId = newId();
+    await writePhotoFiles(event.id, oldId, { original: Buffer.from("framed-on-phone"), display: Buffer.from("d"), thumb: Buffer.from("t") });
+    insertPhoto({ id: oldId, eventId: event.id, guestId: "g", guestName: "Tom", width: 1, height: 1, bytes: 15, status: "visible" });
+    expect(hasUnframedPhotos(event.id)).toBe(true);
+
+    const rows = listForArchive(event.id, "visible");
+    const framed = await unzip(Buffer.from(await archiveResponse(event, rows).arrayBuffer()));
+    expect(framed.map((e) => e.body.toString())).toEqual(["framed", "framed-on-phone"]);
+
+    const res = archiveResponse(event, rows, "originals", { originals: true });
+    expect(res.headers.get("content-disposition")).toContain('filename="framed-originals.zip"');
+    const originals = await unzip(Buffer.from(await res.arrayBuffer()));
+    expect(originals.map((e) => e.body.toString())).toEqual(["as-sent", "framed-on-phone"]);
+    expect(originals.map((e) => e.name)).toEqual(framed.map((e) => e.name));
+  });
+
+  it("falls back to the framed file when the original went missing", async () => {
+    const { createEvent } = await import("@/lib/events");
+    const { insertPhoto, listForArchive } = await import("@/lib/photos");
+    const { writePhotoFiles, unframedKey } = await import("@/lib/storage/files");
+    const { storage } = await import("@/lib/storage");
+    const { newId } = await import("@/lib/security/ids");
+    const { archiveResponse } = await import("@/lib/archive");
+
+    const event = createEvent({ name: "Lost" });
+    const id = newId();
+    await writePhotoFiles(event.id, id, { original: Buffer.from("framed"), display: Buffer.from("d"), thumb: Buffer.from("t") }, Buffer.from("as-sent"));
+    insertPhoto({ id, eventId: event.id, guestId: "g", guestName: null, width: 1, height: 1, bytes: 6, status: "visible", unframed: true });
+    await storage().delete(unframedKey(event.id, id));
+
+    const entries = await unzip(Buffer.from(await archiveResponse(event, listForArchive(event.id, "visible"), undefined, { originals: true }).arrayBuffer()));
+    expect(entries.map((e) => e.body.toString())).toEqual(["framed"]);
+  });
+
+  it("deletes the original with the photo's other files", async () => {
+    const { createEvent } = await import("@/lib/events");
+    const { writePhotoFiles, deletePhotoFiles, unframedKey } = await import("@/lib/storage/files");
+    const { storage } = await import("@/lib/storage");
+    const { newId } = await import("@/lib/security/ids");
+
+    const event = createEvent({ name: "Gone" });
+    const id = newId();
+    await writePhotoFiles(event.id, id, { original: Buffer.from("framed"), display: Buffer.from("d"), thumb: Buffer.from("t") }, Buffer.from("as-sent"));
+    expect((await storage().read(unframedKey(event.id, id)))?.toString()).toBe("as-sent");
+    await deletePhotoFiles(event.id, id);
+    expect(await storage().read(unframedKey(event.id, id))).toBeNull();
+  });
+});
+
 describe("a file that fails to open", () => {
   /** Makes storage().open() fail like S3 answering 503 for the keys holding `id`. */
   async function failOpen(id: string) {

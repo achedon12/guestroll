@@ -139,6 +139,52 @@ test.describe("admin API", () => {
     expect((await guest.get(`/api/admin/events/${event.id}/archive`)).status()).toBe(401);
   });
 
+  test("a photo sent without its frame is framed by the server, and the ZIP can hold it as sent", async ({ baseURL }) => {
+    const host = await admin(baseURL!);
+    const event = await createEvent(host, { frame: "print" });
+    const guest = await client(baseURL!);
+    await guest.post(`/api/e/${event.slug}/join`);
+    const shot = () => sharp({ create: { width: 640, height: 480, channels: 3, background: { r: 220, g: 30, b: 30 } } }).jpeg().toBuffer();
+    // Today's pages send the photo as taken and let the server draw the frame.
+    const sent = await guest.post(`/api/e/${event.slug}/photos`, { multipart: { photo: { name: "p.jpg", mimeType: "image/jpeg", buffer: await shot() }, unframed: "1", lang: "fr" } });
+    expect(sent.status()).toBe(201);
+    // A page loaded before drew the frame on the phone and says nothing: kept as it came.
+    const old = await guest.post(`/api/e/${event.slug}/photos`, { multipart: { photo: { name: "p.jpg", mimeType: "image/jpeg", buffer: await shot() } } });
+    expect(old.status()).toBe(201);
+
+    const size = async (id: string, variant: string) => {
+      const meta = await sharp(await (await host.get(`/api/media/${id}?v=${variant}`)).body()).metadata();
+      return [meta.width, meta.height];
+    };
+    const framedId = (await sent.json()).photo.id;
+    const [width, height] = await size(framedId, "original");
+    // 640×480 plus the print border: wider, and taller still at the bottom.
+    expect(width).toBeGreaterThan(640);
+    expect(height! - 480).toBeGreaterThan(width! - 640);
+    expect(await size(framedId, "display")).toEqual([width, height]);
+    expect(await size((await old.json()).photo.id, "original")).toEqual([640, 480]);
+
+    /** Every file of a ZIP, read from its central directory (the photos are stored, not deflated). */
+    const files = (zip: Buffer) => {
+      const out: Buffer[] = [];
+      for (let i = 0; i < zip.length - 46; i++) {
+        if (zip.readUInt32LE(i) !== 0x02014b50) continue;
+        const local = zip.readUInt32LE(i + 42);
+        const start = local + 30 + zip.readUInt16LE(local + 26) + zip.readUInt16LE(local + 28);
+        out.push(zip.subarray(start, start + zip.readUInt32LE(i + 20)));
+      }
+      return out;
+    };
+    const sizes = async (query: string) => {
+      const res = await host.get(`/api/admin/events/${event.id}/archive${query}`);
+      expect(res.status()).toBe(200);
+      return Promise.all(files(await res.body()).map(async (file) => ((m) => [m.width, m.height])(await sharp(file).metadata())));
+    };
+    expect(await sizes("")).toEqual([[width, height], [640, 480]]);
+    // The originals: the first as the guest sent it; the older page's only exists as it came.
+    expect(await sizes("?files=originals")).toEqual([[640, 480], [640, 480]]);
+  });
+
   test("bulk delete removes photos for good", async ({ baseURL }) => {
     const host = await admin(baseURL!);
     const event = await createEvent(host);

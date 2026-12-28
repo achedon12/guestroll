@@ -11,6 +11,10 @@ import { storage } from "./index";
  *
  * A video's `original` is the video as filmed (`.mp4`, `.mov`, `.webm`); its
  * `display` and `thumb` are its poster frame, so every grid stays an image grid.
+ *
+ * A photo framed by the server (see lib/images/frame.ts) has its three variants
+ * framed, as everything shows it, and `<photoId>.unframed.jpg` beside them: the
+ * photo as the guest sent it (`photos.unframed`), for the hosts' ZIP of originals.
  */
 
 export type MediaType = PhotoRow["mediaType"];
@@ -46,12 +50,21 @@ export function bookKey(eventId: string, bookId: string): string {
   return `${eventId}/books/${bookId}.pdf`;
 }
 
+/** The photo without its frame (see the layout above). Never served on its own: it leaves in the hosts' ZIP. */
+export function unframedKey(eventId: string, photoId: string): string {
+  checkIds(eventId, photoId);
+  return `${eventId}/${photoId}.unframed.jpg`;
+}
+
 export const writeLogo =(eventId: string, png: Buffer) => storage().put(logoKey(eventId), png, "image/png");
 export const readLogo = (eventId: string) => storage().read(logoKey(eventId));
 export const deleteLogo = (eventId: string) => storage().delete(logoKey(eventId));
 
-export async function writePhotoFiles(eventId: string, photoId: string, files: Record<PhotoVariant, Buffer>): Promise<void> {
-  await Promise.all(VARIANTS.map((v) => storage().put(photoKey(eventId, photoId, v), files[v], MIME[v])));
+export async function writePhotoFiles(eventId: string, photoId: string, files: Record<PhotoVariant, Buffer>, unframed: Buffer | null = null): Promise<void> {
+  await Promise.all([
+    ...VARIANTS.map((v) => storage().put(photoKey(eventId, photoId, v), files[v], MIME[v])),
+    ...(unframed ? [storage().put(unframedKey(eventId, photoId), unframed, MIME.original)] : []),
+  ]);
 }
 
 /** The poster's `display` and `thumb`, and the video itself as `original`, from a file on disk. */
@@ -63,9 +76,9 @@ export async function writeVideoFiles(eventId: string, photoId: string, mediaTyp
   ]);
 }
 
-/** Every original a photo or a video may have: the callers needn't know which it was. */
+/** Every file a photo or a video may have, its unframed original included: the callers needn't know which it was. */
 export async function deletePhotoFiles(eventId: string, photoId: string): Promise<void> {
-  const keys = [...VARIANTS.map((v) => photoKey(eventId, photoId, v)), ...Object.keys(VIDEO_EXT).map((t) => photoKey(eventId, photoId, "original", t as MediaType))];
+  const keys = [...VARIANTS.map((v) => photoKey(eventId, photoId, v)), ...Object.keys(VIDEO_EXT).map((t) => photoKey(eventId, photoId, "original", t as MediaType)), unframedKey(eventId, photoId)];
   await Promise.all(keys.map((key) => storage().delete(key)));
 }
 
@@ -76,3 +89,14 @@ export async function deleteEventFiles(eventId: string): Promise<void> {
 
 export const openPhotoStream = (eventId: string, photoId: string, variant: PhotoVariant, mediaType: MediaType = null, range?: ByteRange) =>
   storage().open(photoKey(eventId, photoId, variant, mediaType), range);
+
+/** The photo without its frame when it has one stored (`photos.unframed`), else its `original`: what the hosts' ZIP of originals holds. */
+export async function openOriginalStream(photo: Pick<PhotoRow, "eventId" | "id" | "mediaType" | "unframed">) {
+  if (photo.unframed) {
+    // Null when it isn't there (an older upload): the framed file stands in.
+    // Any other failure throws, like every other file in a ZIP.
+    const opened = await storage().open(unframedKey(photo.eventId, photo.id));
+    if (opened) return opened;
+  }
+  return openPhotoStream(photo.eventId, photo.id, "original", photo.mediaType);
+}

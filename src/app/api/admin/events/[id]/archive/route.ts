@@ -11,6 +11,8 @@ import { eventMomentRanges, momentFolders } from "@/lib/eventMoments";
  * `?all=1` also includes pending and hidden photos; `?favorites=1` is the hosts' "best of".
  * `?places=1`: one folder per place (table), and one for the photos sent from none.
  * `?moments=1`: one folder per moment of the programme (places inside them with both).
+ * `?files=originals`: the photos without the frame the server drew on them (see
+ * `archiveResponse`); framed, as everything shows them, by default.
  * `?dl=`: see `signalDownload`.
  */
 export async function GET(request: Request, { params }: RouteContext<"/api/admin/events/[id]/archive">) {
@@ -26,7 +28,9 @@ export async function GET(request: Request, { params }: RouteContext<"/api/admin
   const folders = search.get("places") === "1" ? placeFolders(listSpots(event.id), t("admin.spots.noSpot")) : undefined;
   const ranges = eventMomentRanges(event);
   const moments = search.get("moments") === "1" && ranges.length > 0 ? momentFolders(ranges, t("admin.moments.none")) : undefined;
+  const originals = search.get("files") === "originals";
+  const suffix = [scope === "favorites" ? "favorites" : "", originals ? "originals" : ""].filter(Boolean).join("-") || undefined;
   track("zip", event.id);
   // The hosts' ZIP keeps the approved captions whatever the event's setting: they're the hosts' to keep.
-  return signalDownload(request, archiveResponse(event, photos, scope === "favorites" ? "favorites" : undefined, { captions: true, folders, moments }));
+  return signalDownload(request, archiveResponse(event, photos, suffix, { captions: true, folders, moments, originals }));
 }

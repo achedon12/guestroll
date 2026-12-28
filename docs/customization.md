@@ -5,10 +5,16 @@ capture mode, language. This page is about changing the code itself.
 
 ## Filters and frames
 
-Filters and frames are applied by the upload queue (`components/upload/applyEffects.ts`),
+Filters are applied by the upload queue (`components/upload/applyEffects.ts`),
 not by the capture component: a custom capture component gets them for free.
 The pixel math is in `src/lib/effects.ts`; add a filter there and to `FILTERS`,
 then give it a name in the translations.
+
+Frames are drawn by the server when the photo arrives (`src/lib/images/frame.ts`,
+with sharp), which keeps the photo without its frame too. What a frame draws
+and where is `framePlan` in `src/lib/effects.ts`, shared with the photo booth's
+on-screen preview: a new frame goes there, in `FRAMES`, in the `frame` column's
+values, and in the translations.
 
 ## Replace the capture component
 

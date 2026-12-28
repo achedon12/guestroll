@@ -47,7 +47,7 @@ Authenticated by the `gr_guest` cookie.
 | `POST /api/e/:slug/guest` | `{ name }` | `{ name }`. Stored in the cookie. `400 { name: "required" }` for a blank name. Where the event requires a name, the photo and message routes answer `403 name_required` until this was called |
 | `POST /api/e/:slug/spot` | `{ at }` (a place's code) | `{ spot: { id, label } }`: remembered in the cookie (one place per event, for the 10 most recent events; a cookie too full skips it), so later photos, videos and messages from this browser carry it; `{ spot: null }` for a code that isn't one of the event's places, which changes nothing. Needs access to the event |
 | `POST /api/e/:slug/booth` | `{ key }` | `{ ok }`: sets this device up as the event's booth; `403` for a wrong or replaced key |
-| `POST /api/e/:slug/photos?at=<spot id>` | multipart, field `photo`, optional `challenge` (a challenge id), `caption` (see *Captions* below) and `taken` (the date the camera wrote, `YYYY-MM-DDTHH:mm:ss[±HH:MM]`, read by the page before it compresses the photo; the file's own EXIF date wins) | `201 { photo: PhotoDto }`; an unknown challenge, or a place of another event, is ignored, and so is an `at` that is no longer a place (no place, not the remembered one). Without `at`, the place remembered by `POST /api/e/:slug/spot`, if it still exists; never for the photo booth |
+| `POST /api/e/:slug/photos?at=<spot id>` | multipart, field `photo`, optional `challenge` (a challenge id), `caption` (see *Captions* below), `taken` (the date the camera wrote, `YYYY-MM-DDTHH:mm:ss[±HH:MM]`, read by the page before it compresses the photo; the file's own EXIF date wins), `unframed` and `lang` (see *Frames* below) | `201 { photo: PhotoDto }`; an unknown challenge, or a place of another event, is ignored, and so is an `at` that is no longer a place (no place, not the remembered one). Without `at`, the place remembered by `POST /api/e/:slug/spot`, if it still exists; never for the photo booth |
 | `POST /api/e/:slug/photos?at=&challenge=` (video) | `Content-Type: application/vnd.guestroll.video`, `X-Poster-Bytes: <n>`, optional `X-Caption: <percent-encoded UTF-8>`; the body is the poster frame (a JPEG, `n` bytes), then the video | `201 { photo: PhotoDto }` with `video: { durationMs }`. The event must accept videos. Not multipart, so the video streams to disk instead of memory. |
 | `POST /api/e/:slug/photos` with `Idempotency-Key: <key>` (photo or video) | as above | The first time, `201` as above. Sent again by the same guest to the same event with the same key: `200 { photo }`, the photo stored the first time, with `Idempotent-Replayed: true`; nothing is stored or counted again (see below) |
 | `DELETE /api/e/:slug/photos/:id` | | `{ ok }`: the guest's own photo or video, files included; `404` otherwise. `403 deletion_off` for any id while the event's `guestDeletion` is off (the hosts still delete from the admin) |
@@ -94,6 +94,25 @@ each shot).
   resend of the same capture stores it again.
 - Without the header, every upload is a new photo, as before (scripts, the
   photographer import).
+
+#### Frames
+
+With a frame set (`frame`: `print`, `border`, or `stamp` with a logo), the
+server draws it, so it keeps the photo without it too.
+
+- `unframed=1` says the photo comes without its frame: the server draws the
+  event's frame as set at that moment (not the one the page loaded with) on
+  `original`, `display` and `thumb`, and keeps the photo as sent beside them
+  for the hosts' ZIP of originals (`files=originals`, see the admin API).
+  `lang` (`en`, `fr`, `it`, `es`, `de`, `pt` or `nl`) is the language the
+  frame writes the event's date in; missing or unknown, the event's language,
+  then the instance's (`DEFAULT_LOCALE`). The guest page and the photo booth
+  send both. Filters stay the page's: the photo is sent with its filter.
+- Without `unframed`, the photo is stored as it comes, as before: pages loaded
+  before this change (or still open from then) drew the frame on the phone,
+  and scripts send plain photos. Such a photo has no separate original.
+- `width` and `height` in `PhotoDto` are the framed photo's.
+- With no frame, or a stamp without a logo, `unframed=1` changes nothing.
 
 #### Captions
 
@@ -269,7 +288,7 @@ deletion, accounts and email settings are for owners (`403` otherwise).
 | `PATCH /api/admin/events/:id/photos/:photoId` | `{ caption: string }` (the hosts' text, visible at once; blank removes), `{ caption: null }` (removes it and locks it), `{ captionStatus: "hidden" }`, `{ captionStatus: "pending" }` (back to waiting, the undo of a hide), or `{ captionStatus: "visible", seen }` (`seen`: the words the hosts read). Text the hosts write is theirs: the guest can't change it | `{ caption, captionStatus }`; `409 caption_changed` when the caption no longer reads `seen`; `404` for a photo of another event, or showing a caption that was removed |
 | `POST /api/admin/events/:id/photos/import` | multipart: `photo`, optional `credit` | `201 { photo }`, visible at once |
 | `POST /api/admin/events/:id/duplicate` | `{ name? }` | Owners: `201 { event }`, settings without photos |
-| `GET /api/admin/events/:id/archive[?all=1\|?favorites=1][&places=1][&moments=1]` | | Streamed ZIP; `moments=1` puts each moment's photos in a folder (`01-ceremony/`…, before the place's) and the others in one named *Other moments* in the admin's language; `all=1` includes pending and hidden, `favorites=1` is the visible favorites; `places=1` puts each place's photos in a folder (`01-table-1/`…) and the rest in `no-place/` (named in the admin's language). With visible captions among them, a `captions.csv` (UTF-8 with BOM: `file`, the photo's path in the ZIP, folder included, `name`, `caption`; a cell starting with `=`, `+`, `-` or `@` is prefixed with `'`) |
+| `GET /api/admin/events/:id/archive[?all=1\|?favorites=1][&places=1][&moments=1][&files=originals]` | | Streamed ZIP; `files=originals` holds each photo without the frame the server drew on it (see *Frames* under the guest API), as the guest sent it; a photo with no such original (sent framed by an older page, imported, a video) comes as stored. The default is the framed photos. The file is then named `<event>-originals.zip` (`<event>-favorites-originals.zip` with `favorites=1`); `moments=1` puts each moment's photos in a folder (`01-ceremony/`…, before the place's) and the others in one named *Other moments* in the admin's language; `all=1` includes pending and hidden, `favorites=1` is the visible favorites; `places=1` puts each place's photos in a folder (`01-table-1/`…) and the rest in `no-place/` (named in the admin's language). With visible captions among them, a `captions.csv` (UTF-8 with BOM: `file`, the photo's path in the ZIP, folder included, `name`, `caption`; a cell starting with `=`, `+`, `-` or `@` is prefixed with `'`) |
 | `GET /api/admin/events/:id/moments` | | `{ moments, timeZone, effectiveTimeZone, instanceTimeZone, counts }`: the programme (`[{ id, label, start, end }]`, local times `YYYY-MM-DDTHH:mm`, `end` null or later), the event's zone (null: the server's `TZ`) and the photos per moment |
 | `PUT /api/admin/events/:id/moments` | `{ moments: [{ id?, label, start, end? }], timeZone: string \| null }`: 20 at most, a label of 1 to 40 characters; `end` may be `HH:mm` (on the start's day, or the next when earlier); 7 days at most | The same state as `GET`. `[]` removes the programme |
 | `GET /api/admin/events/:id/books` | | `{ books: PhotoBookDto[] }`: `{ id, status: "pending"\|"running"\|"done"\|"failed", done, total, pages, bytes, error, options, createdAt, finishedAt }`, newest first |

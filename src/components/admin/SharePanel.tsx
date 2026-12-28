@@ -60,6 +60,7 @@ export function SharePanel({
   locale,
   purgeAt,
   favoriteCount,
+  framed = false,
   spots,
   owner,
   shares,
@@ -75,6 +76,8 @@ export function SharePanel({
   locale: string;
   purgeAt: number | null;
   favoriteCount: number;
+  /** The event frames its photos, or did: the ZIP offers them without the frame. */
+  framed?: boolean;
   spots: SpotDto[];
   owner: boolean;
   shares: ShareDto[];
@@ -144,7 +147,7 @@ export function SharePanel({
     after: (
       <ShareSection key="after" {...section("after")}>
         <GalleryLinks eventId={event.id} baseUrl={url.slice(0, url.indexOf("/e/"))} locale={locale} initial={shares} />
-        <ArchiveCard eventId={event.id} hasFavorites={hasFavorites} hasPlaces={spots.length > 0} hasMoments={moments.length > 0} />
+        <ArchiveCard eventId={event.id} hasFavorites={hasFavorites} hasPlaces={spots.length > 0} hasMoments={moments.length > 0} framed={framed} />
         <PhotoBookCard eventId={event.id} moments={moments} hasFavorites={hasFavorites} hasSouvenir={hasSouvenir} hasMessages={hasMessages} initial={books} />
         <SlideshowExport eventId={event.id} eventName={event.name} eventDate={event.eventDate} accent={event.accentColor} hasFavorites={hasFavorites} />
         <CloudExportCard eventId={event.id} hasFavorites={hasFavorites} owner={owner} initial={cloud} />
