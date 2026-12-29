@@ -34,13 +34,15 @@ export async function POST(request: Request, { params }: RouteContext<"/api/u/[t
       const form = await readImportForm(request, hold);
       if (!form.ok) return form.response;
       // Read again once the file is in: revoked or expired during a slow upload, it stops here.
+      // The event too: its moderation may have changed, or it may be gone.
       const fresh = getUploadLinkByToken(link.token);
-      if (!fresh || !isUploadLinkActive(fresh)) return apiError("not_found");
-      const stored = await storeImport(event, form.file, {
+      const current = fresh && isUploadLinkActive(fresh) ? getEventById(fresh.eventId) : undefined;
+      if (!fresh || !current) return apiError("not_found");
+      const stored = await storeImport(current, form.file, {
         guestId,
         guestName: fresh.credit,
         // Pre-moderation holds every photo for the hosts, a photographer's too.
-        pending: fresh.holdForReview || event.moderation === "pre",
+        pending: fresh.holdForReview || current.moderation === "pre",
         trusted: false,
       });
       if (!stored.ok) return stored.response;
