@@ -75,7 +75,10 @@ places, and nowhere else:
   for approval anywhere on the instance (ended events included): on that
   event's *QR & sharing* tab, and on the dashboard when it is one of the
   recent events and nothing needs attention. An event still running never
-  brings it, however many photos it has. **Later** hides it for 14 days,
+  brings it, however many photos it has. On the event's tab, the card first
+  asks how the event went, with a **Share your feedback** link to the
+  project's [feedback discussion](https://github.com/achedon12/guestroll/discussions/145):
+  a plain link, nothing is sent from the instance. **Later** hides it for 14 days,
   **Don't show again** for good; both are remembered by the browser (local
   storage, in every tab at once), and a browser that refuses local storage
   never shows it.

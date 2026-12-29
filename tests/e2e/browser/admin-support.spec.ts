@@ -90,13 +90,27 @@ test.describe("the support card", () => {
 
     // Moderation done: the card shows on the dashboard and on the event's Share tab, once per page.
     expect((await host.post(`/api/admin/events/${event.id}/photos`, { data: { action: "approve", ids: waiting } })).ok()).toBe(true);
-    for (const [url, moment] of [["/admin", "dashboard"], [`/admin/events/${event.id}?tab=share`, "eventEnded"]]) {
+    for (const [url, moment, heading] of [
+      ["/admin", "dashboard", "Did Guestroll do the job?"],
+      [`/admin/events/${event.id}?tab=share`, "eventEnded", "How did your event go?"],
+    ]) {
       await page.goto(server.url + url);
       await expect(card).toHaveCount(1);
       await expect(card).toHaveAttribute("data-support-card", moment);
-      await expect(card.getByRole("heading", { name: "Did Guestroll do the job?" })).toBeVisible();
+      await expect(card.getByRole("heading", { name: heading })).toBeVisible();
       await expect(card.locator("a[data-support]")).toHaveCount(3);
       expect(await card.evaluate((el) => el.closest("dialog, [role=dialog]") === null)).toBe(true);
+      // Once the event is over, the card first asks how it went: a plain link to the project's discussion.
+      const feedback = card.locator("a[data-feedback]");
+      if (moment === "eventEnded") {
+        await expect(feedback).toHaveCount(1);
+        await expect(feedback).toHaveAttribute("href", "https://github.com/achedon12/guestroll/discussions/145");
+        await expect(feedback).toHaveAttribute("target", "_blank");
+        await expect(feedback).toHaveAttribute("rel", "noopener noreferrer");
+        await expect(card.getByRole("link", { name: "Share your feedback (opens in a new tab)" })).toBeVisible();
+      } else {
+        await expect(feedback).toHaveCount(0);
+      }
     }
     // Never on the Photos tab.
     await page.goto(`${server.url}/admin/events/${event.id}?tab=photos`);
