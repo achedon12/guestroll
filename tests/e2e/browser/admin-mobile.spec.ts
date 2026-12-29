@@ -231,7 +231,8 @@ test.describe("admin on a phone", () => {
           await page.goto(`${server.url}/admin/events/${eventId}?tab=share`);
           await expect(card).toHaveCount(1);
           const targets = [...(await card.locator("a, button").all()), ...(await footer.locator("a").all())];
-          expect(targets.length).toBe(8);
+          // Feedback, three platforms, Later, Don't show again, and the footer's three links.
+          expect(targets.length).toBe(9);
           for (const target of targets) {
             const box = (await target.boundingBox())!;
             expect(box.height, `${locale}: ${await target.innerText()}`).toBeGreaterThanOrEqual(44);
