@@ -1014,7 +1014,7 @@ const en = {
     photographer: {
       title: "Photographer links",
       hint: "A private link for your photographer: they send their photos to this event at full quality, without your account. It opens nothing else.",
-      create: "Create a photographer link",
+      create: "New link",
       credit: "Credited to",
       creditHint: "Every photo from this link is credited to this name.",
       holdForReview: "Hold for review",
@@ -3022,7 +3022,7 @@ const fr: DeepPartialStrings<Messages> = {
     photographer: {
       title: "Liens photographe",
       hint: "Un lien privé pour votre photographe : il envoie ses photos à cet événement en pleine qualité, sans votre compte. Il n'ouvre rien d'autre.",
-      create: "Créer un lien photographe",
+      create: "Nouveau lien",
       credit: "Crédité à",
       creditHint: "Chaque photo envoyée par ce lien est créditée à ce nom.",
       holdForReview: "À valider avant publication",
@@ -5026,7 +5026,7 @@ const it: DeepPartialStrings<Messages> = {
     photographer: {
       title: "Link per il fotografo",
       hint: "Un link privato per il tuo fotografo: invia le sue foto a questo evento in piena qualità, senza il tuo account. Non apre nient'altro.",
-      create: "Crea un link per il fotografo",
+      create: "Nuovo link",
       credit: "Attribuite a",
       creditHint: "Ogni foto inviata con questo link è attribuita a questo nome.",
       holdForReview: "Da approvare",
@@ -7030,7 +7030,7 @@ const es: DeepPartialStrings<Messages> = {
     photographer: {
       title: "Enlaces para el fotógrafo",
       hint: "Un enlace privado para tu fotógrafo: envía sus fotos a este evento en calidad completa, sin tu cuenta. No abre nada más.",
-      create: "Crear un enlace para el fotógrafo",
+      create: "Nuevo enlace",
       credit: "Atribuidas a",
       creditHint: "Cada foto enviada con este enlace se atribuye a este nombre.",
       holdForReview: "Revisar antes de publicar",
@@ -9034,7 +9034,7 @@ const de: DeepPartialStrings<Messages> = {
     photographer: {
       title: "Fotografen-Links",
       hint: "Ein privater Link für deinen Fotografen: Er schickt seine Fotos in voller Qualität an diese Veranstaltung, ohne dein Konto. Er öffnet nichts anderes.",
-      create: "Fotografen-Link erstellen",
+      create: "Neuer Link",
       credit: "Fotos von",
       creditHint: "Jedes Foto über diesen Link wird diesem Namen zugeschrieben.",
       holdForReview: "Vor dem Veröffentlichen prüfen",
@@ -11038,7 +11038,7 @@ const pt: DeepPartialStrings<Messages> = {
     photographer: {
       title: "Links para o fotógrafo",
       hint: "Um link privado para o seu fotógrafo: ele envia as fotos para este evento em qualidade total, sem a sua conta. Não abre mais nada.",
-      create: "Criar um link para o fotógrafo",
+      create: "Novo link",
       credit: "Creditadas a",
       creditHint: "Cada foto enviada por este link é creditada a este nome.",
       holdForReview: "Revisar antes de publicar",
@@ -13042,7 +13042,7 @@ const nl: DeepPartialStrings<Messages> = {
     photographer: {
       title: "Fotografenlinks",
       hint: "Een privélink voor je fotograaf: die stuurt de foto's in volle kwaliteit naar dit evenement, zonder je account. Hij opent verder niets.",
-      create: "Fotografenlink maken",
+      create: "Nieuwe link",
       credit: "Op naam van",
       creditHint: "Elke foto via deze link komt op deze naam.",
       holdForReview: "Eerst beoordelen",
@@ -15089,7 +15089,7 @@ const zhTW: DeepPartialStrings<Messages> = {
     photographer: {
       title: "攝影師連結",
       hint: "給攝影師的私人連結：他們不需要您的帳號，就能以原始畫質把照片傳到這場活動。這個連結不會開啟其他任何內容。",
-      create: "建立攝影師連結",
+      create: "新增連結",
       credit: "署名",
       creditHint: "透過此連結上傳的每張照片都會署名為此名稱。",
       holdForReview: "發布前先審核",

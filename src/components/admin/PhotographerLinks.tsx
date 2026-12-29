@@ -74,7 +74,8 @@ export function PhotographerLinks({ eventId, baseUrl, locale, initial }: { event
           <p className="max-w-prose text-sm text-ink-muted">{t("admin.photographer.hint")}</p>
         </div>
         {!creating && (
-          <Button size="sm" onClick={() => setCreating(true)}>
+          // Secondary: the gallery links' button is this section's main one.
+          <Button size="sm" variant="secondary" onClick={() => setCreating(true)}>
             <Plus className="size-4" aria-hidden />
             {t("admin.photographer.create")}
           </Button>
