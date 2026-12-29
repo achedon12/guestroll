@@ -1,5 +1,5 @@
 import "server-only";
-import { and, count, eq, isNotNull, sql, type SQL } from "drizzle-orm";
+import { and, count, countDistinct, eq, isNotNull, sql, type SQL } from "drizzle-orm";
 import { config } from "@/lib/config";
 import { getDb } from "@/lib/db/client";
 import { events, photos, type EventRow, type PhotoRow } from "@/lib/db/schema";
@@ -53,14 +53,19 @@ export function takenFields(event: Pick<EventRow, "timeZone">, exifDate: unknown
   return resolveTakenAt(exifDate, uploadedAt, eventTimeZone(event)) ?? { takenAt: null, takenLocal: null };
 }
 
-/** Photos per moment id (`none` for those outside every moment) among `filters`. Empty without moments. */
-export function countByMoment(ranges: readonly MomentRange[], filters: SQL[]): Record<string, number> {
-  if (ranges.length === 0) return {};
+/** The moment id a photo falls in, as SQL (`none` outside every moment). Needs at least one range. */
+function momentBucket(ranges: readonly MomentRange[]): SQL<string> {
   const cases = sql.join(
     ranges.map((r) => sql`when ${shotColumn} >= ${r.from} and ${shotColumn} < ${r.to} then ${r.id}`),
     sql` `,
   );
-  const bucket = sql<string>`case ${cases} else ${NO_MOMENT} end`;
+  return sql<string>`case ${cases} else ${NO_MOMENT} end`;
+}
+
+/** Photos per moment id (`none` for those outside every moment) among `filters`. Empty without moments. */
+export function countByMoment(ranges: readonly MomentRange[], filters: SQL[]): Record<string, number> {
+  if (ranges.length === 0) return {};
+  const bucket = momentBucket(ranges);
   const rows = getDb()
     .select({ moment: bucket, n: count() })
     .from(photos)
@@ -68,6 +73,18 @@ export function countByMoment(ranges: readonly MomentRange[], filters: SQL[]): R
     .groupBy(bucket)
     .all();
   return Object.fromEntries(rows.map((r) => [r.moment, r.n]));
+}
+
+/** Photos and distinct guests per moment id (`none` outside every moment) among `filters`. Empty without moments. */
+export function coverageByMoment(ranges: readonly MomentRange[], filters: SQL[]): { id: string; photos: number; guests: number }[] {
+  if (ranges.length === 0) return [];
+  const bucket = momentBucket(ranges);
+  return getDb()
+    .select({ id: bucket, photos: count(), guests: countDistinct(photos.guestId) })
+    .from(photos)
+    .where(and(...filters))
+    .groupBy(bucket)
+    .all();
 }
 
 /** The programme as the hosts' editor shows it, with the photos each moment holds now. */

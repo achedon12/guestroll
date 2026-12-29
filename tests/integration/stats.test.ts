@@ -108,3 +108,65 @@ describe("dashboard totals", () => {
     expect(indexes).toContain("activity_created_idx");
   });
 });
+
+describe("photos per moment and per place", () => {
+  it("counts photos and guests per moment and per table, hidden photos left out", async () => {
+    const events = await import("@/lib/events");
+    const photos = await import("@/lib/photos");
+    const spots = await import("@/lib/spots");
+    const moments = await import("@/lib/eventMoments");
+    const { NO_MOMENT, parseMoments } = await import("@/lib/moments");
+    const { getStats } = await import("@/lib/stats");
+    const { getDb } = await import("@/lib/db/client");
+    const schema = await import("@/lib/db/schema");
+    const { eq } = await import("drizzle-orm");
+
+    const event = events.createEvent({ name: "Wedding" });
+    const table1 = spots.createSpot(event.id, "Table 1");
+    spots.createSpot(event.id, "Table 2");
+    const parsed = parseMoments([
+      { id: "ceremony", label: "Ceremony", start: "2026-06-20T15:00", end: "2026-06-20T16:00" },
+      { id: "dinner00", label: "Dinner", start: "2026-06-20T20:00" },
+    ]);
+    if (!parsed.ok) throw new Error(parsed.error);
+    moments.saveMoments(events.getEventById(event.id)!, parsed.value, "Europe/Paris");
+
+    const photo = (guestId: string, sentAt: string, spotId: string | null, status: "visible" | "pending" | "hidden" = "visible") => {
+      const row = photos.insertPhoto({ id: crypto.randomUUID(), eventId: event.id, guestId, guestName: null, width: 4, height: 3, bytes: 1, status, spotId });
+      getDb().update(schema.photos).set({ createdAt: Date.parse(sentAt) }).where(eq(schema.photos.id, row.id)).run();
+    };
+    // 15:30 in Paris: the ceremony, two guests at table 1.
+    photo("ana", "2026-06-20T13:30:00Z", table1.id);
+    photo("ana", "2026-06-20T13:40:00Z", table1.id, "pending");
+    photo("ben", "2026-06-20T13:50:00Z", table1.id);
+    // 17:00 in Paris: between the two moments, from the main code.
+    photo("cleo", "2026-06-20T15:00:00Z", null);
+    // Hidden: counted nowhere.
+    photo("dan", "2026-06-20T18:30:00Z", table1.id, "hidden");
+
+    const s = getStats(event.id);
+    const byId = <T extends { id: unknown }>(rows: T[]) => new Map(rows.map((r) => [r.id, r]));
+    const m = byId(s.moments);
+    expect(m.get("ceremony")).toMatchObject({ photos: 3, guests: 2 });
+    expect(m.get(NO_MOMENT)).toMatchObject({ photos: 1, guests: 1 });
+    // Dinner has only a hidden photo: no row, the panel shows it as empty.
+    expect(m.has("dinner00")).toBe(false);
+    const p = byId(s.spots);
+    expect(p.get(table1.id)).toMatchObject({ photos: 3, guests: 2 });
+    expect(p.get(null)).toMatchObject({ photos: 1, guests: 1 });
+    expect(s.spots).toHaveLength(2);
+  });
+
+  it("lists nothing for an event without a programme or places, and nothing across events", async () => {
+    const events = await import("@/lib/events");
+    const photos = await import("@/lib/photos");
+    const { getStats } = await import("@/lib/stats");
+    const event = events.createEvent({ name: "Plain" });
+    photos.insertPhoto({ id: crypto.randomUUID(), eventId: event.id, guestId: "g", guestName: null, width: 4, height: 3, bytes: 1, status: "visible" });
+    const s = getStats(event.id);
+    expect(s.moments).toEqual([]);
+    // Every photo is "from no place": the panel only shows the card once the event has places.
+    expect(s.spots).toEqual([{ id: null, photos: 1, guests: 1 }]);
+    expect(getStats({ all: true })).toMatchObject({ moments: [], spots: [] });
+  });
+});

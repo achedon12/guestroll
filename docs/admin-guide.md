@@ -227,7 +227,9 @@ works exactly as before.
 
 **Download CSV** saves the chart’s time buckets with uploads, views and
 downloads in server time. It excludes guest names and all-time totals.
-An empty chart gives you a file with just the column headers.
+An empty chart gives you a file with just the column headers. With a
+programme or table QR codes, two more sections follow, after a blank line:
+photos and guests per moment, and per place.
 
 Uploads over the event, page views, downloads, wrong access codes, top
 photographers, and photos per challenge. The chart runs from the first upload
@@ -237,6 +239,14 @@ uploads at most. Views that keep coming after the event count in the totals,
 not in the chart. **Show as a table** lists the same numbers. With hearts on,
 **Most loved** gives the guests' hearts on visible photos in all and the six
 photos with the most.
+
+**Photos per moment** (with a [programme](#moments)) and **Photos per place**
+(with [a QR code per table](#setting-up-tables)) show, for each moment or
+table in your order, how many photos it has and how many guests sent them. The
+ones with nothing yet say **No photos yet**: during the party, that's the
+moment nobody is shooting or the table to send someone to. Photos outside
+every moment, and those sent from the main code, get their own line when there
+are some. Hidden photos don't count; pending ones do.
 
 ### Souvenir
 

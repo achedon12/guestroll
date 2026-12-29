@@ -53,8 +53,8 @@ export default async function EventPage({ params, searchParams }: Props) {
   // Each tab computes what it shows; the badge only needs the pending count.
   const pending = countPending(event.id);
   const spots = tab === "photos" || tab === "stats" || tab === "share" || tab === "games" ? listSpots(event.id) : [];
-  // The "No place" line of the photo filter and the stats, once the event has places.
-  const unplaced = spots.length > 0 && tab !== "share" ? countUnplaced(event.id) : 0;
+  // The "No place" line of the photo filter, once the event has places.
+  const unplaced = spots.length > 0 && tab === "photos" ? countUnplaced(event.id) : 0;
   const support = tab === "share" ? supportLinks(config.support) : [];
   // Counted only when the card could show at all: an owner, support links on, an event over.
   const supportMoment =
@@ -103,7 +103,7 @@ export default async function EventPage({ params, searchParams }: Props) {
       {tab === "photos" && <ModerationPanel eventId={event.id} pendingCount={pending} challenges={event.challenges} spots={spots} unplaced={unplaced} moments={momentOptions} />}
       {tab === "guestbook" && <GuestbookPanel eventId={event.id} locale={locale} moments={momentOptions} />}
       {tab === "games" && <GamesPanel eventId={event.id} initial={gamesState(row)} hasPlaces={spots.length > 0} />}
-      {tab === "stats" && <StatsPanel eventId={event.id} stats={getStats(event.id)} locale={locale} challenges={event.challenges} spots={spots} unplaced={unplaced} hearts={event.sharedAlbum !== "off" && event.guestReactions} />}
+      {tab === "stats" && <StatsPanel eventId={event.id} stats={getStats(event.id)} locale={locale} challenges={event.challenges} moments={momentOptions} spots={spots} hearts={event.sharedAlbum !== "off" && event.guestReactions} />}
       {tab === "souvenir" && <SouvenirPanel eventId={event.id} baseUrl={url.slice(0, url.indexOf("/e/"))} initial={souvenirState(row, { admin: admin.scope })} />}
       {tab === "share" && (
         <SharePanel event={event} url={url} locale={locale} purgeAt={purgeDate(event)} favoriteCount={countFavorites(event.id)} spots={spots} owner={admin.role === "owner"}
