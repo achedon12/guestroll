@@ -13,6 +13,11 @@ always run on their own at startup; take a backup first all the same
 
 ### Added
 
+- **Photos per moment and per place** in an event's Stats: for each moment of
+  the programme and each table QR code, the photos and the guests who sent
+  them, with **No photos yet** on the empty ones, and the same in the CSV
+  ([#139](https://github.com/achedon12/guestroll/issues/139)).
+
 - **CasaOS, ZimaOS and TrueNAS SCALE**: ready files to install Guestroll from
   the CasaOS app store's *Custom Install* and TrueNAS's *Install via YAML*,
   with the data on the NAS and the right user, and a guide in the deployment

@@ -5,6 +5,8 @@ import { Card, CardTitle } from "@/components/ui";
 import type { Stats } from "@/lib/stats";
 import type { Challenge } from "@/lib/challenges";
 import { ChallengeStats } from "./ChallengeStats";
+import { CoverageStats, coverageRows } from "./CoverageStats";
+import { NO_MOMENT } from "@/lib/moments";
 import { MostLoved } from "./MostLoved";
 import { StatGrid } from "./StatGrid";
 import { TopGuests } from "./TopGuests";
@@ -15,8 +17,8 @@ export function StatsPanel({
   stats,
   locale,
   challenges = [],
+  moments = [],
   spots = [],
-  unplaced = 0,
   links,
   hearts = false,
 }: {
@@ -26,9 +28,10 @@ export function StatsPanel({
   stats: Stats;
   locale: string;
   challenges?: Challenge[];
-  spots?: { id: string; label: string; photos: number }[];
-  /** Photos sent from no place (the main code, a deleted place), hidden ones left out. */
-  unplaced?: number;
+  /** The programme, in order: the "Photos per moment" card lists every moment, empty ones included. */
+  moments?: { id: string; label: string }[];
+  /** The table QR codes, in the hosts' order. */
+  spots?: { id: string; label: string }[];
   /** Figures that lead somewhere (the dashboard's pending count). */
   links?: Partial<Record<keyof Stats["totals"], string>>;
 }) {
@@ -62,13 +65,17 @@ export function StatsPanel({
             <ChallengeStats challenges={challenges} counts={stats.challenges} />
           </Card>
         )}
+        {moments.length > 0 && (
+          <Card className="lg:col-span-3">
+            <CardTitle className="mb-4">{t("admin.stats.byMomentTitle")}</CardTitle>
+            <CoverageStats rows={coverageRows(moments, stats.moments, { id: NO_MOMENT, label: t("admin.moments.none") })} />
+          </Card>
+        )}
         {spots.length > 0 && (
           <Card className="lg:col-span-3">
             <CardTitle className="mb-4">{t("admin.spots.statsTitle")}</CardTitle>
-            <ChallengeStats
-              challenges={unplaced > 0 ? [...spots, { id: "", label: t("admin.spots.noSpot") }] : spots}
-              counts={[...spots.map((s) => ({ id: s.id, photos: s.photos })), { id: "", photos: unplaced }]}
-            />
+            {/* Photos sent from no place: the main code, or a place deleted since. */}
+            <CoverageStats rows={coverageRows(spots, stats.spots, { id: null, label: t("admin.spots.noSpot") })} />
           </Card>
         )}
       </div>

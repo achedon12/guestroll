@@ -4,6 +4,7 @@ import { getDb } from "@/lib/db/client";
 import { activity, events, photos } from "@/lib/db/schema";
 import type { AdminScope } from "@/lib/policy";
 import { reactionStats, type ReactionStats } from "@/lib/reactions";
+import { coverageByMoment, eventMomentRanges } from "@/lib/eventMoments";
 
 export interface Totals {
   events: number;
@@ -24,12 +25,26 @@ export interface SeriesPoint {
   downloads: number;
 }
 
+/** Photos (visible and pending) and the distinct guests who sent them, for one moment or one place. */
+export interface Coverage<Id> {
+  id: Id;
+  photos: number;
+  guests: number;
+}
+
 export interface Stats {
   totals: Totals;
   series: SeriesPoint[];
   topGuests: { name: string; photos: number }[];
   /** One event only: photos per challenge id (visible and pending). */
   challenges: { id: string; photos: number }[];
+  /**
+   * One event only: per moment of the programme, by moment id (`none`: outside
+   * every moment). Only moments with photos are listed; empty without a programme.
+   */
+  moments: Coverage<string>[];
+  /** One event only: per table QR code, by place id (`null`: sent from none). Only places with photos are listed. */
+  spots: Coverage<string | null>[];
   /** One event only: guests' hearts on its visible photos, and the most loved ones. */
   reactions: ReactionStats | null;
 }
@@ -208,5 +223,18 @@ export function getStats(target: string | AdminScope = { all: true }): Stats {
         .all()
     : [];
 
-  return { totals, series: rows, topGuests, challenges, reactions: eventId ? reactionStats(eventId) : null };
+  // Which parts of the day and which tables have photos: hidden photos left out, like the challenges.
+  const shown = eventId ? [eq(photos.eventId, eventId), ne(photos.status, "hidden")] : [];
+  const event = eventId ? db.select({ moments: events.moments, timeZone: events.timeZone }).from(events).where(eq(events.id, eventId)).get() : undefined;
+  const moments = event ? coverageByMoment(eventMomentRanges(event), shown) : [];
+  const spots = eventId
+    ? db
+        .select({ id: photos.spotId, photos: count(), guests: countDistinct(photos.guestId) })
+        .from(photos)
+        .where(and(...shown))
+        .groupBy(photos.spotId)
+        .all()
+    : [];
+
+  return { totals, series: rows, topGuests, challenges, moments, spots, reactions: eventId ? reactionStats(eventId) : null };
 }

@@ -59,7 +59,7 @@ function countBySpot(eventId: string): Map<string | null, number> {
   );
 }
 
-/** Photos sent from no place, hidden ones left out: the "No place" line of the filter and the stats. */
+/** Photos sent from no place, hidden ones left out: the "No place" line of the photo filter. */
 export function countUnplaced(eventId: string): number {
   return countBySpot(eventId).get(null) ?? 0;
 }
