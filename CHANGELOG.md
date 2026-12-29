@@ -13,6 +13,12 @@ always run on their own at startup; take a backup first all the same
 
 ### Added
 
+- **Photographer links**: a private link the hosts give the photographer
+  (or a second shooter) to send their photos straight to the event, at full
+  quality and without the admin account. Credited to one name, optionally
+  held for review, with an expiry, revocable at once, and it opens nothing
+  else of the event ([#140](https://github.com/achedon12/guestroll/issues/140)).
+
 - **Photos per moment and per place** in an event's Stats: for each moment of
   the programme and each table QR code, the photos and the guests who sent
   them, with **No photos yet** on the empty ones, and the same in the CSV

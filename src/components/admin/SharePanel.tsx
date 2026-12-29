@@ -23,6 +23,8 @@ import { BoothCard } from "./BoothCard";
 import { useAction } from "./useAction";
 import type { SpotDto } from "@/lib/spots";
 import type { ShareDto } from "@/lib/shares";
+import type { UploadLinkDto } from "@/lib/uploadLinks";
+import { PhotographerLinks } from "./PhotographerLinks";
 import type { CloudExportDto } from "@/lib/cloud/export";
 import type { LibraryTargetDto } from "@/lib/library/types";
 import type { PhotoBookDto } from "@/lib/book";
@@ -64,6 +66,7 @@ export function SharePanel({
   spots,
   owner,
   shares,
+  uploadLinks,
   cloud,
   library,
   moments = [],
@@ -81,6 +84,8 @@ export function SharePanel({
   spots: SpotDto[];
   owner: boolean;
   shares: ShareDto[];
+  /** The photographer links, with the photos each one brought. */
+  uploadLinks: UploadLinkDto[];
   cloud: { configured: boolean; exports: CloudExportDto[] };
   /** Owners only: null for organizers. */
   library: LibraryTargetDto[] | null;
@@ -147,6 +152,7 @@ export function SharePanel({
     after: (
       <ShareSection key="after" {...section("after")}>
         <GalleryLinks eventId={event.id} baseUrl={url.slice(0, url.indexOf("/e/"))} locale={locale} initial={shares} />
+        <PhotographerLinks eventId={event.id} baseUrl={url.slice(0, url.indexOf("/e/"))} locale={locale} initial={uploadLinks} />
         <ArchiveCard eventId={event.id} hasFavorites={hasFavorites} hasPlaces={spots.length > 0} hasMoments={moments.length > 0} framed={framed} />
         <PhotoBookCard eventId={event.id} moments={moments} hasFavorites={hasFavorites} hasSouvenir={hasSouvenir} hasMessages={hasMessages} initial={books} />
         <SlideshowExport eventId={event.id} eventName={event.name} eventDate={event.eventDate} accent={event.accentColor} hasFavorites={hasFavorites} />

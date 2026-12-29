@@ -71,7 +71,8 @@ The contact sheet of everything guests sent, newest first.
 - **Import photos** adds files from your computer, typically the
   photographer's: sent one by one at full quality (no compression in the
   browser), published at once, outside guest quotas and closing times, and
-  credited to the name you give.
+  credited to the name you give. To let the photographer send them
+  directly, give them a [photographer link](#photographer-links).
 - **Favorites** are your picks, marked with a star. Under the Favorites filter,
   **Download the favorites** gets a "best of" ZIP, and a gallery link can show
   the favorites only. Guests never see which photos you picked.
@@ -734,6 +735,28 @@ optional expiry, a downloads switch, the whole album or the favorites only,
 and a view counter. **Revoke** cuts it off
 at once, even for someone who already opened it. A gallery link never lets
 anyone upload, and never shows pending or hidden photos.
+
+### Photographer links
+
+In **QR & sharing → After the event**, *Photographer links* creates a private
+address for the photographer, or a second shooter, so they send their photos
+to this event themselves, without your account. The page they open only
+uploads: several files at once, sent one after the other at full quality, the
+same as **Import photos**, outside guest quotas and closing times.
+
+- **Credited to**: the name on every photo from that link ("Studio
+  Lumière"). Their photos group together in Stats and the ZIP.
+- **Hold for review**: the photos wait in Photos under *Pending* until you
+  publish them. Off, they're in the album as soon as they arrive, unless the
+  event is in pre-moderation or the automatic moderation holds one, as for
+  guests.
+- **Valid for (days)**: the link stops working after that; 0 keeps it until
+  you revoke it.
+- **Revoke** stops it at once, an upload in progress included; the photos
+  already sent stay. Each link shows how many photos it brought.
+
+A photographer link never opens the album, the guestbook, the settings or
+anything else of the event: only its name and the upload.
 
 ### End the event
 

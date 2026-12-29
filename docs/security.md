@@ -221,6 +221,25 @@ Copies of an event's photos to the hosts' Immich or Nextcloud (see
   tab; it is never sent to webhooks. Changing `SESSION_SECRET` makes it
   unreadable (the link still works with the password the guests have).
 
+## Photographer links
+
+- A link is a 32-character random token (~158 bits) and nothing else: it is
+  meant to be sent to one photographer. Unknown, expired and revoked links all
+  answer `404`, the page as well as the upload.
+- It only uploads. Its page shows the event's name and the credit; its one
+  route takes a photo and answers `{ ok, pending }`, never a photo, an address
+  or anything about the event's other photos. It opens no gallery, guest
+  session or admin access.
+- The link is checked on every file, before and again after the body is
+  read, so revoking or expiring it stops an upload in progress. One file at a
+  time per link, the guests' per-minute upload limit, the same size limit
+  (`MAX_UPLOAD_MB`), the shared upload memory and the guests' read deadline,
+  the same image checks.
+- Unlike the hosts' own import, the automatic moderation can hold a link's
+  photo, as a guest's. *Hold for review*, or an event in pre-moderation,
+  keeps them pending until the hosts publish them.
+- At most 20 open links per event.
+
 ## Find my photos
 
 A guest takes a selfie and sees the album's photos they appear in. Recognising

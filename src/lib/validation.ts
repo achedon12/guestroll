@@ -218,6 +218,25 @@ export function parseShareLinkInput(body: unknown): ValidationResult<ShareLinkIn
   return { ok: true, value: { password, label, allowDownload, favoritesOnly, expiresInDays: days as number } };
 }
 
+export interface UploadLinkFields {
+  credit: string;
+  holdForReview: boolean;
+  expiresInDays: number;
+}
+
+/** A photographer link: the name its photos are credited to, held or not, days before it expires (0: never). */
+export function parseUploadLinkInput(body: unknown): ValidationResult<UploadLinkFields> {
+  const src = (typeof body === "object" && body !== null ? body : {}) as Record<string, unknown>;
+  const errors: Record<string, string> = {};
+  const credit = parseGuestName(src.credit);
+  if (!credit) errors.credit = "Required";
+  const holdForReview = src.holdForReview === true;
+  const days = src.expiresInDays === undefined ? 30 : src.expiresInDays;
+  if (typeof days !== "number" || !Number.isInteger(days) || days < 0 || days > 3650) errors.expiresInDays = "Expected an integer between 0 and 3650";
+  if (Object.keys(errors).length || !credit) return { ok: false, errors };
+  return { ok: true, value: { credit, holdForReview, expiresInDays: days as number } };
+}
+
 export function parseGuestName(value: unknown): string | null {
   if (typeof value !== "string") return null;
   // Strip control characters: the name ends up in ZIP entry names and the admin UI.

@@ -370,6 +370,34 @@ export const shareLinks = sqliteTable(
   (t) => [index("share_links_event_idx").on(t.eventId)],
 );
 
+/**
+ * A photographer link: a private address the hosts give a photographer so they
+ * can send their photos to one event without the admin account. It only
+ * uploads: it never opens the gallery, the settings or the guests' photos.
+ * The photos it brings are credited to `credit` and grouped under the
+ * pseudo-guest `link:<id>`.
+ */
+export const uploadLinks = sqliteTable(
+  "upload_links",
+  {
+    id: text("id").primaryKey(),
+    eventId: text("event_id")
+      .notNull()
+      .references(() => events.id, { onDelete: "cascade" }),
+    /** 32 random characters in the URL, like a gallery link's: guessing one is out of reach. */
+    token: text("token").notNull().unique(),
+    /** The name every photo from this link is credited to ("Studio Lumière"). */
+    credit: text("credit").notNull(),
+    /** Photos arrive pending, for the hosts to publish from the review; otherwise published at once. */
+    holdForReview: integer("hold_for_review", { mode: "boolean" }).notNull().default(false),
+    expiresAt: integer("expires_at"),
+    revokedAt: integer("revoked_at"),
+    lastUsedAt: integer("last_used_at"),
+    createdAt: integer("created_at").notNull().default(now),
+  },
+  (t) => [index("upload_links_event_idx").on(t.eventId)],
+);
+
 /** A guest who asked to receive the album by email. Deleted with the event. */
 export const guestContacts = sqliteTable(
   "guest_contacts",
@@ -709,6 +737,7 @@ export type SouvenirPhotoRow = typeof souvenirPhotos.$inferSelect;
 export type PhotoReactionRow = typeof photoReactions.$inferSelect;
 export type ActivityType = (typeof activity.$inferInsert)["type"];
 export type ShareLinkRow = typeof shareLinks.$inferSelect;
+export type UploadLinkRow = typeof uploadLinks.$inferSelect;
 export type MessageRow = typeof messages.$inferSelect;
 export type GuestContactRow = typeof guestContacts.$inferSelect;
 export type OutboxRow = typeof outbox.$inferSelect;
