@@ -5,6 +5,7 @@ import { useRef, useState } from "react";
 import { useT } from "@/components/I18nProvider";
 import { Button, Field, Input } from "@/components/ui";
 import { errorText } from "@/lib/i18n/errors";
+import { sendFiles, type SendProgress } from "@/lib/client/sendFiles";
 
 /**
  * Sends the photographer's files one after the other, at full quality (no
@@ -15,25 +16,15 @@ export function ImportPhotos({ eventId, onImported }: { eventId: string; onImpor
   const input = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
   const [credit, setCredit] = useState("");
-  const [progress, setProgress] = useState<{ done: number; total: number; failed: number } | null>(null);
+  const [progress, setProgress] = useState<SendProgress | null>(null);
   const [error, setError] = useState<string>();
 
   async function upload(files: File[]) {
-    let failed = 0;
     setError(undefined);
-    setProgress({ done: 0, total: files.length, failed: 0 });
-    for (const [i, file] of files.entries()) {
-      const body = new FormData();
-      body.append("photo", file, file.name);
-      if (credit.trim()) body.append("credit", credit.trim());
-      const res = await fetch(`/api/admin/events/${eventId}/photos/import`, { method: "POST", body }).catch(() => null);
-      if (!res?.ok) {
-        failed++;
-        const data = res ? ((await res.json().catch(() => ({}))) as { error?: string }) : { error: "offline" };
-        setError(`${file.name}: ${errorText(t, data.error)}`);
-      }
-      setProgress({ done: i + 1, total: files.length, failed });
-    }
+    await sendFiles(files, `/api/admin/events/${eventId}/photos/import`, credit.trim() ? { credit: credit.trim() } : {}, {
+      progress: setProgress,
+      error: (file, code) => setError(`${file.name}: ${errorText(t, code)}`),
+    });
     onImported();
   }
 

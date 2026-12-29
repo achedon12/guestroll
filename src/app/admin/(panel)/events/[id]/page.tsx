@@ -16,6 +16,7 @@ import { MomentsEditor } from "@/components/admin/MomentsEditor";
 import { activeDestination } from "@/lib/cloud/destination";
 import { listTargets } from "@/lib/library/sync";
 import { listShareLinks, toShareDto } from "@/lib/shares";
+import { photographerLinks } from "@/lib/uploadLinks";
 import { countFavorites, countPending, countPendingInScope, countVisiblePhotos, hasUnframedPhotos } from "@/lib/photos";
 import { SupportCard } from "@/components/support/SupportCard";
 import { config } from "@/lib/config";
@@ -111,6 +112,7 @@ export default async function EventPage({ params, searchParams }: Props) {
           framed={event.frame !== "none" || hasUnframedPhotos(event.id)}
           // Read with the tab, not fetched by its cards once loaded.
           shares={listShareLinks(event.id).map(toShareDto)}
+          uploadLinks={photographerLinks(event.id)}
           cloud={{ configured: activeDestination() !== null, exports: listExports(event.id).map(toCloudExportDto) }}
           library={admin.role === "owner" && !config.demo.enabled ? listTargets(row) : null}
           moments={momentOptions}

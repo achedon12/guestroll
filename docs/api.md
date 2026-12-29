@@ -193,6 +193,14 @@ shows the album's visible photos only, in its order, in one page
 |---|---|---|
 | `POST /api/unsubscribe/:token` | | `{ ok }`: deletes the guest's address for that event (every copy of it) and the album emails to it. `:token` comes from the link in the souvenir email; `404` when it isn't one. Same-origin only. A plain form post (`application/x-www-form-urlencoded`, the page without JavaScript) always gets `303` back to `/unsubscribe/:token`, never JSON: the page then says it's done, or, with `?refused=1` (another origin), that nothing was deleted |
 
+### Photographer link
+
+The token is the only credential: no cookie, no session.
+
+| Route | Body | Response |
+|---|---|---|
+| `POST /api/u/:token/photos` | multipart: `photo` | `201 { ok, pending }`; `404` for an unknown, expired or revoked link; `415` not an image; `413` too large; `429` one file at a time, or the per-minute limit; `507` storage full |
+
 ```ts
 interface PhotoDto {
   id: string;
@@ -287,6 +295,9 @@ deletion, accounts and email settings are for owners (`403` otherwise).
 | `POST /api/admin/events/:id/photos` | `{ action: "approve"\|"hide"\|"favorite"\|"unfavorite"\|"delete", ids, captions? }` | `{ changed }`. With `approve`, `captions` is `{ [photoId]: caption }`, the waiting captions the hosts were shown: a pending photo's caption is approved with it only if it still reads the same; the answer is then `{ changed, captionsApproved }`, the ids whose caption went along |
 | `PATCH /api/admin/events/:id/photos/:photoId` | `{ caption: string }` (the hosts' text, visible at once; blank removes), `{ caption: null }` (removes it and locks it), `{ captionStatus: "hidden" }`, `{ captionStatus: "pending" }` (back to waiting, the undo of a hide), or `{ captionStatus: "visible", seen }` (`seen`: the words the hosts read). Text the hosts write is theirs: the guest can't change it | `{ caption, captionStatus }`; `409 caption_changed` when the caption no longer reads `seen`; `404` for a photo of another event, or showing a caption that was removed |
 | `POST /api/admin/events/:id/photos/import` | multipart: `photo`, optional `credit` | `201 { photo }`, visible at once |
+| `GET /api/admin/events/:id/upload-links` | | `{ links: [{ id, token, credit, holdForReview, expiresAt, revokedAt, lastUsedAt, createdAt, photos, active }] }`, newest first |
+| `POST /api/admin/events/:id/upload-links` | `{ credit, holdForReview?, expiresInDays? }` (default 30, 0 never) | `201 { link }`; `400` with `details.credit` `Required`, or `too_many` past 20 open links |
+| `DELETE /api/admin/events/:id/upload-links/:linkId` | | `{ ok }`; `404` if unknown or already revoked |
 | `POST /api/admin/events/:id/duplicate` | `{ name? }` | Owners: `201 { event }`, settings without photos |
 | `GET /api/admin/events/:id/archive[?all=1\|?favorites=1][&places=1][&moments=1][&files=originals]` | | Streamed ZIP; `files=originals` holds each photo without the frame the server drew on it (see *Frames* under the guest API), as the guest sent it; a photo with no such original (sent framed by an older page, imported, a video) comes as stored. The default is the framed photos. The file is then named `<event>-originals.zip` (`<event>-favorites-originals.zip` with `favorites=1`); `moments=1` puts each moment's photos in a folder (`01-ceremony/`…, before the place's) and the others in one named *Other moments* in the admin's language; `all=1` includes pending and hidden, `favorites=1` is the visible favorites; `places=1` puts each place's photos in a folder (`01-table-1/`…) and the rest in `no-place/` (named in the admin's language). With visible captions among them, a `captions.csv` (UTF-8 with BOM: `file`, the photo's path in the ZIP, folder included, `name`, `caption`; a cell starting with `=`, `+`, `-` or `@` is prefixed with `'`) |
 | `GET /api/admin/events/:id/moments` | | `{ moments, timeZone, effectiveTimeZone, instanceTimeZone, counts }`: the programme (`[{ id, label, start, end }]`, local times `YYYY-MM-DDTHH:mm`, `end` null or later), the event's zone (null: the server's `TZ`) and the photos per moment |

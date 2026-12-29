@@ -1,0 +1,39 @@
+import { NextResponse } from "next/server";
+import { getEventById } from "@/lib/events";
+import { apiError, rateLimited } from "@/lib/http";
+import { readImportForm, storeImport } from "@/lib/photoImport";
+import { limiters, uploadLocks } from "@/lib/security/limiters";
+import { storageFull } from "@/lib/storage";
+import { getUploadLinkByToken, isUploadLinkActive, linkGuestId, recordUploadLinkUse } from "@/lib/uploadLinks";
+
+/**
+ * One photo from a photographer link. The link is checked on every file, so
+ * revoking it or letting it expire stops an upload in progress. Like the hosts'
+ * import: full quality, outside guest quotas and closing times; held for the
+ * hosts' review when the link says so. Nothing here reads the event's photos.
+ */
+export async function POST(request: Request, { params }: RouteContext<"/api/u/[token]/photos">) {
+  const link = getUploadLinkByToken((await params).token);
+  const event = link && isUploadLinkActive(link) ? getEventById(link.eventId) : undefined;
+  if (!link || !event) return apiError("not_found");
+
+  const guestId = linkGuestId(link.id);
+  // One file at a time per link, like a guest's phone: the page sends them in turn.
+  if (uploadLocks.has(guestId)) return rateLimited(1_000);
+  uploadLocks.add(guestId);
+  try {
+    const limit = limiters.upload.consume(guestId);
+    if (!limit.allowed) return rateLimited(limit.retryAfterMs);
+    if (await storageFull()) return apiError("storage_full");
+
+    const form = await readImportForm(request);
+    if (!form.ok) return form.response;
+    const stored = await storeImport(event, form.file, { guestId, guestName: link.credit, pending: link.holdForReview });
+    if (!stored.ok) return stored.response;
+    recordUploadLinkUse(link.id);
+    // The photographer learns no more than that it arrived: no photo data, no address to the file.
+    return NextResponse.json({ ok: true, pending: stored.photo.status === "pending" }, { status: 201 });
+  } finally {
+    uploadLocks.delete(guestId);
+  }
+}
