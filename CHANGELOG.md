@@ -13,6 +13,11 @@ always run on their own at startup; take a backup first all the same
 
 ### Added
 
+- **Feedback after an event**: once an event is over, the support card on its
+  sharing tab first asks how it went, with a link to the project's feedback
+  discussion on GitHub. A plain link: nothing is sent from the instance
+  ([#144](https://github.com/achedon12/guestroll/issues/144)).
+
 - **Photographer links**: a private link the hosts give the photographer
   (or a second shooter) to send their photos straight to the event, at full
   quality and without the admin account. Credited to one name, optionally

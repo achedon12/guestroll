@@ -1009,7 +1009,9 @@ next export then fails asking to connect again.
   buttons lead to its Ko-fi, PayPal and GitHub Sponsors pages. The same links
   sit in the footer of every admin page. Once an event is over with at least
   20 photos and every photo is moderated, a small card may suggest it at the
-  end of the page: **Later** hides it for
+  end of the page; on the event's *QR & sharing* tab it first asks how the
+  event went, with a **Share your feedback** link to the project's discussion
+  on GitHub (a plain link: nothing is sent from your instance). **Later** hides it for
   14 days, **Don't show again** for good. The instance's host can remove all
   of it with `SUPPORT_LINKS=off` (see
   [Configuration](configuration.md#support-links-in-the-admin)).

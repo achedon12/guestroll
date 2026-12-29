@@ -20,6 +20,13 @@ export interface SupportLink {
   href: string;
 }
 
+/**
+ * The project's discussion where hosts tell how their event went, linked from
+ * the support card once an event is over. A plain link: nothing is sent from
+ * the instance, the host decides whether to write.
+ */
+export const FEEDBACK_URL = "https://github.com/achedon12/guestroll/discussions/145";
+
 /** Display order. */
 export const SUPPORT_PLATFORMS: readonly SupportPlatform[] = ["kofi", "paypal", "github"];
 
