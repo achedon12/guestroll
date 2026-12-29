@@ -15,7 +15,7 @@ export async function POST(request: Request, { params }: RouteContext<"/api/admi
   const form = await readImportForm(request);
   if (!form.ok) return form.response;
   // One pseudo-guest per admin account: their imports group together in stats and the ZIP names.
-  const stored = await storeImport(event, form.file, { guestId: `host:${admin.id}`, guestName: form.credit || admin.name || null });
+  const stored = await storeImport(event, form.file, { guestId: `host:${admin.id}`, guestName: form.credit || admin.name || null, trusted: true });
   if (!stored.ok) return stored.response;
   return NextResponse.json({ photo: toPhotoDto(stored.photo, { admin: admin.scope }) }, { status: 201 });
 }

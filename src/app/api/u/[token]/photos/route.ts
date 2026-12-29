@@ -2,15 +2,18 @@ import { NextResponse } from "next/server";
 import { getEventById } from "@/lib/events";
 import { apiError, rateLimited } from "@/lib/http";
 import { readImportForm, storeImport } from "@/lib/photoImport";
-import { limiters, uploadLocks } from "@/lib/security/limiters";
+import { limiters, uploadLocks, uploadMemory } from "@/lib/security/limiters";
 import { storageFull } from "@/lib/storage";
 import { getUploadLinkByToken, isUploadLinkActive, linkGuestId, recordUploadLinkUse } from "@/lib/uploadLinks";
 
 /**
  * One photo from a photographer link. The link is checked on every file, so
- * revoking it or letting it expire stops an upload in progress. Like the hosts'
- * import: full quality, outside guest quotas and closing times; held for the
- * hosts' review when the link says so. Nothing here reads the event's photos.
+ * revoking it or letting it expire stops an upload in progress (read again
+ * once the file is in). Like the hosts' import: full quality, outside guest
+ * quotas and closing times. Unlike it, the body counts against the shared
+ * upload memory with the guests' read deadline, and the automatic moderation
+ * may hold a photo, as a guest's. Held for review when the link says so or
+ * the event pre-moderates. Nothing here reads the event's photos.
  */
 export async function POST(request: Request, { params }: RouteContext<"/api/u/[token]/photos">) {
   const link = getUploadLinkByToken((await params).token);
@@ -26,13 +29,27 @@ export async function POST(request: Request, { params }: RouteContext<"/api/u/[t
     if (!limit.allowed) return rateLimited(limit.retryAfterMs);
     if (await storageFull()) return apiError("storage_full");
 
-    const form = await readImportForm(request);
-    if (!form.ok) return form.response;
-    const stored = await storeImport(event, form.file, { guestId, guestName: link.credit, pending: link.holdForReview });
-    if (!stored.ok) return stored.response;
-    recordUploadLinkUse(link.id);
-    // The photographer learns no more than that it arrived: no photo data, no address to the file.
-    return NextResponse.json({ ok: true, pending: stored.photo.status === "pending" }, { status: 201 });
+    const hold = uploadMemory.hold();
+    try {
+      const form = await readImportForm(request, hold);
+      if (!form.ok) return form.response;
+      // Read again once the file is in: revoked or expired during a slow upload, it stops here.
+      const fresh = getUploadLinkByToken(link.token);
+      if (!fresh || !isUploadLinkActive(fresh)) return apiError("not_found");
+      const stored = await storeImport(event, form.file, {
+        guestId,
+        guestName: fresh.credit,
+        // Pre-moderation holds every photo for the hosts, a photographer's too.
+        pending: fresh.holdForReview || event.moderation === "pre",
+        trusted: false,
+      });
+      if (!stored.ok) return stored.response;
+      recordUploadLinkUse(link.id);
+      // The photographer learns no more than that it arrived: no photo data, no address to the file.
+      return NextResponse.json({ ok: true, pending: stored.photo.status === "pending" }, { status: 201 });
+    } finally {
+      hold.release();
+    }
   } finally {
     uploadLocks.delete(guestId);
   }

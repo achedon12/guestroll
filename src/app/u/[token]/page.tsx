@@ -27,6 +27,8 @@ export default async function PhotographerPage({ params }: Props) {
 
   const [locale, theme] = await Promise.all([getLocale(event.defaultLocale), getTheme()]);
   const t = await getT(event.defaultLocale);
+  // Pre-moderation holds the photographer's photos too (see the upload route).
+  const held = link.holdForReview || event.moderation === "pre";
   return (
     <I18nProvider locale={locale} messages={messages[locale]}>
       <main lang={locale} className="mx-auto flex min-h-dvh max-w-xl flex-col gap-6 px-5 pt-[max(2rem,env(safe-area-inset-top))] pb-10">
@@ -34,9 +36,9 @@ export default async function PhotographerPage({ params }: Props) {
           <p className="text-sm text-ink-muted">{t("photographer.kicker")}</p>
           <h1 className="text-3xl font-extrabold tracking-tight text-balance">{event.name}</h1>
           <p className="text-ink-muted">{t("photographer.intro", { credit: link.credit })}</p>
-          <p className="text-sm text-ink-muted">{t(link.holdForReview ? "photographer.heldNote" : "photographer.publishedNote")}</p>
+          <p className="text-sm text-ink-muted">{t(held ? "photographer.heldNote" : "photographer.publishedNote")}</p>
         </header>
-        <PhotographerUpload token={token} held={link.holdForReview} />
+        <PhotographerUpload token={token} held={held} />
         <footer className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-4 text-xs text-ink-faint">
           <span>{config.appName}</span>
           <span className="flex gap-2">

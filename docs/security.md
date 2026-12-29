@@ -230,11 +230,14 @@ Copies of an event's photos to the hosts' Immich or Nextcloud (see
   route takes a photo and answers `{ ok, pending }`, never a photo, an address
   or anything about the event's other photos. It opens no gallery, guest
   session or admin access.
-- The link is re-checked on every file, so revoking or expiring it stops an
-  upload in progress. One file at a time per link, the guests' per-minute
-  upload limit, the same size limit (`MAX_UPLOAD_MB`), the same image checks
-  and the automatic moderation as any photo; *hold for review* keeps them
-  pending until the hosts publish them.
+- The link is checked on every file, before and again after the body is
+  read, so revoking or expiring it stops an upload in progress. One file at a
+  time per link, the guests' per-minute upload limit, the same size limit
+  (`MAX_UPLOAD_MB`), the shared upload memory and the guests' read deadline,
+  the same image checks.
+- Unlike the hosts' own import, the automatic moderation can hold a link's
+  photo, as a guest's. *Hold for review*, or an event in pre-moderation,
+  keeps them pending until the hosts publish them.
 - At most 20 open links per event.
 
 ## Find my photos

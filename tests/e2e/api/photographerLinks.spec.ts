@@ -46,6 +46,15 @@ test.describe("photographer links", () => {
     expect((await (await host.get(`/api/admin/events/${event.id}/photos?status=visible`)).json()).photos).toHaveLength(0);
   });
 
+  test("an event in pre-moderation holds the photographer's photos too", async ({ baseURL }) => {
+    const host = await admin(baseURL!);
+    const event = await createEvent(host, { moderation: "pre" });
+    const { link } = await (await host.post(`/api/admin/events/${event.id}/upload-links`, { data: { credit: "Studio" } })).json();
+    const res = await (await client(baseURL!)).post(`/api/u/${link.token}/photos`, { multipart: await jpeg() });
+    expect(res.status()).toBe(201);
+    expect(await res.json()).toEqual({ ok: true, pending: true });
+  });
+
   test("a revoked link, an unknown one and another organizer's event get nothing", async ({ baseURL }) => {
     const host = await admin(baseURL!);
     const event = await createEvent(host);

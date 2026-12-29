@@ -2,12 +2,12 @@ import "server-only";
 import { config } from "@/lib/config";
 import type { EventRow, PhotoRow } from "@/lib/db/schema";
 import { kickFaceIndexing } from "@/lib/faces";
-import { apiError, rateLimited } from "@/lib/http";
+import { apiError, rateLimited, uploadCutOff } from "@/lib/http";
 import { ImageQueueFullError, InvalidImageError, processPhoto } from "@/lib/images/process";
 import { runNudityQueue } from "@/lib/moderation/queue";
 import { insertPhoto } from "@/lib/photos";
 import { newId } from "@/lib/security/ids";
-import { BodyTooLargeError, readBodyCapped } from "@/lib/security/request";
+import { BodyTooLargeError, readBodyCapped, type MemoryHold } from "@/lib/security/request";
 import { deletePhotoFiles, writePhotoFiles } from "@/lib/storage/files";
 import { parseGuestName } from "@/lib/validation";
 
@@ -17,17 +17,24 @@ import { parseGuestName } from "@/lib/validation";
  * full quality, outside guest quotas and closing times.
  */
 
-/** The file and the optional `credit` of one import request, or the error to answer. */
-export async function readImportForm(request: Request): Promise<{ ok: true; file: File; credit: string | null } | { ok: false; response: Response }> {
+/**
+ * The file and the optional `credit` of one import request, or the error to
+ * answer. With `hold` (a request from outside the admin), the body counts
+ * against the shared upload memory and must arrive before the read deadline,
+ * like a guest's.
+ */
+export async function readImportForm(request: Request, hold?: MemoryHold): Promise<{ ok: true; file: File; credit: string | null } | { ok: false; response: Response }> {
   let file: File | null = null;
   let credit: string | null = null;
   try {
-    const body = await readBodyCapped(request, config.maxUploadBytes + 64 * 1024);
+    const body = await readBodyCapped(request, config.maxUploadBytes + 64 * 1024, hold);
     const form = await new Response(body, { headers: { "Content-Type": request.headers.get("content-type") ?? "" } }).formData();
     const value = form.get("photo");
     file = value instanceof File ? value : null;
     credit = parseGuestName(form.get("credit"));
   } catch (error) {
+    const cutOff = uploadCutOff(error);
+    if (cutOff) return { ok: false, response: cutOff };
     return { ok: false, response: apiError(error instanceof BodyTooLargeError ? "too_large" : "bad_request") };
   }
   if (!file || file.size === 0) return { ok: false, response: apiError("bad_request", { photo: "required" }) };
@@ -36,13 +43,14 @@ export async function readImportForm(request: Request): Promise<{ ok: true; file
 
 /**
  * Processes and stores one imported file. `pending`: it waits for the hosts'
- * review (a photographer link that holds photos); otherwise it's published at
- * once. Checked by the automatic moderation like any photo, never held by it.
+ * review; otherwise it's published at once. Checked by the automatic
+ * moderation like any photo; `trusted` (the hosts' own import only) is never
+ * held by it, while a photographer link's photos are, like a guest's.
  */
 export async function storeImport(
   event: EventRow,
   file: File,
-  owner: { guestId: string; guestName: string | null; pending?: boolean },
+  owner: { guestId: string; guestName: string | null; pending?: boolean; trusted: boolean },
 ): Promise<{ ok: true; photo: PhotoRow } | { ok: false; response: Response }> {
   let processed;
   try {
@@ -67,7 +75,7 @@ export async function storeImport(
       status: owner.pending ? "pending" : "visible",
       analysis: processed.analysis,
       moderate: event,
-      trusted: true,
+      trusted: owner.trusted,
     });
     if (event.faceSearch) kickFaceIndexing();
     if (photo.nudityCheck === "queued") void runNudityQueue().catch((error) => console.error("[moderation]", error));

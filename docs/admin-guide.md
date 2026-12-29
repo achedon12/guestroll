@@ -747,7 +747,9 @@ same as **Import photos**, outside guest quotas and closing times.
 - **Credited to**: the name on every photo from that link ("Studio
   Lumière"). Their photos group together in Stats and the ZIP.
 - **Hold for review**: the photos wait in Photos under *Pending* until you
-  publish them. Off, they're in the album as soon as they arrive.
+  publish them. Off, they're in the album as soon as they arrive, unless the
+  event is in pre-moderation or the automatic moderation holds one, as for
+  guests.
 - **Valid for (days)**: the link stops working after that; 0 keeps it until
   you revoke it.
 - **Revoke** stops it at once, an upload in progress included; the photos
