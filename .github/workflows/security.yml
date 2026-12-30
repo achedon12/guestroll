@@ -1,10 +1,9 @@
 name: Security
 
-# The code with CodeQL, the dependencies with npm audit. On top of pushes, a
-# weekly run catches vulnerabilities published afterwards.
+# The code with CodeQL, the dependencies with npm audit, on every pull request.
+# A weekly run on develop keeps the CodeQL baseline that pull requests are
+# compared with, and catches vulnerabilities published afterwards.
 on:
-  push:
-    branches: [main, develop]
   pull_request:
   schedule:
     - cron: "0 6 * * 1"

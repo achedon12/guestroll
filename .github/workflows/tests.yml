@@ -3,11 +3,12 @@ name: Tests
 # Unit and integration tests (Vitest: pure modules, then real SQLite, sharp and
 # ZIP), and functional tests against a production build (Playwright: the HTTP
 # API, a phone for the guest page, a desktop for the admin). Two jobs, so that
-# one does not hide the other.
+# one does not hide the other. Pull requests only: every change reaches develop
+# and main through one, so running again after the merge would only spend CI
+# minutes on code already tested.
 on:
-  push:
-    branches: [main, develop]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
