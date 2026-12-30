@@ -715,10 +715,11 @@ deleted by a check: **Keep the best** hides the other photos of a group.
   A bucket (`STORAGE_DRIVER=s3`) reports no free space, so nothing stops it
   filling up: set a **storage limit** on the event (photos, videos and voice
   notes together), and uploads are refused with `403 event_full` once the
-  event stores that much. Uploads in flight hold room for the most they may
-  write, and while they could reach the limit the next one is asked to retry,
-  so guests sending at the same moment can't all slip past it: at most one
-  file takes the event over its limit.
+  event stores that much. Each file is checked again once it has fully
+  arrived, with its real size, just before it is written, counting the files
+  other guests are writing at that moment: guests sending together can't all
+  slip past the limit, and a slow upload holds no room while it trickles in.
+  At most one file takes the event over its limit.
   Guests' phones retry a busy server on their own.
 - **Videos** (only for events that accept them) are not re-encoded: the server
   has no decoder, and a video keeps its metadata, the phone's location

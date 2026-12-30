@@ -1,35 +1,40 @@
 import { describe, expect, it } from "vitest";
-import { reserveStorage, reservedStorage } from "@/lib/storageReservations";
+import { claimStorage, reservedStorage } from "@/lib/storageReservations";
 
 const MB = 1024 * 1024;
+const release = (claim: ReturnType<typeof claimStorage>) => (claim as { release(): void }).release();
 
-describe("storage reservations", () => {
+describe("storage claims", () => {
   it("hold nothing without a limit", () => {
-    expect(reserveStorage("no-limit", null, 0, 25 * MB)).toBeNull();
+    expect(claimStorage("no-limit", null, 1e15, 5 * MB)).toBeNull();
     expect(reservedStorage("no-limit")).toBe(0);
   });
 
-  it("let one upload through, then hold the next ones while they could reach the limit", () => {
-    const first = reserveStorage("e1", 10 * MB, 5 * MB, 25 * MB);
-    expect(first).not.toBe("busy");
-    expect(reservedStorage("e1")).toBe(25 * MB);
-    // 5 MB stored + 25 MB in flight reach the 10 MB limit: retry later.
-    expect(reserveStorage("e1", 10 * MB, 5 * MB, 25 * MB)).toBe("busy");
-    (first as { release(): void }).release();
+  it("refuse a file once the event stores its limit", () => {
+    expect(claimStorage("e1", 10 * MB, 10 * MB, 1)).toBe("full");
     expect(reservedStorage("e1")).toBe(0);
-    expect(reserveStorage("e1", 10 * MB, 5 * MB, 25 * MB)).not.toBe("busy");
   });
 
-  it("allow uploads side by side while far from the limit", () => {
-    const a = reserveStorage("e2", 1024 * MB, 0, 25 * MB);
-    const b = reserveStorage("e2", 1024 * MB, 0, 25 * MB);
-    expect(a).not.toBe("busy");
-    expect(b).not.toBe("busy");
-    expect(reservedStorage("e2")).toBe(50 * MB);
-    (a as { release(): void }).release();
-    (a as { release(): void }).release();
-    expect(reservedStorage("e2")).toBe(25 * MB);
-    (b as { release(): void }).release();
+  it("count the files being written, so two at once can't both pass the last room", () => {
+    // 9 MB stored under a 10 MB limit: the first 3 MB file goes through, past the limit.
+    const first = claimStorage("e2", 10 * MB, 9 * MB, 3 * MB);
+    expect(first).not.toBe("full");
+    expect(reservedStorage("e2")).toBe(3 * MB);
+    // Its row isn't in yet: the second one sees it anyway.
+    expect(claimStorage("e2", 10 * MB, 9 * MB, 3 * MB)).toBe("full");
+    release(first);
+    release(first);
     expect(reservedStorage("e2")).toBe(0);
+  });
+
+  it("let files side by side while there is room", () => {
+    const a = claimStorage("e3", 100 * MB, 0, 5 * MB);
+    const b = claimStorage("e3", 100 * MB, 0, 5 * MB);
+    expect(a).not.toBe("full");
+    expect(b).not.toBe("full");
+    expect(reservedStorage("e3")).toBe(10 * MB);
+    release(a);
+    release(b);
+    expect(reservedStorage("e3")).toBe(0);
   });
 });
