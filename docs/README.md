@@ -4,6 +4,7 @@
 - [Getting started](getting-started.md): install, create your first event, checklist for the big day
 - [Admin guide](admin-guide.md): every screen of the admin, explained
 - [Deployment](deployment.md): Docker, Compose, HTTPS reverse proxies, backups, upgrades
+- [An event without internet](offline-event.md): a Raspberry Pi and a Wi-Fi of your own at the venue
 - [Configuration](configuration.md): all environment variables
 - [Stability promise](stability.md): what stays compatible within a major version
 

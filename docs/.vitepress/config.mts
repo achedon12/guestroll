@@ -146,7 +146,7 @@ export default defineConfig({
       // older releases' docs have no use-case pages
       ...page('Use cases', '/wedding-photo-sharing').map((item) => ({ ...item, activeMatch: '^/(wedding-photo-sharing|event-photo-sharing|alternatives)' })),
       { text: 'Guide', link: '/getting-started', activeMatch: '^/(getting-started|admin-guide|photo-library|customization)' },
-      { text: 'Self-hosting', link: '/deployment', activeMatch: '^/(deployment|configuration|security|stability)' },
+      { text: 'Self-hosting', link: '/deployment', activeMatch: '^/(deployment|offline-event|configuration|security|stability)' },
       { text: 'Reference', link: '/api', activeMatch: '^/(api|architecture|development|design-prompt)' },
       { text: 'Try the demo', link: demo },
       {
@@ -184,6 +184,7 @@ export default defineConfig({
         text: 'Self-hosting',
         items: [
           ...page('Deployment', '/deployment'),
+          ...page('An event without internet', '/offline-event'),
           ...page('Configuration', '/configuration'),
           ...page('Security', '/security'),
           ...page('Stability promise', '/stability'),

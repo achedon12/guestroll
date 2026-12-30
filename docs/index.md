@@ -218,7 +218,7 @@ Everything lands in your album, with who took it. Approve, project, download, se
 
 ## Install it in a minute
 
-<p class="lead">One container, one volume. Phones only open the camera on HTTPS pages: put it behind a reverse proxy with a certificate, the <a href="./deployment">deployment guide</a> has Caddy, Traefik and nginx setups.</p>
+<p class="lead">One container, one volume. Phones only open the camera on HTTPS pages: put it behind a reverse proxy with a certificate, the <a href="./deployment">deployment guide</a> has Caddy, Traefik, nginx, Apache and Cloudflare Tunnel setups.</p>
 
 ```bash
 docker run -d --name guestroll \

@@ -37,7 +37,7 @@ Open `/admin`, sign in with that email and password, create an event and print i
 
 > **HTTPS is required on the day.** Phone browsers only open the camera on HTTPS
 > pages: put Guestroll behind a reverse proxy with a certificate (Caddy, Traefik,
-> nginx: ready-made configs in the
+> nginx, Apache, Cloudflare Tunnel: ready-made configs in the
 > [deployment guide](https://achedon12.github.io/guestroll/deployment)).
 
 No `ADMIN_PASSWORD`? One is generated on first start and printed once in
