@@ -514,7 +514,7 @@ const es: Strings<MailMessages> = {
     title: "El álbum está casi lleno.",
     titleFull: "El álbum está lleno.",
     body: "{event} ocupa {used} de su límite de {limit}. Cuando se alcance, los invitados no podrán enviar nada más: aumenta el límite en los ajustes del evento si esperas más.",
-    bodyFull: "{event} ha alcanzado su límite de {limit}: los invitados ya no pueden enviar fotos, vídeos ni notas de voz. Aumenta el límite en los ajustes del evento para permitirlo de nuevo.",
+    bodyFull: "{event} ha alcanzado su límite de {limit}: los invitados ya no pueden enviar fotos, videos ni notas de voz. Aumenta el límite en los ajustes del evento para permitirlo de nuevo.",
     cta: "Abrir el evento",
   },
 };
