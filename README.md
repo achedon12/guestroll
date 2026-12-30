@@ -9,9 +9,9 @@ Self-hosted photo sharing for weddings, parties and events.
 Guests scan a QR code, their camera opens, and every picture lands in your private album.
 No app to install, no account to create. Free and open source.
 
-[![Tests](https://github.com/achedon12/guestroll/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/achedon12/guestroll/actions/workflows/tests.yml)
-[![Quality](https://github.com/achedon12/guestroll/actions/workflows/quality.yml/badge.svg?branch=main)](https://github.com/achedon12/guestroll/actions/workflows/quality.yml)
-[![Security](https://github.com/achedon12/guestroll/actions/workflows/security.yml/badge.svg?branch=main)](https://github.com/achedon12/guestroll/actions/workflows/security.yml)
+[![Tests](https://github.com/achedon12/guestroll/actions/workflows/tests.yml/badge.svg?event=pull_request)](https://github.com/achedon12/guestroll/actions/workflows/tests.yml)
+[![Quality](https://github.com/achedon12/guestroll/actions/workflows/quality.yml/badge.svg?event=pull_request)](https://github.com/achedon12/guestroll/actions/workflows/quality.yml)
+[![Security](https://github.com/achedon12/guestroll/actions/workflows/security.yml/badge.svg?event=pull_request)](https://github.com/achedon12/guestroll/actions/workflows/security.yml)
 [![Release](https://img.shields.io/github/v/release/achedon12/guestroll)](https://github.com/achedon12/guestroll/releases)
 [![GHCR pulls](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fachedon12%2Fguestroll%2Fbadges%2Fghcr-pulls.json&cacheSeconds=3600)](https://github.com/achedon12/guestroll/pkgs/container/guestroll)
 [![Docker Hub pulls](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fhub.docker.com%2Fv2%2Frepositories%2Fachedon12%2Fguestroll%2F&query=%24.pull_count&label=Docker%20Hub%20pulls&color=blue&cacheSeconds=300)](https://hub.docker.com/r/achedon12/guestroll)

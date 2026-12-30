@@ -3,9 +3,8 @@ name: Quality
 # On every proposed change: lint, types and a production build before anyone
 # reviews the substance.
 on:
-  push:
-    branches: [main, develop]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read

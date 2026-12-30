@@ -5,18 +5,6 @@ name: arm64
 # arm64 runner, not under QEMU (which crashed there before). Only when what it
 # depends on changes, so the other builds don't wait for it.
 on:
-  push:
-    branches: [main, develop]
-    paths:
-      - src/lib/moderation/**
-      - src/lib/images/**
-      - assets/models/**
-      - tests/integration/autoModeration.test.ts
-      - tests/unit/moderation.test.ts
-      - package.json
-      - package-lock.json
-      - next.config.ts
-      - .github/workflows/arm64.yml
   pull_request:
     paths:
       - src/lib/moderation/**
