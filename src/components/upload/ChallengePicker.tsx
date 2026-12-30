@@ -30,7 +30,7 @@ export function ChallengePicker({ challenges, value, onChange, done }: Challenge
         </Chip>
         {challenges.map((c) => (
           <Chip key={c.id} active={value === c.id} onClick={() => onChange(c.id)}>
-            {done.has(c.id) && <Check className="size-3.5 shrink-0" aria-label={t("guest.challengeDone")} />}
+            {done.has(c.id) && <Check className="size-3.5 shrink-0" role="img" aria-label={t("guest.challengeDone")} />}
             <ChipLabel>{c.label}</ChipLabel>
           </Chip>
         ))}

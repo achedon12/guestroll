@@ -78,7 +78,7 @@ export function PhotoGrid({ photos, onOpen, selected, onToggle, onPlay, variant 
                   </button>
                 ) : (
                   <span className="pointer-events-none absolute bottom-1.5 left-1.5 flex items-center gap-1 rounded-full bg-black/65 px-1.5 py-0.5 text-[11px] font-semibold text-white tabular-nums">
-                    <Play className="size-3 fill-current" aria-label={t("guest.video")} />
+                    <Play className="size-3 fill-current" role="img" aria-label={t("guest.video")} />
                     {formatDuration(photo.video.durationMs)}
                   </span>
                 ))}
@@ -89,19 +89,19 @@ export function PhotoGrid({ photos, onOpen, selected, onToggle, onPlay, variant 
               {isSelected && <span className="pointer-events-none absolute inset-0 ring-4 ring-accent ring-inset" />}
               {photo.favorite && (
                 <span className="pointer-events-none absolute top-1 right-1 grid size-6 place-items-center rounded-full bg-accent text-accent-ink shadow-sm" title={t("admin.moderation.favorite")}>
-                  <Star className="size-3.5 fill-current" aria-label={t("admin.moderation.favorite")} />
+                  <Star className="size-3.5 fill-current" role="img" aria-label={t("admin.moderation.favorite")} />
                 </span>
               )}
               {(photo.blurry || photo.duplicateOf) && (
                 <span className="pointer-events-none absolute right-1 bottom-1 flex gap-1">
                   {photo.blurry && (
                     <span className="grid size-6 place-items-center rounded-full bg-surface text-ink shadow-sm" title={t("admin.moderation.blurryBadge")}>
-                      <Focus className="size-3.5" aria-label={t("admin.moderation.blurryBadge")} />
+                      <Focus className="size-3.5" role="img" aria-label={t("admin.moderation.blurryBadge")} />
                     </span>
                   )}
                   {photo.duplicateOf && (
                     <span className="grid size-6 place-items-center rounded-full bg-surface text-ink shadow-sm" title={t("admin.moderation.duplicateBadge")}>
-                      <Copy className="size-3.5" aria-label={t("admin.moderation.duplicateBadge")} />
+                      <Copy className="size-3.5" role="img" aria-label={t("admin.moderation.duplicateBadge")} />
                     </span>
                   )}
                 </span>
@@ -111,7 +111,7 @@ export function PhotoGrid({ photos, onOpen, selected, onToggle, onPlay, variant 
                   className={cn("pointer-events-none absolute grid size-6 place-items-center rounded-full bg-surface text-ink shadow-sm", sheet ? "top-1 left-1" : "top-2.5 left-2.5")}
                   title={t("guest.pendingReview")}
                 >
-                  <Clock className="size-3.5" aria-label={t("guest.pendingReview")} />
+                  <Clock className="size-3.5" role="img" aria-label={t("guest.pendingReview")} />
                 </span>
               )}
             </div>

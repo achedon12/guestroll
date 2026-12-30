@@ -81,7 +81,7 @@ export default async function SharedAlbumPage({ params }: Props) {
         <main lang={locale} className="mx-auto flex min-h-dvh max-w-5xl flex-col gap-8 px-5 pt-[max(2rem,env(safe-area-inset-top))] pb-10">
           {access.status === "open" && <EventHeader event={publicEvent} locale={locale} look={look} sizes="(min-width: 64rem) 64rem, 100vw" />}
           {body}
-          <footer className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-4 text-xs text-ink-faint">
+          <footer className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-4 text-xs text-ink-muted">
             <span>{config.appName}</span>
             <span className="flex gap-2">
               <LanguagePicker current={locale} />
