@@ -1,6 +1,6 @@
 import "server-only";
 import { config } from "@/lib/config";
-import { endEvent, eventsToEnd, failedLoginAlert, pendingPhotoAlerts, storageAlert } from "@/lib/mail/automation";
+import { endEvent, eventStorageAlerts, eventsToEnd, failedLoginAlert, pendingPhotoAlerts, storageAlert } from "@/lib/mail/automation";
 import { processOutbox } from "@/lib/mail/outbox";
 import { mailEnabled } from "@/lib/mail/settings";
 import { processWebhooks } from "@/lib/webhooks/queue";
@@ -19,6 +19,7 @@ import { purgeFaces, runFaceIndexing } from "@/lib/faces";
 export async function tick(now = Date.now()): Promise<void> {
   for (const event of eventsToEnd(now)) endEvent(event, now);
   pendingPhotoAlerts(now);
+  eventStorageAlerts();
   failedLoginAlert(now);
   await storageAlert(now);
   await runRetention(now);

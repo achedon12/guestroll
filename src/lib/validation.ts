@@ -1,5 +1,5 @@
 import { parseEmail } from "@/lib/email";
-import { CAPTURE_MODES, LOCALES, type CaptureMode, type Locale } from "@/lib/constants";
+import { CAPTURE_MODES, LOCALES, MAX_STORAGE_MB, type CaptureMode, type Locale } from "@/lib/constants";
 import { parseChallenges } from "@/lib/challenges";
 import { FRAMES, type Frame } from "@/lib/effects";
 import { parseQrStyle } from "@/lib/qr/style";
@@ -22,6 +22,7 @@ export interface EventInput {
   askGuestName: boolean;
   requireGuestName: boolean;
   maxPhotosPerGuest: number;
+  maxStorageMb: number;
   defaultLocale: Locale | null;
   collectGuestEmails: boolean;
   notifyAdminSummary: boolean;
@@ -146,6 +147,13 @@ export function parseEventInput(body: unknown, partial: boolean): ValidationResu
     const n = src.maxPhotosPerGuest;
     if (typeof n === "number" && Number.isInteger(n) && n >= 0 && n <= 10_000) out.maxPhotosPerGuest = n;
     else errors.maxPhotosPerGuest = "Expected an integer between 0 and 10000";
+  }
+
+  if (has("maxStorageMb")) {
+    const n = src.maxStorageMb;
+    // 0 = no limit; at most 10 TB.
+    if (typeof n === "number" && Number.isInteger(n) && n >= 0 && n <= MAX_STORAGE_MB) out.maxStorageMb = n;
+    else errors.maxStorageMb = `Expected an integer between 0 and ${MAX_STORAGE_MB}`;
   }
 
   if (has("galleryLinkDays")) {

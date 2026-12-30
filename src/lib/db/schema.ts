@@ -39,6 +39,11 @@ export const events = sqliteTable("events", {
   /** Drawn around every guest photo in the browser: `none`, `print` (instant-print border), `border` (event color), `stamp` (the logo in a corner). */
   frame: text("frame", { enum: ["none", "print", "border", "stamp"] }).notNull().default("none"),
   maxPhotosPerGuest: integer("max_photos_per_guest").notNull().default(0),
+  /**
+   * Most the guests may send to this event, photos, videos and voice notes together,
+   * in MB (1024 × 1024 bytes, as the admin shows sizes); 0 for no limit. See lib/eventStorage.ts.
+   */
+  maxStorageMb: integer("max_storage_mb").notNull().default(0),
   /** Language guests see unless they pick one; null follows each guest's browser. */
   defaultLocale: text("default_locale", { enum: ["en", "fr", "it", "es", "de", "pt", "nl", "zh-TW"] }),
   /** JSON, read through `parseQrStyle`: null means the default style. */

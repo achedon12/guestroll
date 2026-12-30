@@ -12,3 +12,6 @@ export const SELECT_MAX = 5000;
 
 /** The photo filter's `?spot=` value for photos sent from no place (the main code, a deleted place). */
 export const NO_SPOT = "none";
+
+/** An event's storage limit, in MB (see lib/eventStorage.ts): 10 TB at most. */
+export const MAX_STORAGE_MB = 10_000_000;

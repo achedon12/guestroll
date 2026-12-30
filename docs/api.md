@@ -343,7 +343,8 @@ Event fields: `name`, `description`, `eventDate` (`YYYY-MM-DD`), `accentColor`
 `captureMode` (`camera`|`picker`|`both`), `askGuestName`, `requireGuestName`
 (off by default; applies while `askGuestName` is on: uploads and guestbook
 messages without a name are refused with `403 name_required`, the photo booth
-excepted), `maxPhotosPerGuest`,
+excepted), `maxPhotosPerGuest`, `maxStorageMb` (0–10,000,000, 0 for no limit: once the
+event stores that much, guest uploads and voice notes answer `403 event_full`),
 `defaultLocale` (`en`|`fr`|`it`|`es`|`de`|`pt`|`nl`|`zh-TW`|`null`), `collectGuestEmails`,
 `notifyAdminSummary`, `emailGuestsGallery`, `galleryLinkDays` (0–3650),
 `galleryLinkDownload`, `galleryMailIncludesPassword`, `galleryLinkFavorites`, `guestbookEnabled`, `guestbookVoice`, `guestbookInGallery`, `sharedAlbum` (`off`\|`during`\|`after`), `guestReactions` (on by default, applies while the album is shared), `guestCaptions` (on by default for new events), `guestDeletion` (on by default: guests delete the photos and videos they sent; off, `DELETE /api/e/:slug/photos/:id` answers `403 deletion_off`, guestbook messages stay theirs to delete), `challenges` (list of `{ id?, label }` or strings; ids are kept, new ones assigned), `wallStyle` (object, see `src/lib/wall.ts`), `frame` (`none`\|`print`\|`border`\|`stamp`), `captureFilters`, `allowVideos`, `liveCamera`, `qrStyle` (object, see

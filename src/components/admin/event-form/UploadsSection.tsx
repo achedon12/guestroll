@@ -3,7 +3,7 @@
 import { useT } from "@/components/I18nProvider";
 import { Field, Input, Select, Switch } from "@/components/ui";
 import { AutoModerationFields } from "./AutoModerationFields";
-import type { CaptureMode } from "@/lib/constants";
+import { MAX_STORAGE_MB, type CaptureMode } from "@/lib/constants";
 import { FormSection } from "./FormSection";
 import type { SectionProps } from "./state";
 
@@ -36,6 +36,11 @@ export function UploadsSection({ form, set, errors, videoMaxSeconds, nudityCheck
           )}
         </Field>
       </div>
+      <Field label={t("admin.form.maxStorage")} hint={t("admin.form.maxStorageHint")} error={errors.maxStorageMb}>
+        {(field) => (
+          <Input {...field} type="number" min={0} max={MAX_STORAGE_MB} step={100} inputMode="numeric" value={form.maxStorageMb} onChange={(e) => set("maxStorageMb", Number(e.target.value) || 0)} className="sm:max-w-xs" />
+        )}
+      </Field>
       <Switch
         label={t("admin.form.allowVideos")}
         hint={[t("admin.form.allowVideosHint"), videoMaxSeconds ? t("admin.form.allowVideosLimit", { n: videoMaxSeconds }) : ""].join(" ").trim()}

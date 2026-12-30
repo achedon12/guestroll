@@ -267,6 +267,19 @@ export function storageMail(c: Common & { url: string; percent: number; free: st
   });
 }
 
+/** To an event's hosts, at 80% of its storage limit and once it is reached (see lib/eventStorage.ts). */
+export function eventStorageMail(c: Common & { event: string; accent: string; url: string; percent: number; used: string; limit: string; full: boolean }): RenderedMail {
+  const m = mailMessages[c.locale];
+  const vars = { event: c.event, percent: c.percent, used: c.used, limit: c.limit };
+  return make(
+    m,
+    c,
+    fill(m.eventStorage.subject, vars),
+    { title: c.full ? m.eventStorage.titleFull : m.eventStorage.title, paragraphs: [fill(c.full ? m.eventStorage.bodyFull : m.eventStorage.body, vars)], cta: { label: m.eventStorage.cta, url: c.url } },
+    c.accent,
+  );
+}
+
 export function purgeMail(c: Common & { event: string; accent: string; url: string; date: string }): RenderedMail {
   const m = mailMessages[c.locale];
   return make(

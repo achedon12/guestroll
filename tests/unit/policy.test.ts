@@ -63,6 +63,19 @@ describe("uploadState", () => {
   it("enforces the per-guest quota, 0 meaning unlimited", () => {
     expect(uploadState(event({ maxPhotosPerGuest: 3 }), guest(), 3)).toEqual({ open: false, reason: "quota" });
     expect(uploadState(event({ maxPhotosPerGuest: 3 }), guest(), 2)).toEqual({ open: true });
+  });
+
+  it("stops uploads once the event's storage limit is reached", () => {
+    const mb = 1024 * 1024;
+    const now = Date.now();
+    expect(uploadState(event({ maxStorageMb: 10 }), guest(), 0, now, 10 * mb - 1)).toEqual({ open: true });
+    expect(uploadState(event({ maxStorageMb: 10 }), guest(), 0, now, 10 * mb)).toEqual({ open: false, reason: "full" });
+    // No limit: never full, whatever the event stores.
+    expect(uploadState(event({ maxStorageMb: 0 }), guest(), 0, now, 1e15)).toEqual({ open: true });
+    expect(uploadState(event(), guest(), 0, now, 1e15)).toEqual({ open: true });
+    // Closed uploads say so first; the limit comes before the guest's own quota.
+    expect(uploadState(event({ maxStorageMb: 10, uploadsOpen: false }), guest(), 0, now, 10 * mb)).toEqual({ open: false, reason: "closed" });
+    expect(uploadState(event({ maxStorageMb: 10, maxPhotosPerGuest: 1 }), guest(), 1, now, 10 * mb)).toEqual({ open: false, reason: "full" });
     expect(uploadState(event(), guest(), 10_000)).toEqual({ open: true });
   });
 });

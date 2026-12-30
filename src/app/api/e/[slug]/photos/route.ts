@@ -32,6 +32,7 @@ import {
   type MemoryHold,
 } from "@/lib/security/request";
 import { storageFull } from "@/lib/storage";
+import { eventUsedBytes } from "@/lib/eventStorage";
 import { getSpot, uploadSpotId } from "@/lib/spots";
 import { eventMomentRanges, momentCondition, takenFields } from "@/lib/eventMoments";
 import { boothDevice, isBooth } from "@/lib/booth";
@@ -104,10 +105,13 @@ export async function POST(
   try {
     // The photo booth takes the whole party's photos: no per-guest limit for it.
     const booth = isBooth(event, session);
+    // The hosts' storage limit holds for everyone sending from a phone, the booth included.
     const state = uploadState(
       event,
       viewer,
       booth ? 0 : countGuestPhotos(event.id, guestId),
+      Date.now(),
+      event.maxStorageMb > 0 ? eventUsedBytes(event.id) : 0,
     );
     if (!state.open) {
       return apiError(
@@ -115,7 +119,9 @@ export async function POST(
           ? "forbidden"
           : state.reason === "quota"
             ? "quota_reached"
-            : "uploads_closed",
+            : state.reason === "full"
+              ? "event_full"
+              : "uploads_closed",
       );
     }
     // The hosts want every photo signed: none without the name the guest gave

@@ -20,7 +20,7 @@ interface CaptureHostProps {
   spotId: string | null;
   /** Challenges this guest already answered, from their own photos. */
   doneChallenges: ReadonlySet<string>;
-  closedReason: "closed" | "quota" | null;
+  closedReason: "closed" | "full" | "quota" | null;
   remaining: number | null;
   sent: number;
   onUploaded: (photo: PhotoDto) => void;
@@ -91,7 +91,7 @@ export function CaptureHost({ event, spotId, doneChallenges, closedReason, remai
           <Capture event={event} onFiles={onFiles} disabled={disabled} remaining={left} />
         </div>
         {closedReason && (
-          <p className="mt-5 text-center text-[15px] font-medium text-pretty">{t(closedReason === "quota" ? "guest.quota" : "guest.closed")}</p>
+          <p className="mt-5 text-center text-[15px] font-medium text-pretty">{t(closedReason === "quota" ? "guest.quota" : closedReason === "full" ? "guest.full" : "guest.closed")}</p>
         )}
       </section>
       {event.captureFilters && !closedReason && <FilterPicker value={filter} onChange={setFilter} />}

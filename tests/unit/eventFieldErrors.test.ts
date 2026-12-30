@@ -43,7 +43,7 @@ const ALL_INVALID = {
   qrStyle: 3,
 };
 
-const base = { name: "Party", description: "", accessCode: "", removeCode: false, maxPhotosPerGuest: 0, galleryLinkDays: 30, challenges: [] };
+const base = { name: "Party", description: "", accessCode: "", removeCode: false, maxPhotosPerGuest: 0, maxStorageMb: 0, galleryLinkDays: 30, challenges: [] };
 
 describe("event field errors", () => {
   it("map every field the validation can refuse to a message of its own", () => {
@@ -74,6 +74,9 @@ describe("event field errors", () => {
     // Removing the code ignores what's typed.
     expect(checkEventForm({ ...base, accessCode: "12345", removeCode: true })).toEqual([]);
     expect(checkEventForm({ ...base, maxPhotosPerGuest: 1.5, galleryLinkDays: 4000 })).toEqual(["maxPhotosPerGuest", "galleryLinkDays"]);
+    expect(checkEventForm({ ...base, maxStorageMb: 2048 })).toEqual([]);
+    expect(checkEventForm({ ...base, maxStorageMb: -1 })).toEqual(["maxStorageMb"]);
+    expect(checkEventForm({ ...base, maxStorageMb: 10_000_001 })).toEqual(["maxStorageMb"]);
     expect(checkEventForm({ ...base, challenges: Array.from({ length: 31 }, (_, i) => ({ label: `c${i}` })) })).toEqual(["challenges"]);
     // Empty rows are dropped before sending, as the server does.
     expect(checkEventForm({ ...base, challenges: [{ label: " " }, { label: "Dance" }] })).toEqual([]);
@@ -88,6 +91,8 @@ describe("event field errors", () => {
       [{ name: "x" }, "name"],
       [{ name: "ok", accessCode: "12345" }, "accessCode"],
       [{ name: "ok", maxPhotosPerGuest: 1.5 }, "maxPhotosPerGuest"],
+      [{ name: "ok", maxStorageMb: 0.5 }, "maxStorageMb"],
+      [{ name: "ok", maxStorageMb: 10_000_001 }, "maxStorageMb"],
     ] as const) {
       const server = parseEventInput(input, true);
       expect(server.ok ? [] : Object.keys(server.errors)).toEqual([field]);

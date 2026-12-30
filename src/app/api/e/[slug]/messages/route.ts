@@ -28,6 +28,7 @@ import {
   type MemoryHold,
 } from "@/lib/security/request";
 import { storage, storageFull } from "@/lib/storage";
+import { eventStorageLimit, eventUsedBytes } from "@/lib/eventStorage";
 import { uploadSpotId } from "@/lib/spots";
 
 type Context = RouteContext<"/api/e/[slug]/messages">;
@@ -122,6 +123,9 @@ async function post(request: Request, { params }: Context, hold: MemoryHold) {
   if (text.length > MAX_MESSAGE_LENGTH)
     return apiError("bad_request", { text: "too_long" });
   if (!text && !audio) return apiError("bad_request", { text: "required" });
+  // The event's storage limit stops voice notes only: a written message stores next to nothing.
+  const storageLimit = eventStorageLimit(event);
+  if (audio && storageLimit !== null && eventUsedBytes(event.id) >= storageLimit) return apiError("event_full");
 
   let audioExt: string | null = null;
   if (audio) {

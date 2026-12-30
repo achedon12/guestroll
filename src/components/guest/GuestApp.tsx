@@ -30,7 +30,7 @@ interface GuestAppProps {
   guestName: string | null;
   initialPhotos: PhotoDto[];
   initialCursor: number | null;
-  closedReason: "closed" | "quota" | null;
+  closedReason: "closed" | "full" | "quota" | null;
   remaining: number | null;
   sentCount: number;
   contactEmail: string | null;

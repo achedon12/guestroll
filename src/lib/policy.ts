@@ -22,6 +22,8 @@ export interface PolicyEvent {
   uploadsOpen: boolean;
   uploadsCloseAt: number | null;
   maxPhotosPerGuest: number;
+  /** Most the guests may send, in MB; 0 or absent for no limit (see lib/eventStorage.ts). */
+  maxStorageMb?: number;
   /** Absent means `off`: callers that predate the shared album keep the private one. */
   sharedAlbum?: "off" | "during" | "after";
   endedAt?: number | null;
@@ -135,12 +137,20 @@ export function canEnterEvent(event: PolicyEvent, viewer: Viewer): boolean {
 /** Events without an access code are joined just by opening their page. */
 export const canJoinFreely = (event: PolicyEvent): boolean => event.accessCodeHash === null;
 
-export type UploadState = { open: true } | { open: false; reason: "closed" | "quota" | "locked" };
+export type UploadState = { open: true } | { open: false; reason: "closed" | "full" | "quota" | "locked" };
 
-export function uploadState(event: PolicyEvent, viewer: Viewer, uploadedByGuest: number, now = Date.now()): UploadState {
+/**
+ * `usedBytes`: what the event already stores (see lib/eventStorage.ts), checked
+ * against its storage limit. A file is refused once the limit is reached, so the
+ * last one accepted may take the event a little past it.
+ */
+export function uploadState(event: PolicyEvent, viewer: Viewer, uploadedByGuest: number, now = Date.now(), usedBytes = 0): UploadState {
   if (!canEnterEvent(event, viewer)) return { open: false, reason: "locked" };
   if (!event.uploadsOpen || (event.uploadsCloseAt !== null && now >= event.uploadsCloseAt)) {
     return { open: false, reason: "closed" };
+  }
+  if (event.maxStorageMb && event.maxStorageMb > 0 && usedBytes >= event.maxStorageMb * 1024 * 1024) {
+    return { open: false, reason: "full" };
   }
   if (event.maxPhotosPerGuest > 0 && uploadedByGuest >= event.maxPhotosPerGuest) {
     return { open: false, reason: "quota" };

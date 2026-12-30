@@ -587,6 +587,7 @@ caught: save before using it.
 | | Close uploads automatically at | For example the morning after. |
 | | Capture mode | Camera only (the default), library only, or both. |
 | | Photos per guest | 0 for no limit. Guests see a counter of photos left. |
+| | Storage limit (MB) | 0 for no limit. The most the event may store, photos, videos and voice notes together, as received (1,024 MB = 1 GB). Once reached, guests can't send anything more and their page says the album is full; written guestbook messages still go through. Your imports and photographer links count but are never stopped. The event's hosts get an alert at 80% and at 100% (the *storage* alert). Useful with an S3 bucket, which has no free-space check of its own. |
 | | Accept videos | Off by default. Guests can then film or pick short clips (60 seconds and 200 MB at most, see `MAX_VIDEO_SECONDS` and `MAX_VIDEO_MB`), which count toward their photo limit. Videos are kept as filmed: each one weighs as much as dozens of photos. With moderation on, watch each pending video (▶ on its tile) before approving it: approving a selection skips the ones you haven't watched. |
 | | Open the camera on arrival | Off by default. See [Camera on arrival](#camera-on-arrival) below. Not shown in library-only mode. |
 | | Moderation | Publish immediately and hide later, or approve each photo first. |
@@ -851,7 +852,9 @@ ends their access at once. The last owner can't be demoted or deleted.
   go, and a **Send a test email** button that shows the server's answer.
 - **Alerts**, each switchable: photos waiting for approval (at most every 30
   minutes, only when the count grows), an event's end summary, 10+ wrong admin
-  passwords within 15 minutes (at most hourly), disk 90% full (at most daily).
+  passwords within 15 minutes (at most hourly), disk 90% full (at most daily),
+  and an event at 80% then 100% of its storage limit (once per level, to that
+  event's hosts).
 - **Recent emails** with their state. Failed ones can be retried. Guests'
   emails (the gallery link, the souvenir album) show `•••` instead of the
   address.

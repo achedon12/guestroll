@@ -122,6 +122,14 @@ const en = {
     body: "The disk holding the photos is {percent}% full ({free} left). New uploads will fail once it's full: free some space or download and delete past events.",
     cta: "Open the admin",
   },
+  eventStorage: {
+    subject: "{event}: {percent}% of its storage limit used",
+    title: "The album is nearly full.",
+    titleFull: "The album is full.",
+    body: "{event} stores {used} of its {limit} limit. Guests can't send anything once it's reached: raise the limit in the event's settings if you expect more.",
+    bodyFull: "{event} has reached its {limit} limit: guests can no longer send photos, videos or voice notes. Raise the limit in the event's settings to let them again.",
+    cta: "Open the event",
+  },
 };
 
 export type MailMessages = typeof en;
@@ -245,6 +253,14 @@ const fr: Strings<MailMessages> = {
     body: "Le disque qui contient les photos est plein à {percent} % (il reste {free}). Les envois échoueront une fois plein : libérez de la place ou téléchargez puis supprimez d'anciens évènements.",
     cta: "Ouvrir l'admin",
   },
+  eventStorage: {
+    subject: "{event} : {percent} % de la limite de stockage utilisés",
+    title: "L'album est presque plein.",
+    titleFull: "L'album est plein.",
+    body: "{event} occupe {used} sur sa limite de {limit}. Les invités ne pourront plus rien envoyer une fois la limite atteinte : augmentez-la dans les réglages de l'évènement si vous en attendez davantage.",
+    bodyFull: "{event} a atteint sa limite de {limit} : les invités ne peuvent plus envoyer de photos, de vidéos ni de messages vocaux. Augmentez la limite dans les réglages de l'évènement pour les y autoriser à nouveau.",
+    cta: "Ouvrir l'évènement",
+  },
 };
 
 const it: Strings<MailMessages> = {
@@ -364,6 +380,14 @@ const it: Strings<MailMessages> = {
     title: "Lo spazio sta finendo.",
     body: "Il disco con le foto è pieno al {percent}% (restano {free}). I caricamenti falliranno quando sarà pieno: libera spazio o scarica ed elimina eventi passati.",
     cta: "Apri l'admin",
+  },
+  eventStorage: {
+    subject: "{event}: usato il {percent}% del limite di spazio",
+    title: "L'album è quasi pieno.",
+    titleFull: "L'album è pieno.",
+    body: "{event} occupa {used} sul limite di {limit}. Una volta raggiunto, gli ospiti non potranno più inviare nulla: aumenta il limite nelle impostazioni dell'evento se ne aspetti di più.",
+    bodyFull: "{event} ha raggiunto il limite di {limit}: gli ospiti non possono più inviare foto, video o messaggi vocali. Aumenta il limite nelle impostazioni dell'evento per permetterlo di nuovo.",
+    cta: "Apri l'evento",
   },
 };
 
@@ -485,6 +509,14 @@ const es: Strings<MailMessages> = {
     body: "El disco con las fotos está al {percent} % (quedan {free}). Los envíos fallarán cuando esté lleno: libera espacio o descarga y elimina eventos pasados.",
     cta: "Abrir el admin",
   },
+  eventStorage: {
+    subject: "{event}: {percent} % del límite de almacenamiento usado",
+    title: "El álbum está casi lleno.",
+    titleFull: "El álbum está lleno.",
+    body: "{event} ocupa {used} de su límite de {limit}. Cuando se alcance, los invitados no podrán enviar nada más: aumenta el límite en los ajustes del evento si esperas más.",
+    bodyFull: "{event} ha alcanzado su límite de {limit}: los invitados ya no pueden enviar fotos, vídeos ni notas de voz. Aumenta el límite en los ajustes del evento para permitirlo de nuevo.",
+    cta: "Abrir el evento",
+  },
 };
 
 const de: Strings<MailMessages> = {
@@ -604,6 +636,14 @@ const de: Strings<MailMessages> = {
     title: "Der Speicherplatz wird knapp.",
     body: "Der Datenträger mit den Fotos ist zu {percent} % voll ({free} frei). Neue Uploads schlagen fehl, sobald er voll ist: Schaffe Platz oder lade vergangene Veranstaltungen herunter und lösche sie.",
     cta: "Verwaltung öffnen",
+  },
+  eventStorage: {
+    subject: "{event}: {percent} % des Speicherlimits belegt",
+    title: "Das Album ist fast voll.",
+    titleFull: "Das Album ist voll.",
+    body: "{event} belegt {used} von {limit}. Sobald das Limit erreicht ist, können Gäste nichts mehr senden: Erhöhe es in den Einstellungen der Veranstaltung, wenn du mehr erwartest.",
+    bodyFull: "{event} hat sein Limit von {limit} erreicht: Gäste können keine Fotos, Videos oder Sprachnachrichten mehr senden. Erhöhe das Limit in den Einstellungen der Veranstaltung, um es wieder zu erlauben.",
+    cta: "Veranstaltung öffnen",
   },
 };
 
@@ -725,6 +765,14 @@ const pt: Strings<MailMessages> = {
     body: "O disco onde ficam as fotos está {percent}% cheio (restam {free}). Os novos envios vão falhar quando ele encher: libere espaço ou baixe e apague eventos antigos.",
     cta: "Abrir o admin",
   },
+  eventStorage: {
+    subject: "{event}: {percent}% do limite de armazenamento usado",
+    title: "O álbum está quase cheio.",
+    titleFull: "O álbum está cheio.",
+    body: "{event} ocupa {used} do limite de {limit}. Quando ele for atingido, os convidados não poderão enviar mais nada: aumente o limite nas configurações do evento se espera mais.",
+    bodyFull: "{event} atingiu o limite de {limit}: os convidados não podem mais enviar fotos, vídeos nem mensagens de voz. Aumente o limite nas configurações do evento para permitir de novo.",
+    cta: "Abrir o evento",
+  },
 };
 
 const nl: Strings<MailMessages> = {
@@ -845,6 +893,14 @@ const nl: Strings<MailMessages> = {
     body: "De schijf met de foto's is voor {percent}% vol ({free} vrij). Nieuwe uploads mislukken zodra hij vol is: maak ruimte vrij of download en verwijder oude evenementen.",
     cta: "Naar het beheer",
   },
+  eventStorage: {
+    subject: "{event}: {percent}% van de opslaglimiet gebruikt",
+    title: "Het album is bijna vol.",
+    titleFull: "Het album is vol.",
+    body: "{event} gebruikt {used} van de limiet van {limit}. Zodra die bereikt is, kunnen gasten niets meer sturen: verhoog de limiet in de instellingen van het evenement als je meer verwacht.",
+    bodyFull: "{event} heeft de limiet van {limit} bereikt: gasten kunnen geen foto's, video's of spraakberichten meer sturen. Verhoog de limiet in de instellingen van het evenement om het weer toe te staan.",
+    cta: "Evenement openen",
+  },
 };
 
 const zhTW: Strings<MailMessages> = {
@@ -964,6 +1020,14 @@ const zhTW: Strings<MailMessages> = {
     title: "儲存空間即將用盡。",
     body: "存放照片的磁碟已使用 {percent}%（剩餘 {free}）。磁碟滿了之後，新的上傳會失敗：請釋放一些空間，或下載並刪除過去的活動。",
     cta: "開啟管理後台",
+  },
+  eventStorage: {
+    subject: "{event}：已使用 {percent}% 的儲存上限",
+    title: "相簿快滿了。",
+    titleFull: "相簿已滿。",
+    body: "{event} 已使用 {used}，上限為 {limit}。達到上限後，賓客將無法再傳送任何內容：若預期還會有更多，請在活動設定中提高上限。",
+    bodyFull: "{event} 已達 {limit} 的上限：賓客無法再傳送照片、影片或語音留言。請在活動設定中提高上限，讓他們能再次傳送。",
+    cta: "開啟活動",
   },
 };
 
