@@ -13,6 +13,13 @@ always run on their own at startup; take a backup first all the same
 
 ### Added
 
+- **An event without internet**: a new guide for venues with no internet or a
+  Wi-Fi that can't take the crowd. Guestroll on a Raspberry Pi or a mini PC
+  with a travel router, the address in the QR codes, plain HTTP or HTTPS with
+  a certificate obtained in advance, what to tell guests whose phones switch
+  to mobile data, backups to a USB disk, and bringing the photos home
+  afterwards ([#141](https://github.com/achedon12/guestroll/issues/141)).
+
 - **Apache and Cloudflare Tunnel** in the deployment docs, next to Caddy,
   Traefik and nginx: a ready `VirtualHost` and a Compose file with
   `cloudflared`, with what matters for Guestroll (the forwarded scheme, the

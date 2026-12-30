@@ -144,7 +144,9 @@ Open `http://localhost:3000/admin`, sign in with that email and password, create
 > nginx, Apache and Cloudflare Tunnel.
 
 On a NAS, ready files install it on [CasaOS / ZimaOS](docs/deployment.md#casaos-and-zimaos),
-[TrueNAS SCALE](docs/deployment.md#truenas-scale) and [Unraid](docs/deployment.md#unraid).
+[TrueNAS SCALE](docs/deployment.md#truenas-scale) and [Unraid](docs/deployment.md#unraid). For a venue with no
+internet, run it on a Raspberry Pi or a mini PC on a Wi-Fi of your own:
+[An event without internet](docs/offline-event.md).
 
 ### With Docker Compose
 
@@ -194,6 +196,7 @@ The image is on GHCR (`ghcr.io/achedon12/guestroll`) and Docker Hub
 | [Parties and events](docs/event-photo-sharing.md) | Birthdays, company parties, conferences, reunions |
 | [Getting started](docs/getting-started.md) | Install, first event, the day of the event |
 | [Deployment](docs/deployment.md) | Docker, Compose, reverse proxies, HTTPS, backups, upgrades |
+| [An event without internet](docs/offline-event.md) | A Raspberry Pi and a Wi-Fi of your own at the venue |
 | [Configuration](docs/configuration.md) | Every environment variable |
 | [Stability promise](docs/stability.md) | What stays compatible from one version to the next |
 | [Admin guide](docs/admin-guide.md) | Events, moderation, sharing, live wall, stats |

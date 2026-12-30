@@ -7,6 +7,9 @@
 - Disk space for the photos: about 3 MB per photo (original plus two previews)
 - A domain name with HTTPS (required by phone cameras)
 
+At a venue with no internet, Guestroll can run on a Raspberry Pi or a mini PC
+on a Wi-Fi of your own: see [An event without internet](offline-event.md).
+
 Images are published for `linux/amd64` and `linux/arm64` on
 [GHCR](https://github.com/achedon12/guestroll/pkgs/container/guestroll) (`ghcr.io/achedon12/guestroll`)
 and [Docker Hub](https://hub.docker.com/r/achedon12/guestroll) (`achedon12/guestroll`), with the same tags.

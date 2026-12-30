@@ -24,6 +24,7 @@ PAGES = {
     'photo-library.md': ('Photo-library-sync', 'Photo library sync'),
     'customization.md': ('Customization', 'Customization'),
     'deployment.md': ('Deployment', 'Deployment'),
+    'offline-event.md': ('An-event-without-internet', 'An event without internet'),
     'configuration.md': ('Configuration', 'Configuration'),
     'security.md': ('Security', 'Security'),
     'stability.md': ('Stability-promise', 'Stability promise'),
@@ -32,7 +33,7 @@ PAGES = {
     'development.md': ('Development', 'Development'),
     'design-prompt.md': ('Design-prompt', 'Design notes'),
 }
-GUIDE = ['getting-started.md', 'admin-guide.md', 'photo-library.md', 'customization.md', 'deployment.md', 'configuration.md', 'security.md', 'stability.md']
+GUIDE = ['getting-started.md', 'admin-guide.md', 'photo-library.md', 'customization.md', 'deployment.md', 'offline-event.md', 'configuration.md', 'security.md', 'stability.md']
 REFERENCE = ['api.md', 'architecture.md', 'development.md', 'design-prompt.md']
 
 LINK = re.compile(r'\]\(([^)\s]+)\)')
@@ -140,7 +141,7 @@ def containers(markdown: str) -> str:
 
 def home(version: Version) -> str:
     def items(files):
-        return '\n'.join(f'- **[{PAGES[f][1]}]({PAGES[f][0]})**' for f in files)
+        return '\n'.join(f'- **[{PAGES[f][1]}]({PAGES[f][0]})**' for f in files if f in version.files)
 
     return f"""<p align="center">
   <img src="{REPO}/raw/develop/docs/assets/social.png" alt="Guestroll: every guest's photos, in one place" width="100%">
@@ -193,9 +194,10 @@ All the changes, version by version: [changelog]({REPO}/blob/develop/CHANGELOG.m
 """
 
 
-def sidebar() -> str:
+def sidebar(version: Version) -> str:
+    """The latest release's pages: one added on develop since has no wiki page yet."""
     def items(files):
-        return '\n'.join(f'- [{PAGES[f][1]}]({PAGES[f][0]})' for f in files)
+        return '\n'.join(f'- [{PAGES[f][1]}]({PAGES[f][0]})' for f in files if f in version.files)
 
     return f"""**[Home](Home)**
 
@@ -237,7 +239,7 @@ def main() -> None:
 
     (wiki / 'Home.md').write_text(home(versions[0]))
     (wiki / 'Versions.md').write_text(versions_page(versions))
-    (wiki / '_Sidebar.md').write_text(sidebar())
+    (wiki / '_Sidebar.md').write_text(sidebar(versions[0]))
     (wiki / '_Footer.md').write_text(FOOTER)
 
     for stale in wiki.glob('*.md'):
