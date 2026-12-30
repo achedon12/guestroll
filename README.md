@@ -140,8 +140,8 @@ Open `http://localhost:3000/admin`, sign in with that email and password, create
 > [!IMPORTANT]
 > Phone browsers only open the camera on **HTTPS** pages. Put Guestroll behind a
 > reverse proxy with a certificate before the event. The
-> [deployment guide](docs/deployment.md) has copy-paste setups for Caddy, Traefik
-> and nginx.
+> [deployment guide](docs/deployment.md) has copy-paste setups for Caddy, Traefik,
+> nginx, Apache and Cloudflare Tunnel.
 
 On a NAS, ready files install it on [CasaOS / ZimaOS](docs/deployment.md#casaos-and-zimaos),
 [TrueNAS SCALE](docs/deployment.md#truenas-scale) and [Unraid](docs/deployment.md#unraid).

@@ -119,7 +119,7 @@ over plain `http://<nas>:port`, which a browser would otherwise refuse.
 Guests can already upload from their gallery that way, but phone cameras only
 open on HTTPS pages, and a NAS's own certificate isn't used by apps. Put
 Guestroll behind a reverse proxy app (Nginx Proxy Manager, Caddy, Traefik) or a
-tunnel (Cloudflare Tunnel, Tailscale Funnel) with a certificate, then set:
+tunnel ([Cloudflare Tunnel](#cloudflare-tunnel), Tailscale Funnel) with a certificate, then set:
 
 ```yaml
 PUBLIC_URL: https://photos.example.com # the address in the QR codes
@@ -201,6 +201,103 @@ a `504`: the phone then sends the photo again. The defaults stay far below it;
 if you raise `IMAGE_QUEUE_WAITING`, keep the wait estimated in the
 [configuration](configuration.md) well under it, or raise
 `proxy_read_timeout` too. Traefik and Caddy set no such timeout by default.
+
+### Apache
+
+Apache httpd 2.4 with `mod_proxy_http`, `mod_headers` and `mod_ssl`
+(`a2enmod proxy proxy_http headers ssl` on Debian and Ubuntu):
+
+```apache
+<VirtualHost *:443>
+    ServerName photos.example.com
+    SSLEngine on
+    # SSLCertificateFile / SSLCertificateKeyFile …
+
+    # In bytes, above MAX_UPLOAD_MB and MAX_VIDEO_MB: 210 MB here.
+    LimitRequestBody 220200960
+
+    ProxyPreserveHost On
+    # Apache adds X-Forwarded-For and X-Forwarded-Host itself, not the scheme.
+    RequestHeader set X-Forwarded-Proto "https"
+    # ttl: drop idle connections to Guestroll before its 130 s keep-alive does.
+    ProxyPass        / http://127.0.0.1:3000/ ttl=120
+    ProxyPassReverse / http://127.0.0.1:3000/
+</VirtualHost>
+```
+
+- **`X-Forwarded-Proto`**: Apache doesn't send it on its own, unlike nginx's
+  config above. Guestroll reads the scheme from it when `PUBLIC_URL` isn't
+  set; with `ProxyPreserveHost On`, it also sees the real host name.
+- **`LimitRequestBody`**: 1 GB by default since Apache 2.4.54, unlimited
+  before. Set it above `MAX_UPLOAD_MB` (25 MB) and `MAX_VIDEO_MB` (200 MB), or
+  to `0` (no limit) inside a `<Location /api/admin/backup/restore>` to restore
+  a backup larger than that through Apache.
+- **Timeouts**: `ProxyTimeout` defaults to `Timeout`, 60 seconds: how long
+  Apache waits for Guestroll's answer once the photo is sent, the same role as
+  nginx's `proxy_read_timeout`. Past it the phone gets an error and sends the
+  photo again. The defaults stay far below it; if you raise
+  `IMAGE_QUEUE_WAITING`, raise `ProxyTimeout` with it. It counts the wait
+  between two reads, not the whole upload, so a long video goes through.
+  `mod_reqtimeout`'s default (20 seconds, then at least 500 bytes a second)
+  suits phones on a weak connection: don't tighten it.
+- **ZIP downloads** stream through `mod_proxy_http` as they come. Don't add
+  `application/zip` to `mod_deflate`: it would compress an archive of JPEGs
+  for nothing.
+
+### Cloudflare Tunnel
+
+For a server at home with no port open: `cloudflared` runs next to Guestroll,
+opens an outgoing connection to Cloudflare, and Cloudflare serves
+`https://photos.example.com` with its own certificate.
+
+1. In the Cloudflare dashboard (**Zero Trust → Networks → Tunnels**), create a
+   tunnel of type *Cloudflared* and copy its token.
+2. Add a public hostname to it: `photos.example.com`, service type `HTTP`,
+   URL `guestroll:3000` (the Compose service name below).
+3. Start both:
+
+```yaml
+services:
+  guestroll:
+    image: ghcr.io/achedon12/guestroll:1
+    restart: unless-stopped
+    # no ports: only cloudflared reaches it, on the Compose network
+    environment:
+      PUBLIC_URL: https://photos.example.com
+      ADMIN_EMAIL: you@example.com
+      ADMIN_PASSWORD: ${GUESTROLL_ADMIN_PASSWORD}
+      TRUST_PROXY: "true"
+      MAX_VIDEO_MB: "95" # Cloudflare's free plan refuses requests over 100 MB
+    volumes:
+      - ./data:/data
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN}
+    depends_on:
+      - guestroll
+```
+
+- **`TRUST_PROXY=true`**: Cloudflare passes the guest's address in
+  `X-Forwarded-For` (last in the list, the entry Guestroll reads), keeps the
+  host name and sends `X-Forwarded-Proto: https`.
+- **Upload size**: Cloudflare refuses any request over 100 MB on the Free and
+  Pro plans (200 MB on Business), with a `413`, whatever Guestroll accepts.
+  Photos are far below it, but `MAX_VIDEO_MB` is 200 by default: set it to
+  `95` (a video is sent with its poster frame, a few hundred KB) so a guest is
+  told the video is too long instead of seeing it fail. Restores go through the
+  same limit: restore a larger backup from the server's local address
+  (`http://<server>:3000` with a published port, and `SECURE_COOKIES=false`
+  for that time) rather than through the tunnel.
+- **Timeouts**: Cloudflare waits 100 seconds for an answer (then `524`), more
+  than the defaults need; keep the wait for `IMAGE_QUEUE_WAITING` under it.
+- **Caching**: photos are served `private`, which Cloudflare doesn't cache.
+  Don't add a *Cache Everything* rule, and leave Rocket Loader off: it rewrites
+  the page's scripts, which Guestroll's Content-Security-Policy then blocks.
+- **ZIP downloads** stream through the tunnel like any other answer.
 
 ## Without Docker
 

@@ -36,7 +36,7 @@ photos.example.com {
 ```
 
 Then set `TRUST_PROXY=true` so rate limits see the real client IP.
-[Deployment](deployment.md#https-and-reverse-proxies) also covers Traefik and nginx.
+[Deployment](deployment.md#https-and-reverse-proxies) also covers Traefik, nginx, Apache and Cloudflare Tunnel.
 
 ## 3. Create an event
 

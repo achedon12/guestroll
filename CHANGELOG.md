@@ -13,6 +13,13 @@ always run on their own at startup; take a backup first all the same
 
 ### Added
 
+- **Apache and Cloudflare Tunnel** in the deployment docs, next to Caddy,
+  Traefik and nginx: a ready `VirtualHost` and a Compose file with
+  `cloudflared`, with what matters for Guestroll (the forwarded scheme, the
+  body limit, timeouts, ZIP downloads, and Cloudflare's 100 MB limit on
+  requests against `MAX_VIDEO_MB`)
+  ([#82](https://github.com/achedon12/guestroll/issues/82)).
+
 - **Storage limit per event**: an optional maximum size for what guests send
   to an event, photos, videos and voice notes together, empty by default.
   Once it is reached, guests are told the album is full and nothing more is
