@@ -28,6 +28,8 @@ import {
   type MemoryHold,
 } from "@/lib/security/request";
 import { storage, storageFull } from "@/lib/storage";
+import { eventStorageLimit, eventUsedBytes } from "@/lib/eventStorage";
+import { claimStorage } from "@/lib/storageReservations";
 import { uploadSpotId } from "@/lib/spots";
 
 type Context = RouteContext<"/api/e/[slug]/messages">;
@@ -135,6 +137,28 @@ async function post(request: Request, { params }: Context, hold: MemoryHold) {
     }
   }
 
+  // The event's storage limit stops voice notes only: a written message stores
+  // next to nothing. Checked with the note's size just before writing it (see lib/storageReservations.ts).
+  const claim = audio ? claimStorage(event.id, eventStorageLimit(event), event.maxStorageMb > 0 ? eventUsedBytes(event.id) : 0, audio.length) : null;
+  if (claim === "full") return apiError("event_full");
+  try {
+    return await save(request, event, session, guestId, viewer, text, audio, audioExt, seconds);
+  } finally {
+    claim?.release();
+  }
+}
+
+async function save(
+  request: Request,
+  event: NonNullable<ReturnType<typeof getEventBySlug>>,
+  session: Awaited<ReturnType<typeof getGuestSession>>,
+  guestId: string,
+  viewer: Awaited<ReturnType<typeof getViewer>> & { guestId: string },
+  text: string,
+  audio: Buffer | null,
+  audioExt: string | null,
+  seconds: number | null,
+) {
   const id = newId();
   const draft = { id, eventId: event.id, audioExt };
   if (audio && audioExt)

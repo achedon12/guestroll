@@ -1,0 +1,1 @@
+ALTER TABLE `events` ADD `max_storage_mb` integer DEFAULT 0 NOT NULL;

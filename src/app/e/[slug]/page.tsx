@@ -26,6 +26,7 @@ import { SLUG_PATTERN } from "@/lib/security/ids";
 import { currentSpot } from "@/lib/spots";
 import { pageLook } from "@/lib/guestPage/look";
 import { readGuestPage } from "@/lib/guestPage/style";
+import { eventUsedBytes } from "@/lib/eventStorage";
 import { withButtonText } from "@/lib/guestPage/messages";
 
 export const dynamic = "force-dynamic";
@@ -70,7 +71,7 @@ export default async function GuestPage({ params, searchParams }: Props) {
     // testing it: their own photos only, never the whole album.
     const asGuest = { ...viewer, admin: undefined, booth };
     const uploaded = viewer.guestId ? countGuestPhotos(event.id, viewer.guestId) : 0;
-    const state = uploadState(event, viewer, uploaded);
+    const state = uploadState(event, viewer, uploaded, undefined, event.maxStorageMb > 0 ? eventUsedBytes(event.id) : 0);
     const rows = listPhotos(event, asGuest, { limit: 48 });
     body = (
       <GuestApp

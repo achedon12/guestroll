@@ -13,6 +13,13 @@ always run on their own at startup; take a backup first all the same
 
 ### Added
 
+- **Storage limit per event**: an optional maximum size for what guests send
+  to an event, photos, videos and voice notes together, empty by default.
+  Once it is reached, guests are told the album is full and nothing more is
+  accepted from them; the event's hosts get an alert at 80% and at 100%.
+  Meant for S3 buckets, which have no free-space check
+  ([#147](https://github.com/achedon12/guestroll/issues/147)).
+
 - **Feedback after an event**: once an event is over, the support card on its
   sharing tab first asks how it went, with a link to the project's feedback
   discussion on GitHub. A plain link: nothing is sent from the instance

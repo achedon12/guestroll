@@ -712,6 +712,14 @@ deleted by a check: **Keep the best** hides the other photos of a group.
   a burst of fast ones is asked to retry); by default at most 3 images decoded
   at once with 12 waiting (`IMAGE_QUEUE_CONCURRENCY`, at most 8, and
   `IMAGE_QUEUE_WAITING`, at most 100); and a refusal once the disk has less than 512 MB free.
+  A bucket (`STORAGE_DRIVER=s3`) reports no free space, so nothing stops it
+  filling up: set a **storage limit** on the event (photos, videos and voice
+  notes together), and uploads are refused with `403 event_full` once the
+  event stores that much. Each file is checked again once it has fully
+  arrived, with its real size, just before it is written, counting the files
+  other guests are writing at that moment: guests sending together can't all
+  slip past the limit, and a slow upload holds no room while it trickles in.
+  At most one file takes the event over its limit.
   Guests' phones retry a busy server on their own.
 - **Videos** (only for events that accept them) are not re-encoded: the server
   has no decoder, and a video keeps its metadata, the phone's location

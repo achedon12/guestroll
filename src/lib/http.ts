@@ -24,6 +24,7 @@ export type ErrorCode =
   | "name_required"
   | "invalid_code"
   | "storage_full"
+  | "event_full"
   | "reactions_off"
   | "captions_off"
   | "caption_locked"
@@ -55,6 +56,8 @@ const STATUS: Record<ErrorCode, number> = {
   name_required: 403,
   invalid_code: 401,
   storage_full: 507,
+  // The hosts' own limit for this event (see lib/eventStorage.ts): a rule, not a failure.
+  event_full: 403,
   reactions_off: 403,
   captions_off: 403,
   caption_locked: 403,

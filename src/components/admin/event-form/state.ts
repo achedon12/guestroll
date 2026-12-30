@@ -19,6 +19,7 @@ export interface EventFormState {
   askGuestName: boolean;
   requireGuestName: boolean;
   maxPhotosPerGuest: number;
+  maxStorageMb: number;
   defaultLocale: Locale | "";
   collectGuestEmails: boolean;
   notifyAdminSummary: boolean;
@@ -75,6 +76,7 @@ export function initialState(event?: AdminEvent): EventFormState {
     askGuestName: event?.askGuestName ?? true,
     requireGuestName: event?.requireGuestName ?? false,
     maxPhotosPerGuest: event?.maxPhotosPerGuest ?? 0,
+    maxStorageMb: event?.maxStorageMb ?? 0,
     defaultLocale: event?.defaultLocale ?? "",
     collectGuestEmails: event?.collectGuestEmails ?? false,
     notifyAdminSummary: event?.notifyAdminSummary ?? true,

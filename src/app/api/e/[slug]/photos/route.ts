@@ -32,6 +32,8 @@ import {
   type MemoryHold,
 } from "@/lib/security/request";
 import { storageFull } from "@/lib/storage";
+import { eventStorageLimit, eventUsedBytes } from "@/lib/eventStorage";
+import { claimStorage } from "@/lib/storageReservations";
 import { getSpot, uploadSpotId } from "@/lib/spots";
 import { eventMomentRanges, momentCondition, takenFields } from "@/lib/eventMoments";
 import { boothDevice, isBooth } from "@/lib/booth";
@@ -104,10 +106,14 @@ export async function POST(
   try {
     // The photo booth takes the whole party's photos: no per-guest limit for it.
     const booth = isBooth(event, session);
+    // The hosts' storage limit holds for everyone sending from a phone, the booth included.
+    const usedBytes = event.maxStorageMb > 0 ? eventUsedBytes(event.id) : 0;
     const state = uploadState(
       event,
       viewer,
       booth ? 0 : countGuestPhotos(event.id, guestId),
+      Date.now(),
+      usedBytes,
     );
     if (!state.open) {
       return apiError(
@@ -115,7 +121,9 @@ export async function POST(
           ? "forbidden"
           : state.reason === "quota"
             ? "quota_reached"
-            : "uploads_closed",
+            : state.reason === "full"
+              ? "event_full"
+              : "uploads_closed",
       );
     }
     // The hosts want every photo signed: none without the name the guest gave
@@ -133,30 +141,42 @@ export async function POST(
     }
     if (await storageFull()) return apiError("storage_full");
 
-    if (isVideoUpload(request)) {
-      if (!event.allowVideos || booth) return apiError("videos_off");
-      const slot = videoSlot();
-      if (!slot) return rateLimited(5_000);
-      // Each video being received may still write up to the limit: count all of them.
-      if (await storageFull(config.maxVideoBytes * videosReceiving())) {
-        slot.release();
-        return apiError("storage_full");
-      }
-      try {
-        return await receiveVideo(request, event, guestId, session, viewer, uploadKey);
-      } finally {
-        slot.release();
-      }
-    }
-
-    const hold = uploadMemory.hold();
-    try {
-      return await receive(request, event, guestId, session, viewer, hold, uploadKey);
-    } finally {
-      hold.release();
-    }
+    return await accept(request, event, guestId, session, viewer, booth, uploadKey);
   } finally {
     uploadLocks.delete(guestId);
+  }
+}
+
+async function accept(
+  request: Request,
+  event: EventRow,
+  guestId: string,
+  session: Awaited<ReturnType<typeof getGuestSession>>,
+  viewer: Viewer,
+  booth: boolean,
+  uploadKey: string | null,
+) {
+  if (isVideoUpload(request)) {
+    if (!event.allowVideos || booth) return apiError("videos_off");
+    const slot = videoSlot();
+    if (!slot) return rateLimited(5_000);
+    // Each video being received may still write up to the limit: count all of them.
+    if (await storageFull(config.maxVideoBytes * videosReceiving())) {
+      slot.release();
+      return apiError("storage_full");
+    }
+    try {
+      return await receiveVideo(request, event, guestId, session, viewer, uploadKey);
+    } finally {
+      slot.release();
+    }
+  }
+
+  const hold = uploadMemory.hold();
+  try {
+    return await receive(request, event, guestId, session, viewer, hold, uploadKey);
+  } finally {
+    hold.release();
   }
 }
 
@@ -274,31 +294,38 @@ async function receiveVideo(
     const url = new URL(request.url);
     const picked = url.searchParams.get("challenge");
     const challengeId = readChallenges(event.challenges).some((c) => c.id === picked) ? picked : null;
-    const id = newId();
-    await writeVideoFiles(event.id, id, video.mediaType, poster.files, upload.path);
-    let inserted;
+    // Checked again with the video's real size, before writing it (see lib/storageReservations.ts).
+    const claim = claimStorage(event.id, eventStorageLimit(event), event.maxStorageMb > 0 ? eventUsedBytes(event.id) : 0, upload.bytes);
+    if (claim === "full") return apiError("event_full");
     try {
-      inserted = insertPhotoOnce({
-        id,
-        eventId: event.id,
-        guestId,
-        guestName: event.askGuestName ? (session.name ?? null) : null,
-        width: poster.width,
-        height: poster.height,
-        bytes: upload.bytes,
-        mediaType: video.mediaType,
-        durationMs: video.durationMs,
-        status: event.moderation === "pre" ? "pending" : "visible",
-        challengeId,
-        spotId: uploadSpotId(event, url.searchParams.get("at"), session),
-        uploadKey,
-        ...captionFields(event, session, caption.caption),
-      });
-    } catch (error) {
-      await deletePhotoFiles(event.id, id);
-      throw error;
+      const id = newId();
+      await writeVideoFiles(event.id, id, video.mediaType, poster.files, upload.path);
+      let inserted;
+      try {
+        inserted = insertPhotoOnce({
+          id,
+          eventId: event.id,
+          guestId,
+          guestName: event.askGuestName ? (session.name ?? null) : null,
+          width: poster.width,
+          height: poster.height,
+          bytes: upload.bytes,
+          mediaType: video.mediaType,
+          durationMs: video.durationMs,
+          status: event.moderation === "pre" ? "pending" : "visible",
+          challengeId,
+          spotId: uploadSpotId(event, url.searchParams.get("at"), session),
+          uploadKey,
+          ...captionFields(event, session, caption.caption),
+        });
+      } catch (error) {
+        await deletePhotoFiles(event.id, id);
+        throw error;
+      }
+      return await created(inserted, id, event, guestId, viewer);
+    } finally {
+      claim?.release();
     }
-    return await created(inserted, id, event, guestId, viewer);
   } finally {
     await fsp.rm(upload.path, { force: true });
   }
@@ -316,37 +343,44 @@ async function store(
   caption: string | null,
   taken: string | null = null,
 ) {
-  const id = newId();
-  await writePhotoFiles(event.id, id, processed.files, processed.unframed);
-  let inserted;
+  // Checked again with the photo's real size, before writing it (see lib/storageReservations.ts).
+  const claim = claimStorage(event.id, eventStorageLimit(event), event.maxStorageMb > 0 ? eventUsedBytes(event.id) : 0, processed.files.original.length);
+  if (claim === "full") return apiError("event_full");
   try {
-    inserted = insertPhotoOnce({
-      id,
-      eventId: event.id,
-      guestId,
-      guestName: event.askGuestName && !isBooth(event, session) ? (session.name ?? null) : null,
-      width: processed.width,
-      height: processed.height,
-      bytes: processed.files.original.length,
-      status: event.moderation === "pre" ? "pending" : "visible",
-      unframed: processed.unframed !== null,
-      challengeId,
-      // Checked again after the files are written: the place may have been deleted meanwhile.
-      spotId: spotId && getSpot(event.id, spotId) ? spotId : null,
-      uploadKey,
-      ...captionFields(event, session, caption),
-      // The file's own date first, else the one the phone read before re-encoding it.
-      ...takenFields(event, processed.exifDate ?? taken),
-      analysis: processed.analysis,
-      // The automatic moderation: flags for the hosts, maybe set aside, never refused.
-      moderate: event,
-    });
-  } catch (error) {
-    // Don't leave orphan files behind when the row can't be written (event deleted meanwhile).
-    await deletePhotoFiles(event.id, id);
-    throw error;
+    const id = newId();
+    await writePhotoFiles(event.id, id, processed.files, processed.unframed);
+    let inserted;
+    try {
+      inserted = insertPhotoOnce({
+        id,
+        eventId: event.id,
+        guestId,
+        guestName: event.askGuestName && !isBooth(event, session) ? (session.name ?? null) : null,
+        width: processed.width,
+        height: processed.height,
+        bytes: processed.files.original.length,
+        status: event.moderation === "pre" ? "pending" : "visible",
+        unframed: processed.unframed !== null,
+        challengeId,
+        // Checked again after the files are written: the place may have been deleted meanwhile.
+        spotId: spotId && getSpot(event.id, spotId) ? spotId : null,
+        uploadKey,
+        ...captionFields(event, session, caption),
+        // The file's own date first, else the one the phone read before re-encoding it.
+        ...takenFields(event, processed.exifDate ?? taken),
+        analysis: processed.analysis,
+        // The automatic moderation: flags for the hosts, maybe set aside, never refused.
+        moderate: event,
+      });
+    } catch (error) {
+      // Don't leave orphan files behind when the row can't be written (event deleted meanwhile).
+      await deletePhotoFiles(event.id, id);
+      throw error;
+    }
+    return await created(inserted, id, event, guestId, viewer);
+  } finally {
+    claim?.release();
   }
-  return await created(inserted, id, event, guestId, viewer);
 }
 
 /**

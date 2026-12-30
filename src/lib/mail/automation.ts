@@ -1,7 +1,7 @@
 import "server-only";
 import { startExport } from "@/lib/cloud/export";
 import { getDestination } from "@/lib/cloud/destination";
-import { and, count, eq, gte, isNotNull, isNull, lte, or } from "drizzle-orm";
+import { and, count, eq, gt, gte, isNotNull, isNull, lte, or } from "drizzle-orm";
 import { config } from "@/lib/config";
 import { listGuestContacts, uniqueRecipients } from "@/lib/contacts";
 import { getDb } from "@/lib/db/client";
@@ -13,13 +13,14 @@ import { getStats } from "@/lib/stats";
 import { countMessages } from "@/lib/messages";
 import { souvenirAtEnd } from "@/lib/souvenir";
 import { storage } from "@/lib/storage";
+import { eventStorageLimit, eventUsedBytes } from "@/lib/eventStorage";
 import { backgroundBaseUrl } from "@/lib/urls";
 import { mailMessages } from "./messages";
 import { enqueueMail } from "./outbox";
 import { eventRecipients, getAlertSettings, instanceRecipients } from "./settings";
 import { notify } from "@/lib/webhooks/queue";
 import { webhooksFor } from "@/lib/webhooks/settings";
-import { failedLoginsMail, galleryMail, pendingMail, storageMail, summaryMail } from "./templates";
+import { eventStorageMail, failedLoginsMail, galleryMail, pendingMail, storageMail, summaryMail } from "./templates";
 
 const DAY = 86_400_000;
 const common = () => ({ app: config.appName, locale: config.locale });
@@ -233,6 +234,47 @@ export async function storageAlert(now = Date.now()): Promise<boolean> {
   const body = mailMessages[config.locale].storage.body.replace("{percent}", String(percent)).replace("{free}", free);
   const hooked = notify({ kind: "storage", title: mail.subject, message: body, url: `${backgroundBaseUrl()}/admin`, data: { percent, freeBytes: disk.free } }, `storage:${day}`) > 0;
   return mailed || hooked;
+}
+
+/** The levels of an event's storage limit its hosts hear about, in percent. */
+const EVENT_STORAGE_LEVELS = [80, 100] as const;
+
+/**
+ * An event with a storage limit got to 80% of it, then to 100%: one alert per
+ * level, to the event's hosts (the "storage" alert setting) and to the webhooks
+ * subscribed to `storage`. Going back under a level (the hosts raised the limit
+ * or deleted photos) lets it alert again later.
+ */
+export function eventStorageAlerts(): number {
+  const byEmail = getAlertSettings().storage;
+  if (!byEmail && !webhooksFor("storage").length) return 0;
+  const rows = getDb().select().from(events).where(and(isNull(events.endedAt), gt(events.maxStorageMb, 0))).all();
+  let queued = 0;
+  for (const event of rows) {
+    const limit = eventStorageLimit(event);
+    if (limit === null) continue;
+    const used = eventUsedBytes(event.id);
+    const percent = Math.floor((used / limit) * 100);
+    const level = [...EVENT_STORAGE_LEVELS].reverse().find((l) => percent >= l) ?? 0;
+    const key = `alert:eventStorage:${event.id}`;
+    const last = Number(readSetting(key) ?? 0);
+    if (level <= last) {
+      if (level < last) writeSetting(key, String(level));
+      continue;
+    }
+    const url = `${backgroundBaseUrl()}/admin/events/${event.id}`;
+    const full = level >= 100;
+    const vars = { used: formatBytes(used, config.locale), limit: formatBytes(limit, config.locale) };
+    const mail = eventStorageMail({ ...common(), event: event.name, accent: event.accentColor, url, percent: Math.min(percent, 100), full, ...vars });
+    for (const to of byEmail ? eventRecipients(event.id) : []) {
+      if (enqueueMail({ to, mail, kind: "alert:eventStorage", eventId: event.id, dedupeKey: `eventStorage:${event.id}:${level}:${to}` })) queued++;
+    }
+    const m = mailMessages[config.locale].eventStorage;
+    const message = (full ? m.bodyFull : m.body).replace("{event}", event.name).replace("{used}", vars.used).replace("{limit}", vars.limit);
+    queued += notify({ kind: "storage", title: mail.subject, message, url, event: { id: event.id, name: event.name }, data: { percent, usedBytes: used, limitBytes: limit } }, `eventStorage:${event.id}:${level}`);
+    writeSetting(key, String(level));
+  }
+  return queued;
 }
 
 /** Tells subscribed webhooks a guest left a message; email stays quiet, the summary counts them. */

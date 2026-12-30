@@ -1,4 +1,5 @@
 import { MAX_CHALLENGE_LENGTH, MAX_CHALLENGES } from "@/lib/challenges";
+import { MAX_STORAGE_MB } from "@/lib/constants";
 import type { MessageKey } from "@/lib/i18n/translate";
 
 /**
@@ -15,6 +16,7 @@ export const EVENT_FIELD_ERRORS = {
   accessCode: "admin.fieldErrors.accessCode",
   uploadsCloseAt: "admin.fieldErrors.uploadsCloseAt",
   maxPhotosPerGuest: "admin.fieldErrors.maxPhotosPerGuest",
+  maxStorageMb: "admin.fieldErrors.maxStorageMb",
   galleryLinkDays: "admin.fieldErrors.galleryLinkDays",
   challenges: "admin.fieldErrors.challenges",
   // Switches, lists and objects the form fills itself: only a bug sends a bad one.
@@ -55,6 +57,7 @@ export const SHOWN_EVENT_FIELDS: ReadonlySet<string> = new Set([
   "accessCode",
   "uploadsCloseAt",
   "maxPhotosPerGuest",
+  "maxStorageMb",
   "galleryLinkDays",
   "challenges",
 ]);
@@ -75,6 +78,7 @@ export function checkEventForm(form: {
   accessCode: string;
   removeCode: boolean;
   maxPhotosPerGuest: number;
+  maxStorageMb: number;
   galleryLinkDays: number;
   challenges: { label: string }[];
 }): string[] {
@@ -84,6 +88,7 @@ export function checkEventForm(form: {
   if (form.description.length > 500) fields.push("description");
   if (!form.removeCode && form.accessCode && (form.accessCode.trim().length < 6 || form.accessCode.length > 64)) fields.push("accessCode");
   if (!wholeIn(form.maxPhotosPerGuest, 10_000)) fields.push("maxPhotosPerGuest");
+  if (!wholeIn(form.maxStorageMb, MAX_STORAGE_MB)) fields.push("maxStorageMb");
   if (!wholeIn(form.galleryLinkDays, 3650)) fields.push("galleryLinkDays");
   // Counted as the server counts them: control characters stripped, then trimmed.
   const labels = form.challenges.map((c) => c.label.replace(/[\u0000-\u001f\u007f]/g, "").trim()).filter(Boolean);
