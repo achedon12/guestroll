@@ -15,3 +15,6 @@ export const NO_SPOT = "none";
 
 /** An event's storage limit, in MB (see lib/eventStorage.ts): 10 TB at most. */
 export const MAX_STORAGE_MB = 10_000_000;
+
+/** A megabyte as the admin shows sizes (see lib/format.ts). */
+export const MB = 1024 * 1024;

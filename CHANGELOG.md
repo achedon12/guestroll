@@ -13,6 +13,12 @@ always run on their own at startup; take a backup first all the same
 
 ### Added
 
+- **What each event stores**: with a storage limit, the event list and the
+  event's statistics show "1.2 GB of 5 GB" with a bar, and the limit's field
+  says how much is used so far. The list can be sorted by storage. These
+  figures now count voice notes too, like the limit does
+  ([#157](https://github.com/achedon12/guestroll/issues/157)).
+
 - **An event without internet**: a new guide for venues with no internet or a
   Wi-Fi that can't take the crowd. Guestroll on a Raspberry Pi or a mini PC
   with a travel router, the address in the QR codes, plain HTTP or HTTPS with

@@ -1,5 +1,5 @@
 /* eslint-disable @next/next/no-img-element -- photos come from an auth-checked route, not a static asset */
-import { CalendarPlus, Lock } from "lucide-react";
+import { ArrowDown, CalendarPlus, Lock } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { accentStyle } from "@/components/EventTheme";
@@ -8,7 +8,8 @@ import { Badge } from "@/components/ui";
 import { EmptyPanel } from "./EmptyPanel";
 import { DateStamp } from "./DateStamp";
 import type { EventSummary } from "@/lib/events";
-import { formatBytes, formatNumber } from "@/lib/format";
+import { formatNumber } from "@/lib/format";
+import { StorageUse } from "./StorageUse";
 
 interface EventListProps {
   events: EventSummary[];
@@ -21,12 +22,14 @@ interface EventListProps {
   covers?: Record<string, string[]>;
   /** What fills the space when there is no event at all (the owner's "New event"). */
   emptyAction?: ReactNode;
+  /** The full list: its storage column is a link that sorts by it, or back to the newest first. */
+  storageSort?: { active: boolean; href: string };
 }
 
 /**
  * Rendered on the server: the list ships no script of its own, only the links.
  */
-export function EventList({ events, t, locale, emptyHint, layout = "table", covers = {}, emptyAction }: EventListProps) {
+export function EventList({ events, t, locale, emptyHint, layout = "table", covers = {}, emptyAction, storageSort }: EventListProps) {
   if (events.length === 0) {
     return (
       <EmptyPanel icon={CalendarPlus} action={emptyAction}>
@@ -83,7 +86,7 @@ export function EventList({ events, t, locale, emptyHint, layout = "table", cove
                     </div>
                     <div className="flex flex-col-reverse">
                       <dt className="text-ink-muted">{t("admin.storage")}</dt>
-                      <dd className="font-display text-2xl tabular-nums">{formatBytes(event.bytes, locale)}</dd>
+                      <dd className="font-display text-2xl tabular-nums"><StorageUse bytes={event.bytes} maxStorageMb={event.maxStorageMb} t={t} locale={locale} /></dd>
                     </div>
                   </dl>
                   <div className="flex flex-wrap items-center gap-1.5">
@@ -118,7 +121,16 @@ export function EventList({ events, t, locale, emptyHint, layout = "table", cove
             <th scope="col" className="py-3 pr-3 pl-4 font-medium sm:pl-5">{t("admin.form.name")}</th>
             <th scope="col" className="hidden px-3 py-3 font-medium sm:table-cell">{t("admin.form.date")}</th>
             <th scope="col" className="px-3 py-3 text-right font-medium">{t("admin.photos")}</th>
-            <th scope="col" className="hidden px-3 py-3 text-right font-medium md:table-cell">{t("admin.storage")}</th>
+            <th scope="col" aria-sort={storageSort?.active ? "descending" : undefined} className="hidden px-3 py-3 text-right font-medium md:table-cell">
+              {storageSort ? (
+                <Link href={storageSort.href} title={t(storageSort.active ? "admin.eventList.sortNewest" : "admin.eventList.sortStorage")} className="inline-flex items-center gap-1 underline underline-offset-4 hover:text-ink">
+                  {t("admin.storage")}
+                  {storageSort.active && <ArrowDown className="size-3.5" aria-hidden />}
+                </Link>
+              ) : (
+                t("admin.storage")
+              )}
+            </th>
             <th scope="col" className="hidden py-3 pr-4 pl-3 font-medium sm:table-cell sm:pr-5"><span className="sr-only">{t("admin.eventList.status")}</span></th>
           </tr>
         </thead>
@@ -138,10 +150,14 @@ export function EventList({ events, t, locale, emptyHint, layout = "table", cove
                   {status(event)}
                   {pendingBadge(event)}
                 </span>
+                <span className="mt-1.5 block pl-[1.125rem] text-sm tabular-nums text-ink-muted md:hidden">
+                  <span className="sr-only">{t("admin.storage")} </span>
+                  <StorageUse bytes={event.bytes} maxStorageMb={event.maxStorageMb} t={t} locale={locale} />
+                </span>
               </td>
               <td className="hidden px-3 py-3.5 sm:table-cell">{event.eventDate && <DateStamp date={event.eventDate} />}</td>
               <td className="px-3 py-3.5 text-right font-semibold tabular-nums">{formatNumber(event.photoCount, locale)}</td>
-              <td className="hidden px-3 py-3.5 text-right tabular-nums text-ink-soft md:table-cell">{formatBytes(event.bytes, locale)}</td>
+              <td className="hidden px-3 py-3.5 text-right tabular-nums text-ink-soft md:table-cell"><StorageUse bytes={event.bytes} maxStorageMb={event.maxStorageMb} t={t} locale={locale} /></td>
               <td className="hidden py-3.5 pr-4 pl-3 sm:table-cell sm:pr-5">
                 <span className="flex flex-wrap justify-end gap-1.5">
                   {pendingBadge(event)}

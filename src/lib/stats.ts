@@ -1,7 +1,8 @@
 import "server-only";
-import { and, count, countDistinct, desc, eq, gte, inArray, isNotNull, lt, ne, sql, sum, type SQL } from "drizzle-orm";
+import { and, count, countDistinct, desc, eq, gte, inArray, isNotNull, lt, ne, sql, type SQL } from "drizzle-orm";
 import { getDb } from "@/lib/db/client";
 import { activity, events, photos } from "@/lib/db/schema";
+import { usedBytesByEvent } from "@/lib/eventStorage";
 import type { AdminScope } from "@/lib/policy";
 import { reactionStats, type ReactionStats } from "@/lib/reactions";
 import { coverageByMoment, eventMomentRanges } from "@/lib/eventMoments";
@@ -157,7 +158,6 @@ export function getStats(target: string | AdminScope = { all: true }): Stats {
     .select({
       photos: count(),
       pending: sql<number>`coalesce(sum(case when ${photos.status} = 'pending' then 1 else 0 end), 0)`,
-      bytes: sum(photos.bytes),
       guests: countDistinct(photos.guestId),
     })
     .from(photos)
@@ -168,7 +168,7 @@ export function getStats(target: string | AdminScope = { all: true }): Stats {
     events: ids ? ids.length : (db.select({ n: count() }).from(events).get()?.n ?? 0),
     photos: photoTotals?.photos ?? 0,
     pending: Number(photoTotals?.pending ?? 0),
-    bytes: Number(photoTotals?.bytes ?? 0),
+    bytes: [...usedBytesByEvent(ids).values()].reduce((total, bytes) => total + bytes, 0),
     guests: photoTotals?.guests ?? 0,
     ...remember(scopeKey === null ? null : `totals:${scopeKey}`, () => activityTotals(ids)),
   };

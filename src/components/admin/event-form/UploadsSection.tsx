@@ -1,17 +1,19 @@
 "use client";
 
-import { useT } from "@/components/I18nProvider";
+import { useLocale, useT } from "@/components/I18nProvider";
 import { Field, Input, Select, Switch } from "@/components/ui";
 import { AutoModerationFields } from "./AutoModerationFields";
 import { MAX_STORAGE_MB, type CaptureMode } from "@/lib/constants";
+import { formatBytes } from "@/lib/format";
 import { FormSection } from "./FormSection";
 import type { SectionProps } from "./state";
 
 // Most common first: the camera-only mode is the reason the app exists.
 const MODE_ORDER: CaptureMode[] = ["camera", "both", "picker"];
 
-export function UploadsSection({ form, set, errors, videoMaxSeconds, nudityCheck = false }: SectionProps & { videoMaxSeconds?: number; nudityCheck?: boolean }) {
+export function UploadsSection({ form, set, errors, videoMaxSeconds, nudityCheck = false, usedBytes }: SectionProps & { usedBytes?: number; videoMaxSeconds?: number; nudityCheck?: boolean }) {
   const t = useT();
+  const locale = useLocale();
   return (
     <FormSection id="uploads" title={t("admin.form.sections.uploads")} description={t("admin.form.sectionHints.uploads")}>
       <Switch label={t("admin.form.uploadsOpen")} checked={form.uploadsOpen} onChange={(v) => set("uploadsOpen", v)} />
@@ -36,7 +38,7 @@ export function UploadsSection({ form, set, errors, videoMaxSeconds, nudityCheck
           )}
         </Field>
       </div>
-      <Field label={t("admin.form.maxStorage")} hint={t("admin.form.maxStorageHint")} error={errors.maxStorageMb}>
+      <Field label={t("admin.form.maxStorage")} hint={[t("admin.form.maxStorageHint"), usedBytes === undefined ? "" : t("admin.form.maxStorageUsed", { used: formatBytes(usedBytes, locale) })].join(" ").trim()} error={errors.maxStorageMb}>
         {(field) => (
           <Input {...field} type="number" min={0} max={MAX_STORAGE_MB} step={100} inputMode="numeric" value={form.maxStorageMb} onChange={(e) => set("maxStorageMb", Number(e.target.value) || 0)} className="sm:max-w-xs" />
         )}

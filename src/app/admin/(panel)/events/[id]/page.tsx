@@ -28,6 +28,7 @@ import { Badge, buttonClass } from "@/components/ui";
 import { DateStamp } from "@/components/admin/DateStamp";
 import { acceptingUploads, toAdminEvent } from "@/lib/events";
 import { getLocale, getT } from "@/lib/i18n/server";
+import { eventUsedBytes } from "@/lib/eventStorage";
 import { getStats } from "@/lib/stats";
 import { souvenirState } from "@/lib/souvenir/page";
 import { eventUrl } from "@/lib/urls";
@@ -104,7 +105,7 @@ export default async function EventPage({ params, searchParams }: Props) {
       {tab === "photos" && <ModerationPanel eventId={event.id} pendingCount={pending} challenges={event.challenges} spots={spots} unplaced={unplaced} moments={momentOptions} />}
       {tab === "guestbook" && <GuestbookPanel eventId={event.id} locale={locale} moments={momentOptions} />}
       {tab === "games" && <GamesPanel eventId={event.id} initial={gamesState(row)} hasPlaces={spots.length > 0} />}
-      {tab === "stats" && <StatsPanel eventId={event.id} stats={getStats(event.id)} locale={locale} challenges={event.challenges} moments={momentOptions} spots={spots} hearts={event.sharedAlbum !== "off" && event.guestReactions} />}
+      {tab === "stats" && <StatsPanel eventId={event.id} maxStorageMb={event.maxStorageMb} stats={getStats(event.id)} locale={locale} challenges={event.challenges} moments={momentOptions} spots={spots} hearts={event.sharedAlbum !== "off" && event.guestReactions} />}
       {tab === "souvenir" && <SouvenirPanel eventId={event.id} baseUrl={url.slice(0, url.indexOf("/e/"))} initial={souvenirState(row, { admin: admin.scope })} />}
       {tab === "share" && (
         <SharePanel event={event} url={url} locale={locale} purgeAt={purgeDate(event)} favoriteCount={countFavorites(event.id)} spots={spots} owner={admin.role === "owner"}
@@ -149,7 +150,7 @@ export default async function EventPage({ params, searchParams }: Props) {
           />
           {/* A readable width for the form on a wide screen, as the settings pages. */}
           <div className="min-w-0 max-w-5xl">
-            <EventForm event={event} />
+            <EventForm event={event} usedBytes={eventUsedBytes(event.id)} />
             <SettingsSection id="moments" title={t("admin.moments.title")} description={t("admin.moments.sectionHint")}>
               <MomentsEditor eventId={event.id} eventDate={event.eventDate} initial={momentsStateFor(row)} />
             </SettingsSection>
