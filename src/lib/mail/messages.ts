@@ -796,7 +796,7 @@ const nl: Strings<MailMessages> = {
   souvenir: {
     subject: "Bedankt voor {event}: je herinneringsalbum",
     title: "Bedankt voor {event}.",
-    body: "De organisatoren hebben de mooiste foto's van de dag uitgekozen en voor je in één album gezet.",
+    body: "De organisatoren hebben de mooiste foto's van de dag uitgekozen en voor jou in één album gezet.",
     fromHosts: "Een woordje van de organisatoren:",
     cta: "Herinneringsalbum openen",
     unsubscribe: "Mijn e-mailadres verwijderen",
@@ -827,7 +827,7 @@ const nl: Strings<MailMessages> = {
   },
   failedLogins: {
     subject: "{app}: {count} mislukte inlogpogingen",
-    title: "Iemand probeert beheerderswachtwoorden.",
+    title: "Iemand probeert beheerderswachtwoorden uit.",
     body: "Er zijn in de afgelopen 15 minuten {count} foute beheerderswachtwoorden ingevoerd. Was jij het niet, controleer dan of je wachtwoord lang en uniek is; inlogpogingen worden beperkt.",
     cta: "Naar het beheer",
   },
@@ -855,7 +855,7 @@ const nl: Strings<MailMessages> = {
   librarySync: {
     subject: "{app}: foto's konden niet naar {destination} worden gestuurd",
     title: "Sommige foto's hebben je bibliotheek niet bereikt.",
-    body: "{app} heeft een paar uur lang meerdere keren geprobeerd foto's van {event} naar {destination} te sturen, en heeft het opgegeven. Ze staan hier veilig. Controleer de bestemming in de instellingen en gebruik daarna Nu versturen bij het evenement om het opnieuw te proberen.",
+    body: "{app} heeft een paar uur lang meerdere keren geprobeerd foto's van {event} naar {destination} te sturen, en heeft het daarna opgegeven. De foto's staan hier veilig. Controleer de bestemming in de instellingen en gebruik daarna “Nu versturen” bij het evenement om het opnieuw te proberen.",
     cta: "Evenement openen",
   },
   invite: {
@@ -878,7 +878,7 @@ const nl: Strings<MailMessages> = {
     subject: "{app}: er is een nieuw inlogadres aangevraagd",
     title: "Je inlogadres verandert misschien",
     body: "Je beheerdersaccount van {app} heeft gevraagd om in te loggen met {email} in plaats van dit adres. Het verandert pas als de link die naar {email} is gestuurd, wordt geopend.",
-    warning: "Was jij het niet, log dan in en wijzig je wachtwoord: wie het vroeg, had je sessie open.",
+    warning: "Was jij het niet, log dan in en wijzig je wachtwoord: wie dit heeft aangevraagd, had toegang tot je open sessie.",
     cta: "Naar het beheer",
   },
   update: {
