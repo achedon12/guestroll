@@ -87,9 +87,34 @@ dataset, so they survive restarts, image updates and a reinstall of the app.
 To update, use **Pull Image** on the app (or **Update** when TrueNAS offers
 one): the `:1` tag follows every 1.x release.
 
+## Unraid
+
+[`docker/unraid/guestroll.xml`](https://github.com/achedon12/guestroll/blob/develop/docker/unraid/guestroll.xml)
+is a Docker template for Unraid 6.12 and later.
+
+1. **Add the template.** In **Docker**, click **Add Container**, paste
+   `https://raw.githubusercontent.com/achedon12/guestroll/main/docker/unraid/guestroll.xml`
+   in the **Template** field and press Enter. Or copy the file to
+   `/boot/config/plugins/dockerMan/templates-user/my-guestroll.xml` on the
+   flash drive: it then appears in the **Template** list under the user
+   templates.
+2. **Fill it in.** `PUBLIC_URL` is required: the HTTPS address guests will
+   open (for a first try, `http://<unraid-ip>:3000` works). Set `ADMIN_EMAIL`;
+   leave `ADMIN_PASSWORD` empty to have one generated and printed in the
+   container's logs (the container's icon → **Logs**). `TZ`, `PUID` and `PGID`
+   are under **Show more settings**.
+3. **Apply**, then open the **WebUI** from the container's menu: it goes to
+   `http://<unraid-ip>:3000/admin`.
+
+The data lives in `/mnt/user/appdata/guestroll`. The container runs as
+Unraid's `nobody:users` (`PUID=99`, `PGID=100`), like other apps in
+`appdata`: on first start it takes ownership of the folder, then drops root.
+To update, use **Check for Updates** on the Docker tab: the `:1` tag follows
+every 1.x release.
+
 ## On a NAS: HTTP first, HTTPS for the camera
 
-Both files start with `SECURE_COOKIES=false`, so you can sign in to the admin
+The CasaOS, TrueNAS and Unraid files start with `SECURE_COOKIES=false`, so you can sign in to the admin
 over plain `http://<nas>:port`, which a browser would otherwise refuse.
 Guests can already upload from their gallery that way, but phone cameras only
 open on HTTPS pages, and a NAS's own certificate isn't used by apps. Put
