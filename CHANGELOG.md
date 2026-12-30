@@ -36,6 +36,11 @@ always run on their own at startup; take a backup first all the same
   them, with **No photos yet** on the empty ones, and the same in the CSV
   ([#139](https://github.com/achedon12/guestroll/issues/139)).
 
+- **Unraid template**: `docker/unraid/guestroll.xml`, to install Guestroll
+  from Unraid's *Add Container* with the data in `appdata`, Unraid's
+  `nobody:users` as owner and every setting described, and a section in the
+  deployment docs ([#88](https://github.com/achedon12/guestroll/issues/88)).
+
 - **CasaOS, ZimaOS and TrueNAS SCALE**: ready files to install Guestroll from
   the CasaOS app store's *Custom Install* and TrueNAS's *Install via YAML*,
   with the data on the NAS and the right user, and a guide in the deployment

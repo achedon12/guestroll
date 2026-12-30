@@ -1,0 +1,39 @@
+<?xml version="1.0"?>
+<!--
+  Guestroll template for Unraid 6.12 and later. Docker → Add Container →
+  Template: paste this file's raw URL, or copy it to
+  /boot/config/plugins/dockerMan/templates-user/my-guestroll.xml.
+  See docs/deployment.md, "Unraid".
+-->
+<Container version="2">
+  <Name>guestroll</Name>
+  <Repository>ghcr.io/achedon12/guestroll:1</Repository>
+  <Registry>https://github.com/achedon12/guestroll/pkgs/container/guestroll</Registry>
+  <Network>bridge</Network>
+  <MyIP/>
+  <Shell>sh</Shell>
+  <Privileged>false</Privileged>
+  <Support>https://github.com/achedon12/guestroll/issues</Support>
+  <Project>https://github.com/achedon12/guestroll</Project>
+  <Overview>Self-hosted photo sharing for weddings and events. Print a QR code; guests open it on their phone, take or pick photos and videos, and they land in a shared album you moderate. No app, no account, your photos stay on your server.[br][br]Phone cameras only open on HTTPS pages. Over plain http on your server's IP and port 3000 you can sign in to the admin and guests can upload from their gallery, but the camera stays off. For the camera, serve Guestroll through a reverse proxy (Nginx Proxy Manager, SWAG, Caddy, Traefik) or a tunnel with a certificate, then set PUBLIC_URL to that HTTPS address, and TRUST_PROXY and SECURE_COOKIES to true: https://achedon12.github.io/guestroll/deployment#https-and-reverse-proxies[br][br]Leave ADMIN_PASSWORD empty to have one generated: it is printed in the container's logs on first start.</Overview>
+  <Category>MediaApp:Photos MediaServer:Photos</Category>
+  <WebUI>http://[IP]:[PORT:3000]/admin</WebUI>
+  <TemplateURL>https://raw.githubusercontent.com/achedon12/guestroll/main/docker/unraid/guestroll.xml</TemplateURL>
+  <Icon>https://raw.githubusercontent.com/achedon12/guestroll/main/docs/assets/logo.png</Icon>
+  <ExtraParams/>
+  <PostArgs/>
+  <CPUset/>
+  <DonateText/>
+  <DonateLink/>
+  <Requires>Phone cameras need HTTPS: put Guestroll behind a reverse proxy with a certificate before the event.</Requires>
+  <Config Name="Web UI port" Target="3000" Default="3000" Mode="tcp" Description="Web interface (guest pages and admin)" Type="Port" Display="always" Required="true" Mask="false">3000</Config>
+  <Config Name="Data" Target="/data" Default="/mnt/user/appdata/guestroll" Mode="rw" Description="Database, photos and videos" Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/guestroll</Config>
+  <Config Name="PUBLIC_URL" Target="PUBLIC_URL" Default="" Mode="" Description="Public HTTPS address guests open, e.g. https://photos.example.com (used in QR codes)" Type="Variable" Display="always" Required="true" Mask="false"/>
+  <Config Name="ADMIN_EMAIL" Target="ADMIN_EMAIL" Default="" Mode="" Description="The email you sign in to the admin with" Type="Variable" Display="always" Required="false" Mask="false"/>
+  <Config Name="ADMIN_PASSWORD" Target="ADMIN_PASSWORD" Default="" Mode="" Description="Admin password. Leave empty to have one generated and printed in the container's logs" Type="Variable" Display="always" Required="false" Mask="true"/>
+  <Config Name="TRUST_PROXY" Target="TRUST_PROXY" Default="false|true" Mode="" Description="Set to true only behind a reverse proxy you control" Type="Variable" Display="always" Required="false" Mask="false">false</Config>
+  <Config Name="SECURE_COOKIES" Target="SECURE_COOKIES" Default="false|true" Mode="" Description="Set to true once the app is served over HTTPS" Type="Variable" Display="always" Required="false" Mask="false">false</Config>
+  <Config Name="TZ" Target="TZ" Default="Europe/Paris" Mode="" Description="Time zone, e.g. Europe/Paris (scheduled backups and stats)" Type="Variable" Display="advanced" Required="false" Mask="false">Europe/Paris</Config>
+  <Config Name="PUID" Target="PUID" Default="99" Mode="" Description="User that owns the data folder (99 is Unraid's nobody)" Type="Variable" Display="advanced" Required="false" Mask="false">99</Config>
+  <Config Name="PGID" Target="PGID" Default="100" Mode="" Description="Group that owns the data folder (100 is Unraid's users)" Type="Variable" Display="advanced" Required="false" Mask="false">100</Config>
+</Container>
