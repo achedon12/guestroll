@@ -32,7 +32,8 @@ import {
   type MemoryHold,
 } from "@/lib/security/request";
 import { storageFull } from "@/lib/storage";
-import { eventUsedBytes } from "@/lib/eventStorage";
+import { eventStorageLimit, eventUsedBytes } from "@/lib/eventStorage";
+import { reserveStorage } from "@/lib/storageReservations";
 import { getSpot, uploadSpotId } from "@/lib/spots";
 import { eventMomentRanges, momentCondition, takenFields } from "@/lib/eventMoments";
 import { boothDevice, isBooth } from "@/lib/booth";
@@ -106,12 +107,13 @@ export async function POST(
     // The photo booth takes the whole party's photos: no per-guest limit for it.
     const booth = isBooth(event, session);
     // The hosts' storage limit holds for everyone sending from a phone, the booth included.
+    const usedBytes = event.maxStorageMb > 0 ? eventUsedBytes(event.id) : 0;
     const state = uploadState(
       event,
       viewer,
       booth ? 0 : countGuestPhotos(event.id, guestId),
       Date.now(),
-      event.maxStorageMb > 0 ? eventUsedBytes(event.id) : 0,
+      usedBytes,
     );
     if (!state.open) {
       return apiError(
@@ -139,30 +141,49 @@ export async function POST(
     }
     if (await storageFull()) return apiError("storage_full");
 
-    if (isVideoUpload(request)) {
-      if (!event.allowVideos || booth) return apiError("videos_off");
-      const slot = videoSlot();
-      if (!slot) return rateLimited(5_000);
-      // Each video being received may still write up to the limit: count all of them.
-      if (await storageFull(config.maxVideoBytes * videosReceiving())) {
-        slot.release();
-        return apiError("storage_full");
-      }
-      try {
-        return await receiveVideo(request, event, guestId, session, viewer, uploadKey);
-      } finally {
-        slot.release();
-      }
-    }
-
-    const hold = uploadMemory.hold();
+    // Uploads in flight hold room under the storage limit until they're stored (see lib/storageReservations.ts).
+    const reservation = reserveStorage(event.id, eventStorageLimit(event), usedBytes, isVideoUpload(request) ? config.maxVideoBytes : config.maxUploadBytes);
+    if (reservation === "busy") return rateLimited(1_000);
     try {
-      return await receive(request, event, guestId, session, viewer, hold, uploadKey);
+      return await accept(request, event, guestId, session, viewer, booth, uploadKey);
     } finally {
-      hold.release();
+      reservation?.release();
     }
   } finally {
     uploadLocks.delete(guestId);
+  }
+}
+
+async function accept(
+  request: Request,
+  event: EventRow,
+  guestId: string,
+  session: Awaited<ReturnType<typeof getGuestSession>>,
+  viewer: Viewer,
+  booth: boolean,
+  uploadKey: string | null,
+) {
+  if (isVideoUpload(request)) {
+    if (!event.allowVideos || booth) return apiError("videos_off");
+    const slot = videoSlot();
+    if (!slot) return rateLimited(5_000);
+    // Each video being received may still write up to the limit: count all of them.
+    if (await storageFull(config.maxVideoBytes * videosReceiving())) {
+      slot.release();
+      return apiError("storage_full");
+    }
+    try {
+      return await receiveVideo(request, event, guestId, session, viewer, uploadKey);
+    } finally {
+      slot.release();
+    }
+  }
+
+  const hold = uploadMemory.hold();
+  try {
+    return await receive(request, event, guestId, session, viewer, hold, uploadKey);
+  } finally {
+    hold.release();
   }
 }
 
