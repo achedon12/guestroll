@@ -78,6 +78,14 @@ always run on their own at startup; take a backup first all the same
   one used in Portugal too), "telão" becomes "mural", and the star button is
   "Favorita" / "Tirar das favoritas" instead of "Favoritar" / "Desfavoritar"
   ([#105](https://github.com/achedon12/guestroll/issues/105)).
+- **German and Dutch reviewed**: guest pages, admin and e-mails now use one
+  form of address throughout (*du*, *je*), with the last formal *Sie* gone
+  from German; the hosts, events and live wall have one name each in German;
+  awkward or too literal wording is reworded in both, and the German photo
+  picker and contact buttons are shorter on small phones. In Dutch, the
+  souvenir album's tab no longer reads as "reminder"
+  ([#74](https://github.com/achedon12/guestroll/issues/74),
+  [#106](https://github.com/achedon12/guestroll/issues/106)).
 
 ## [1.1.0] - 2026-12-28
 

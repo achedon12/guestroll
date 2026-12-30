@@ -532,7 +532,7 @@ const de: Strings<MailMessages> = {
     body: "Danke, dass du deine Fotos geteilt hast. Hier ist das Album mit den besten Aufnahmen von allen.",
     cta: "Album öffnen",
     password: "Passwort:",
-    passwordFromHosts: "Das Passwort bekommst du von den Veranstaltern.",
+    passwordFromHosts: "Das Passwort bekommst du von den Gastgebern.",
     expires: "Dieser Link funktioniert bis zum {date}.",
     downloads: "Du kannst die Fotos herunterladen.",
     linkLabel: "Am Ende der Veranstaltung an die Gäste gesendet",
@@ -540,8 +540,8 @@ const de: Strings<MailMessages> = {
   souvenir: {
     subject: "Danke für {event}: dein Erinnerungsalbum",
     title: "Danke für {event}.",
-    body: "Die Veranstalter haben die schönsten Fotos des Tages ausgesucht und für dich in einem Album gesammelt.",
-    fromHosts: "Ein paar Worte der Veranstalter:",
+    body: "Die Gastgeber haben die schönsten Fotos des Tages ausgesucht und für dich in einem Album gesammelt.",
+    fromHosts: "Ein paar Worte der Gastgeber:",
     cta: "Erinnerungsalbum öffnen",
     unsubscribe: "Meine E-Mail-Adresse löschen",
     unsubscribeNote: "Deine Adresse wurde nur gespeichert, um dir dieses Album zu schicken. Sie wird mit der Veranstaltung gelöscht, oder sofort über diesen Link:",
@@ -559,7 +559,7 @@ const de: Strings<MailMessages> = {
     topGuests: "Die meisten Fotos",
     galleryLink: "Gäste, die einen Galerie-Link bekommen haben: {count}.",
     galleryPassword: "Die Gäste haben {url} ohne das Passwort bekommen. Gib ihnen dieses:",
-    souvenirReady: "Ein Erinnerungsalbum mit {count} Fotos ist bereit: sieh es dir an und veröffentliche es für die Gäste.",
+    souvenirReady: "Ein Erinnerungsalbum mit {count} Fotos ist bereit: Sieh es dir an und veröffentliche es für die Gäste.",
     souvenirSent: "Das Erinnerungsalbum ({count} Fotos) wurde veröffentlicht und an die Gäste geschickt, die ihre E-Mail-Adresse hinterlassen haben.",
     cta: "Veranstaltung öffnen",
   },
@@ -581,7 +581,7 @@ const de: Strings<MailMessages> = {
     voiceNote: "(Sprachnachricht)",
     testTitle: "{app}: Test-Benachrichtigung",
     testBody: "Wenn du das lesen kannst, funktioniert der Webhook.",
-    souvenirPublished: "{event}: das Erinnerungsalbum ist veröffentlicht",
+    souvenirPublished: "{event}: Das Erinnerungsalbum ist veröffentlicht",
     souvenirBody: "{photos} Fotos, per E-Mail an {recipients} Gäste geschickt.",
   },
   purge: {
@@ -599,8 +599,8 @@ const de: Strings<MailMessages> = {
   librarySync: {
     subject: "{app}: Fotos konnten nicht an {destination} gesendet werden",
     title: "Einige Fotos sind nicht in deiner Mediathek angekommen.",
-    body: "{app} hat über einige Stunden mehrmals versucht, Fotos von {event} an {destination} zu senden, und es dann aufgegeben. Sie sind hier sicher. Prüfe das Ziel in den Einstellungen und nutze dann „Jetzt senden“ beim Event, um es erneut zu versuchen.",
-    cta: "Event öffnen",
+    body: "{app} hat über einige Stunden mehrmals versucht, Fotos von {event} an {destination} zu senden, und es dann aufgegeben. Sie sind hier sicher. Prüfe das Ziel in den Einstellungen und nutze dann „Jetzt senden“ bei der Veranstaltung, um es erneut zu versuchen.",
+    cta: "Veranstaltung öffnen",
   },
   invite: {
     subject: "{inviter} lädt dich zu {app} ein",
@@ -614,15 +614,15 @@ const de: Strings<MailMessages> = {
   confirmEmail: {
     subject: "Bestätige deine Anmeldeadresse für {app}",
     title: "Bestätige deine neue Adresse",
-    body: "Dein Admin-Konto bei {app} möchte sich ab jetzt mit {email} anmelden. Öffne den Link, um das zu bestätigen: bis dahin ändert sich nichts.",
+    body: "Dein Admin-Konto bei {app} möchte sich ab jetzt mit {email} anmelden. Öffne den Link, um das zu bestätigen: Bis dahin ändert sich nichts.",
     cta: "Diese Adresse bestätigen",
-    expires: "Dieser Link funktioniert einmal, bis {date}. Wenn du das nicht angefragt hast, ignoriere diese E-Mail.",
+    expires: "Dieser Link funktioniert einmal, bis zum {date}. Wenn du das nicht angefragt hast, ignoriere diese E-Mail.",
   },
   emailChange: {
     subject: "{app}: eine neue Anmeldeadresse wurde angefragt",
     title: "Deine Anmeldeadresse ändert sich vielleicht",
     body: "Dein Admin-Konto bei {app} möchte sich mit {email} statt mit dieser Adresse anmelden. Sie ändert sich erst, wenn der an {email} gesendete Link geöffnet wird.",
-    warning: "Warst du das nicht, melde dich an und ändere dein Passwort: wer das angefragt hat, hatte deine Sitzung offen.",
+    warning: "Warst du das nicht, melde dich an und ändere dein Passwort: Wer das angefragt hat, hatte Zugriff auf deine offene Sitzung.",
     cta: "Admin öffnen",
   },
   update: {
@@ -796,7 +796,7 @@ const nl: Strings<MailMessages> = {
   souvenir: {
     subject: "Bedankt voor {event}: je herinneringsalbum",
     title: "Bedankt voor {event}.",
-    body: "De organisatoren hebben de mooiste foto's van de dag uitgekozen en voor je in één album gezet.",
+    body: "De organisatoren hebben de mooiste foto's van de dag uitgekozen en voor jou in één album gezet.",
     fromHosts: "Een woordje van de organisatoren:",
     cta: "Herinneringsalbum openen",
     unsubscribe: "Mijn e-mailadres verwijderen",
@@ -827,7 +827,7 @@ const nl: Strings<MailMessages> = {
   },
   failedLogins: {
     subject: "{app}: {count} mislukte inlogpogingen",
-    title: "Iemand probeert beheerderswachtwoorden.",
+    title: "Iemand probeert beheerderswachtwoorden uit.",
     body: "Er zijn in de afgelopen 15 minuten {count} foute beheerderswachtwoorden ingevoerd. Was jij het niet, controleer dan of je wachtwoord lang en uniek is; inlogpogingen worden beperkt.",
     cta: "Naar het beheer",
   },
@@ -855,7 +855,7 @@ const nl: Strings<MailMessages> = {
   librarySync: {
     subject: "{app}: foto's konden niet naar {destination} worden gestuurd",
     title: "Sommige foto's hebben je bibliotheek niet bereikt.",
-    body: "{app} heeft een paar uur lang meerdere keren geprobeerd foto's van {event} naar {destination} te sturen, en heeft het opgegeven. Ze staan hier veilig. Controleer de bestemming in de instellingen en gebruik daarna Nu versturen bij het evenement om het opnieuw te proberen.",
+    body: "{app} heeft een paar uur lang meerdere keren geprobeerd foto's van {event} naar {destination} te sturen, en heeft het daarna opgegeven. De foto's staan hier veilig. Controleer de bestemming in de instellingen en gebruik daarna “Nu versturen” bij het evenement om het opnieuw te proberen.",
     cta: "Evenement openen",
   },
   invite: {
@@ -878,7 +878,7 @@ const nl: Strings<MailMessages> = {
     subject: "{app}: er is een nieuw inlogadres aangevraagd",
     title: "Je inlogadres verandert misschien",
     body: "Je beheerdersaccount van {app} heeft gevraagd om in te loggen met {email} in plaats van dit adres. Het verandert pas als de link die naar {email} is gestuurd, wordt geopend.",
-    warning: "Was jij het niet, log dan in en wijzig je wachtwoord: wie het vroeg, had je sessie open.",
+    warning: "Was jij het niet, log dan in en wijzig je wachtwoord: wie dit heeft aangevraagd, had toegang tot je open sessie.",
     cta: "Naar het beheer",
   },
   update: {
