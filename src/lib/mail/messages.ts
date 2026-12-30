@@ -514,7 +514,7 @@ const es: Strings<MailMessages> = {
     title: "El álbum está casi lleno.",
     titleFull: "El álbum está lleno.",
     body: "{event} ocupa {used} de su límite de {limit}. Cuando se alcance, los invitados no podrán enviar nada más: aumenta el límite en los ajustes del evento si esperas más.",
-    bodyFull: "{event} ha alcanzado su límite de {limit}: los invitados ya no pueden enviar fotos, vídeos ni notas de voz. Aumenta el límite en los ajustes del evento para permitirlo de nuevo.",
+    bodyFull: "{event} ha alcanzado su límite de {limit}: los invitados ya no pueden enviar fotos, videos ni notas de voz. Aumenta el límite en los ajustes del evento para permitirlo de nuevo.",
     cta: "Abrir el evento",
   },
 };
@@ -652,15 +652,15 @@ const pt: Strings<MailMessages> = {
   test: {
     subject: "{app}: e-mail de teste",
     title: "Suas configurações de e-mail funcionam.",
-    body: "Esta mensagem foi enviada pela sua instância do {app}. Os alertas e os e-mails de fim de evento chegarão neste endereço.",
+    body: "Esta mensagem foi enviada pela sua instância do {app}. Os alertas e os e-mails de fim de evento chegarão a este endereço.",
   },
   gallery: {
     subject: "As fotos de {event} chegaram",
     title: "O álbum de {event} está pronto.",
-    body: "Obrigado por compartilhar suas fotos. Aqui está o álbum com os melhores cliques de todo mundo.",
+    body: "Obrigado por compartilhar suas fotos. Aqui está o álbum com as melhores fotos de todos.",
     cta: "Abrir o álbum",
     password: "Senha:",
-    passwordFromHosts: "Os anfitriões vão te passar a senha.",
+    passwordFromHosts: "Os anfitriões vão passar a senha para você.",
     expires: "Este link funciona até {date}.",
     downloads: "Você pode baixar as fotos.",
     linkLabel: "Enviado aos convidados no fim do evento",
@@ -669,7 +669,7 @@ const pt: Strings<MailMessages> = {
     subject: "Obrigado por {event}: seu álbum de recordação",
     title: "Obrigado por {event}.",
     body: "Os anfitriões escolheram as melhores fotos do dia e reuniram tudo em um álbum para você.",
-    fromHosts: "Uma palavra dos anfitriões:",
+    fromHosts: "Uma mensagem dos anfitriões:",
     cta: "Abrir o álbum de recordação",
     unsubscribe: "Apagar meu endereço de e-mail",
     unsubscribeNote: "Seu endereço foi guardado só para enviar este álbum. Ele é apagado junto com o evento, ou agora mesmo por este link:",
@@ -686,7 +686,7 @@ const pt: Strings<MailMessages> = {
     messages: "Mensagens no livro de visitas",
     topGuests: "Mais fotos",
     galleryLink: "Convidados que receberam um link da galeria: {count}.",
-    galleryPassword: "Os convidados receberam {url} sem a senha. Passe esta para eles:",
+    galleryPassword: "Os convidados receberam {url} sem a senha. Repasse esta senha a eles:",
     souvenirReady: "Um álbum de recordação com {count} fotos está pronto: revise e publique para os convidados.",
     souvenirSent: "O álbum de recordação ({count} fotos) foi publicado e enviado aos convidados que deixaram o e-mail.",
     cta: "Abrir o evento",
@@ -733,7 +733,7 @@ const pt: Strings<MailMessages> = {
   invite: {
     subject: "{inviter} convida você para o {app}",
     title: "Entre no {app}",
-    body: "{inviter} te dá acesso ao admin do {app}, onde chegam as fotos dos seus eventos. Escolha uma senha para entrar: você vai fazer login com este endereço de e-mail.",
+    body: "{inviter} dá a você acesso ao admin do {app}, onde chegam as fotos dos seus eventos. Escolha uma senha para entrar: você vai fazer login com este endereço de e-mail.",
     events: "Você vai gerenciar:",
     allEvents: "Você vai gerenciar todos os eventos, como proprietário.",
     cta: "Aceitar o convite",
@@ -756,7 +756,7 @@ const pt: Strings<MailMessages> = {
   update: {
     subject: "{app} {version} está disponível",
     title: "Saiu o Guestroll {version}.",
-    body: "Esta instância roda a versão {current}. As notas da versão dizem o que mudou e o que conferir; você pode atualizar nas configurações.",
+    body: "Esta instância usa a versão {current}. As notas da versão dizem o que mudou e o que conferir; você pode atualizar nas configurações.",
     cta: "Ver a atualização",
   },
   storage: {

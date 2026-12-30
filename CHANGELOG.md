@@ -59,6 +59,16 @@ always run on their own at startup; take a backup first all the same
   the image). It has Traditional Chinese, kana and most kanji; characters only
   Simplified Chinese uses are still missing.
 
+- **Spanish and Portuguese wording**: the Spanish admin, home page and games
+  now use the same neutral wording as the guest page ("celular", "video",
+  "ustedes" instead of "móvil", "vídeo", "vosotros")
+  ([#79](https://github.com/achedon12/guestroll/issues/79)). The Portuguese
+  translation was reread: literal or colloquial sentences were rephrased,
+  "Apagar" replaces "Excluir" everywhere (one word for one action, and the
+  one used in Portugal too), "telão" becomes "mural", and the star button is
+  "Favorita" / "Tirar das favoritas" instead of "Favoritar" / "Desfavoritar"
+  ([#105](https://github.com/achedon12/guestroll/issues/105)).
+
 ## [1.1.0] - 2026-12-28
 
 Thanks to @sylvainmetayer for reporting the five upload, backup and
