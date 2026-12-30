@@ -66,7 +66,7 @@ export function UploadTray({ items, onRetry, onDismiss, onCaption }: UploadTrayP
               )}
               {item.status === "done" ? (
                 <span className="pointer-events-none absolute right-1 bottom-1 grid size-5 place-items-center rounded-full bg-ok text-white" title={t("guest.uploaded")}>
-                  <Check className="size-3.5" aria-label={t("guest.uploaded")} />
+                  <Check className="size-3.5" role="img" aria-label={t("guest.uploaded")} />
                 </span>
               ) : item.status === "error" ? (
                 <span className="absolute inset-1.5 flex items-center justify-center gap-1 bg-white/85">

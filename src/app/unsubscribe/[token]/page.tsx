@@ -37,7 +37,7 @@ export default async function UnsubscribePage({ params, searchParams }: Props) {
     <I18nProvider locale={locale} messages={messages[locale]}>
       <main lang={locale} className="mx-auto flex min-h-dvh max-w-xl flex-col gap-8 px-5 pt-[max(3rem,env(safe-area-inset-top))] pb-10">
         <ForgetEmail token={token} event={event?.name ?? null} stored={contact !== undefined} refused={refused !== undefined} />
-        <footer className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-4 text-xs text-ink-faint">
+        <footer className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-4 text-xs text-ink-muted">
           <span>{config.appName}</span>
           <span className="flex gap-2">
             <LanguagePicker current={locale} />

@@ -20,6 +20,8 @@
   --color-accent-ink: #1a1b1d;
   /* Date stamp orange of a film print, used only for dates and the exposure counter. */
   --color-stamp: #ff6a13;
+  /* The stamp's orange as text on the paper itself (the event's date): darker, to stay readable (4.5:1). */
+  --color-stamp-text: #b5400a;
   --color-danger: #c8321e;
   /* Danger on an ink background (the selection bar, notices): ink flips with the theme, so does this. */
   --color-danger-on-ink: #ff8a7a;
@@ -69,6 +71,7 @@
     --color-ink-muted: #9b9fa3;
     --color-ink-faint: #6b6f74;
     --color-stamp: #ff7d33;
+    --color-stamp-text: #ff7d33;
     --color-danger: #ff7362;
     --color-danger-on-ink: #b3261e;
     --color-ok: #4cc38a;
@@ -89,6 +92,7 @@
       --color-ink-muted: #9b9fa3;
       --color-ink-faint: #6b6f74;
       --color-stamp: #ff7d33;
+      --color-stamp-text: #ff7d33;
       --color-danger: #ff7362;
       --color-danger-on-ink: #b3261e;
       --color-ok: #4cc38a;
@@ -110,6 +114,7 @@
     --color-ink-muted: #63676b;
     --color-ink-faint: #9a9ea2;
     --color-stamp: #ff6a13;
+    --color-stamp-text: #b5400a;
     --color-danger: #c8321e;
     --color-danger-on-ink: #ff8a7a;
     --color-ok: #1e7f48;

@@ -53,6 +53,16 @@ always run on their own at startup; take a backup first all the same
 
 ### Fixed
 
+- **Readable small text on the guest pages**: the footer of the guest page,
+  gallery links and souvenir album, the event's date under its title, the
+  guestbook's character count and the 404 page were too pale to meet the
+  WCAG 2.1 AA contrast ratio, in the light theme and some in the dark one.
+  Status icons on the prints (video, waiting for review) and in the upload
+  tray are now announced as images by screen readers. An automated check
+  (axe, WCAG 2.1 A/AA) now runs on the guest pages, gallery links and the
+  home page, in both themes
+  ([#86](https://github.com/achedon12/guestroll/issues/86)).
+
 - **Chinese and Japanese names in what the server draws**: in photo frames,
   the photo book, QR code captions and link previews they came out as empty
   boxes, or were left out. Noto Sans TC is now bundled for them (11 MB more in

@@ -47,7 +47,7 @@ export function EventHeader({ event, locale, look, cardAlt = "", sizes = "(min-w
       {(event.eventDate || description) && (
         <div className={cn("flex items-baseline gap-3", center && "flex-col items-center gap-1")}>
           {event.eventDate && (
-            <time dateTime={event.eventDate} lang={locale} className="shrink-0 font-semibold tabular-nums text-stamp">
+            <time dateTime={event.eventDate} lang={locale} className="shrink-0 font-semibold tabular-nums text-stamp-text">
               {stamp(event.eventDate)}
             </time>
           )}

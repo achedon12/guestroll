@@ -28,7 +28,7 @@ export interface TextColor {
 
 /**
  * The theme colors of globals.css text sits in: canvas, ink, ink-soft and
- * ink-muted. `ink-faint` is left out: it marks what needn't be read (the footer).
+ * ink-muted. `ink-faint` is left out: it marks what needn't be read (placeholders, decorations).
  * tests/unit/guestPage.test.ts checks these against globals.css.
  */
 export const THEME_TONES = {

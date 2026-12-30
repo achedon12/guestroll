@@ -96,8 +96,8 @@ export default async function GuestPage({ params, searchParams }: Props) {
       <main lang={locale} className="mx-auto flex min-h-dvh max-w-xl flex-col gap-8 px-5 pt-[max(2rem,env(safe-area-inset-top))] pb-[max(2.5rem,env(safe-area-inset-bottom))]">
         <EventHeader event={publicEvent} locale={locale} look={look} cardAlt={messages[locale].guest.invitation} />
         {body}
-        <footer className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-4 text-xs text-ink-faint">
-          <a href="https://github.com/achedon12/guestroll" className="hover:text-ink-muted">
+        <footer className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-4 text-xs text-ink-muted">
+          <a href="https://github.com/achedon12/guestroll" className="hover:text-ink">
             {config.appName}
           </a>
           <span className="flex gap-2">

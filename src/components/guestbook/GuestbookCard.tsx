@@ -102,7 +102,7 @@ export function GuestbookCard({ slug, voice, locale, initialMessages, disabled }
             </div>
           )}
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs tabular-nums text-ink-faint">
+            <span className="text-xs tabular-nums text-ink-muted">
               {text.length}/{MAX_LENGTH}
             </span>
             <span className="flex items-center gap-3">

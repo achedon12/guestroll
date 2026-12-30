@@ -39,7 +39,7 @@ export default async function PhotographerPage({ params }: Props) {
           <p className="text-sm text-ink-muted">{t(held ? "photographer.heldNote" : "photographer.publishedNote")}</p>
         </header>
         <PhotographerUpload token={token} held={held} />
-        <footer className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-4 text-xs text-ink-faint">
+        <footer className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-4 text-xs text-ink-muted">
           <span>{config.appName}</span>
           <span className="flex gap-2">
             <LanguagePicker current={locale} />
