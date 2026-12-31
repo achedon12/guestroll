@@ -2,9 +2,11 @@
 
 import Link from "next/link";
 import { useT } from "@/components/I18nProvider";
-import { formatBytes, formatNumber } from "@/lib/format";
+import { cn } from "@/components/ui";
+import { formatNumber } from "@/lib/format";
 import type { MessageKey } from "@/lib/i18n/translate";
 import type { Totals } from "@/lib/stats";
+import { StorageUse } from "./StorageUse";
 
 const TILES: { key: keyof Totals; label: MessageKey; bytes?: boolean }[] = [
   { key: "photos", label: "admin.photos" },
@@ -19,7 +21,7 @@ const TILES: { key: keyof Totals; label: MessageKey; bytes?: boolean }[] = [
  * A row of figures, the way a lab ticket lists them: number first, label under.
  * A figure with somewhere to go (`links`) is a link there.
  */
-export function StatGrid({ totals, locale, links = {} }: { totals: Totals; locale: string; links?: Partial<Record<keyof Totals, string>> }) {
+export function StatGrid({ totals, locale, links = {}, maxStorageMb = 0 }: { totals: Totals; locale: string; maxStorageMb?: number; links?: Partial<Record<keyof Totals, string>> }) {
   const t = useT();
   return (
     // One sheet ruled into figures: the hairlines are the sheet showing between tiles.
@@ -27,7 +29,7 @@ export function StatGrid({ totals, locale, links = {} }: { totals: Totals; local
       {TILES.map(({ key, label, bytes }) => (
         <div key={key} className="relative flex min-w-0 flex-col-reverse gap-1 bg-surface px-4 py-4 sm:px-5 sm:py-5">
           <dt className="truncate text-sm text-ink-muted">{t(label)}</dt>
-          <dd className="font-display text-[2rem] leading-none tabular-nums">
+          <dd className={cn("font-display leading-none tabular-nums", bytes && maxStorageMb > 0 ? "text-xl" : "text-[2rem]")}>
             {links[key] ? (
               // The whole tile is the target (a full touch target), the figure keeps the underline.
               <Link
@@ -39,7 +41,7 @@ export function StatGrid({ totals, locale, links = {} }: { totals: Totals; local
                 <span className="sr-only"> {t(label)}</span>
               </Link>
             ) : bytes ? (
-              formatBytes(totals[key], locale)
+              <StorageUse bytes={totals[key]} maxStorageMb={maxStorageMb} t={t} locale={locale} />
             ) : (
               formatNumber(totals[key] + (key === "downloads" ? totals.zips : 0), locale)
             )}

@@ -11,15 +11,17 @@ import { EVENTS_PER_PAGE, pageEvents } from "@/lib/events";
 import { getLocale, getT } from "@/lib/i18n/server";
 import { requireAdminPage } from "@/lib/auth/guard";
 
-export default async function EventsPage({ searchParams }: { searchParams: Promise<{ page?: string; q?: string }> }) {
+export default async function EventsPage({ searchParams }: { searchParams: Promise<{ page?: string; q?: string; sort?: string }> }) {
   const admin = await requireAdminPage();
   const t = await getT();
-  const { page, q } = await searchParams;
+  const { page, q, sort: rawSort } = await searchParams;
+  const sort = rawSort === "storage" ? rawSort : undefined;
   const query = q?.slice(0, 100);
-  const result = pageEvents(admin.scope, { page: Number(page) || 1, q: query });
-  const href = (n: number) => {
+  const result = pageEvents(admin.scope, { page: Number(page) || 1, q: query, sort });
+  const href = (n: number, by = sort) => {
     const p = new URLSearchParams();
     if (query) p.set("q", query);
+    if (by) p.set("sort", by);
     if (n > 1) p.set("page", String(n));
     const s = p.toString();
     return s ? `/admin/events?${s}` : "/admin/events";
@@ -42,9 +44,9 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
         {query && result.total === 0 ? (
           <EmptyPanel icon={SearchX}>{t("admin.eventList.noMatch", { q: query })}</EmptyPanel>
         ) : (
-          <EventList t={t} events={result.events} locale={await getLocale()} emptyHint={admin.role === "owner" ? undefined : t("admin.accounts.organizerEmpty")} emptyAction={newEvent} />
+          <EventList t={t} events={result.events} locale={await getLocale()} emptyHint={admin.role === "owner" ? undefined : t("admin.accounts.organizerEmpty")} emptyAction={newEvent} storageSort={{ active: sort === "storage", href: href(1, sort ? "" : "storage") }} />
         )}
-        <Pagination t={t} page={result.page} pageCount={result.pageCount} total={result.total} perPage={EVENTS_PER_PAGE} href={href} />
+        <Pagination t={t} page={result.page} pageCount={result.pageCount} total={result.total} perPage={EVENTS_PER_PAGE} href={(n) => href(n)} />
       </div>
     </>
   );

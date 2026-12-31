@@ -31,8 +31,9 @@ function focusFirstInvalid(form: HTMLFormElement | null) {
 }
 
 /** Creates an event, or edits one when `event` is given. */
+/** `usedBytes`: what the event given stores, shown next to its limit. */
 /** `nudityCheck`: whether this server can run the nudity check, for a new event (an existing one says it itself). */
-export function EventForm({ event, nudityCheck = false }: { event?: AdminEvent; nudityCheck?: boolean }) {
+export function EventForm({ event, nudityCheck = false, usedBytes }: { event?: AdminEvent; nudityCheck?: boolean; usedBytes?: number }) {
   const t = useT();
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
@@ -127,7 +128,7 @@ export function EventForm({ event, nudityCheck = false }: { event?: AdminEvent; 
       <fieldset disabled={!ready} className="contents">
         <DetailsSection {...sectionProps} />
         <AccessSection {...sectionProps} hasCode={Boolean(event?.hasAccessCode) && !form.removeCode} />
-        <UploadsSection {...sectionProps} videoMaxSeconds={event?.videoMaxSeconds} nudityCheck={event?.nudityCheck ?? nudityCheck} />
+        <UploadsSection {...sectionProps} usedBytes={usedBytes} videoMaxSeconds={event?.videoMaxSeconds} nudityCheck={event?.nudityCheck ?? nudityCheck} />
         <LookSection {...sectionProps} />
         <GuestsSection {...sectionProps} />
         <ChallengesSection {...sectionProps} />

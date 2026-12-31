@@ -21,9 +21,12 @@ export function StatsPanel({
   spots = [],
   links,
   hearts = false,
+  maxStorageMb,
 }: {
   /** The event takes guests' hearts: their card shows even before the first one. */
   hearts?: boolean;
+  /** One event's storage limit, 0 without one. */
+  maxStorageMb?: number;
   eventId?: string;
   stats: Stats;
   locale: string;
@@ -38,7 +41,7 @@ export function StatsPanel({
   const t = useT();
   return (
     <div className="space-y-4">
-      <StatGrid totals={stats.totals} locale={locale} links={links} />
+      <StatGrid totals={stats.totals} locale={locale} links={links} maxStorageMb={maxStorageMb} />
       <div className="grid gap-4 lg:grid-cols-3">
         <Card className="lg:col-span-2">
           <CardTitle className="mb-4">{t("admin.uploadsSeries")}</CardTitle>

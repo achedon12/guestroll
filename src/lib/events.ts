@@ -4,6 +4,7 @@ import { and, asc, count, desc, eq, gt, inArray, isNull, lte, or, sql, type SQL 
 import { getDb } from "@/lib/db/client";
 import { accountEvents, events, photos, type EventRow } from "@/lib/db/schema";
 import { config } from "@/lib/config";
+import { usedBytesByEvent, usedBytesOfRow } from "@/lib/eventStorage";
 import { eventSlug, newId } from "@/lib/security/ids";
 import { deleteEventFiles, readLogo, writeLogo } from "@/lib/storage/files";
 import type { EventInput } from "@/lib/validation";
@@ -175,6 +176,8 @@ export interface EventPage {
 
 export const EVENTS_PER_PAGE = 20;
 
+export type EventSort = "storage";
+
 function scopeFilter(scope: AdminScope, q?: string): SQL | undefined {
   const search = q?.trim();
   return and(
@@ -196,7 +199,6 @@ function summarize(rows: EventRow[]): EventSummary[] {
         eventId: photos.eventId,
         photoCount: count(),
         pendingCount: sql<number>`coalesce(sum(case when ${photos.status} = 'pending' then 1 else 0 end), 0)`,
-        bytes: sql<number>`coalesce(sum(${photos.bytes}), 0)`,
       })
       .from(photos)
       .where(inArray(photos.eventId, rows.map((r) => r.id)))
@@ -204,6 +206,7 @@ function summarize(rows: EventRow[]): EventSummary[] {
       .all()
       .map((s) => [s.eventId, s]),
   );
+  const used = usedBytesByEvent(rows.map((r) => r.id));
   const now = Date.now();
   return rows.map((event) => {
     const s = stats.get(event.id);
@@ -211,14 +214,14 @@ function summarize(rows: EventRow[]): EventSummary[] {
       ...toAdminEvent(event),
       photoCount: s?.photoCount ?? 0,
       pendingCount: s?.pendingCount ?? 0,
-      bytes: s?.bytes ?? 0,
+      bytes: used.get(event.id) ?? 0,
       acceptingUploads: acceptingUploads(event, now),
     };
   });
 }
 
-/** One page of the events `scope` may see, newest first, optionally filtered by name. */
-export function pageEvents(scope: AdminScope, { page = 1, perPage = EVENTS_PER_PAGE, q }: { page?: number; perPage?: number; q?: string } = {}): EventPage {
+/** One page of the events `scope` may see, newest first or by what they store (most first), optionally filtered by name. */
+export function pageEvents(scope: AdminScope, { page = 1, perPage = EVENTS_PER_PAGE, q, sort }: { page?: number; perPage?: number; q?: string; sort?: EventSort } = {}): EventPage {
   if (!scope.all && scope.eventIds.length === 0) return { events: [], total: 0, page: 1, pageCount: 1 };
   const where = scopeFilter(scope, q);
   const total = getDb().select({ n: count() }).from(events).where(where).get()?.n ?? 0;
@@ -229,7 +232,7 @@ export function pageEvents(scope: AdminScope, { page = 1, perPage = EVENTS_PER_P
     .select()
     .from(events)
     .where(where)
-    .orderBy(desc(events.createdAt), asc(events.id))
+    .orderBy(...(sort === "storage" ? [desc(usedBytesOfRow)] : []), desc(events.createdAt), asc(events.id))
     .limit(perPage)
     .offset((current - 1) * perPage)
     .all();
