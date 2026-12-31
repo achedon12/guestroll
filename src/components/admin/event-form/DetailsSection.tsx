@@ -28,7 +28,7 @@ export function DetailsSection({ form, set, errors }: SectionProps) {
               <div role="status">
                 {inkContrast(form.accentColor) < 4.5 && (
                   <div className="space-y-2">
-                    <p className="flex gap-2 text-sm text-danger">
+                    <p className="flex gap-2 text-sm text-stamp-text">
                       <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
                       {t("admin.form.colorHardToRead")}
                     </p>
