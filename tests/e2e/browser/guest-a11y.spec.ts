@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { readableButton } from "../../../src/lib/color";
 import { expectAccessible } from "../a11y";
 import { admin, client, createEvent, joinAndUpload, photo } from "../helpers";
 
@@ -34,6 +35,17 @@ for (const colorScheme of ["light", "dark"] as const) {
       await expect(page.getByRole("list").last().getByRole("listitem")).toHaveCount(1);
       await expectAccessible(page, `guest page with a photo (${colorScheme})`);
     });
+
+    // Pale, and a mid-tone after "Use a darker shade" in the event form.
+    for (const accentColor of ["#ffe4ec", readableButton("#e0457b").background]) {
+      test(`the guest page with the accent ${accentColor}`, async ({ page, baseURL }) => {
+        const event = await createEvent(await admin(baseURL!), { name: "Julie & Thomas", accentColor, maxPhotosPerGuest: 24 });
+        await page.goto(`/e/${event.slug}`);
+        await page.getByRole("button", { name: "Stay anonymous" }).click();
+        await expect(page.getByRole("button", { name: "Take a photo" })).toBeVisible();
+        await expectAccessible(page, `guest page with the accent ${accentColor} (${colorScheme})`);
+      });
+    }
 
     test("the access code of a private album", async ({ page, baseURL }) => {
       const event = await createEvent(await admin(baseURL!), { accessCode: "garden-party" });

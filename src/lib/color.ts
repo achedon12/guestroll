@@ -20,6 +20,11 @@ export function readableInk(hex: string): string {
   return (l + 0.05) / 0.061 >= 1.05 / (l + 0.05) ? "#1a1b1d" : "#ffffff";
 }
 
+/** The contrast guests get on `hex`: their pages write on it in `readableInk`, in the light and the dark theme alike. */
+export function inkContrast(hex: string): number {
+  return contrastRatio(readableInk(hex), hex);
+}
+
 /**
  * A button in the event's colour that stays readable: its ink from
  * `readableInk`, and, for the few mid-tones where neither ink reaches 4.5:1,
