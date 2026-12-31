@@ -41,6 +41,24 @@ test.describe("event settings", () => {
     await expect(page.getByRole("button", { name: "1 field needs attention" })).toBeVisible();
   });
 
+  test("a hard to read accent color is flagged, and one click makes it readable", async ({ page, baseURL }) => {
+    const event = await createEvent(await admin(baseURL!));
+    await signInPage(page, baseURL!);
+    await page.goto(`/admin/events/${event.id}?tab=settings`);
+    const color = page.getByLabel("Accent color");
+    const warning = page.getByText("Hard to read for some guests");
+    // Pale is fine: the text on it turns dark.
+    await color.fill("#ffe4ec");
+    await expect(warning).toBeHidden();
+    // A mid-tone, where neither dark nor white text reaches 4.5:1.
+    await color.fill("#e0457b");
+    await expect(warning).toBeVisible();
+    await page.getByRole("button", { name: "Use a darker shade" }).click();
+    await expect(warning).toBeHidden();
+    await expect(color).toBeFocused();
+    await expect(color).not.toHaveValue("#e0457b");
+  });
+
   test("leaving with unsaved changes asks first: Stay keeps them, Discard leaves", async ({ page, baseURL }) => {
     const event = await createEvent(await admin(baseURL!));
     await signInPage(page, baseURL!);

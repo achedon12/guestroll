@@ -19,6 +19,13 @@ always run on their own at startup; take a backup first all the same
   figures now count voice notes too, like the limit does
   ([#157](https://github.com/achedon12/guestroll/issues/157)).
 
+- **Accent colors that are hard to read**: the event form warns when the text
+  on the accent color would fall under a 4.5:1 contrast on the guest pages, and
+  "Use a darker shade" picks the nearest darker one that is readable, in the
+  same hue. The label of the photo counter is no longer faded, so it stays
+  readable on every accent that passes
+  ([#160](https://github.com/achedon12/guestroll/issues/160)).
+
 - **An event without internet**: a new guide for venues with no internet or a
   Wi-Fi that can't take the crowd. Guestroll on a Raspberry Pi or a mini PC
   with a travel router, the address in the QR codes, plain HTTP or HTTPS with
